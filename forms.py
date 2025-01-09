@@ -69,8 +69,8 @@ class VisualInspection(FlaskForm):
         validators=[DataRequired()]
     )
     check_id = StringField("Item ID", validators=[DataRequired()])
-    receiver_name = StringField("Receiver Name", validators=[DataRequired()])
-    shipment_info = StringField("Shipment Info", validators=[DataRequired()])
+   # receiver_name = StringField("Receiver Name", validators=[DataRequired()])
+   # shipment_info = StringField("Shipment Info", validators=[DataRequired()])
     image = FileField("Upload Image", validators=[DataRequired()])
     comment = CKEditorField("Comment", validators=[DataRequired()])
     submit = SubmitField("Save")
@@ -238,7 +238,7 @@ class WireBondingForm(FlaskForm):
 #NoiseTest
 
 class NoiseTestForm(FlaskForm):
-    check_id = StringField("Module ID", validators=[DataRequired()])
+    module_id = StringField("Module ID", validators=[DataRequired()])
     root_file = FileField("Upload Result (root file)" ,validators=[DataRequired()])
     image = FileField("Upload Image" ,validators=[DataRequired()])
     comment = CKEditorField("Comment", validators=[DataRequired()])
