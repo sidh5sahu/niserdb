@@ -59,7 +59,9 @@ db_dir = os.path.join(os.path.abspath(os.path.dirname(__file__)), 'DATABASE')
 app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{os.path.join(db_dir, "nisers.db")}'
 db.init_app(app)
 
-
+# PostgreSQL database configuration
+# app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://test1:12345678@localhost:5432/module_assembly'
+# db.init_app(app)
 
 #Flask log-in  ,this part is crucial for authenticaton 
 
