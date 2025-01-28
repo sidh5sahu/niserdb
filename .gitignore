@@ -233,8 +233,7 @@ cython_debug/
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 #.idea/
 niser_dump.sql
-
-static/
-
-NOISE_TEST_IMAGE_TrackerHistos_10_Iteration_start_2024-09-04_20-25-52_FEH0.png
-Untitled.ipynb
+# Ignore the virtual environment directory
+.venv/
+static/WORKFLOW_FILES/
+static/Uploads/
