@@ -19,3 +19,10 @@ __pycache__
 TEST_DATABASE
 static/
 
+instance/your_database.db
+instance/niser.db
+.ipynb_checkpoints/Untitled-checkpoint.ipynb
+Untitled.ipynb
+niser_dump.sql
+TrackerHistos_10.root
+NOISE_TEST_IMAGE_TrackerHistos_10_Iteration_start_2024-09-04_20-25-52_FEH0.png

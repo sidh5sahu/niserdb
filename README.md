@@ -48,7 +48,7 @@ This project is a database management system designed for CMS Outer Tracker Modu
 ## Installation
 1. **Clone the Repository:**
    ```bash
-   git clone https://github.com/pikusneh/module_production_db.git
+   git clone <>
    ```
 
 2. **Navigate to the Project Directory:**
