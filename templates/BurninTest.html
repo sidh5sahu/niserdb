@@ -1,0 +1,134 @@
+{% extends "base1.html" %}
+{% block content %}
+
+<main class="mb-4">
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-8 col-md-10 mx-auto">
+        <h2 class="text-center text-white bg-primary py-2 px-4 rounded shadow-sm">Burn-in Test</h2>
+
+        <form action="/add_data?workflow_name=Burnin%20Test" method="POST" enctype="multipart/form-data" class="mt-4">
+          <h3 id="form-title" class="text-center"></h3>
+
+          <!-- Temperature, Humidity, Dew Point, and Working Date -->
+          <div class="row mt-3">
+            <div class="col">
+              <label class="form-label">Temperature (°C)</label>
+              <input type="number" name="temperature" class="form-control" required />
+            </div>
+            <div class="col">
+              <label class="form-label">Humidity</label>
+              <input type="number" name="humidity" class="form-control" required />
+            </div>
+            <div class="col">
+              <label class="form-label">Dew Point</label>
+              <input type="number" name="dewPoint" class="form-control" required />
+            </div>
+            <div class="col">
+              <label class="form-label">Working Date</label>
+              <input type="date" name="workingDate" class="form-control" required />
+            </div>
+          </div>
+          <div class="col">
+            <label for="station_name" class="form-label">Station</label>
+            <select name="station_name" id="station_name" class="form-control" required>
+              <option value="" disabled selected>Select a Station</option>
+              {% for station_name in station_names %}
+                <option value="{{ station_name[0] }}">{{ station_name[1] }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Input Table -->
+          <table id="moduleTable" class="table table-bordered text-center mt-4">
+            <thead>
+              <tr>
+                <th>Left</th>
+                <th>Right</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <select name="module_id_left[]" required class="form-control">
+                    <option value="">Select Module ID</option>
+                    {% for module_id in module_ids %}
+                    <option value="{{ module_id[0] }}">{{ module_id[1] }}</option>
+                    {% endfor %}
+                  </select>
+                </td>
+                <td>
+                  <select name="module_id_right[]" required class="form-control">
+                    <option value="">Select Module ID</option>
+                    {% for module_id in module_ids %}
+                    <option value="{{ module_id[0] }}">{{ module_id[1] }}</option>
+                    {% endfor %}
+                  </select>
+                </td>
+                <td></td> <!-- First row does not have a delete button -->
+              </tr>
+            </tbody>
+          </table>
+          <button type="button" id="addRowBtn" class="btn btn-secondary">Add Row</button>
+
+          <!-- File Upload Fields -->
+          <style>
+            .file-row label {
+                font-weight: bold;
+            }
+        </style> 
+        
+        
+        <div class="mt-4">
+            <label class="form-label">Upload Files:</label>
+            <div class="file-row">
+                <label for="Tracker ROOT File" class="bold-label">Tracker ROOT File:</label>
+                <input type="file" id="Tracker ROOT File" name="Tracker ROOT File">
+            </div>
+            <div class="file-row">
+                <label for="Tracker Monitor ROOT File" class="bold-label">Tracker Monitor ROOT File:</label>
+                <input type="file" id="Tracker Monitor ROOT File" name="Tracker Monitor ROOT File">
+            </div>
+            <div class="file-row">
+                <label for="Press Supply ROOT File" class="bold-label">Press Supply ROOT File:</label>
+                <input type="file" id="Press Supply ROOT File" name="Press Supply ROOT File">
+            </div>
+            <div class="file-row">
+                <label for="Burnin Box ROOT File" class="bold-label">Burnin Box ROOT File:</label>
+                <input type="file" id="Burnin Box ROOT File" name="Burnin Box ROOT File" >
+            </div>
+        </div>
+
+          <!-- CKEditor Comment Box -->
+          <div class="mt-4">
+            <label class="form-label">Comments</label>
+            <textarea id="comments" name="comments" class="form-control"></textarea>
+          </div>
+
+          <!-- Submit Button -->
+          <div class="text-center mt-4">
+            <button type="submit" class="btn btn-primary">Submit</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+document.getElementById("addRowBtn").addEventListener("click", function () {
+    let tableBody = document.querySelector("#moduleTable tbody");
+    let newRow = document.createElement("tr");
+    let moduleOptions = document.querySelector('select[name="module_id_left[]"]').innerHTML;
+
+    newRow.innerHTML = `<td><select name="module_id_left[]" class="form-control">${moduleOptions}</select></td>
+                        <td><select name="module_id_right[]" class="form-control">${moduleOptions}</select></td>
+                        <td><button type="button" class="btn btn-danger deleteRowBtn">Delete</button></td>`;
+
+    tableBody.appendChild(newRow);
+    newRow.querySelector(".deleteRowBtn").addEventListener("click", function () { newRow.remove(); });
+});
+</script>
+
+{% endblock %}
