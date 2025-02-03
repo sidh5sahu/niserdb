@@ -18,7 +18,7 @@
       align-items: center; /* Center the links horizontally */
       width: 100%; /* Make the box full width */
       max-width: 900px; /* Limit the box width */
-      height: 800px; /* Set a fixed height for the box */
+      height: 1000px; /* Set a fixed height for the box */
       border: 2px solid #ffffff; /* Border for the box */
       padding: 40px; /* Padding inside the box */
       background-color: #f8f9fa; /* Light background color */
@@ -53,8 +53,15 @@
       <div class="collapse navbar-collapse">
         <ul class="navbar-nav ml-auto">
           <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('home') }}">Home</a>
+            <a class="nav-link" href="{{ url_for('secrets') }}">Home</a>
           </li>
+          <li class="nav-item">
+            <a class="nav-link" href="{{ url_for('show_database_table') }}">DataBase</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="{{ url_for('work_flow') }}">WorkFlow</a>
+          </li>
+
           <!-- TODO: Hide the Login/Registration navigation for logged-in users -->
           {% if not current_user.is_authenticated: %}
           <li class="nav-item">
@@ -65,7 +72,7 @@
           </li>
           {% else: %}
           <li class="nav-item">
-            <a class="nav-link" href="{{ url_for('logout') }}"> Log Out ({{ current_user.username }})</a>
+            <a class="nav-link" href="{{ url_for('logout') }}"> LogOut ({{ current_user.username }})</a>
           </li>
           {% endif %}
           <li class="nav-item">
