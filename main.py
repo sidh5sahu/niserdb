@@ -1579,13 +1579,4 @@ def update_record(model, primary_id, field_name, new_value):
         db.session.rollback()
         raise e  
 if __name__ == "__main__":
-    app.run(host='0.0.0.0', port=9999, debug=True)
-
-
-
-
-
-
-
-
-
+    app.run(host='0.0.0.0', port=8888, debug=True)
