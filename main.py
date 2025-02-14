@@ -700,8 +700,8 @@ def get_add_station_form_data(form,img_name):
 
 def material_receiver_form_dict(form ,filename):
     materials = {"material_type":None,"common_data":None,"material_data":None}
-    materials["common_data"] = {"received_from":form.get('received_from', 'Unknown'),"date":form.get('date', 'Unknown'),
-                                "temperature":form.get('temperature', 'Unknown'),"humidity":form.get('humidity', 'Unknown'), "dew_point":form.get('dew_point', 'Unknown'),"station_id":int(form.get('station_name', 'Unknown')),
+    materials["common_data"] = {"received_from":form.get('received_from', 'Unknown'),"po_number": form.get('po_number', 'Unknown'), "date":form.get('date', 'Unknown'),
+                                "temperature":form.get('temperature', 'Unknown'),"humidity":form.get('humidity', 'Unknown'), "dew_point":form.get('dew_point', 'Unknown'), "station_id":int(form.get('station_name', 'Unknown')),
                                 "material_comment":form.get('material_comment', ''),"img_url":None}
     material_data = {"Sensor":None,"FEH":None,"SEH":None,"Main Bridge":None ,"Stump Bridge":None,"Glue":None,"Kapton Tapes":None,
                      "Optical Fibre":None ,"Wire Bonder":None , "Other":[]}
@@ -1392,13 +1392,15 @@ def save_material_receiving_data_to_db(form_data_dict):
     material_data = {
         "received_from": form_data_dict["common_data"]["received_from"],
         "received_date": received_date_value, 
+        "po_number": form_data_dict["common_data"]["po_number"],
         "material_name": form_data_dict["material_type"],
         "img": form_data_dict["common_data"]["img_url"],
         "comment": form_data_dict["common_data"]["material_comment"],
         "user_id": get_current_user_id(),  
         "datetime_id": save_datetime_to_db(form_data_dict["common_data"]["date"]), 
         "temp_humi_dew_id": save_temp_humi_dew_to_db({"temperature":form_data_dict["common_data"]["temperature"],"dew_point":form_data_dict["common_data"]["dew_point"],"humidity":form_data_dict["common_data"][ "humidity"]}), 
-        "station_id": form_data_dict["common_data"]["station_id"]  
+        "station_id": form_data_dict["common_data"]["station_id"],  
+        
     }
     print(material_data)
     valid_fields = {column.name for column in MaterialReceivingCommonTable.__table__.columns}
@@ -1529,6 +1531,7 @@ def save_material_receiving_data_to_db(form_data_dict):
     except Exception as e:
         db.session.rollback()
         raise e
+    
 def save_burnin_test_data(data_dict):
     working_date = data_dict.get("workingDate")
     if not working_date:
@@ -1579,13 +1582,4 @@ def update_record(model, primary_id, field_name, new_value):
         db.session.rollback()
         raise e  
 if __name__ == "__main__":
-    app.run(host='0.0.0.0', port=9999, debug=True)
-
-
-
-
-
-
-
-
-
+    app.run(host='0.0.0.0', port=8888, debug=True)

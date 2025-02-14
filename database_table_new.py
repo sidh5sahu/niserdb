@@ -210,8 +210,9 @@ class MaterialReceivingCommonTable(db.Model):
     __tablename__ = "MaterialReceivingCommonTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # Fields
-    received_from: Mapped[str] = mapped_column(String(255), nullable=False)  # Who the material was received from
+    received_from: Mapped[str] = mapped_column(String(255), nullable=False)  # Whom the material was received from
     received_date: Mapped[datetime.datetime] = mapped_column(DateTime, nullable=False)  # Date received
+    po_number: Mapped[str] = mapped_column(String(255), nullable=True)  # Purchase order number
     material_name: Mapped[str] = mapped_column(String(255), nullable=False)  # Name of the material
     img: Mapped[str] = mapped_column(String(1000), nullable=True)  # Image path
     comment: Mapped[str] = mapped_column(String(4000), nullable=True)  # Any additional comments
@@ -250,7 +251,7 @@ class MaterialReceivingCommonTable(db.Model):
         """
         try:
             # Ensure the required keys are provided in entry_data
-            required_fields = {"received_from", "received_date", "material_name", "user_id", "datetime_id", "temp_humi_dew_id", "station_id"}
+            required_fields = {"received_from", "received_date","po_number", "material_name", "user_id", "datetime_id", "temp_humi_dew_id", "station_id"}
             missing_fields = required_fields - entry_data.keys()
             
             if missing_fields:
