@@ -1,6 +1,5 @@
 {% extends "base1.html" %}
 {% block content %}
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -16,6 +15,13 @@
                     columnClass[i].style.display = checkbox.checked ? "table-cell" : "none";
                 }
             });
+        }
+
+        function downloadFile() {
+            let selectedFile = document.getElementById('fileDropdown').value;
+            if (selectedFile) {
+                window.location.href = `/download/${selectedFile}`;
+            }
         }
     </script>
     <style>
@@ -81,6 +87,17 @@
             {% endfor %}
         </tbody>
     </table>
+    <!-- File Download Section -->
+    <div>
+        <h4>Select File to Download:</h4>
+        <select id="fileDropdown">
+            <option value="">--Select File--</option>
+            {% for file in files %}
+                <option value="{{ file }}">{{ file }}</option>
+            {% endfor %}
+        </select>
+        <button onclick="downloadFile()">Download</button>
+    </div>
 </body>
 </html>
 {% endblock %}

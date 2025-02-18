@@ -228,12 +228,20 @@ def show_module():
 @app.route("/show_database_table", methods=["GET", "POST"])
 @login_required
 def show_database_table():
-    selected_table = request.form.get("table_name", "Users")  
-    model = TABLES.get(selected_table, UserTable) 
+    directory = app.config["UPLOAD_WORKFLOW_FILES"]
+    files = os.listdir(directory)
+    files = [f for f in files if os.path.isfile(os.path.join(directory, f))]
+    selected_table = request.form.get("table_name", "Users")
+    model = TABLES.get(selected_table, UserTable)
     columns = [column.name for column in model.__table__.columns]
     rows = model.query.all()
     rows_data = [{column: getattr(row, column) for column in columns} for row in rows]
-    return render_template("show_db_table.html", tables=TABLES.keys(), selected_table=selected_table, columns=columns, rows=rows_data)
+    return render_template("show_db_table.html", files=files, directory=directory, tables=TABLES.keys(), selected_table=selected_table, columns=columns, rows=rows_data)
+
+@app.route('/download/<filename>')
+def download(filename):
+    directory = app.config["UPLOAD_WORKFLOW_FILES"]
+    return send_from_directory(directory, filename)
 
 def process_data(data):
     tables = {}
@@ -296,9 +304,10 @@ def logout():
     return redirect(url_for('home'))
 
 # this part meant for downloding the report corresponding to a perticular module
-@app.route('/download')
+
+@app.route('/download_module_report')
 @login_required
-def download():
+def download_module_report():
     return send_from_directory("static", path="files/cheat_sheet.pdf")
 
 
@@ -311,6 +320,10 @@ def download():
 @login_required
 def add_data():
     workflow_name = request.args.get('workflow_name', 'Workflow')
+
+    # Initialize breadcrumbs
+    breadcrumbs = [("Home", url_for('home')), ("Workflow", url_for('work_flow'))]
+
     if workflow_name=="Material Receiver" :
         if request.method == "POST":
             time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S")
@@ -322,8 +335,9 @@ def add_data():
                 f.write(json.dumps(form_data_dict) + "\n") 
             return redirect(url_for('work_flow'))
         else:
-            return render_template("material_reciever.html",select_material="Jig",station_names = get_station_info())
+            return render_template("material_reciever.html",breadcrumbs=breadcrumbs,select_material="Jig",station_names = get_station_info())
     elif workflow_name == "Visual Inspection":
+        breadcrumbs.append(("Visual Inspection", "#"))
         datetime_data ='2025-02-07'
         record_id = save_datetime_to_db(datetime_data)
         print(record_id)
@@ -334,9 +348,10 @@ def add_data():
 }
         new_temp_humi_dew_record_id = save_temp_humi_dew_to_db(temp_humi_dew_data)
         print(new_temp_humi_dew_record_id)
-        return render_template("visual_type.html")
+        return render_template("visual_type.html", breadcrumbs=breadcrumbs)
 
     elif workflow_name == "Kapton Gluing":
+        breadcrumbs.append(("Kapton Gluing", "#"))
         form = KaptonGluing()
         form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id")
         form.part_A_batch_no.choices = get_field_values_with_id(GlueTable,"glue_batch_id")
@@ -359,6 +374,7 @@ def add_data():
             #SaveToDataBase().save_kapton_gluing_form(form,db, app.config['UPLOAD_WORKFLOW_FILES'])
             return redirect(url_for('work_flow'))
     elif workflow_name == "Hv Form":
+        
         form = HvForm()
         sensor_type_ids = [(sensor[0],f"{sensor[1]} ({sensor[2]})") for sensor in get_field_values_with_id(SensorTable, "sensor_id","sensor_type") if sensor[2]]
         form.sensor_id.choices = sensor_type_ids
@@ -378,8 +394,9 @@ def add_data():
     elif workflow_name == "Iv Form":
         
         form = IvForm()
-        
-        form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id","sensor_type")
+        # form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id","sensor_type")
+        sensor_type_ids = sensor_type_ids = [(sensor[0],f"{sensor[1]} ({sensor[2]})") for sensor in get_field_values_with_id(SensorTable, "sensor_id","sensor_type") if sensor[2]]        
+        form.sensor_id.choices = sensor_type_ids
         form.station.choices = get_station_info()
         if form.validate_on_submit():
             time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S")
@@ -393,6 +410,7 @@ def add_data():
             #SaveToDataBase().save_hv_iv_form(form, db, app.config['UPLOAD_WORKFLOW_FILES'])
             return redirect(url_for('work_flow'))
     elif workflow_name == "Sensor Gluing":
+        breadcrumbs.append(("Sensor Gluing", "#"))
         form = SensorGluing()
         form.part_A_batch_no.choices = get_field_values_with_id(GlueTable, "glue_batch_id")
         form.part_B_batch_no.choices = get_field_values_with_id(GlueTable, "glue_batch_id")
@@ -551,7 +569,7 @@ def add_data():
                 f.write(json.dumps(data_dict) + "\n") 
             return redirect(url_for('work_flow'))
         return render_template("BurninTest.html",module_ids =get_field_values_with_id(HybridGluingTable,"module_id"),station_names=get_station_info())
-    return render_template("visual_inspection.html", form=form, process_name=workflow_name)
+    return render_template("visual_inspection.html", form=form, process_name=workflow_name, breadcrumbs=breadcrumbs)
 
 
 
@@ -1582,4 +1600,4 @@ def update_record(model, primary_id, field_name, new_value):
         db.session.rollback()
         raise e  
 if __name__ == "__main__":
-    app.run(host='0.0.0.0', port=8888, debug=True)
+    app.run(host='0.0.0.0', port=8880, debug=True)
