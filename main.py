@@ -228,6 +228,7 @@ def show_module():
 @app.route("/show_database_table", methods=["GET", "POST"])
 @login_required
 def show_database_table():
+<<<<<<< HEAD
     directory = app.config["UPLOAD_WORKFLOW_FILES"]
     files = os.listdir(directory)
     files = [f for f in files if os.path.isfile(os.path.join(directory, f))]
@@ -243,6 +244,15 @@ def download(filename):
     directory = app.config["UPLOAD_WORKFLOW_FILES"]
     return send_from_directory(directory, filename)
 
+=======
+    selected_table = request.form.get("table_name", "Users")  
+    model = TABLES.get(selected_table, UserTable) 
+    columns = [column.name for column in model.__table__.columns]
+    rows = model.query.all()
+    rows_data = [{column: getattr(row, column) for column in columns} for row in rows]
+    return render_template("show_db_table.html", tables=TABLES.keys(), selected_table=selected_table, columns=columns, rows=rows_data)
+
+>>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
 def process_data(data):
     tables = {}
     if not data:
@@ -320,6 +330,7 @@ def download_module_report():
 @login_required
 def add_data():
     workflow_name = request.args.get('workflow_name', 'Workflow')
+<<<<<<< HEAD
 
     # Initialize breadcrumbs
     breadcrumbs = [("Home", url_for('home')), ("Workflow", url_for('work_flow'))]
@@ -352,6 +363,34 @@ def add_data():
 
     elif workflow_name == "Kapton Gluing":
         breadcrumbs.append(("Kapton Gluing", "#"))
+=======
+    if workflow_name=="Material Receiver" :
+        if request.method == "POST":
+            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S")
+            file_name = f"material_receiver_{request.form.getlist('material_type[]')[0]}_{time_stamp}"
+            form_data_dict = material_receiver_form_dict(request.form, file_name)
+            print("form data dict", form_data_dict)
+            save_material_receiving_data_to_db(form_data_dict)
+            with open("form_data.jsonl", "a") as f:
+                f.write(json.dumps(form_data_dict) + "\n") 
+            return redirect(url_for('work_flow'))
+        else:
+            return render_template("material_reciever.html",select_material="Jig",station_names = get_station_info())
+    elif workflow_name == "Visual Inspection":
+        datetime_data ='2025-02-07'
+        record_id = save_datetime_to_db(datetime_data)
+        print(record_id)
+        temp_humi_dew_data = {
+    "temperature": 22.5,
+    "dew_point": 15.3,
+    "humidity": 65.4
+}
+        new_temp_humi_dew_record_id = save_temp_humi_dew_to_db(temp_humi_dew_data)
+        print(new_temp_humi_dew_record_id)
+        return render_template("visual_type.html")
+
+    elif workflow_name == "Kapton Gluing":
+>>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
         form = KaptonGluing()
         form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id")
         form.part_A_batch_no.choices = get_field_values_with_id(GlueTable,"glue_batch_id")
@@ -374,7 +413,10 @@ def add_data():
             #SaveToDataBase().save_kapton_gluing_form(form,db, app.config['UPLOAD_WORKFLOW_FILES'])
             return redirect(url_for('work_flow'))
     elif workflow_name == "Hv Form":
+<<<<<<< HEAD
         
+=======
+>>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
         form = HvForm()
         sensor_type_ids = [(sensor[0],f"{sensor[1]} ({sensor[2]})") for sensor in get_field_values_with_id(SensorTable, "sensor_id","sensor_type") if sensor[2]]
         form.sensor_id.choices = sensor_type_ids
@@ -394,9 +436,14 @@ def add_data():
     elif workflow_name == "Iv Form":
         
         form = IvForm()
+<<<<<<< HEAD
         # form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id","sensor_type")
         sensor_type_ids = sensor_type_ids = [(sensor[0],f"{sensor[1]} ({sensor[2]})") for sensor in get_field_values_with_id(SensorTable, "sensor_id","sensor_type") if sensor[2]]        
         form.sensor_id.choices = sensor_type_ids
+=======
+        
+        form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id","sensor_type")
+>>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
         form.station.choices = get_station_info()
         if form.validate_on_submit():
             time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S")
@@ -410,7 +457,10 @@ def add_data():
             #SaveToDataBase().save_hv_iv_form(form, db, app.config['UPLOAD_WORKFLOW_FILES'])
             return redirect(url_for('work_flow'))
     elif workflow_name == "Sensor Gluing":
+<<<<<<< HEAD
         breadcrumbs.append(("Sensor Gluing", "#"))
+=======
+>>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
         form = SensorGluing()
         form.part_A_batch_no.choices = get_field_values_with_id(GlueTable, "glue_batch_id")
         form.part_B_batch_no.choices = get_field_values_with_id(GlueTable, "glue_batch_id")
@@ -569,7 +619,11 @@ def add_data():
                 f.write(json.dumps(data_dict) + "\n") 
             return redirect(url_for('work_flow'))
         return render_template("BurninTest.html",module_ids =get_field_values_with_id(HybridGluingTable,"module_id"),station_names=get_station_info())
+<<<<<<< HEAD
     return render_template("visual_inspection.html", form=form, process_name=workflow_name, breadcrumbs=breadcrumbs)
+=======
+    return render_template("visual_inspection.html", form=form, process_name=workflow_name)
+>>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
 
 
 
@@ -718,8 +772,13 @@ def get_add_station_form_data(form,img_name):
 
 def material_receiver_form_dict(form ,filename):
     materials = {"material_type":None,"common_data":None,"material_data":None}
+<<<<<<< HEAD
     materials["common_data"] = {"received_from":form.get('received_from', 'Unknown'),"po_number": form.get('po_number', 'Unknown'), "date":form.get('date', 'Unknown'),
                                 "temperature":form.get('temperature', 'Unknown'),"humidity":form.get('humidity', 'Unknown'), "dew_point":form.get('dew_point', 'Unknown'), "station_id":int(form.get('station_name', 'Unknown')),
+=======
+    materials["common_data"] = {"received_from":form.get('received_from', 'Unknown'),"date":form.get('date', 'Unknown'),
+                                "temperature":form.get('temperature', 'Unknown'),"humidity":form.get('humidity', 'Unknown'), "dew_point":form.get('dew_point', 'Unknown'),"station_id":int(form.get('station_name', 'Unknown')),
+>>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
                                 "material_comment":form.get('material_comment', ''),"img_url":None}
     material_data = {"Sensor":None,"FEH":None,"SEH":None,"Main Bridge":None ,"Stump Bridge":None,"Glue":None,"Kapton Tapes":None,
                      "Optical Fibre":None ,"Wire Bonder":None , "Other":[]}
@@ -1410,15 +1469,22 @@ def save_material_receiving_data_to_db(form_data_dict):
     material_data = {
         "received_from": form_data_dict["common_data"]["received_from"],
         "received_date": received_date_value, 
+<<<<<<< HEAD
         "po_number": form_data_dict["common_data"]["po_number"],
+=======
+>>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
         "material_name": form_data_dict["material_type"],
         "img": form_data_dict["common_data"]["img_url"],
         "comment": form_data_dict["common_data"]["material_comment"],
         "user_id": get_current_user_id(),  
         "datetime_id": save_datetime_to_db(form_data_dict["common_data"]["date"]), 
         "temp_humi_dew_id": save_temp_humi_dew_to_db({"temperature":form_data_dict["common_data"]["temperature"],"dew_point":form_data_dict["common_data"]["dew_point"],"humidity":form_data_dict["common_data"][ "humidity"]}), 
+<<<<<<< HEAD
         "station_id": form_data_dict["common_data"]["station_id"],  
         
+=======
+        "station_id": form_data_dict["common_data"]["station_id"]  
+>>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
     }
     print(material_data)
     valid_fields = {column.name for column in MaterialReceivingCommonTable.__table__.columns}
@@ -1549,7 +1615,10 @@ def save_material_receiving_data_to_db(form_data_dict):
     except Exception as e:
         db.session.rollback()
         raise e
+<<<<<<< HEAD
     
+=======
+>>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
 def save_burnin_test_data(data_dict):
     working_date = data_dict.get("workingDate")
     if not working_date:
@@ -1585,6 +1654,22 @@ def save_burnin_test_data(data_dict):
 
     return burnin_test_record
 
+<<<<<<< HEAD
+=======
+def get_port():
+    default_port = 8080
+    port_file = "utilities/user_port.json"
+    username = os.popen(f"whoami").read().strip()
+
+    with open(port_file) as f:
+        json_data = json.load(f)
+
+    if username in json_data:
+        return json_data[username]
+    else:
+        return default_port
+
+>>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
 def update_record(model, primary_id, field_name, new_value):
     try:
         record = db.session.get(model, primary_id) 
@@ -1600,4 +1685,8 @@ def update_record(model, primary_id, field_name, new_value):
         db.session.rollback()
         raise e  
 if __name__ == "__main__":
+<<<<<<< HEAD
     app.run(host='0.0.0.0', port=8880, debug=True)
+=======
+    app.run(host='0.0.0.0', port=get_port(), debug=True)
+>>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988

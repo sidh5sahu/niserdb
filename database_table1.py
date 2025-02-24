@@ -146,7 +146,10 @@ class MaterialReceivingCommonTable(db.Model):
     # Fields
     received_from: Mapped[str] = mapped_column(String(255), nullable=False)  # Who the material was received from
     received_date:Mapped[datetime.date] = mapped_column(Date, nullable=False)
+<<<<<<< HEAD
     po_number: Mapped[str] = mapped_column(String(255), nullable=True)  # Purchase order number
+=======
+>>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
     material_name: Mapped[str] = mapped_column(String(255), nullable=False)  # Name of the material
     img: Mapped[str] = mapped_column(String(1000), nullable=True)  # Image path
     comment: Mapped[str] = mapped_column(String(4000), nullable=True)  # Any additional comments
