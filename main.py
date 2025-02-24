@@ -1566,7 +1566,7 @@ def save_burnin_test_data(data_dict):
 
 def get_port():
     default_port = 8080
-    port_file = "utilities/user_port.txt"
+    port_file = "utilities/user_port.json"
     username = os.popen(f"whoami").read().strip()
 
     with open(port_file) as f:
