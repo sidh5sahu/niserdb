@@ -1,7 +1,7 @@
 {% from "bootstrap5/form.html" import render_form %}
 {% extends "base1.html" %} {% block content %}
 
-<div class="container">
+<main class="mb-4">
   <nav aria-label="breadcrumb">
     <ol class="breadcrumb">
       <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
@@ -27,12 +27,7 @@
       {% endif %}
     </ol>
   </nav>
-</div>
 
-
-
-<main class="mb-4">
-  <div class="container">
     <div class="row justify-content-center">
       <!-- Adding Flash message here for users trying to register twice -->
       <div class="col-lg-8 col-md-10 mx-auto text-center">

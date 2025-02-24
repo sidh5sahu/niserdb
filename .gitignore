@@ -27,3 +27,6 @@ niser_dump.sql
 TrackerHistos_10.root
 NOISE_TEST_IMAGE_TrackerHistos_10_Iteration_start_2024-09-04_20-25-52_FEH0.png
 form_data.jsonl
+templates/base1old.html
+templates/show_db_tableold.html
+templates/workflow_old.html

@@ -1,23 +1,6 @@
 {% extends "base1.html" %} {% block content %}
 
 <main class="mb-4">
-  <div class="container">
-    <div class="row">
-      <!-- Adding Flash message here for users trying to register twice -->
-      <div class="col-lg-8 col-md-10 mx-auto">
-        <!--Rendering login form here-->
-        
-
-<!-- <h2 class="text-center text-white bg-primary py-2 px-4 rounded shadow-sm">
-  Work Flow
-</h2> -->
-<h2 class="custom-heading">
-  Work Flow
-</h2>
-
-<div class="container">
-  
-  <!-- Breadcrumb Navigation -->
   <nav aria-label="breadcrumb">
     <ol class="breadcrumb">
       <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
@@ -29,8 +12,49 @@
       {% endif %}
     </ol>
   </nav>
+  <div class="container">
+    <div class="row">
+      <!-- Adding Flash message here for users trying to register twice -->
+      <div class="col-lg-8 col-md-10 mx-auto">
+        <!--Rendering login form here-->
+        
 
-  <h2>Workflow</h2>
+<!-- <h2 class="text-center text-white bg-primary py-2 px-4 rounded shadow-sm">
+  Work Flow
+</h2> -->
+ <!-- Breadcrumb Navigation -->
+ <!-- <nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('work_flow') }}">Workflow</a></li>
+      {% if request.args.get('workflow_name') %}
+        <li class="breadcrumb-item active" aria-current="page">
+          {{ request.args.get('workflow_name') }}
+        </li>
+      {% endif %}
+    </ol>
+  </nav> -->
+
+<h2 class="custom-heading">
+  Work Flow
+</h2>
+
+<div class="container">
+  
+  <!-- Breadcrumb Navigation -->
+  <!-- <nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('work_flow') }}">Workflow</a></li>
+      {% if request.args.get('workflow_name') %}
+        <li class="breadcrumb-item active" aria-current="page">
+          {{ request.args.get('workflow_name') }}
+        </li>
+      {% endif %}
+    </ol>
+  </nav> -->
+
+  <!-- <h2>Workflow</h2> -->
 
 <div class="container text-center my-5">
     <div class ="long-box">

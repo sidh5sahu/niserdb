@@ -1,22 +1,23 @@
 {% extends "base1.html" %}
 {% block content %}
 <main class="mb-4">
+  <!-- <div class="container"> -->
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('work_flow') }}">Workflow</a></li>
+        <li class="breadcrumb-item">
+          <a href="{{ url_for('add_data', workflow_name='Wire Bonding') }}">Wire Bonding</a>
+        </li>
+      </ol>
+    </nav>
+  </div>
   <div class="container"> 
     <h2 class="text-center text-white bg-primary py-2 px-4 rounded shadow-sm">Wire Bonding</h2>
     <form method="POST" enctype="multipart/form-data">
       {{ form.hidden_tag() }}
 
-      <div class="container">
-        <nav aria-label="breadcrumb">
-          <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
-            <li class="breadcrumb-item"><a href="{{ url_for('work_flow') }}">Workflow</a></li>
-            <li class="breadcrumb-item">
-              <a href="{{ url_for('add_data', workflow_name='Wire Bonding') }}">Wire Bonding</a>
-            </li>
-          </ol>
-        </nav>
-      </div>
+      
 
       <!-- Module ID -->
       <div class="container mt-5">
@@ -112,8 +113,8 @@
         </tbody>
       </table>
 
-      
-      <!-- Top -->
+<!--       
+      Top
       <h3 class="mt-4 text-center">Top</h3>
       <table class="table table-bordered text-center" id="top-table">
         <thead>
@@ -150,7 +151,7 @@
             <td><input type="number" name="bottom_standard_deviation" step="0.1" class="form-control"></td>
           </tr>
         </tbody>
-      </table>
+      </table> -->
 
       
       <!-- Top -->
