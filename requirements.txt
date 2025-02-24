@@ -1,9 +1,16 @@
+bleach
+Bootstrap_Flask
+click
 Flask
 flask_bootstrap
 flask_ckeditor
 flask_login
 flask_sqlalchemy
 flask_wtf
+gunicorn
+Jinja2
+MarkupSafe
+psycopg2-binary
 SQLAlchemy
 Werkzeug
 WTForms
