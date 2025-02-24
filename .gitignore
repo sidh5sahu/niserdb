@@ -230,3 +230,5 @@ form_data.jsonl
 templates/base1old.html
 templates/show_db_tableold.html
 templates/workflow_old.html
+main_test.py
+database_table.py
