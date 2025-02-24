@@ -2,10 +2,33 @@
 {% block content %}
 
 <main class="mb-4">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('work_flow') }}">Workflow</a></li>
+      <li class="breadcrumb-item">
+        <a href="{{ url_for('add_data', workflow_name='Material Receiver') }}">Material Receiver</a>
+      </li>
+    </ol>
+  </nav>
   <div class="container">
     <div class="row">
       <div class="col-lg-8 col-md-10 mx-auto">
         <h2 class="text-center text-white bg-primary py-2 px-4 rounded shadow-sm">Material Receiver</h2>
+
+        <div class="container">
+          <!-- <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+              <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+              <li class="breadcrumb-item"><a href="{{ url_for('work_flow') }}">Workflow</a></li>
+              <li class="breadcrumb-item">
+                <a href="{{ url_for('add_data', workflow_name='Material Receiver') }}">Material Receiver</a>
+              </li>
+            </ol>
+          </nav> -->
+        
+          <!-- <h2>Material Receiver</h2> -->
+        </div>
 
         <!-- Material Dropdown -->
         <div class="form-group mt-4">
@@ -41,7 +64,7 @@
         <form id="material-form" method="POST" enctype="multipart/form-data" class="mt-4 d-none">
           <h3 id="form-title" class="text-center"></h3>
 
-          <!-- Received From and Date -->
+          <!-- Received From, Date, and PO Number -->
           <div class="row mt-3">
             <div class="col">
               <label for="received-from" class="form-label">Received From</label>
@@ -50,6 +73,10 @@
             <div class="col">
               <label for="date" class="form-label">Date</label>
               <input type="date" name="date" id="date" class="form-control" required />
+            </div>
+            <div class="col">
+              <label for="po-number" class="form-label">PO Number</label>
+              <input type="text" name="po_number" id="po-number" class="form-control" required />
             </div>
           </div>
 

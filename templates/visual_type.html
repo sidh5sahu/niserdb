@@ -1,5 +1,7 @@
 {% extends "base1.html" %} {% block content %}
 
+
+
 <style>
   .long-box {
     display: flex;
@@ -35,6 +37,36 @@
   }
 </style>  
 
+
+<div class="container">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('work_flow') }}">Workflow</a></li>
+
+      {% if request.args.get('workflow_name') == "Visual Inspection" %}
+        <li class="breadcrumb-item">
+          <a href="{{ url_for('add_data', workflow_name='Visual Inspection') }}">Visual Inspection</a>
+        </li>
+      {% endif %}
+
+      <!-- Show the selected material type -->
+      {% if request.args.get('material_type') %}
+        <li class="breadcrumb-item active" aria-current="page">
+          {{ request.args.get('material_type')
+            .replace('_visual', '') 
+            .replace('_', ' ')       
+            | title                 
+          }}
+        </li>
+      {% endif %}
+    </ol>
+  </nav>
+</div>
+
+
+
+
 <main class="mb-4">
   <div class="container">
     <div class="row">
@@ -47,12 +79,13 @@
 </h2>
 <div class="container text-center my-5">
     <div class ="long-box">
-      <!-- 10 Links in the long rectangular box -->
-      <a href="{{url_for('visual_inspection_data', material_type = 'sensor_visual')}}" class="link-box">Sensor</a>
-      <a href="{{url_for('visual_inspection_data', material_type = 'FEH_visual')}}" class="link-box">FEH</a>
-      <a href="{{url_for('visual_inspection_data', material_type = 'SEH_visual')}}" class="link-box">SEH</a>
-      <a href="{{url_for('visual_inspection_data', material_type = 'main_bridge_visual')}}" class="link-box">Main Bridge</a>
-      <a href="{{url_for('visual_inspection_data', material_type = 'stump_bridge_visual')}}" class="link-box">Stump Bridge</a>
+     
+      <a href="{{ url_for('visual_inspection_data', workflow_name='Visual Inspection', material_type='sensor_visual') }}" class="link-box">Sensor</a>
+      <a href="{{ url_for('visual_inspection_data', workflow_name='Visual Inspection', material_type='FEH_visual') }}" class="link-box">FEH</a>
+      <a href="{{ url_for('visual_inspection_data', workflow_name='Visual Inspection', material_type='SEH_visual') }}" class="link-box">SEH</a>
+      <a href="{{ url_for('visual_inspection_data', workflow_name='Visual Inspection', material_type='main_bridge_visual') }}" class="link-box">Main Bridge</a>
+      <a href="{{ url_for('visual_inspection_data', workflow_name='Visual Inspection', material_type='stump_bridge_visual') }}" class="link-box">Stump Bridge</a>
+
     </div>
   </div>
 
@@ -68,28 +101,5 @@
     </div>
   </div>
 </main>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 {% endblock %}

@@ -214,39 +214,19 @@ celerybeat.pid
 # Environments
 .env
 .venv
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
+__init.py__
+__pycache__
+TEST_DATABASE
+static/
 
-# Spyder project settings
-.spyderproject
-.spyproject
-
-# Rope project settings
-.ropeproject
-
-# mkdocs documentation
-/site
-
-# mypy
-.mypy_cache/
-.dmypy.json
-dmypy.json
-
-# Pyre type checker
-.pyre/
-
-# pytype static type analyzer
-.pytype/
-
-# Cython debug symbols
-cython_debug/
-
-# PyCharm
-#  JetBrains specific template is maintained in a separate JetBrains.gitignore that can
-#  be found at https://github.com/github/gitignore/blob/main/Global/JetBrains.gitignore
-#  and can be added to the global gitignore or merged into this file.  For a more nuclear
-#  option (not recommended) you can uncomment the following to ignore the entire idea folder.
-#.idea/
+instance/your_database.db
+instance/niser.db
+.ipynb_checkpoints/Untitled-checkpoint.ipynb
+Untitled.ipynb
+niser_dump.sql
+TrackerHistos_10.root
+NOISE_TEST_IMAGE_TrackerHistos_10_Iteration_start_2024-09-04_20-25-52_FEH0.png
+form_data.jsonl
+templates/base1old.html
+templates/show_db_tableold.html
+templates/workflow_old.html
