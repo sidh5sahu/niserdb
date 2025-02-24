@@ -1599,5 +1599,21 @@ def update_record(model, primary_id, field_name, new_value):
     except Exception as e:
         db.session.rollback()
         raise e  
+
+def get_port():
+    default_port = 8080
+    port_file = "utilities/user_port.json"
+    username = os.popen(f"whoami").read().strip()
+
+    with open(port_file) as f:
+        json_data = json.load(f)
+
+    if username in json_data:
+        return json_data[username]
+    else:
+        return default_port
+
 if __name__ == "__main__":
-    app.run(host='0.0.0.0', port=8880, debug=True)
+    port = get_port()
+    print(f"\033[1mRunning the application on port: {port}\033[0m")
+    app.run(host='0.0.0.0', port=port, debug=True)
