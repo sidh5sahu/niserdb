@@ -1564,6 +1564,19 @@ def save_burnin_test_data(data_dict):
 
     return burnin_test_record
 
+def get_port():
+    default_port = 8080
+    port_file = "utilities/user_port.txt"
+    username = os.popen(f"whoami").read().strip()
+
+    with open(port_file) as f:
+        json_data = json.load(f)
+
+    if username in json_data:
+        return json_data[username]
+    else:
+        return default_port
+
 def update_record(model, primary_id, field_name, new_value):
     try:
         record = db.session.get(model, primary_id) 
@@ -1579,4 +1592,4 @@ def update_record(model, primary_id, field_name, new_value):
         db.session.rollback()
         raise e  
 if __name__ == "__main__":
-    app.run(host='0.0.0.0', port=8888, debug=True)
+    app.run(host='0.0.0.0', port=get_port(), debug=True)
