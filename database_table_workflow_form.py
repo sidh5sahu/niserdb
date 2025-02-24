@@ -545,8 +545,15 @@ class SensorGluingTable(db.Model):
     top_sensor_id: Mapped[int] = mapped_column(ForeignKey("SensorTable.id"), nullable=False)
     sensor = relationship("SensorTable", back_populates="sensor_gluing")
 
-    mainbridgeid: Mapped[int] = mapped_column(ForeignKey("MainBridgeTable.id"), nullable=False)
-    main_bridge = relationship("MainBridgeTable", back_populates="sensor_gluing")
+    # mainbridgeid: Mapped[int] = mapped_column(ForeignKey("MainBridgeTable.id"), nullable=False)
+    # main_bridge = relationship("MainBridgeTable", back_populates="sensor_gluing")
+
+    # ✅ Updated: Separate Left & Right Main Bridge IDs
+    mainbridgeid_left: Mapped[int] = mapped_column(ForeignKey("MainBridgeTable.id"), nullable=False)
+    mainbridgeid_right: Mapped[int] = mapped_column(ForeignKey("MainBridgeTable.id"), nullable=False)
+    main_bridge_left = relationship("MainBridgeTable", foreign_keys=[mainbridgeid_left])
+    main_bridge_right = relationship("MainBridgeTable", foreign_keys=[mainbridgeid_right])
+    
 
     stumpbridge_id: Mapped[int] = mapped_column(ForeignKey("StumpBridgeTable.id"), nullable=False)
     stump_bridge = relationship("StumpBridgeTable", back_populates="sensor_gluing")
