@@ -39,11 +39,7 @@ class AddStationForm(FlaskForm):
     station_is_active = BooleanField("Is station active in this status")
     station_operator = StringField("Operator", validators=[DataRequired()])
     station_iteration_number = StringField("Iteration Number", validators=[DataRequired()])
-<<<<<<< HEAD
     station_remarks = TextAreaField("Remarks", validators=[Optional()])
-=======
-    station_remarks = TextAreaField("Remarks", validators=[DataRequired()])
->>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
     submit= SubmitField("Save Station")
 
     # Link to the User table via the `username` field
@@ -62,11 +58,7 @@ class SensorVisualForm(FlaskForm):
     station = SelectField("Station", validators=[DataRequired()])
     working_date = DateField("Working Date", validators=[DataRequired()])
     image = FileField("Upload Image", validators=[DataRequired()]) # compulsary 
-<<<<<<< HEAD
     comment = TextAreaField("Comments", validators=[Optional()])
-=======
-    comment = TextAreaField("Comments", validators=[DataRequired()])
->>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
     submit = SubmitField("Save")
 class FEHVisualForm(FlaskForm):
     material_id = SelectField("FEH ID", validators=[DataRequired()])
@@ -76,11 +68,7 @@ class FEHVisualForm(FlaskForm):
     station = SelectField("Station", validators=[DataRequired()])
     working_date = DateField("Working Date", validators=[DataRequired()])
     image = FileField("Upload Image", validators=[DataRequired()]) # compulsary 
-<<<<<<< HEAD
     comment = TextAreaField("Comments", validators=[Optional()])
-=======
-    comment = TextAreaField("Comments", validators=[DataRequired()])
->>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
     submit = SubmitField("Save")
 class SEHVisualForm(FlaskForm):
     material_id = SelectField("SEH ID", validators=[DataRequired()])
@@ -90,11 +78,7 @@ class SEHVisualForm(FlaskForm):
     station = SelectField("Station", validators=[DataRequired()])
     working_date = DateField("Working Date", validators=[DataRequired()])
     image = FileField("Upload Image", validators=[DataRequired()]) # compulsary 
-<<<<<<< HEAD
     comment = TextAreaField("Comments", validators=[Optional()])
-=======
-    comment = TextAreaField("Comments", validators=[DataRequired()])
->>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
     submit = SubmitField("Save")
 class MainBridgeVisualForm(FlaskForm):
     material_id = SelectField("Main Bridge ID", validators=[DataRequired()])
@@ -104,11 +88,7 @@ class MainBridgeVisualForm(FlaskForm):
     station = SelectField("Station", validators=[DataRequired()])
     working_date = DateField("Working Date", validators=[DataRequired()])
     image = FileField("Upload Image", validators=[DataRequired()]) # compulsary 
-<<<<<<< HEAD
     comment = TextAreaField("Comments", validators=[Optional()])
-=======
-    comment = TextAreaField("Comments", validators=[DataRequired()])
->>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
     submit = SubmitField("Save")
 class StumpBridgeVisualForm(FlaskForm):
     material_id = SelectField("Stump Bridge ID", validators=[DataRequired()])
@@ -118,11 +98,7 @@ class StumpBridgeVisualForm(FlaskForm):
     station = SelectField("Station", validators=[DataRequired()])
     working_date = DateField("Working Date", validators=[DataRequired()])
     image = FileField("Upload Image", validators=[DataRequired()]) # compulsary 
-<<<<<<< HEAD
     comment = TextAreaField("Comments", validators=[Optional()])
-=======
-    comment = TextAreaField("Comments", validators=[DataRequired()])
->>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
     submit = SubmitField("Save")
 
 # <-------------------------- Kapton Gluing Form (workflow ) ------------------------------------
@@ -152,11 +128,7 @@ class KaptonGluing(FlaskForm):
     jig_id = SelectField("Select Jig No.",validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
     image = FileField("Upload Image (optional)" )
-<<<<<<< HEAD
     comment = TextAreaField("Comments", validators=[Optional()])
-=======
-    comment = TextAreaField("Comments", validators=[DataRequired()])
->>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
     submit = SubmitField("Save")
 
 # ------------------------------Kapton Gluing End Form --------------------------------->
@@ -178,11 +150,7 @@ class HvForm(FlaskForm):
   # upload csv
     
     image = FileField("Upload Image(optional)")
-<<<<<<< HEAD
     comment = TextAreaField("Comments", validators=[Optional()])
-=======
-    comment = TextAreaField("Comments", validators=[DataRequired()])
->>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
     submit = SubmitField("Save")
 class IvForm(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
@@ -200,11 +168,7 @@ class IvForm(FlaskForm):
   # upload csv
     
     image = FileField("Upload Image(optional)")
-<<<<<<< HEAD
     comment = TextAreaField("Comments", validators=[Optional()])
-=======
-    comment = TextAreaField("Comments", validators=[DataRequired()])
->>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
     submit = SubmitField("Save")
 # ---------------------  HVIV form End------------------------------------------------>
 
@@ -231,11 +195,7 @@ class SensorGluing(FlaskForm):
     part_B_batch_no = SelectField("Polytec TC437 partB / Batch No :")
     station = SelectField("Station", validators=[DataRequired()])
     image = FileField("Upload Image")
-<<<<<<< HEAD
     comment = TextAreaField("Comments", validators=[Optional()])
-=======
-    comment = TextAreaField("Comments", validators=[DataRequired()])
->>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
     submit = SubmitField("Save")
 
 # -------------------------- Sensor Gluing Form End --------------------------->
@@ -254,11 +214,7 @@ class NeedleMetrologyForm(FlaskForm):
     del_theta = StringField("Rotation", validators=[DataRequired()])
     csv_excel= FileField("Upload Data (csv/excel)" ,validators=[DataRequired()])
     image = FileField("Upload Image (optional)" )
-<<<<<<< HEAD
     comment = TextAreaField("Comments", validators=[Optional()])
-=======
-    comment = TextAreaField("Comments", validators=[DataRequired()])
->>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
     submit = SubmitField("Save")
 
 # --------------------------  Needle Metrology Form End (workflow)--------------------->
@@ -278,11 +234,7 @@ class SkeletonTestForm(FlaskForm):
     ground_balancer_id = SelectField("Ground Balancer ID", validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
     file = FileField("Upload File ",validators=[DataRequired()])
-<<<<<<< HEAD
     comment = TextAreaField("Comments", validators=[Optional()])
-=======
-    comment = TextAreaField("Comments", validators=[DataRequired()])
->>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
     submit = SubmitField("Save")
 
 # ----------------------- SkeletonTest End ---------------------------------------- >
@@ -301,11 +253,7 @@ class HybridGluingForm(FlaskForm):
     part_B_batch_no = SelectField("Polytec TC437 partB / Batch No :")
     station = SelectField("Station", validators=[DataRequired()])
     image = FileField("Upload Image (optional)")
-<<<<<<< HEAD
     comment = TextAreaField("Comments", validators=[Optional()])
-=======
-    comment = TextAreaField("Comments", validators=[DataRequired()])
->>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
     submit = SubmitField("Save")
 
 # ------------------------ Hybrid Test Form End ---------------------------------------->
@@ -323,11 +271,7 @@ class ModuleEncapsulationForm(FlaskForm):
     glue_preparation_time = StringField("Glue Preparation Time", validators=[DataRequired()])
     jig = SelectField("Jig", validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
-<<<<<<< HEAD
     comment = TextAreaField("Comments", validators=[Optional()])
-=======
-    comment = TextAreaField("Comments", validators=[DataRequired()])
->>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
     img = FileField("Upload Image (Optional)")
     submit = SubmitField("Save")
 
@@ -338,11 +282,7 @@ class ModuleEncapsulationForm(FlaskForm):
 class ModuleData(FlaskForm):
     working_date = DateField("Working Date", validators=[DataRequired()])
     module_id = SelectField("Module_ID", validators=[DataRequired()])
-<<<<<<< HEAD
     comment = TextAreaField("Comments", validators=[Optional()])
-=======
-    comment = TextAreaField("Comments", validators=[DataRequired()])
->>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
     submit = SubmitField("Save")
 
 # --------------------- Module Save form End -------------------------------------------->
@@ -355,11 +295,7 @@ class WireBondingForm(FlaskForm):
     humidity = FloatField("Humidity", validators=[DataRequired()])
     dew_point = FloatField("Dew Point", validators=[DataRequired()])
     working_date = DateField('Working Date', format='%Y-%m-%d', validators=[DataRequired()])
-<<<<<<< HEAD
     comment = TextAreaField("Comments", validators=[Optional()])
-=======
-    comment = TextAreaField("Comments", validators=[DataRequired()])
->>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
     submit = SubmitField("Save")
 
 # ------------------------- Wire Bond Form End ----------------------------------------->
@@ -378,11 +314,7 @@ class NoiseTestForm_Ph2_ACF(FlaskForm):
     upload_folder3 = FileField("LV File:",validators=[DataRequired()])
     upload_folder4 = FileField("IV File:",validators=[DataRequired()])
     upload_folder5 = FileField("ROOT File:",validators=[DataRequired()])
-<<<<<<< HEAD
     comment = TextAreaField("Comments", validators=[Optional()])
-=======
-    comment = TextAreaField("Comments", validators=[DataRequired()])
->>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
     submit= SubmitField("Save")
 class NoiseTestForm_GIPHT(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
@@ -396,11 +328,7 @@ class NoiseTestForm_GIPHT(FlaskForm):
     upload_folder3 = FileField("LV File:",validators=[DataRequired()])
     upload_folder4 = FileField("IV File:",validators=[DataRequired()])
     upload_folder5 = FileField("ROOT File:",validators=[DataRequired()])
-<<<<<<< HEAD
     comment = TextAreaField("Comments", validators=[Optional()])
-=======
-    comment = TextAreaField("Comments", validators=[DataRequired()])
->>>>>>> 180595b3ee81f7e9f312ee4bcdca1d688a3cc988
     submit= SubmitField("Save")
 
 # add two a table with 2 column 5 rows with module id field and add 4 root file
