@@ -184,7 +184,7 @@ class SensorGluing(FlaskForm):
     bottom_sensor_id = SelectField("Bottom Sensor ID", validators=[DataRequired()])
     main_bridge_id = SelectField("Main Bridge ID", validators=[DataRequired()])
     stump_bridge_id = SelectField("Stump Bridge ID", validators=[DataRequired()])
-    module_spacing =  SelectField("Module Spacing" ,choices=[('1.8mm' , '1.8mm')],validators=[DataRequired()])
+    module_spacing =  SelectField("Module Spacing",choices=[('1.8mm' , '1.8mm')],validators=[DataRequired()])
     cooling_points = SelectField(
         'Cooling Point',
         choices=[('6 cp', '6 cp'), ('5 cp', '5 cp')],

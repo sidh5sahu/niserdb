@@ -27,12 +27,11 @@ below  import all the forms required , which is defined in the forms.py
 from forms import (
    
     AddStationForm ,
-   
     SensorVisualForm ,
     FEHVisualForm,
-   SEHVisualForm,
+    SEHVisualForm,
     MainBridgeVisualForm,
-   StumpBridgeVisualForm,
+    StumpBridgeVisualForm,
     KaptonGluing,
     HvForm,
     IvForm ,
@@ -53,7 +52,7 @@ now import all the stups related to the database tike the table and db , all are
 
 #from database_table import User , Station , db
 #TO DO: Need to change the import statement to import all the tables from database_table.py
-from database_table1 import (db , UserTable , DateTimeTable , StationTable , TempHumiDewTable ,MaterialReceivingCommonTable , SensorTable , FEHTable , SEHTable , MainBridgeTable , StumpBridgeTable ,
+from database_table_workflow_form import (db , UserTable , DateTimeTable , StationTable , TempHumiDewTable ,MaterialReceivingCommonTable , SensorTable , FEHTable , SEHTable , MainBridgeTable , StumpBridgeTable ,
 KaptonTapeTable , OtherTable , VTRxTable , GroundBalancerTable , GlueTable , WireBonderTable,JigTable, VSensorTable, VFEHTable , VSEHTable,
 VMainBridgeTable , VStumpBridgeTable , KaptonGluingTable , HVTable , IVTable , SensorGluingTable , NeedleMetrologyTable , SkeletonTestTable,
 HybridGluingTable , ModuleEncapsulationTable , WireBondingTable , NoiseTestPh2ACFTable , NoiseTestGIPHTTable , BurninTestTable )
@@ -77,7 +76,7 @@ os.makedirs(app.config["UPLOAD_WORKFLOW_FILES"], exist_ok=True)
 ckeditor = CKEditor(app)
 Bootstrap5(app)
 
-db_dir = os.path.join(os.path.abspath(os.path.dirname(__file__)), 'DATABASE', 'DB')
+db_dir = os.path.join(os.path.abspath(os.path.dirname(__file__)), 'DATABASE/DB')
 app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{os.path.join(db_dir, "nisers.db")}'
 db.init_app(app)
 

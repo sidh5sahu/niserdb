@@ -1,7 +1,7 @@
 from datetime import datetime
 from sqlalchemy.exc import IntegrityError
 from flask import Flask
-from database_table1 import db, UserTable  # Adjust the import to where your UserTable model is defined
+from database_table_workflow_form import db, UserTable  # Adjust the import to where your UserTable model is defined
 
 # Sample user data dictionary to add a new user to the UserTable
 user_data = {

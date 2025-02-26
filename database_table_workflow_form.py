@@ -547,7 +547,7 @@ class SensorGluingTable(db.Model):
 
     mainbridgeid: Mapped[int] = mapped_column(ForeignKey("MainBridgeTable.id"), nullable=False)
     main_bridge = relationship("MainBridgeTable", back_populates="sensor_gluing")
-
+    
     stumpbridge_id: Mapped[int] = mapped_column(ForeignKey("StumpBridgeTable.id"), nullable=False)
     stump_bridge = relationship("StumpBridgeTable", back_populates="sensor_gluing")
 
