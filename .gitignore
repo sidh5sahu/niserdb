@@ -217,7 +217,7 @@ celerybeat.pid
 __init.py__
 __pycache__
 TEST_DATABASE
-static/
+
 
 instance/your_database.db
 instance/niser.db
@@ -231,4 +231,6 @@ templates/base1old.html
 templates/show_db_tableold.html
 templates/workflow_old.html
 main_test.py
-database_table.py
+
+db.sh
+
