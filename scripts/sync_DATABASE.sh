@@ -46,7 +46,7 @@ if ! ping -c 1 ${BACKUP_SERVER} > /dev/null 2>&1; then
     echo "Backup server ${BACKUP_SERVER} is not reachable."
     echo "Make sure you are inside NISER network"
     echo "If inside NISER network, contact kpal"
-    exit 4
+    exit 3
 fi
 
 SSHCERT=$HOME/.ssh/id_dev
@@ -54,7 +54,7 @@ if [ ! -f "${SSHCERT}" ]; then
     echo "File ${SSHCERT} does not exist."
     echo "Contact kpal for certificate and copy to ${SSHCERT}"
     echo "and do chmod 600 ${SSHCERT}"
-    exit 3
+    exit 4
 fi
 
 RSYNCFLAGS="--recursive --times --verbose --human-readable --links --stats"
