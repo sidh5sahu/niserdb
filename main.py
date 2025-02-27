@@ -292,8 +292,8 @@ This show_form functions adds the new station to the database and redirect to th
 def show_form():
     form = AddStationForm()
     if form.validate_on_submit():
-        time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S")
-        img_name = f"station_img{time_stamp}.png"
+        time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S%.%f")
+        img_name = f"station_img_{time_stamp}.png"
         form_data_dict = get_add_station_form_data(form,img_name)
         print(form_data_dict)
         save_station_to_db(form_data_dict)
