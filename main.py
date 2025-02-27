@@ -71,8 +71,8 @@ app.config['SECRET_KEY'] = 'secret-key-goes-here_a'
 
 # app.config['UPLOAD_FOLDER'] = "static/uploads"
 
-app.config["UPLOAD_WORKFLOW_FILES"]= "static/WORKFLOW_FILES"
-os.makedirs(app.config["UPLOAD_WORKFLOW_FILES"], exist_ok=True)
+app.config["UPLOADS"]= "DATABASE/UPLOADS"
+os.makedirs(app.config["UPLOADS"], exist_ok=True)
 ckeditor = CKEditor(app)
 Bootstrap5(app)
 
@@ -81,9 +81,11 @@ app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{os.path.join(db_dir, "niser
 db.init_app(app)
 
 # Define save_get_file_url function which take the the form file data , save the data in a given folder and returns path
-def save_get_file_url(file):
+def save_get_file_url(file, sub_directory = ""):
     filename = secure_filename(file.filename)
-    file_path = os.path.join(app.config['UPLOAD_WORKFLOW_FILES'],filename)
+    # check if file+sub_directory exist if not then create it
+    os.makedirs(os.path.join(app.config['UPLOADS'], sub_directory), exist_ok=True)
+    file_path = os.path.join(app.config['UPLOADS'], sub_directory, filename)
     file.save(file_path)
     return file_path
 
@@ -124,7 +126,7 @@ def load_user(username):
 
 #upload folder for the images
 # Configuration
-UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'uploads')
+UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'DATABASE', 'UPLOADS')
 ALLOWED_EXTENSIONS = {'txt', 'pdf', 'png', 'jpg', 'jpeg', 'gif'}
 
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
@@ -227,7 +229,7 @@ def show_module():
 @app.route("/show_database_table", methods=["GET", "POST"])
 @login_required
 def show_database_table():
-    directory = app.config["UPLOAD_WORKFLOW_FILES"]
+    directory = app.config["UPLOADS"]
     files = os.listdir(directory)
     files = [f for f in files if os.path.isfile(os.path.join(directory, f))]
     selected_table = request.form.get("table_name", "Users")
@@ -239,7 +241,13 @@ def show_database_table():
 
 @app.route('/download/<filename>')
 def download(filename):
-    directory = app.config["UPLOAD_WORKFLOW_FILES"]
+    directory = app.config["UPLOADS"]
+    return send_from_directory(directory, filename)
+
+@app.route('/station_resources/<filename>')
+@login_required
+def station_resources(filename):
+    directory = os.path.join(app.config["UPLOADS"], "station_resources")
     return send_from_directory(directory, filename)
 
 def process_data(data):
@@ -370,7 +378,7 @@ def add_data():
             save_kapton_data(data_dict)
             with open("form_data.jsonl", "a") as f:
                 f.write(json.dumps(data_dict) + "\n") 
-            #SaveToDataBase().save_kapton_gluing_form(form,db, app.config['UPLOAD_WORKFLOW_FILES'])
+            #SaveToDataBase().save_kapton_gluing_form(form,db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
     elif workflow_name == "Hv Form":
         
@@ -388,7 +396,7 @@ def add_data():
             save_hv_data(dict_hv_data)
             with open("form_data.jsonl", "a") as f:
                 f.write(json.dumps(dict_hv_data) + "\n") 
-            #SaveToDataBase().save_hv_iv_form(form, db, app.config['UPLOAD_WORKFLOW_FILES'])
+            #SaveToDataBase().save_hv_iv_form(form, db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
     elif workflow_name == "Iv Form":
         
@@ -406,7 +414,7 @@ def add_data():
             print("iv test data ",dict_iv_data)
             with open("form_data.jsonl", "a") as f:
                 f.write(json.dumps(dict_iv_data) + "\n") 
-            #SaveToDataBase().save_hv_iv_form(form, db, app.config['UPLOAD_WORKFLOW_FILES'])
+            #SaveToDataBase().save_hv_iv_form(form, db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
     elif workflow_name == "Sensor Gluing":
         breadcrumbs.append(("Sensor Gluing", "#"))
@@ -429,7 +437,7 @@ def add_data():
             save_sens_gluing(dict_sensor_gluing_data)
             with open("form_data.jsonl", "a") as f:
                 f.write(json.dumps(dict_sensor_gluing_data) + "\n") 
-            #SaveToDataBase().save_sensor_gluing_form(form, db, app.config['UPLOAD_WORKFLOW_FILES'])
+            #SaveToDataBase().save_sensor_gluing_form(form, db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
     elif workflow_name =="Needle Metrology":
         form = NeedleMetrologyForm()
@@ -445,7 +453,7 @@ def add_data():
             save_needle_data(data_needle_form)
             with open("form_data.jsonl", "a") as f:
                 f.write(json.dumps(data_needle_form) + "\n") 
-            #SaveToDataBase().save_needle_metrology_form( form, db, app.config['UPLOAD_WORKFLOW_FILES'])
+            #SaveToDataBase().save_needle_metrology_form( form, db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
     elif workflow_name == "Skeleton Test":
         form = SkeletonTestForm()
@@ -463,7 +471,7 @@ def add_data():
             save_skeleton_data(skeleton_dict)
             with open("form_data.jsonl", "a") as f:
                 f.write(json.dumps(skeleton_dict) + "\n") 
-            #SaveToDataBase().save_skeleton_test_form( form, db, app.config['UPLOAD_WORKFLOW_FILES'])
+            #SaveToDataBase().save_skeleton_test_form( form, db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
     elif workflow_name == "Hybrid Gluing":
         form = HybridGluingForm()
@@ -480,7 +488,7 @@ def add_data():
             save_hybrid_gluing_data(hybrid_data_dict)
             with open("form_data.jsonl", "a") as f:
                 f.write(json.dumps(hybrid_data_dict) + "\n") 
-            #SaveToDataBase().save_hybrid_gluing_form( form ,db ,app.config['UPLOAD_WORKFLOW_FILES'])
+            #SaveToDataBase().save_hybrid_gluing_form( form ,db ,app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
     elif workflow_name == "Module Encapsulation":
         form = ModuleEncapsulationForm()
@@ -694,19 +702,22 @@ def is_choise_empty(workflow_name: str, form: object) -> bool:
                 return True 
 
     return False 
-def save_get_file_url(file,file_name):
+
+def save_get_file_url(file,file_name, sub_directory = ""):
     file_name = secure_filename(file_name)
     try:
-        file_path = os.path.join(app.config['UPLOAD_WORKFLOW_FILES'],file_name)
+        os.makedirs(os.path.join(app.config['UPLOADS'], sub_directory), exist_ok=True)
+        file_path = os.path.join(app.config['UPLOADS'], sub_directory, file_name)
         file.save(file_path)
         return file_name
     except:
         print("Failed to save the file")
         return None
+
 def get_add_station_form_data(form,img_name):
     return {
         "station_name": form.station_name.data,
-        "station_img": save_get_file_url(form.station_img.data,img_name),  # Station Image upload
+        "station_img": save_get_file_url(form.station_img.data, img_name, sub_directory = "station_resources"),  # Station Image upload
         "station_remarks": form.station_remarks.data,
         "station_created_at": form.station_created_at.data.strftime('%Y-%m-%d %H:%M:%S') if form.station_created_at.data else None,
         "station_location": form.station_location.data,
@@ -951,7 +962,7 @@ def wire_form_dict(form ,img_name , csv_name):
         top_data = process_table_data('top')
         bottom_data = process_table_data('bottom')
         combined_data = top_data + bottom_data
-        csv_file =os.path.join(app.config['UPLOAD_WORKFLOW_FILES'],file_name)
+        csv_file =os.path.join(app.config['UPLOADS'],file_name)
         try:
             with open(csv_file, mode='w', newline='') as file:
                 fieldnames = ['sensor_type', 'raw_pull_force', 'distance_between_feet', 'type_of_break', 'correction_factor', 'corrected_force', 'comment']
@@ -1374,6 +1385,7 @@ def save_noise_GIPHT_data(data_dict):
     )
     db.session.add(noise_test_GIPHIT_record)
     db.session.commit()  
+
 def save_station_to_db(form_dict):
             station_data = {
     "station_name": form_dict["station_name"],
