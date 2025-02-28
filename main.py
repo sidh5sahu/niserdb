@@ -18,6 +18,7 @@ from sqlalchemy import inspect
 import csv
 import json
 from sqlalchemy import func
+from routes.file import resources_bp
 utc_now = datetime.datetime.now()
 current_date =f"{utc_now.year}-{utc_now.month}-{utc_now.day}" 
 ''' 
@@ -116,7 +117,7 @@ FORM_MAPPING_VISUAL_INSPECTION = {
     "stump_bridge_visual": [StumpBridgeVisualForm,"stump_bridge_id",StumpBridgeTable,VStumpBridgeTable]
 }
  
-
+app.register_blueprint(resources_bp)
 #Flask log-in  ,this part is crucial for authenticaton 
 
 login_manager = LoginManager()
@@ -240,85 +241,6 @@ def download(filename):
     directory = app.config["UPLOADS"]
     return send_from_directory(directory, filename)
 
-@app.route('/station_resources/<filename>')
-@login_required
-def station_resources(filename):
-    directory = os.path.join(app.config["UPLOADS"], "station_resources")
-    return send_from_directory(directory, filename)
-
-
-@app.route('/material_receiver_resources/<filename>')
-@login_required
-def material_receiver_resources(filename):
-    directory = os.path.join(app.config["UPLOADS"], "material_receiver_resources")
-    return send_from_directory(directory, filename)
-
-@app.route('/kapton_gluing_resources/<filename>')
-@login_required
-def kapton_gluing_resources(filename):
-    directory = os.path.join(app.config["UPLOADS"], "kapton_gluing_resources")
-    return send_from_directory(directory, filename)
-
-@app.route('/hv_form_resources/<filename>')
-@login_required
-def hv_form_resources(filename):
-    directory = os.path.join(app.config["UPLOADS"], "hv_form_resources")
-    return send_from_directory(directory, filename)
-
-@app.route('/iv_form_resources/<filename>')
-@login_required
-def iv_form_resources(filename):
-    directory = os.path.join(app.config["UPLOADS"], "iv_form_resources")
-    return send_from_directory(directory, filename)
-
-@app.route('/sensor_gluing_resources/<filename>')
-@login_required
-def sensor_gluing_resources(filename):
-    directory = os.path.join(app.config["UPLOADS"], "sensor_gluing_resources")
-    return send_from_directory(directory, filename)
-
-@app.route('/needle_metrology_resources/<filename>')
-@login_required
-def needle_metrology_resources(filename):
-    directory = os.path.join(app.config["UPLOADS"], "needle_metrology_resources")
-    return send_from_directory(directory, filename)
-
-@app.route('/skeleton_test_resources/<filename>')
-@login_required
-def skeleton_test_resources(filename):
-    directory = os.path.join(app.config["UPLOADS"], "skeleton_test_resources")
-    return send_from_directory(directory, filename)
-
-@app.route('/hybrid_gluing_resources/<filename>')
-@login_required
-def hybrid_gluing_resources(filename):
-    directory = os.path.join(app.config["UPLOADS"], "hybrid_gluing_resources")
-    return send_from_directory(directory, filename)
-
-@app.route('/module_encapsulation_resources/<filename>')
-@login_required
-def module_encapsulation_resources(filename):
-    directory = os.path.join(app.config["UPLOADS"], "module_encapsulation_resources")
-    return send_from_directory(directory, filename)
-
-@app.route('/bondwire_resources/<filename>')
-@login_required
-def bondwire_resources(filename):
-    directory = os.path.join(app.config["UPLOADS"], "bondwire_resources")
-    return send_from_directory(directory, filename)
-
-@app.route('/noise_test_resources/<filename>')
-@login_required
-def noise_test_resources(filename):
-    directory = os.path.join(app.config["UPLOADS"], "noise_test_resources")
-    return send_from_directory(directory, filename)
-
-@app.route('/burnin_test_resources/<filename>')
-@login_required
-def burnin_test_resources(filename):
-    directory = os.path.join(app.config["UPLOADS"], "burnin_test_resources")
-    return send_from_directory(directory, filename)
-
 def process_data(data):
     tables = {}
     if not data:
@@ -338,8 +260,6 @@ def module_report():
     return render_template("module_report.html")
 
     
-
-
 '''
  this portion is the activated when stations is clicked basically it shows all the stations that are available in the database and gives a options to add more stations 
 '''
@@ -625,8 +545,6 @@ def add_data():
     return render_template("visual_inspection.html", form=form, process_name=workflow_name, breadcrumbs=breadcrumbs)
 
 
-
-
 def get_dict_form_visual(form,file_name,material_type):
     # dict_materials = {'sensor_visual':"sensor_id",'FEH_visual':"feh_id",'SEH_visual':"seh_id",'main_bridge_visual':"main_bridge_id",
     #                   'stump_bridge_visual':"stump_bridge_id"}
@@ -647,6 +565,7 @@ def get_dict_form_visual(form,file_name,material_type):
 # < ---------------------- Visual Inspection Part ------------------------------
 @app.route('/visual_inspection_data', methods=["GET", "POST"])
 @login_required
+
 def visual_inspection_data():
     material_type = request.args.get("material_type")
     material_list = FORM_MAPPING_VISUAL_INSPECTION[material_type]
