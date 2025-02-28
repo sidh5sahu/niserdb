@@ -81,6 +81,8 @@ app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{os.path.join(db_dir, "niser
 db.init_app(app)
 
 # Define save_get_file_url function which take the the form file data , save the data in a given folder and returns path
+# this function is not being used right now
+# __delete__
 def save_get_file_url(file, sub_directory = ""):
     filename = secure_filename(file.filename)
     # check if file+sub_directory exist if not then create it
@@ -569,7 +571,7 @@ def get_dict_form_visual(form,file_name,material_type):
             "humidity": form.humidity.data,
             "dew_point": form.dew_point.data,
             "working_date": form.working_date.data.strftime('%Y-%m-%d'),
-            "image_url": save_get_file_url(form.image.data,file_name),  # Save file and get the URL
+            "image_url": save_get_file_url(form.image.data, file_name, sub_directory = "visual_inspection_resources"),  # Save file and get the URL
             "comment": form.comment.data
         }
     print(type(form_data_dict["material_id"]))
@@ -741,7 +743,7 @@ def get_dict_kapton_gluing_form(form,filename):
         "part_B_batch_no": form.part_B_batch_no.data,
         "jig_no": form.jig_id.data,
         "station_id":int(form.station.data),
-        "image": save_get_file_url(form.image.data,filename),
+        "image": save_get_file_url(form.image.data,filename, sub_directory = "kapton_gluing_resources"),
         "comment": form.comment.data
     }
     print(data_dict["station_id"])
@@ -756,8 +758,8 @@ def get_dict_hv_form(form,hv_csv_file_name,other_file_name):
 "sensor_id": form.sensor_id.data,
 "station_id":int(form.station.data),
 "cooling_points": form.cooling_points.data,
-"hv_csv": save_get_file_url(form.hv_csv.data,hv_csv_file_name),  # CSV file upload
-"image": save_get_file_url(form.image.data,other_file_name),  # Optional image upload
+"hv_csv": save_get_file_url(form.hv_csv.data, hv_csv_file_name, sub_directory = "hv_form_resources"),  # CSV file upload
+"image": save_get_file_url(form.image.data, other_file_name, sub_directory = "hv_form_resources"),  # Optional image upload
 "comment": form.comment.data,
 }
     return data_dict
@@ -770,8 +772,8 @@ def get_dict_iv_form(form,iv_csv_file_name,other_file_name):
 "sensor_id": form.sensor_id.data,
 "station_id":int(form.station.data),
 "cooling_points": form.cooling_points.data,
-"iv_csv": save_get_file_url(form.iv_csv.data,iv_csv_file_name),  # CSV file upload
-"image": save_get_file_url(form.image.data,other_file_name),  # Optional image upload
+"iv_csv": save_get_file_url(form.iv_csv.data, iv_csv_file_name, sub_directory = "iv_form_resources"),  # CSV file upload
+"image": save_get_file_url(form.image.data, other_file_name, sub_directory = "iv_form_resources"),  # Optional image upload
 "comment": form.comment.data,
 }
     return data_dict
@@ -792,7 +794,7 @@ def get_dict_sensor_gluing_form(form,image_file):
         "station_id":int(form.station.data),
         "part_A_batch_no": form.part_A_batch_no.data,
         "part_B_batch_no": form.part_B_batch_no.data,
-        "image":save_get_file_url(form.image.data,image_file),
+        "image":save_get_file_url(form.image.data, image_file, sub_directory = "sensor_gluing_resources"),
         "comment": form.comment.data,
     }
     return data_dict
@@ -807,8 +809,8 @@ def get_dict_needle_metrology(form,csv_excel_file,image_file):
         "x_coordinate": form.x_coordinate.data,
         "y_coordinate": form.y_coordinate.data,
         "del_theta": form.del_theta.data,
-        "csv_excel": save_get_file_url(form.csv_excel.data,csv_excel_file),  
-        "image": save_get_file_url(form.image.data,image_file),  
+        "csv_excel": save_get_file_url(form.csv_excel.data, csv_excel_file, sub_directory = "needle_metrology_resources"),
+        "image": save_get_file_url(form.image.data, image_file, sub_directory = "needle_metrology_resources"),
         "comment": form.comment.data
     }
     return data_dict
@@ -825,7 +827,7 @@ def get_skeleton_test_form_data(form,file_name):
         "VTRx": form.VTRx.data,
         "ground_balancer_id": form.ground_balancer_id.data,
         "station_id":int(form.station.data),
-        "file": save_get_file_url(form.file.data,file_name), 
+        "file": save_get_file_url(form.file.data, file_name, sub_directory = "skeleton_test_resources"),
         "comment": form.comment.data
     }
 def get_hybrid_gluing_form_data(form,image_name):
@@ -840,7 +842,7 @@ def get_hybrid_gluing_form_data(form,image_name):
         "part_A_batch_no": form.part_A_batch_no.data,
         "part_B_batch_no": form.part_B_batch_no.data,
         "station_id":int(form.station.data),
-        "image": save_get_file_url(form.image.data,image_name),  # Optional image upload
+        "image": save_get_file_url(form.image.data, image_name, sub_directory = "hybrid_gluing_resources"),  # Optional image upload
         "comment": form.comment.data,
     }
 def get_module_encapsulation_form_data(form,image_name):
@@ -856,7 +858,7 @@ def get_module_encapsulation_form_data(form,image_name):
         "jig": form.jig.data,
         "station": form.station.data,
         "comment": form.comment.data,
-        "img":save_get_file_url(form.img.data,image_name) ,  
+        "img":save_get_file_url(form.img.data, image_name, sub_directory = "module_encapsulation_resources"),
     }
 
 def get_noise_test_Ph2_ACF_form_data(form,file_dict):
@@ -867,12 +869,12 @@ def get_noise_test_Ph2_ACF_form_data(form,file_dict):
         "working_date": form.working_date.data.strftime('%Y-%m-%d') if form.working_date.data else None,
         "module_id": form.module_id.data,
         "station_id":int(form.station.data),
-        "aldrino_file": save_get_file_url(form.upload_folder1.data,file_dict["aldrino_file"]),  # Aldrino File
-        "hv_file": save_get_file_url(form.upload_folder2.data,file_dict["hv_file"]),  # HV File
-        "lv_file": save_get_file_url(form.upload_folder3.data,file_dict["lv_file"] ),
-        "iv_file": save_get_file_url(form.upload_folder4.data,file_dict["iv_file"]),  # IV File
+        "aldrino_file": save_get_file_url(form.upload_folder1.data, file_dict["aldrino_file"], sub_directory = "noise_test_resources"),  # Aldrino File
+        "hv_file": save_get_file_url(form.upload_folder2.data, file_dict["hv_file"], sub_directory = "noise_test_resources"),  # HV File
+        "lv_file": save_get_file_url(form.upload_folder3.data, file_dict["lv_file"], sub_directory = "noise_test_resources"),
+        "iv_file": save_get_file_url(form.upload_folder4.data, file_dict["iv_file"], sub_directory = "noise_test_resources"),  # IV File
 
-        "root_file": save_get_file_url(form.upload_folder5.data,file_dict["root_file"]),  # ROOT File
+        "root_file": save_get_file_url(form.upload_folder5.data, file_dict["root_file"], sub_directory = "noise_test_resources"),  # ROOT File
         "comment": form.comment.data,
     }
 def get_noise_test_GIPHT_form_data(form,file_dict):
@@ -883,11 +885,11 @@ def get_noise_test_GIPHT_form_data(form,file_dict):
         "working_date": form.working_date.data.strftime('%Y-%m-%d') if form.working_date.data else None,
         "module_id": form.module_id.data,
         "station_id":int(form.station.data),
-        "aldrino_file": save_get_file_url(form.upload_folder1.data,file_dict["aldrino_file"]),  # Aldrino File
-        "hv_file": save_get_file_url(form.upload_folder2.data,file_dict["hv_file"]),  # HV File
-        "lv_file": save_get_file_url(form.upload_folder3.data,file_dict["lv_file"] ),
-        "iv_file": save_get_file_url(form.upload_folder4.data,file_dict["iv_file"]),  # IV File
-        "root_file": save_get_file_url(form.upload_folder5.data,file_dict["root_file"]),  # ROOT File
+        "aldrino_file": save_get_file_url(form.upload_folder1.data, file_dict["aldrino_file"], sub_directory = "noise_test_resources"),  # Aldrino File
+        "hv_file": save_get_file_url(form.upload_folder2.data, file_dict["hv_file"], sub_directory = "noise_test_resources"),  # HV File
+        "lv_file": save_get_file_url(form.upload_folder3.data, file_dict["lv_file"], sub_directory = "noise_test_resources"),
+        "iv_file": save_get_file_url(form.upload_folder4.data, file_dict["iv_file"], sub_directory = "noise_test_resources"),  # IV File
+        "root_file": save_get_file_url(form.upload_folder5.data, file_dict["root_file"], sub_directory = "noise_test_resources"),  # ROOT File
         "comment": form.comment.data,
     }
 def wire_form_dict(form ,img_name , csv_name):
@@ -898,7 +900,7 @@ def wire_form_dict(form ,img_name , csv_name):
     if 'image' in request.files:
             image = request.files['image']
             if image :
-                data_dict["img_url"]=save_get_file_url(image,img_name)
+                data_dict["img_url"] = save_get_file_url(image, img_name, sub_directory = "bondwire_resources")
     def process_parameters(prefix):
             return {
                 'delta_height': request.form.get(f'{prefix}_delta_height'),
@@ -968,23 +970,23 @@ def burnin_form_dict(form, file_dict):
                 if 'Tracker ROOT File' in request.files:
                     tracker_root = request.files['Tracker ROOT File']
                     if tracker_root:
-                        data_dict["tracker_root_file"] = save_get_file_url(tracker_root, file_dict["tracker_root_file"])
+                        data_dict["tracker_root_file"] = save_get_file_url(tracker_root, file_dict["tracker_root_file"], sub_directory = "burnin_test_resources")
 
                 if 'Tracker Monitor ROOT File' in request.files:
                     tracker_monitor_file = request.files['Tracker Monitor ROOT File']
                     if tracker_monitor_file:
-                        data_dict["tracker_monitor_root_file"] = save_get_file_url(tracker_monitor_file,file_dict["tracker_monitor_root_file"] )
+                        data_dict["tracker_monitor_root_file"] = save_get_file_url(tracker_monitor_file,file_dict["tracker_monitor_root_file"], sub_directory = "burnin_test_resources")
                 if 'Press Supply ROOT File' in request.files:
                     press_supply_file = request.files['Press Supply ROOT File']
                     if press_supply_file:
-                        data_dict["press_supply_root_file"] = save_get_file_url(press_supply_file, file_dict["press_supply_root_file"])
+                        data_dict["press_supply_root_file"] = save_get_file_url(press_supply_file, file_dict["press_supply_root_file"], sub_directory = "burnin_test_resources")
 
                 if "Press Supply ROOT File" in request.files:
                     burnin_box_file = request.files['Press Supply ROOT File']
                     if burnin_box_file:
-                        data_dict["burnnin_box_root_file"] = save_get_file_url(burnin_box_file, file_dict["burnnin_box_root_file"])
+                        data_dict["burnnin_box_root_file"] = save_get_file_url(burnin_box_file, file_dict["burnnin_box_root_file"], sub_directory = "burnin_test_resources")
 
-                return data_dict     
+                return data_dict
 
 
 def save_user_to_db(user_data: dict):
