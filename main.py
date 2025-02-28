@@ -333,8 +333,11 @@ def add_data():
 
     if workflow_name=="Material Receiver" :
         if request.method == "POST":
-            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S")
-            file_name = f"material_receiver_{request.form.getlist('material_type[]')[0]}_{time_stamp}"
+            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
+            # get file_name from uploaded file
+            original_file_name = request.files[list(request.files.keys())[0]].filename
+            original_file_name_extension = original_file_name.split(".")[-1]
+            file_name = f"{request.form.getlist('material_type[]')[0]}_{time_stamp}.{original_file_name_extension}"
             form_data_dict = material_receiver_form_dict(request.form, file_name)
             print("form data dict", form_data_dict)
             save_material_receiving_data_to_db(form_data_dict)
@@ -675,7 +678,7 @@ def is_choise_empty(workflow_name: str, form: object) -> bool:
 
     return False 
 
-def save_get_file_url(file,file_name, sub_directory = ""):
+def save_get_file_url(file, file_name, sub_directory = ""):
     file_name = secure_filename(file_name)
     try:
         os.makedirs(os.path.join(app.config['UPLOADS'], sub_directory), exist_ok=True)
@@ -709,7 +712,7 @@ def material_receiver_form_dict(form ,filename):
             file = request.files[file_key]
             if file.filename:
                 # filename = "filename"
-                file_name = save_get_file_url(file,filename)
+                file_name = save_get_file_url(file, filename, sub_directory = "material_receiver_resources")
                 materials["common_data"]["img_url"]=file_name
             else:
                 print(f"Empty file upload: {file_key}")
