@@ -11,6 +11,7 @@ from werkzeug.utils import secure_filename
 from flask_bootstrap import Bootstrap5
 from flask_ckeditor import CKEditor
 from flask_login import UserMixin, login_user, LoginManager, login_required, current_user, logout_user
+from sqlalchemy.exc import SQLAlchemyError
 import json
 import datetime
 from sqlalchemy import inspect
@@ -114,8 +115,7 @@ FORM_MAPPING_VISUAL_INSPECTION = {
     "main_bridge_visual": [MainBridgeVisualForm,"main_bridge_id",MainBridgeTable,VMainBridgeTable],
     "stump_bridge_visual": [StumpBridgeVisualForm,"stump_bridge_id",StumpBridgeTable,VStumpBridgeTable]
 }
-
-    
+ 
 
 #Flask log-in  ,this part is crucial for authenticaton 
 
@@ -216,13 +216,7 @@ def work_flow():
     return render_template("workflow.html")
 
 # when you click on the modules in the homepage this method is called and modules.html is rendered 
-# @app.route('/modules')
-# @login_required
-# def show_module():
-#     data = db.session.query(HvIvFormTable).all()  # Assuming Station is the model
-#     columns = HvIvFormTable.__table__.columns
-#     return render_template("show_table.html", table_data=data, columns=columns)
-#     return render_template("modules.html")
+
 @app.route('/modules')
 @login_required
 def show_module():
@@ -250,6 +244,79 @@ def download(filename):
 @login_required
 def station_resources(filename):
     directory = os.path.join(app.config["UPLOADS"], "station_resources")
+    return send_from_directory(directory, filename)
+
+
+@app.route('/material_receiver_resources/<filename>')
+@login_required
+def material_receiver_resources(filename):
+    directory = os.path.join(app.config["UPLOADS"], "material_receiver_resources")
+    return send_from_directory(directory, filename)
+
+@app.route('/kapton_gluing_resources/<filename>')
+@login_required
+def kapton_gluing_resources(filename):
+    directory = os.path.join(app.config["UPLOADS"], "kapton_gluing_resources")
+    return send_from_directory(directory, filename)
+
+@app.route('/hv_form_resources/<filename>')
+@login_required
+def hv_form_resources(filename):
+    directory = os.path.join(app.config["UPLOADS"], "hv_form_resources")
+    return send_from_directory(directory, filename)
+
+@app.route('/iv_form_resources/<filename>')
+@login_required
+def iv_form_resources(filename):
+    directory = os.path.join(app.config["UPLOADS"], "iv_form_resources")
+    return send_from_directory(directory, filename)
+
+@app.route('/sensor_gluing_resources/<filename>')
+@login_required
+def sensor_gluing_resources(filename):
+    directory = os.path.join(app.config["UPLOADS"], "sensor_gluing_resources")
+    return send_from_directory(directory, filename)
+
+@app.route('/needle_metrology_resources/<filename>')
+@login_required
+def needle_metrology_resources(filename):
+    directory = os.path.join(app.config["UPLOADS"], "needle_metrology_resources")
+    return send_from_directory(directory, filename)
+
+@app.route('/skeleton_test_resources/<filename>')
+@login_required
+def skeleton_test_resources(filename):
+    directory = os.path.join(app.config["UPLOADS"], "skeleton_test_resources")
+    return send_from_directory(directory, filename)
+
+@app.route('/hybrid_gluing_resources/<filename>')
+@login_required
+def hybrid_gluing_resources(filename):
+    directory = os.path.join(app.config["UPLOADS"], "hybrid_gluing_resources")
+    return send_from_directory(directory, filename)
+
+@app.route('/module_encapsulation_resources/<filename>')
+@login_required
+def module_encapsulation_resources(filename):
+    directory = os.path.join(app.config["UPLOADS"], "module_encapsulation_resources")
+    return send_from_directory(directory, filename)
+
+@app.route('/bondwire_resources/<filename>')
+@login_required
+def bondwire_resources(filename):
+    directory = os.path.join(app.config["UPLOADS"], "bondwire_resources")
+    return send_from_directory(directory, filename)
+
+@app.route('/noise_test_resources/<filename>')
+@login_required
+def noise_test_resources(filename):
+    directory = os.path.join(app.config["UPLOADS"], "noise_test_resources")
+    return send_from_directory(directory, filename)
+
+@app.route('/burnin_test_resources/<filename>')
+@login_required
+def burnin_test_resources(filename):
+    directory = os.path.join(app.config["UPLOADS"], "burnin_test_resources")
     return send_from_directory(directory, filename)
 
 def process_data(data):
@@ -355,7 +422,7 @@ def add_data():
     "temperature": 22.5,
     "dew_point": 15.3,
     "humidity": 65.4
-}
+                                }
         new_temp_humi_dew_record_id = save_temp_humi_dew_to_db(temp_humi_dew_data)
         print(new_temp_humi_dew_record_id)
         return render_template("visual_type.html", breadcrumbs=breadcrumbs)
@@ -576,6 +643,7 @@ def get_dict_form_visual(form,file_name,material_type):
         }
     print(type(form_data_dict["material_id"]))
     return form_data_dict
+
 # < ---------------------- Visual Inspection Part ------------------------------
 @app.route('/visual_inspection_data', methods=["GET", "POST"])
 @login_required
@@ -599,6 +667,7 @@ def get_station_info():
     stations = db.session.query(StationTable.id, StationTable.station_name).all()
     formatted_stations = [(station_id,station_name) for station_id, station_name in stations]
     return formatted_stations
+
 def get_field_values_with_id(model, *field_names):
     try:
         # Get the primary key field name dynamically
@@ -763,6 +832,7 @@ def get_dict_hv_form(form,hv_csv_file_name,other_file_name):
 "comment": form.comment.data,
 }
     return data_dict
+
 def get_dict_iv_form(form,iv_csv_file_name,other_file_name):
     data_dict = {
 "temp": form.temp.data,
@@ -777,6 +847,7 @@ def get_dict_iv_form(form,iv_csv_file_name,other_file_name):
 "comment": form.comment.data,
 }
     return data_dict
+
 def get_dict_sensor_gluing_form(form,image_file):
     data_dict = {
         "temp": form.temp.data,
@@ -798,6 +869,7 @@ def get_dict_sensor_gluing_form(form,image_file):
         "comment": form.comment.data,
     }
     return data_dict
+
 def get_dict_needle_metrology(form,csv_excel_file,image_file):
     data_dict ={
         "temp": form.temp.data,
@@ -814,6 +886,7 @@ def get_dict_needle_metrology(form,csv_excel_file,image_file):
         "comment": form.comment.data
     }
     return data_dict
+
 def get_skeleton_test_form_data(form,file_name):
     return {
         "temp": form.temp.data,
@@ -830,6 +903,7 @@ def get_skeleton_test_form_data(form,file_name):
         "file": save_get_file_url(form.file.data, file_name, sub_directory = "skeleton_test_resources"),
         "comment": form.comment.data
     }
+
 def get_hybrid_gluing_form_data(form,image_name):
     return {
         "temp": form.temp.data,
@@ -845,6 +919,7 @@ def get_hybrid_gluing_form_data(form,image_name):
         "image": save_get_file_url(form.image.data, image_name, sub_directory = "hybrid_gluing_resources"),  # Optional image upload
         "comment": form.comment.data,
     }
+
 def get_module_encapsulation_form_data(form,image_name):
     return {
         "temp":form.temp.data,
@@ -877,6 +952,7 @@ def get_noise_test_Ph2_ACF_form_data(form,file_dict):
         "root_file": save_get_file_url(form.upload_folder5.data, file_dict["root_file"], sub_directory = "noise_test_resources"),  # ROOT File
         "comment": form.comment.data,
     }
+
 def get_noise_test_GIPHT_form_data(form,file_dict):
     return {
         "temp": form.temp.data,
@@ -892,6 +968,7 @@ def get_noise_test_GIPHT_form_data(form,file_dict):
         "root_file": save_get_file_url(form.upload_folder5.data, file_dict["root_file"], sub_directory = "noise_test_resources"),  # ROOT File
         "comment": form.comment.data,
     }
+
 def wire_form_dict(form ,img_name , csv_name):
     data_dict = {"module_id":form.get('module_id'),"station_name":form.get("station_name"),"temparature":form.get('temperature'),"dewpoint":form.get('dewpoint'),"humidity":form.get('humidity'),"working_date":form.get('date', 'Unknown'),
                  "comment":form.get('comment'),"img_url":None,"top_parameter":None, "bottom_parameter":None , "csv_file":None
@@ -951,6 +1028,7 @@ def wire_form_dict(form ,img_name , csv_name):
             return None
     data_dict["csv_file"]=generate_csv(csv_name)  
     return data_dict  
+
 def burnin_form_dict(form, file_dict):
                 data_dict = {
                     "temperature": form.get('temperature'),
@@ -988,7 +1066,6 @@ def burnin_form_dict(form, file_dict):
 
                 return data_dict
 
-
 def save_user_to_db(user_data: dict):
     valid_fields = {column.name for column in UserTable.__table__.columns}
     filtered_data = {k: v for k, v in user_data.items() if k in valid_fields}
@@ -1002,6 +1079,7 @@ def save_user_to_db(user_data: dict):
     except Exception as e:
         db.session.rollback()
         raise e
+
 def save_datetime_to_db(working_date):
     working_date_value = working_date
     if not working_date_value:
@@ -1019,6 +1097,7 @@ def save_datetime_to_db(working_date):
     except Exception as e:
         db.session.rollback()
         raise e
+
 def save_temp_humi_dew_to_db(temp_humi_dew_data: dict):
     valid_fields = {column.name for column in TempHumiDewTable.__table__.columns}
     filtered_data = {k: v for k, v in temp_humi_dew_data.items() if k in valid_fields}
@@ -1032,11 +1111,13 @@ def save_temp_humi_dew_to_db(temp_humi_dew_data: dict):
     except Exception as e:
         db.session.rollback()
         raise e
+
 def get_current_user_id():
     if current_user.is_authenticated:
         return current_user.id
     else:
         return None  # Or raise an exception if preferred
+
 def save_visual_data_to_db(form_dict, material_list):
     visual_data = {
         "image": form_dict.get("image_url", None),
@@ -1067,7 +1148,6 @@ def save_visual_data_to_db(form_dict, material_list):
     except Exception as e:
         db.session.rollback()
         raise e
-from sqlalchemy.exc import SQLAlchemyError
 
 def save_kapton_data(data_dict):
     datetime_id = save_datetime_to_db(data_dict.get("working_date")) 
@@ -1099,6 +1179,7 @@ def save_kapton_data(data_dict):
     except Exception as e:
         db.session.rollback()
         raise e
+
 def save_hv_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db({
         "temperature": data_dict.get("temp", 0.0),
@@ -1119,6 +1200,7 @@ def save_hv_data(data_dict):
 
     db.session.add(hv_record) 
     db.session.commit() 
+
 def save_iv_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db({
         "temperature": data_dict.get("temp", 0.0),
@@ -1139,6 +1221,7 @@ def save_iv_data(data_dict):
 
     db.session.add(iv_record) 
     db.session.commit()  
+
 def save_sens_gluing(data_dict):
     module_spacing = float(data_dict.get("module_spacing").replace("mm", ""))
     temp_humi_dew_id = save_temp_humi_dew_to_db({
@@ -1167,6 +1250,7 @@ def save_sens_gluing(data_dict):
 
     db.session.add(sensor_gluing_record)  # Add record to session
     db.session.commit()  # Commit transaction
+
 def save_needle_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db({
         "temperature": data_dict.get("temp", 0.0),
@@ -1194,6 +1278,7 @@ def save_needle_data(data_dict):
 
     db.session.add(needle_metrology_record)  # Add to session
     db.session.commit()  # Commit transaction
+
 def save_skeleton_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db({
         "temperature": data_dict.get("temp", 0.0),
@@ -1219,6 +1304,7 @@ def save_skeleton_data(data_dict):
     update_record(FEHTable,int(data_dict.get("FEH_R")),"feh_type","RIGHT")
     db.session.add(skeleton_test_record)  # Add to session
     db.session.commit()
+
 def save_hybrid_gluing_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db({
         "temperature": data_dict.get("temp", 0.0),
@@ -1242,6 +1328,7 @@ def save_hybrid_gluing_data(data_dict):
 
     db.session.add(hybrid_gluing_record)  # Add to session
     db.session.commit()  # Commit transaction
+
 def save_module_encapsulation_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db({
         "temperature": data_dict.get("temp", 0.0),
@@ -1267,6 +1354,7 @@ def save_module_encapsulation_data(data_dict):
     # Add to session and commit
     db.session.add(module_encapsulation_record)
     db.session.commit()  # Commit transaction
+
 def save_wire_bonding_data(data_dict):
     # Save temperature, humidity, and dewpoint data
     temp_humi_dew_id = save_temp_humi_dew_to_db({
@@ -1320,6 +1408,7 @@ def save_wire_bonding_data(data_dict):
     
     db.session.add(wire_bonding_record)
     db.session.commit()  
+
 def save_noise_ph2ACF_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db({
         "temperature": data_dict.get("temp", 0.0),
@@ -1341,6 +1430,7 @@ def save_noise_ph2ACF_data(data_dict):
     )
     db.session.add(noise_test_ph2ACF_record)
     db.session.commit()  
+
 def save_noise_GIPHT_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db({
         "temperature": data_dict.get("temp", 0.0),
