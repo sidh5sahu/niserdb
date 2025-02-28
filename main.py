@@ -71,8 +71,8 @@ app.config['SECRET_KEY'] = 'secret-key-goes-here_a'
 
 # app.config['UPLOAD_FOLDER'] = "static/uploads"
 
-app.config["UPLOAD_WORKFLOW_FILES"]= "static/WORKFLOW_FILES"
-os.makedirs(app.config["UPLOAD_WORKFLOW_FILES"], exist_ok=True)
+app.config["UPLOADS"]= "DATABASE/UPLOADS"
+os.makedirs(app.config["UPLOADS"], exist_ok=True)
 ckeditor = CKEditor(app)
 Bootstrap5(app)
 
@@ -81,9 +81,11 @@ app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{os.path.join(db_dir, "niser
 db.init_app(app)
 
 # Define save_get_file_url function which take the the form file data , save the data in a given folder and returns path
-def save_get_file_url(file):
+def save_get_file_url(file, sub_directory = ""):
     filename = secure_filename(file.filename)
-    file_path = os.path.join(app.config['UPLOAD_WORKFLOW_FILES'],filename)
+    # check if file+sub_directory exist if not then create it
+    os.makedirs(os.path.join(app.config['UPLOADS'], sub_directory), exist_ok=True)
+    file_path = os.path.join(app.config['UPLOADS'], sub_directory, filename)
     file.save(file_path)
     return file_path
 
@@ -124,7 +126,7 @@ def load_user(username):
 
 #upload folder for the images
 # Configuration
-UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'uploads')
+UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'DATABASE', 'UPLOADS')
 ALLOWED_EXTENSIONS = {'txt', 'pdf', 'png', 'jpg', 'jpeg', 'gif'}
 
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
@@ -227,7 +229,7 @@ def show_module():
 @app.route("/show_database_table", methods=["GET", "POST"])
 @login_required
 def show_database_table():
-    directory = app.config["UPLOAD_WORKFLOW_FILES"]
+    directory = app.config["UPLOADS"]
     files = os.listdir(directory)
     files = [f for f in files if os.path.isfile(os.path.join(directory, f))]
     selected_table = request.form.get("table_name", "Users")
@@ -239,7 +241,13 @@ def show_database_table():
 
 @app.route('/download/<filename>')
 def download(filename):
-    directory = app.config["UPLOAD_WORKFLOW_FILES"]
+    directory = app.config["UPLOADS"]
+    return send_from_directory(directory, filename)
+
+@app.route('/station_resources/<filename>')
+@login_required
+def station_resources(filename):
+    directory = os.path.join(app.config["UPLOADS"], "station_resources")
     return send_from_directory(directory, filename)
 
 def process_data(data):
@@ -284,8 +292,8 @@ This show_form functions adds the new station to the database and redirect to th
 def show_form():
     form = AddStationForm()
     if form.validate_on_submit():
-        time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S")
-        img_name = f"station_img{time_stamp}.png"
+        time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S%.%f")
+        img_name = f"station_img_{time_stamp}.png"
         form_data_dict = get_add_station_form_data(form,img_name)
         print(form_data_dict)
         save_station_to_db(form_data_dict)
@@ -330,8 +338,6 @@ def add_data():
             form_data_dict = material_receiver_form_dict(request.form, file_name)
             print("form data dict", form_data_dict)
             save_material_receiving_data_to_db(form_data_dict)
-            with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(form_data_dict) + "\n") 
             return redirect(url_for('work_flow'))
         else:
             return render_template("material_reciever.html",breadcrumbs=breadcrumbs,select_material="Jig",station_names = get_station_info())
@@ -368,9 +374,7 @@ def add_data():
             data_dict = get_dict_kapton_gluing_form(form,filename)
             print(data_dict)
             save_kapton_data(data_dict)
-            with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(data_dict) + "\n") 
-            #SaveToDataBase().save_kapton_gluing_form(form,db, app.config['UPLOAD_WORKFLOW_FILES'])
+            #SaveToDataBase().save_kapton_gluing_form(form,db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
     elif workflow_name == "Hv Form":
         
@@ -386,9 +390,7 @@ def add_data():
             dict_hv_data = get_dict_hv_form(form,hv_csv_file_name,other_file_name)
             print(dict_hv_data)
             save_hv_data(dict_hv_data)
-            with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(dict_hv_data) + "\n") 
-            #SaveToDataBase().save_hv_iv_form(form, db, app.config['UPLOAD_WORKFLOW_FILES'])
+            #SaveToDataBase().save_hv_iv_form(form, db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
     elif workflow_name == "Iv Form":
         
@@ -404,9 +406,7 @@ def add_data():
             dict_iv_data = get_dict_iv_form(form,iv_csv_file_name,other_file_name)
             save_iv_data(dict_iv_data)
             print("iv test data ",dict_iv_data)
-            with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(dict_iv_data) + "\n") 
-            #SaveToDataBase().save_hv_iv_form(form, db, app.config['UPLOAD_WORKFLOW_FILES'])
+            #SaveToDataBase().save_hv_iv_form(form, db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
     elif workflow_name == "Sensor Gluing":
         breadcrumbs.append(("Sensor Gluing", "#"))
@@ -427,9 +427,7 @@ def add_data():
             dict_sensor_gluing_data = get_dict_sensor_gluing_form(form,image_name)
             print(dict_sensor_gluing_data)
             save_sens_gluing(dict_sensor_gluing_data)
-            with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(dict_sensor_gluing_data) + "\n") 
-            #SaveToDataBase().save_sensor_gluing_form(form, db, app.config['UPLOAD_WORKFLOW_FILES'])
+            #SaveToDataBase().save_sensor_gluing_form(form, db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
     elif workflow_name =="Needle Metrology":
         form = NeedleMetrologyForm()
@@ -443,9 +441,7 @@ def add_data():
             data_needle_form = get_dict_needle_metrology(form,csv_excel_file,image_file)
             print(data_needle_form)
             save_needle_data(data_needle_form)
-            with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(data_needle_form) + "\n") 
-            #SaveToDataBase().save_needle_metrology_form( form, db, app.config['UPLOAD_WORKFLOW_FILES'])
+            #SaveToDataBase().save_needle_metrology_form( form, db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
     elif workflow_name == "Skeleton Test":
         form = SkeletonTestForm()
@@ -461,9 +457,7 @@ def add_data():
             skeleton_dict = get_skeleton_test_form_data(form,file_name)
             print(skeleton_dict)
             save_skeleton_data(skeleton_dict)
-            with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(skeleton_dict) + "\n") 
-            #SaveToDataBase().save_skeleton_test_form( form, db, app.config['UPLOAD_WORKFLOW_FILES'])
+            #SaveToDataBase().save_skeleton_test_form( form, db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
     elif workflow_name == "Hybrid Gluing":
         form = HybridGluingForm()
@@ -478,9 +472,7 @@ def add_data():
             hybrid_data_dict = get_hybrid_gluing_form_data(form,image_name)
             print(hybrid_data_dict)
             save_hybrid_gluing_data(hybrid_data_dict)
-            with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(hybrid_data_dict) + "\n") 
-            #SaveToDataBase().save_hybrid_gluing_form( form ,db ,app.config['UPLOAD_WORKFLOW_FILES'])
+            #SaveToDataBase().save_hybrid_gluing_form( form ,db ,app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
     elif workflow_name == "Module Encapsulation":
         form = ModuleEncapsulationForm()
@@ -494,8 +486,6 @@ def add_data():
             image_name = f"module_enmcapsualtion_{time_stamp}.png"
             module_encapsulation_data_dict = get_module_encapsulation_form_data(form,image_name)
             save_module_encapsulation_data(module_encapsulation_data_dict)
-            with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(module_encapsulation_data_dict) + "\n") 
             print(module_encapsulation_data_dict)
             return redirect(url_for('work_flow'))
 
@@ -507,8 +497,6 @@ def add_data():
             wire_data_dict = wire_form_dict(request.form ,img_name , csv_name)
             print(wire_data_dict)
             save_wire_bonding_data(wire_data_dict)
-            with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(wire_data_dict) + "\n") 
             return redirect(url_for('work_flow'))
         form = WireBondingForm()
         return render_template('wire_bonding.html', form=form,module_ids =get_field_values_with_id(HybridGluingTable,"module_id"),station_names = get_station_info())
@@ -530,8 +518,6 @@ def add_data():
             dict_data = get_noise_test_Ph2_ACF_form_data(form,file_dict)
             print(dict_data)
             save_noise_ph2ACF_data(dict_data)
-            with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(dict_data) + "\n") 
             return redirect(url_for('work_flow'))
     elif workflow_name == "Noise Test GIPHT":
         form = NoiseTestForm_GIPHT()
@@ -549,8 +535,6 @@ def add_data():
             data_dict = get_noise_test_GIPHT_form_data(form,file_dict)
             save_noise_GIPHT_data(data_dict)
             print(data_dict)
-            with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(data_dict) + "\n") 
             return redirect(url_for('work_flow'))
     elif workflow_name == "Burnin Test":
         if request.method =="POST":
@@ -564,8 +548,6 @@ def add_data():
             data_dict   = burnin_form_dict(request.form, file_dict)
             save_burnin_test_data(data_dict)
             print(data_dict)
-            with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(data_dict) + "\n") 
             return redirect(url_for('work_flow'))
         return render_template("BurninTest.html",module_ids =get_field_values_with_id(HybridGluingTable,"module_id"),station_names=get_station_info())
     return render_template("visual_inspection.html", form=form, process_name=workflow_name, breadcrumbs=breadcrumbs)
@@ -605,8 +587,6 @@ def visual_inspection_data():
         print(form_dict_data)
         print(save_datetime_to_db(form_dict_data["working_date"]))
         save_visual_data_to_db(form_dict_data,material_list)
-        with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(form_dict_data) + "\n") 
         return redirect(url_for('work_flow'))
     return render_template("visual_inspection.html",form = visual_material_form)
 
@@ -694,19 +674,22 @@ def is_choise_empty(workflow_name: str, form: object) -> bool:
                 return True 
 
     return False 
-def save_get_file_url(file,file_name):
+
+def save_get_file_url(file,file_name, sub_directory = ""):
     file_name = secure_filename(file_name)
     try:
-        file_path = os.path.join(app.config['UPLOAD_WORKFLOW_FILES'],file_name)
+        os.makedirs(os.path.join(app.config['UPLOADS'], sub_directory), exist_ok=True)
+        file_path = os.path.join(app.config['UPLOADS'], sub_directory, file_name)
         file.save(file_path)
         return file_name
     except:
         print("Failed to save the file")
         return None
+
 def get_add_station_form_data(form,img_name):
     return {
         "station_name": form.station_name.data,
-        "station_img": save_get_file_url(form.station_img.data,img_name),  # Station Image upload
+        "station_img": save_get_file_url(form.station_img.data, img_name, sub_directory = "station_resources"),  # Station Image upload
         "station_remarks": form.station_remarks.data,
         "station_created_at": form.station_created_at.data.strftime('%Y-%m-%d %H:%M:%S') if form.station_created_at.data else None,
         "station_location": form.station_location.data,
@@ -951,7 +934,7 @@ def wire_form_dict(form ,img_name , csv_name):
         top_data = process_table_data('top')
         bottom_data = process_table_data('bottom')
         combined_data = top_data + bottom_data
-        csv_file =os.path.join(app.config['UPLOAD_WORKFLOW_FILES'],file_name)
+        csv_file =os.path.join(app.config['UPLOADS'],file_name)
         try:
             with open(csv_file, mode='w', newline='') as file:
                 fieldnames = ['sensor_type', 'raw_pull_force', 'distance_between_feet', 'type_of_break', 'correction_factor', 'corrected_force', 'comment']
@@ -1374,6 +1357,7 @@ def save_noise_GIPHT_data(data_dict):
     )
     db.session.add(noise_test_GIPHIT_record)
     db.session.commit()  
+
 def save_station_to_db(form_dict):
             station_data = {
     "station_name": form_dict["station_name"],
