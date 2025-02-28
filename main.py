@@ -18,7 +18,7 @@ from sqlalchemy import inspect
 import csv
 import json
 from sqlalchemy import func
-from routes.file import resources_bp
+from routes.resources import resources_bp
 utc_now = datetime.datetime.now()
 current_date =f"{utc_now.year}-{utc_now.month}-{utc_now.day}" 
 ''' 
