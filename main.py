@@ -11,12 +11,14 @@ from werkzeug.utils import secure_filename
 from flask_bootstrap import Bootstrap5
 from flask_ckeditor import CKEditor
 from flask_login import UserMixin, login_user, LoginManager, login_required, current_user, logout_user
+from sqlalchemy.exc import SQLAlchemyError
 import json
 import datetime
 from sqlalchemy import inspect
 import csv
 import json
 from sqlalchemy import func
+from routes.file import resources_bp
 utc_now = datetime.datetime.now()
 current_date =f"{utc_now.year}-{utc_now.month}-{utc_now.day}" 
 ''' 
@@ -114,9 +116,8 @@ FORM_MAPPING_VISUAL_INSPECTION = {
     "main_bridge_visual": [MainBridgeVisualForm,"main_bridge_id",MainBridgeTable,VMainBridgeTable],
     "stump_bridge_visual": [StumpBridgeVisualForm,"stump_bridge_id",StumpBridgeTable,VStumpBridgeTable]
 }
-
-    
-
+ 
+app.register_blueprint(resources_bp)
 #Flask log-in  ,this part is crucial for authenticaton 
 
 login_manager = LoginManager()
@@ -216,13 +217,7 @@ def work_flow():
     return render_template("workflow.html")
 
 # when you click on the modules in the homepage this method is called and modules.html is rendered 
-# @app.route('/modules')
-# @login_required
-# def show_module():
-#     data = db.session.query(HvIvFormTable).all()  # Assuming Station is the model
-#     columns = HvIvFormTable.__table__.columns
-#     return render_template("show_table.html", table_data=data, columns=columns)
-#     return render_template("modules.html")
+
 @app.route('/modules')
 @login_required
 def show_module():
@@ -246,12 +241,6 @@ def download(filename):
     directory = app.config["UPLOADS"]
     return send_from_directory(directory, filename)
 
-@app.route('/station_resources/<filename>')
-@login_required
-def station_resources(filename):
-    directory = os.path.join(app.config["UPLOADS"], "station_resources")
-    return send_from_directory(directory, filename)
-
 def process_data(data):
     tables = {}
     if not data:
@@ -271,8 +260,6 @@ def module_report():
     return render_template("module_report.html")
 
     
-
-
 '''
  this portion is the activated when stations is clicked basically it shows all the stations that are available in the database and gives a options to add more stations 
 '''
@@ -355,7 +342,7 @@ def add_data():
     "temperature": 22.5,
     "dew_point": 15.3,
     "humidity": 65.4
-}
+                                }
         new_temp_humi_dew_record_id = save_temp_humi_dew_to_db(temp_humi_dew_data)
         print(new_temp_humi_dew_record_id)
         return render_template("visual_type.html", breadcrumbs=breadcrumbs)
@@ -374,7 +361,7 @@ def add_data():
 
         #add_choise_not_go_add_material(workflow_name)
         if form.validate_on_submit():
-            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S")
+            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
             filename = f"kapton_glue{time_stamp}.png"
             data_dict = get_dict_kapton_gluing_form(form,filename)
             print(data_dict)
@@ -389,7 +376,7 @@ def add_data():
         form.station.choices = get_station_info()
         # form.sensor_id.choices = [(sensor.sensor_id, sensor.sensor_id) for sensor in sensor_ids]
         if form.validate_on_submit():
-            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S")
+            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
             hv_csv_file_name = f"hv_csv{time_stamp}.csv"
             other_file_name =f"hv_other{time_stamp}.csv"
             dict_hv_data = get_dict_hv_form(form,hv_csv_file_name,other_file_name)
@@ -405,7 +392,7 @@ def add_data():
         form.sensor_id.choices = sensor_type_ids
         form.station.choices = get_station_info()
         if form.validate_on_submit():
-            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S")
+            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
             iv_csv_file_name = f"iv_csv{time_stamp}.csv"
             other_file_name = f"iv_other{time_stamp}.png"
             dict_iv_data = get_dict_iv_form(form,iv_csv_file_name,other_file_name)
@@ -427,7 +414,7 @@ def add_data():
         form.stump_bridge_id.choices = get_field_values_with_id(StumpBridgeTable, "stump_bridge_id")
         form.station.choices = get_station_info()
         if form.validate_on_submit():
-            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S")
+            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
             image_name = f"sensor_gluing_img_{time_stamp}.png"
             dict_sensor_gluing_data = get_dict_sensor_gluing_form(form,image_name)
             print(dict_sensor_gluing_data)
@@ -440,7 +427,7 @@ def add_data():
         form.station.choices = get_station_info()
         # form.bare_module_id.choices = [(bare_module.bare_module_id, bare_module.bare_module_id) for bare_module in bare_module_ids]
         if form.validate_on_submit():
-            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S")
+            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
             csv_excel_file = f"Needle_csv_excel_{time_stamp}.png"
             image_file = f"image_file_{time_stamp}.png"
             data_needle_form = get_dict_needle_metrology(form,csv_excel_file,image_file)
@@ -457,7 +444,7 @@ def add_data():
         form.ground_balancer_id.choices = get_field_values_with_id(GroundBalancerTable, "ground_balancer_id")
         form.station.choices = get_station_info()
         if form.validate_on_submit():
-            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S")
+            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
             file_name = f"skeleton_{time_stamp}.png"
             skeleton_dict = get_skeleton_test_form_data(form,file_name)
             print(skeleton_dict)
@@ -472,7 +459,7 @@ def add_data():
         form.part_B_batch_no.choices = get_field_values_with_id(GlueTable, "glue_batch_id")
         form.station.choices = get_station_info()
         if form.validate_on_submit():
-            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S")
+            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
             image_name = f"hybrid_gluing_{time_stamp}.png"
             hybrid_data_dict = get_hybrid_gluing_form_data(form,image_name)
             print(hybrid_data_dict)
@@ -487,7 +474,7 @@ def add_data():
         form.jig.choices = get_field_values_with_id(JigTable,"name")
         form.station.choices = get_station_info()
         if form.validate_on_submit():
-            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S")
+            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
             image_name = f"module_enmcapsualtion_{time_stamp}.png"
             module_encapsulation_data_dict = get_module_encapsulation_form_data(form,image_name)
             save_module_encapsulation_data(module_encapsulation_data_dict)
@@ -496,7 +483,7 @@ def add_data():
 
     elif workflow_name == "Wire Bonding": 
         if request.method == 'POST':
-            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S")
+            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
             img_name = f"wire_bonding_img_{time_stamp}.png"
             csv_name = f"wire_bonding_data_{time_stamp}.csv"
             wire_data_dict = wire_form_dict(request.form ,img_name , csv_name)
@@ -512,7 +499,7 @@ def add_data():
         form.station.choices = get_station_info()
         #form.module_id.choices = [(module.module_id, module.module_id) for module in module_ids]
         if form.validate_on_submit():
-            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S")
+            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
             file_dict = {
     "aldrino_file": f"aldrino{time_stamp}.yml",
     "hv_file": f"hvfile{time_stamp}.png",
@@ -529,7 +516,7 @@ def add_data():
         form.module_id.choices = get_field_values_with_id(HybridGluingTable,"module_id")
         form.station.choices = get_station_info()
         if form.validate_on_submit():
-            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S")
+            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
             file_dict = {
     "aldrino_file": f"aldrino{time_stamp}.yml",
     "hv_file": f"hvfile{time_stamp}.png",
@@ -543,7 +530,7 @@ def add_data():
             return redirect(url_for('work_flow'))
     elif workflow_name == "Burnin Test":
         if request.method =="POST":
-            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S")
+            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
             file_dict = {
     "tracker_root_file": f"tracker_root_{time_stamp}.root",
     "tracker_monitor_root_file": f"tracker_monitor_{time_stamp}.root",
@@ -556,8 +543,6 @@ def add_data():
             return redirect(url_for('work_flow'))
         return render_template("BurninTest.html",module_ids =get_field_values_with_id(HybridGluingTable,"module_id"),station_names=get_station_info())
     return render_template("visual_inspection.html", form=form, process_name=workflow_name, breadcrumbs=breadcrumbs)
-
-
 
 
 def get_dict_form_visual(form,file_name,material_type):
@@ -576,9 +561,11 @@ def get_dict_form_visual(form,file_name,material_type):
         }
     print(type(form_data_dict["material_id"]))
     return form_data_dict
+
 # < ---------------------- Visual Inspection Part ------------------------------
 @app.route('/visual_inspection_data', methods=["GET", "POST"])
 @login_required
+
 def visual_inspection_data():
     material_type = request.args.get("material_type")
     material_list = FORM_MAPPING_VISUAL_INSPECTION[material_type]
@@ -586,7 +573,7 @@ def visual_inspection_data():
     visual_material_form.station.choices = get_station_info()
     visual_material_form.material_id.choices = get_field_values_with_id(material_list[2], material_list[1])
     if visual_material_form.validate_on_submit():
-        time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S")
+        time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
         file_name = f"visual_{material_type}_{time_stamp}.png"
         form_dict_data = get_dict_form_visual(visual_material_form,file_name,material_type)
         print(form_dict_data)
@@ -599,6 +586,7 @@ def get_station_info():
     stations = db.session.query(StationTable.id, StationTable.station_name).all()
     formatted_stations = [(station_id,station_name) for station_id, station_name in stations]
     return formatted_stations
+
 def get_field_values_with_id(model, *field_names):
     try:
         # Get the primary key field name dynamically
@@ -763,6 +751,7 @@ def get_dict_hv_form(form,hv_csv_file_name,other_file_name):
 "comment": form.comment.data,
 }
     return data_dict
+
 def get_dict_iv_form(form,iv_csv_file_name,other_file_name):
     data_dict = {
 "temp": form.temp.data,
@@ -777,6 +766,7 @@ def get_dict_iv_form(form,iv_csv_file_name,other_file_name):
 "comment": form.comment.data,
 }
     return data_dict
+
 def get_dict_sensor_gluing_form(form,image_file):
     data_dict = {
         "temp": form.temp.data,
@@ -798,6 +788,7 @@ def get_dict_sensor_gluing_form(form,image_file):
         "comment": form.comment.data,
     }
     return data_dict
+
 def get_dict_needle_metrology(form,csv_excel_file,image_file):
     data_dict ={
         "temp": form.temp.data,
@@ -814,6 +805,7 @@ def get_dict_needle_metrology(form,csv_excel_file,image_file):
         "comment": form.comment.data
     }
     return data_dict
+
 def get_skeleton_test_form_data(form,file_name):
     return {
         "temp": form.temp.data,
@@ -830,6 +822,7 @@ def get_skeleton_test_form_data(form,file_name):
         "file": save_get_file_url(form.file.data, file_name, sub_directory = "skeleton_test_resources"),
         "comment": form.comment.data
     }
+
 def get_hybrid_gluing_form_data(form,image_name):
     return {
         "temp": form.temp.data,
@@ -845,6 +838,7 @@ def get_hybrid_gluing_form_data(form,image_name):
         "image": save_get_file_url(form.image.data, image_name, sub_directory = "hybrid_gluing_resources"),  # Optional image upload
         "comment": form.comment.data,
     }
+
 def get_module_encapsulation_form_data(form,image_name):
     return {
         "temp":form.temp.data,
@@ -877,6 +871,7 @@ def get_noise_test_Ph2_ACF_form_data(form,file_dict):
         "root_file": save_get_file_url(form.upload_folder5.data, file_dict["root_file"], sub_directory = "noise_test_resources"),  # ROOT File
         "comment": form.comment.data,
     }
+
 def get_noise_test_GIPHT_form_data(form,file_dict):
     return {
         "temp": form.temp.data,
@@ -892,6 +887,7 @@ def get_noise_test_GIPHT_form_data(form,file_dict):
         "root_file": save_get_file_url(form.upload_folder5.data, file_dict["root_file"], sub_directory = "noise_test_resources"),  # ROOT File
         "comment": form.comment.data,
     }
+
 def wire_form_dict(form ,img_name , csv_name):
     data_dict = {"module_id":form.get('module_id'),"station_name":form.get("station_name"),"temparature":form.get('temperature'),"dewpoint":form.get('dewpoint'),"humidity":form.get('humidity'),"working_date":form.get('date', 'Unknown'),
                  "comment":form.get('comment'),"img_url":None,"top_parameter":None, "bottom_parameter":None , "csv_file":None
@@ -951,6 +947,7 @@ def wire_form_dict(form ,img_name , csv_name):
             return None
     data_dict["csv_file"]=generate_csv(csv_name)  
     return data_dict  
+
 def burnin_form_dict(form, file_dict):
                 data_dict = {
                     "temperature": form.get('temperature'),
@@ -988,7 +985,6 @@ def burnin_form_dict(form, file_dict):
 
                 return data_dict
 
-
 def save_user_to_db(user_data: dict):
     valid_fields = {column.name for column in UserTable.__table__.columns}
     filtered_data = {k: v for k, v in user_data.items() if k in valid_fields}
@@ -1002,6 +998,7 @@ def save_user_to_db(user_data: dict):
     except Exception as e:
         db.session.rollback()
         raise e
+
 def save_datetime_to_db(working_date):
     working_date_value = working_date
     if not working_date_value:
@@ -1019,6 +1016,7 @@ def save_datetime_to_db(working_date):
     except Exception as e:
         db.session.rollback()
         raise e
+
 def save_temp_humi_dew_to_db(temp_humi_dew_data: dict):
     valid_fields = {column.name for column in TempHumiDewTable.__table__.columns}
     filtered_data = {k: v for k, v in temp_humi_dew_data.items() if k in valid_fields}
@@ -1032,11 +1030,13 @@ def save_temp_humi_dew_to_db(temp_humi_dew_data: dict):
     except Exception as e:
         db.session.rollback()
         raise e
+
 def get_current_user_id():
     if current_user.is_authenticated:
         return current_user.id
     else:
         return None  # Or raise an exception if preferred
+
 def save_visual_data_to_db(form_dict, material_list):
     visual_data = {
         "image": form_dict.get("image_url", None),
@@ -1067,7 +1067,6 @@ def save_visual_data_to_db(form_dict, material_list):
     except Exception as e:
         db.session.rollback()
         raise e
-from sqlalchemy.exc import SQLAlchemyError
 
 def save_kapton_data(data_dict):
     datetime_id = save_datetime_to_db(data_dict.get("working_date")) 
@@ -1099,6 +1098,7 @@ def save_kapton_data(data_dict):
     except Exception as e:
         db.session.rollback()
         raise e
+
 def save_hv_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db({
         "temperature": data_dict.get("temp", 0.0),
@@ -1119,6 +1119,7 @@ def save_hv_data(data_dict):
 
     db.session.add(hv_record) 
     db.session.commit() 
+
 def save_iv_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db({
         "temperature": data_dict.get("temp", 0.0),
@@ -1139,6 +1140,7 @@ def save_iv_data(data_dict):
 
     db.session.add(iv_record) 
     db.session.commit()  
+
 def save_sens_gluing(data_dict):
     module_spacing = float(data_dict.get("module_spacing").replace("mm", ""))
     temp_humi_dew_id = save_temp_humi_dew_to_db({
@@ -1167,6 +1169,7 @@ def save_sens_gluing(data_dict):
 
     db.session.add(sensor_gluing_record)  # Add record to session
     db.session.commit()  # Commit transaction
+
 def save_needle_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db({
         "temperature": data_dict.get("temp", 0.0),
@@ -1194,6 +1197,7 @@ def save_needle_data(data_dict):
 
     db.session.add(needle_metrology_record)  # Add to session
     db.session.commit()  # Commit transaction
+
 def save_skeleton_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db({
         "temperature": data_dict.get("temp", 0.0),
@@ -1219,6 +1223,7 @@ def save_skeleton_data(data_dict):
     update_record(FEHTable,int(data_dict.get("FEH_R")),"feh_type","RIGHT")
     db.session.add(skeleton_test_record)  # Add to session
     db.session.commit()
+
 def save_hybrid_gluing_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db({
         "temperature": data_dict.get("temp", 0.0),
@@ -1242,6 +1247,7 @@ def save_hybrid_gluing_data(data_dict):
 
     db.session.add(hybrid_gluing_record)  # Add to session
     db.session.commit()  # Commit transaction
+
 def save_module_encapsulation_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db({
         "temperature": data_dict.get("temp", 0.0),
@@ -1267,6 +1273,7 @@ def save_module_encapsulation_data(data_dict):
     # Add to session and commit
     db.session.add(module_encapsulation_record)
     db.session.commit()  # Commit transaction
+
 def save_wire_bonding_data(data_dict):
     # Save temperature, humidity, and dewpoint data
     temp_humi_dew_id = save_temp_humi_dew_to_db({
@@ -1320,6 +1327,7 @@ def save_wire_bonding_data(data_dict):
     
     db.session.add(wire_bonding_record)
     db.session.commit()  
+
 def save_noise_ph2ACF_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db({
         "temperature": data_dict.get("temp", 0.0),
@@ -1341,6 +1349,7 @@ def save_noise_ph2ACF_data(data_dict):
     )
     db.session.add(noise_test_ph2ACF_record)
     db.session.commit()  
+
 def save_noise_GIPHT_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db({
         "temperature": data_dict.get("temp", 0.0),
