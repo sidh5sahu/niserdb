@@ -338,8 +338,6 @@ def add_data():
             form_data_dict = material_receiver_form_dict(request.form, file_name)
             print("form data dict", form_data_dict)
             save_material_receiving_data_to_db(form_data_dict)
-            with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(form_data_dict) + "\n") 
             return redirect(url_for('work_flow'))
         else:
             return render_template("material_reciever.html",breadcrumbs=breadcrumbs,select_material="Jig",station_names = get_station_info())
@@ -376,8 +374,6 @@ def add_data():
             data_dict = get_dict_kapton_gluing_form(form,filename)
             print(data_dict)
             save_kapton_data(data_dict)
-            with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(data_dict) + "\n") 
             #SaveToDataBase().save_kapton_gluing_form(form,db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
     elif workflow_name == "Hv Form":
@@ -394,8 +390,6 @@ def add_data():
             dict_hv_data = get_dict_hv_form(form,hv_csv_file_name,other_file_name)
             print(dict_hv_data)
             save_hv_data(dict_hv_data)
-            with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(dict_hv_data) + "\n") 
             #SaveToDataBase().save_hv_iv_form(form, db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
     elif workflow_name == "Iv Form":
@@ -412,8 +406,6 @@ def add_data():
             dict_iv_data = get_dict_iv_form(form,iv_csv_file_name,other_file_name)
             save_iv_data(dict_iv_data)
             print("iv test data ",dict_iv_data)
-            with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(dict_iv_data) + "\n") 
             #SaveToDataBase().save_hv_iv_form(form, db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
     elif workflow_name == "Sensor Gluing":
@@ -435,8 +427,6 @@ def add_data():
             dict_sensor_gluing_data = get_dict_sensor_gluing_form(form,image_name)
             print(dict_sensor_gluing_data)
             save_sens_gluing(dict_sensor_gluing_data)
-            with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(dict_sensor_gluing_data) + "\n") 
             #SaveToDataBase().save_sensor_gluing_form(form, db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
     elif workflow_name =="Needle Metrology":
@@ -451,8 +441,6 @@ def add_data():
             data_needle_form = get_dict_needle_metrology(form,csv_excel_file,image_file)
             print(data_needle_form)
             save_needle_data(data_needle_form)
-            with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(data_needle_form) + "\n") 
             #SaveToDataBase().save_needle_metrology_form( form, db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
     elif workflow_name == "Skeleton Test":
@@ -469,8 +457,6 @@ def add_data():
             skeleton_dict = get_skeleton_test_form_data(form,file_name)
             print(skeleton_dict)
             save_skeleton_data(skeleton_dict)
-            with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(skeleton_dict) + "\n") 
             #SaveToDataBase().save_skeleton_test_form( form, db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
     elif workflow_name == "Hybrid Gluing":
@@ -486,8 +472,6 @@ def add_data():
             hybrid_data_dict = get_hybrid_gluing_form_data(form,image_name)
             print(hybrid_data_dict)
             save_hybrid_gluing_data(hybrid_data_dict)
-            with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(hybrid_data_dict) + "\n") 
             #SaveToDataBase().save_hybrid_gluing_form( form ,db ,app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
     elif workflow_name == "Module Encapsulation":
@@ -502,8 +486,6 @@ def add_data():
             image_name = f"module_enmcapsualtion_{time_stamp}.png"
             module_encapsulation_data_dict = get_module_encapsulation_form_data(form,image_name)
             save_module_encapsulation_data(module_encapsulation_data_dict)
-            with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(module_encapsulation_data_dict) + "\n") 
             print(module_encapsulation_data_dict)
             return redirect(url_for('work_flow'))
 
@@ -515,8 +497,6 @@ def add_data():
             wire_data_dict = wire_form_dict(request.form ,img_name , csv_name)
             print(wire_data_dict)
             save_wire_bonding_data(wire_data_dict)
-            with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(wire_data_dict) + "\n") 
             return redirect(url_for('work_flow'))
         form = WireBondingForm()
         return render_template('wire_bonding.html', form=form,module_ids =get_field_values_with_id(HybridGluingTable,"module_id"),station_names = get_station_info())
@@ -538,8 +518,6 @@ def add_data():
             dict_data = get_noise_test_Ph2_ACF_form_data(form,file_dict)
             print(dict_data)
             save_noise_ph2ACF_data(dict_data)
-            with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(dict_data) + "\n") 
             return redirect(url_for('work_flow'))
     elif workflow_name == "Noise Test GIPHT":
         form = NoiseTestForm_GIPHT()
@@ -557,8 +535,6 @@ def add_data():
             data_dict = get_noise_test_GIPHT_form_data(form,file_dict)
             save_noise_GIPHT_data(data_dict)
             print(data_dict)
-            with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(data_dict) + "\n") 
             return redirect(url_for('work_flow'))
     elif workflow_name == "Burnin Test":
         if request.method =="POST":
@@ -572,8 +548,6 @@ def add_data():
             data_dict   = burnin_form_dict(request.form, file_dict)
             save_burnin_test_data(data_dict)
             print(data_dict)
-            with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(data_dict) + "\n") 
             return redirect(url_for('work_flow'))
         return render_template("BurninTest.html",module_ids =get_field_values_with_id(HybridGluingTable,"module_id"),station_names=get_station_info())
     return render_template("visual_inspection.html", form=form, process_name=workflow_name, breadcrumbs=breadcrumbs)
@@ -613,8 +587,6 @@ def visual_inspection_data():
         print(form_dict_data)
         print(save_datetime_to_db(form_dict_data["working_date"]))
         save_visual_data_to_db(form_dict_data,material_list)
-        with open("form_data.jsonl", "a") as f:
-                f.write(json.dumps(form_dict_data) + "\n") 
         return redirect(url_for('work_flow'))
     return render_template("visual_inspection.html",form = visual_material_form)
 
