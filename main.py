@@ -18,7 +18,7 @@ from sqlalchemy import inspect
 import csv
 import json
 from sqlalchemy import func
-from routes.resources import resources_bp
+from routes.resources_endpoints import endpoints_bp
 utc_now = datetime.datetime.now()
 current_date =f"{utc_now.year}-{utc_now.month}-{utc_now.day}" 
 ''' 
@@ -117,7 +117,7 @@ FORM_MAPPING_VISUAL_INSPECTION = {
     "stump_bridge_visual": [StumpBridgeVisualForm,"stump_bridge_id",StumpBridgeTable,VStumpBridgeTable]
 }
  
-app.register_blueprint(resources_bp)
+app.register_blueprint(endpoints_bp)
 #Flask log-in  ,this part is crucial for authenticaton 
 
 login_manager = LoginManager()

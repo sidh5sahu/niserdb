@@ -87,7 +87,7 @@
             {% for station in all_stations %}
                 <div class="station-card">
                     <!-- Station Image -->
-                    <img src="{{ url_for('station_resources', filename=station.img_path) }}" alt="{{ station.img_path }}">
+                    <img src="{{ url_for('endpoints.station_resources', filename=station.img_path) }}" alt="{{ station.img_path }}">
 
 
                     <!-- Station Info -->
