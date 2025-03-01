@@ -3,14 +3,16 @@ set -e
 
 # get base git directory
 usage() {
-    echo "Usage: $0 [--dry-run] [--delete] [--help]"
+    echo "Usage: $0 [--dry-run] [--delete] [--help] [--snapshots]"
     echo "  --dryRun dry run the sync process and print log"
     echo "  --delete deletes the local files that are not in backup"
+    echo "  --snapshots fetch a specific snapshot from the backup server"
     exit 1
 }
 
 DRY_RUN=false
 DELETE=false
+SNAPSHOTS=false
 # parse command line arguments
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -20,6 +22,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --delete)
             DELETE=true
+            shift
+            ;;
+        --snapshots)
+            SNAPSHOTS=true
             shift
             ;;
         --help)
@@ -41,6 +47,7 @@ fi
 #
 BACKUP_USER=dev
 BACKUP_SERVER=10.4.13.100
+BACKUP_SERVER_DIR=DATABASE
 # check if BACKUP_SERVER is reachable and exit if not
 if ! ping -c 1 ${BACKUP_SERVER} > /dev/null 2>&1; then
     echo "Backup server ${BACKUP_SERVER} is not reachable."
@@ -69,5 +76,33 @@ if [ "${DELETE}" = true ]; then
     RSYNCFLAGS="${RSYNCFLAGS} --delete"
 fi
 
-#echo rsync ${RSYNCFLAGS} -e '"ssh -o StrictHostKeyChecking=no -i ${SSHCERT}"' ${BACKUP_USER}@${BACKUP_SERVER}:DATABASE/ ${DATABASE_DIR}
-rsync ${RSYNCFLAGS} -e "ssh -o StrictHostKeyChecking=no -i ${SSHCERT}" ${BACKUP_USER}@${BACKUP_SERVER}:DATABASE/ ${DATABASE_DIR}
+if [ "${SNAPSHOTS}" = true ]; then
+    # print directories with ssh
+    SNAPSHOTS_DIRS=$(ssh -o StrictHostKeyChecking=no -i ${SSHCERT} ${BACKUP_USER}@${BACKUP_SERVER} "ls -d snapshots/*/")
+
+    # Counter for numbering directories
+    i=1
+
+    # Print directories with numbers
+    echo "Available snapshots:"
+    for dir in $SNAPSHOTS_DIRS; do
+        echo "$i) $dir"
+        DIRS_ARRAY[$i]=$dir
+        ((i++))
+    done
+
+    # Ask user to choose a number
+    read -p "From which snapshot you want to restore? Enter number: " number
+
+    # Validate input
+    if [[ -n "${DIRS_ARRAY[$number]}" ]]; then
+        BACKUP_SERVER_DIR="${DIRS_ARRAY[$number]}"
+        echo "You selected: ${BACKUP_SERVER_DIR}"
+    else
+        echo "Invalid number!"
+        exit 5
+    fi
+fi
+
+#echo rsync ${RSYNCFLAGS} -e '"ssh -o StrictHostKeyChecking=no -i ${SSHCERT}"' ${BACKUP_USER}@${BACKUP_SERVER}:${BACKUP_SERVER_DIR}/ ${DATABASE_DIR}
+rsync ${RSYNCFLAGS} -e "ssh -o StrictHostKeyChecking=no -i ${SSHCERT}" ${BACKUP_USER}@${BACKUP_SERVER}:${BACKUP_SERVER_DIR}/ ${DATABASE_DIR}
