@@ -281,7 +281,7 @@ This show_form functions adds the new station to the database and redirect to th
 def show_form():
     form = AddStationForm()
     if form.validate_on_submit():
-        time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S%.%f")
+        time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S%.%f")
         img_name = f"station_img_{time_stamp}.png"
         form_data_dict = get_add_station_form_data(form,img_name)
         print(form_data_dict)
@@ -322,7 +322,7 @@ def add_data():
 
     if workflow_name=="Material Receiver" :
         if request.method == "POST":
-            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
+            time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
             # get file_name from uploaded file
             original_file_name = request.files[list(request.files.keys())[0]].filename
             original_file_name_extension = original_file_name.split(".")[-1]
@@ -361,7 +361,7 @@ def add_data():
 
         #add_choise_not_go_add_material(workflow_name)
         if form.validate_on_submit():
-            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
+            time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
             filename = f"kapton_glue{time_stamp}.png"
             data_dict = get_dict_kapton_gluing_form(form,filename)
             print(data_dict)
@@ -376,7 +376,7 @@ def add_data():
         form.station.choices = get_station_info()
         # form.sensor_id.choices = [(sensor.sensor_id, sensor.sensor_id) for sensor in sensor_ids]
         if form.validate_on_submit():
-            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
+            time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
             hv_csv_file_name = f"hv_csv{time_stamp}.csv"
             other_file_name =f"hv_other{time_stamp}.csv"
             dict_hv_data = get_dict_hv_form(form,hv_csv_file_name,other_file_name)
@@ -392,7 +392,7 @@ def add_data():
         form.sensor_id.choices = sensor_type_ids
         form.station.choices = get_station_info()
         if form.validate_on_submit():
-            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
+            time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
             iv_csv_file_name = f"iv_csv{time_stamp}.csv"
             other_file_name = f"iv_other{time_stamp}.png"
             dict_iv_data = get_dict_iv_form(form,iv_csv_file_name,other_file_name)
@@ -414,7 +414,7 @@ def add_data():
         form.stump_bridge_id.choices = get_field_values_with_id(StumpBridgeTable, "stump_bridge_id")
         form.station.choices = get_station_info()
         if form.validate_on_submit():
-            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
+            time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
             image_name = f"sensor_gluing_img_{time_stamp}.png"
             dict_sensor_gluing_data = get_dict_sensor_gluing_form(form,image_name)
             print(dict_sensor_gluing_data)
@@ -427,7 +427,7 @@ def add_data():
         form.station.choices = get_station_info()
         # form.bare_module_id.choices = [(bare_module.bare_module_id, bare_module.bare_module_id) for bare_module in bare_module_ids]
         if form.validate_on_submit():
-            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
+            time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
             csv_excel_file = f"Needle_csv_excel_{time_stamp}.png"
             image_file = f"image_file_{time_stamp}.png"
             data_needle_form = get_dict_needle_metrology(form,csv_excel_file,image_file)
@@ -444,7 +444,7 @@ def add_data():
         form.ground_balancer_id.choices = get_field_values_with_id(GroundBalancerTable, "ground_balancer_id")
         form.station.choices = get_station_info()
         if form.validate_on_submit():
-            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
+            time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
             file_name = f"skeleton_{time_stamp}.png"
             skeleton_dict = get_skeleton_test_form_data(form,file_name)
             print(skeleton_dict)
@@ -459,7 +459,7 @@ def add_data():
         form.part_B_batch_no.choices = get_field_values_with_id(GlueTable, "glue_batch_id")
         form.station.choices = get_station_info()
         if form.validate_on_submit():
-            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
+            time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
             image_name = f"hybrid_gluing_{time_stamp}.png"
             hybrid_data_dict = get_hybrid_gluing_form_data(form,image_name)
             print(hybrid_data_dict)
@@ -474,7 +474,7 @@ def add_data():
         form.jig.choices = get_field_values_with_id(JigTable,"name")
         form.station.choices = get_station_info()
         if form.validate_on_submit():
-            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
+            time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
             image_name = f"module_enmcapsualtion_{time_stamp}.png"
             module_encapsulation_data_dict = get_module_encapsulation_form_data(form,image_name)
             save_module_encapsulation_data(module_encapsulation_data_dict)
@@ -483,7 +483,7 @@ def add_data():
 
     elif workflow_name == "Wire Bonding": 
         if request.method == 'POST':
-            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
+            time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
             img_name = f"wire_bonding_img_{time_stamp}.png"
             csv_name = f"wire_bonding_data_{time_stamp}.csv"
             wire_data_dict = wire_form_dict(request.form ,img_name , csv_name)
@@ -499,7 +499,7 @@ def add_data():
         form.station.choices = get_station_info()
         #form.module_id.choices = [(module.module_id, module.module_id) for module in module_ids]
         if form.validate_on_submit():
-            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
+            time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
             file_dict = {
     "aldrino_file": f"aldrino{time_stamp}.yml",
     "hv_file": f"hvfile{time_stamp}.png",
@@ -516,7 +516,7 @@ def add_data():
         form.module_id.choices = get_field_values_with_id(HybridGluingTable,"module_id")
         form.station.choices = get_station_info()
         if form.validate_on_submit():
-            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
+            time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
             file_dict = {
     "aldrino_file": f"aldrino{time_stamp}.yml",
     "hv_file": f"hvfile{time_stamp}.png",
@@ -530,7 +530,7 @@ def add_data():
             return redirect(url_for('work_flow'))
     elif workflow_name == "Burnin Test":
         if request.method =="POST":
-            time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
+            time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
             file_dict = {
     "tracker_root_file": f"tracker_root_{time_stamp}.root",
     "tracker_monitor_root_file": f"tracker_monitor_{time_stamp}.root",
@@ -573,7 +573,7 @@ def visual_inspection_data():
     visual_material_form.station.choices = get_station_info()
     visual_material_form.material_id.choices = get_field_values_with_id(material_list[2], material_list[1])
     if visual_material_form.validate_on_submit():
-        time_stamp = datetime.datetime.now().strftime("%d%m%Y_%H%M%S.%f")
+        time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
         file_name = f"visual_{material_type}_{time_stamp}.png"
         form_dict_data = get_dict_form_visual(visual_material_form,file_name,material_type)
         print(form_dict_data)
