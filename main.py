@@ -646,7 +646,9 @@ def visual_inspection_data():
     visual_material_form.material_id.choices = get_field_values_with_id(material_list[2], material_list[1])
     if visual_material_form.validate_on_submit():
         time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
-        filename = f"visual_{material_type}_{time_stamp}.png"
+
+        filename_extension = visual_material_form.image.data.filename.split(".")[-1]
+        filename = f"visual_{material_type}_{time_stamp}.{filename_extension}"
         form_dict_data = get_dict_form_visual(visual_material_form,filename,material_type)
         print(form_dict_data)
         print(save_datetime_to_db(form_dict_data["working_datetime"]))
