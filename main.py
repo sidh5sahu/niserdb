@@ -215,6 +215,45 @@ def secrets():
 def work_flow():
     return render_template("workflow_editor.html")
 
+import sqlite3
+
+# Function to execute a database query
+def query_db(query, args=(), one=False):
+    conn = sqlite3.connect('DATABASE/DB/nisers.db')  # Update with your actual database file
+    conn.row_factory = sqlite3.Row
+    cur = conn.cursor()
+    cur.execute(query, args)
+    rv = cur.fetchall()
+    cur.close()
+    conn.close()
+    return (rv[0] if rv else None) if one else rv
+
+
+@app.route('/workflow_viewer')
+def workflow_viewer():
+    workflow_name = request.args.get("workflow_name", "")
+    
+    materials = []
+    inspections = []
+    kapton_gluing = []
+    table_name = "MaterialReceivingCommonTable"  # Correct table name
+
+    if workflow_name == "Material Receiver":
+        materials = query_db(f"SELECT * FROM {table_name}")
+    elif workflow_name == "Visual Inspection":
+        inspections = []
+        inspections.extend(query_db("SELECT * FROM VSensorTable"))
+        inspections.extend(query_db("SELECT * FROM VFEHTable"))
+        inspections.extend(query_db("SELECT * FROM VSEHTable"))
+        inspections.extend(query_db("SELECT * FROM VMainBridgeTable"))
+        inspections.extend(query_db("SELECT * FROM VStumpBridgeTable"))
+        # inspections.extend(query_db("SELECT * FROM VTRxTable"))
+    elif workflow_name == "Kapton Gluing":
+        kapton_gluing = query_db("SELECT * FROM KaptonGluingTable")  
+
+    return render_template('workflow_viewer.html', workflow_name=workflow_name, materials=materials, inspections=inspections, kapton_gluing=kapton_gluing)
+
+
 # when you click on the modules in the homepage this method is called and modules.html is rendered 
 
 @app.route('/modules')

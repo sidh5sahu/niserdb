@@ -1,0 +1,263 @@
+{% extends "postlogin_base.html" %} 
+{% block content %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Workflow Viewer</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: rgb(18, 62, 193);
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .workflow-card {
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            margin: 20px 0;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+        }
+        .workflow-card img {
+            width: 150px;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-right: 20px;
+        }
+        .workflow-info {
+            flex-grow: 1;
+        }
+        .workflow-info h3 {
+            margin: 0;
+            font-size: 24px;
+            color: #333;
+        }
+        .workflow-info p {
+            margin: 5px 0;
+            color: #666;
+        }
+        .button-container {
+            margin-top: 30px;
+            text-align: center;
+        }
+        .btn {
+            padding: 12px 20px;
+            margin: 5px;
+            font-size: 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .btn-add {
+            background-color: rgb(17, 62, 158);
+            color: blue;
+        }
+        .btn-update {
+            background-color: #007BFF;
+            color: white;
+        }
+        .btn:hover {
+            opacity: 0.8;
+        }
+        .no-workflows {
+            text-align: center;
+            color: #777;
+        }
+        .long-box {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            padding: 20px;
+        }
+        .link-box {
+            display: block;
+            padding: 15px;
+            background-color: #007BFF;
+            color: blue;
+            text-align: center;
+            text-decoration: none;
+            border-radius: 6px;
+        }
+        .link-box:hover {
+            background-color: #0056b3;
+            color: darkblue;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Workflow Viewer</h2>
+
+        <!-- Workflow List -->
+        <div class="container text-center my-5">
+            <div class="long-box">
+                <a href="{{ url_for('workflow_viewer', workflow_name='Material Receiver') }}" class="link-box">Material Receiver</a>
+                <a href="{{ url_for('workflow_viewer', workflow_name='Visual Inspection') }}" class="link-box">Visual Inspection</a>
+                <a href="{{ url_for('workflow_viewer', workflow_name='Kapton Gluing') }}" class="link-box">Kapton Gluing</a>
+                <a href="{{ url_for('workflow_viewer', workflow_name='Hv Form') }}" class="link-box">Hv Form</a>
+                <a href="{{ url_for('workflow_viewer', workflow_name='Iv Form') }}" class="link-box">Iv Form</a>
+                <a href="{{ url_for('workflow_viewer', workflow_name='Sensor Gluing') }}" class="link-box">Sensor Gluing</a>
+                <a href="{{ url_for('workflow_viewer', workflow_name='Needle Metrology') }}" class="link-box">Needle Metrology</a>
+                <a href="{{ url_for('workflow_viewer', workflow_name='Skeleton Test') }}" class="link-box">Skeleton Test</a>
+                <a href="{{ url_for('workflow_viewer', workflow_name='Hybrid Gluing') }}" class="link-box">Hybrid Gluing</a>
+                <a href="{{ url_for('workflow_viewer', workflow_name='Wire Bonding') }}" class="link-box">Wire Bonding</a>
+                <a href="{{ url_for('workflow_viewer', workflow_name='Module Encapsulation') }}" class="link-box">Module Encapsulation</a>
+                <a href="{{ url_for('workflow_viewer', workflow_name='Noise Test GIPHT') }}" class="link-box">Noise Test GIPHT</a>  
+                <a href="{{ url_for('workflow_viewer', workflow_name='Burnin Test') }}" class="link-box">Burnin Test</a>
+            </div>
+        </div>
+
+        <!-- Show Material Receiver Data if Selected -->
+        {% if workflow_name == 'Material Receiver' %}
+        <div class="container mt-5">
+            <h3>Material Receiver Information</h3>
+            <table class="table table-bordered table-striped">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Received From</th>
+                        <th>Received Date</th>
+                        <th>PO Number</th>
+                        <th>Material Name</th>
+                        <th>Image</th>
+                        <th>Comment</th>
+                        <th>User ID</th>
+                        <th>Datetime ID</th>
+                        <th>Temp/Humidity/Dew ID</th>
+                        <th>Station ID</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for material in materials %}
+                    <tr>
+                        <td>{{ material.id }}</td>
+                        <td>{{ material.received_from }}</td>
+                        <td>{{ material.received_date }}</td>
+                        <td>{{ material.po_number }}</td>
+                        <td>{{ material.material_name }}</td>
+                        <td>
+                            {% if material.img %}
+                                <img src="{{ url_for('static', filename='uploads/station_image/' + material.img) }}" 
+                                     alt="Material Image" width="100">
+                            {% else %}
+                                No Image
+                            {% endif %}
+                        </td>
+                        <td>{{ material.comment }}</td>
+                        <td>{{ material.user_id }}</td>
+                        <td>{{ material.datetime_id }}</td>
+                        <td>{{ material.temp_humi_dew_id }}</td>
+                        <td>{{ material.station_id }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <!-- Show Visual Inspection Data if Selected -->
+        {% if workflow_name == 'Visual Inspection' %}
+        <div class="container mt-5">
+            <h3>Visual Inspection Information</h3>
+            <table class="table table-bordered table-striped">
+                <thead>
+                    <tr>
+                        <th>Image</th>
+                        <th>Comments</th>
+                        <th>Inspection Date</th>
+                        <th>Inspector</th>
+                        <th>Material ID</th>
+                        <th>Station ID</th>
+                        <th>Temp/Humidity/Dew ID</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for inspection in inspections %}
+                    <tr>
+                        <td>{{ inspection.iamge }}</td>
+                        <td>{{ inspection.comment }}</td>
+                        <td>{{ inspection.datetime_id }}</td>
+                        <td>{{ inspection.user_id}}</td>
+                        <td>
+                            {% if material_type == 'sensor_visual' %}
+                                {{ inspection.sensor_id }}
+                            {% elif material_type == 'feh_visual' %}
+                                {{ inspection.feh_id }}
+                            {% elif material_type == 'seh_visual' %}
+                                {{ inspection.seh_id }}
+                            {% elif material_type == 'main_bridge_visual' %}
+                                {{ inspection.main_bridge_id }}
+                            {% elif material_type == 'stump_bridge_visual' %}
+                                {{ inspection.stump_bridge_id }}
+                            {% endif %}
+                        </td>
+                        <td>{{ inspection.station_id }}</td>
+                        <td>{{ inspection.temp_humi_dewid }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <!-- Show Kapton Gluing Data if Selected -->
+        {% if workflow_name == 'Kapton Gluing' %}
+        <div class="container mt-5">
+            <h3>Kapton Gluing Information</h3>
+            <table class="table table-bordered table-striped">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Cooling Point</th>
+                        <th>Image</th>
+                        <th>Comments</th>
+                        <th>Glue ID A</th>
+                        <th>Glue ID B</th>
+                        <th>Sensor ID </th>
+                        <th>Jig ID</th>
+                        <th>Gluer</th>
+                        <th>DateTime</th>
+                        <th>Station ID</th>
+                        <th>Temp/Humidity/Dew</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for gluing in gluing %}
+                    <tr>
+                        <td>{{ gluing.id }}</td>
+                        <td>{{ gluing.cooling_point }}</td>
+                        <td>{{ gluing.image }}</td>
+                        <td>{{ gluing.comment }}</td>
+                        <td>{{ gluing.glue_idA }}</td>
+                        <td>{{ gluing.glue_idB }}</td>
+                        <td>{{ gluing.sensor_id }}</td>
+                        <td>{{ gluing.jig_id }}</td>
+                        <td>{{ gluing.user_id }}</td>
+                        <td>{{ gluing.datetime_id }}</td>
+                        <td>{{ gluing.station_id}}</td>
+                        <td>{{ gluing.temp_humi_dewid }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+
+    </div>
+
+</body>
+</html>
+
+{% endblock %}

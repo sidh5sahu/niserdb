@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visual Inspection Information</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: rgb(18, 62, 193);
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        h3 {
+            color: #333;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #007BFF;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h3>Visual Inspection Information</h3>
+        <table class="table table-bordered table-striped">
+            <thead>
+                <tr>
+                    <th>Image</th>
+                    <th>Comments</th>
+                    <th>Inspection Date</th>
+                    <th>Inspector</th>
+                    <th>Material ID</th>
+                    <th>Station ID</th>
+                    <th>Temp/Humidity/Dew ID</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for inspection in inspections %}
+                <tr>
+                    <td>
+                        {% if inspection.image %}
+                            <img src="{{ url_for('static', filename='uploads/station_image/' + inspection.image) }}" 
+                                 alt="Inspection Image" width="100">
+                        {% else %}
+                            No Image
+                        {% endif %}
+                    </td>
+                    <td>{{ inspection.comment }}</td>
+                    <td>{{ inspection.datetime_id }}</td>
+                    <td>{{ inspection.user_id }}</td>
+                    <td>
+                        {% if material_type == 'sensor_visual' %}
+                            {{ inspection.sensor_id }}
+                        {% elif material_type == 'feh_visual' %}
+                            {{ inspection.feh_id }}
+                        {% elif material_type == 'seh_visual' %}
+                            {{ inspection.seh_id }}
+                        {% elif material_type == 'main_bridge_visual' %}
+                            {{ inspection.main_bridge_id }}
+                        {% elif material_type == 'stump_bridge_visual' %}
+                            {{ inspection.stump_bridge_id }}
+                        {% endif %}
+                    </td>
+                    <td>{{ inspection.station_id }}</td>
+                    <td>{{ inspection.temp_humi_dewid }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</body>
+</html>

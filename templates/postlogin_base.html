@@ -128,6 +128,11 @@
                     <li class="nav-item">
                         <a class="nav-link {% if request.endpoint == 'show_database_table' %}active{% endif %}" href="{{ url_for('show_database_table') }}">Database</a>
                     </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('workflow_viewer') }}">WorkFlow Viewer</a>
+                      </li>
+                    
                     {% if not current_user.is_authenticated %}
                         <li class="nav-item">
                             <a class="nav-link {% if request.endpoint == 'login' %}active{% endif %}" href="{{ url_for('login') }}">Login</a>
