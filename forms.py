@@ -34,7 +34,7 @@ class AddStationForm(FlaskForm):
     station_name = StringField("Station Name", validators=[DataRequired()])
     station_img = FileField("Upload the Station Image", validators=[DataRequired()])
     
-    station_created_at = DateTimeField("Created At (%Y-%m-%d %H:%M:%S)", format='%Y-%m-%d %H:%M:%S')
+    station_created_at = DateTimeField("Created At (%Y-%m-%d %H:%M)", format='%Y-%m-%d %H:%M')
     station_location = StringField("Station Location", validators=[DataRequired()])
     station_is_active = BooleanField("Is station active in this status")
     station_operator = StringField("Operator", validators=[DataRequired()])
