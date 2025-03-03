@@ -195,11 +195,10 @@ class ModuleDataTable(db.Model):
 # WireBondingForm Table
 class WireBondingTable(db.Model):
     __tablename__ = 'wire_bonding_table'
-    
+
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.utcnow)
     module_id: Mapped[str] = mapped_column(String(100), nullable=False)
-    pull_test_result: Mapped[str] = mapped_column(Integer, nullable=False)  # Takes number
     image: Mapped[str] = mapped_column(String(200))  # Store filename or file path
     comment: Mapped[str] = mapped_column(Text)
 
