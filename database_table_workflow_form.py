@@ -333,6 +333,7 @@ class BondWireTable(db.Model):
     # -------------------- Parent Tables --------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="bond_wire")
+    wire_bonding = relationship("WireBondingTable", back_populates="bond_wire" )
 
 class WireBonderWedgeToolTable(db.Model):
     __tablename__ = "WireBonderWedgeToolTable"
@@ -343,6 +344,7 @@ class WireBonderWedgeToolTable(db.Model):
     # -------------------- Parent Tables --------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="wire_bonder_wedge_tool")
+    wire_bonding = relationship("WireBondingTable", back_populates="wire_bonder_wedge_tool" )
 
 # ---------------------- Visual Inspection Tables ----------------------------
 # foreign key : temp_humi_dew , Datetime , Material Table , Station id ,
@@ -704,41 +706,13 @@ class ModuleEncapsulationTable(db.Model):
     glue = relationship("GlueTable", back_populates="module_encapsulation")
     station_id: Mapped[int] = mapped_column(ForeignKey("StationTable.id"), nullable=False)
     station =relationship("StationTable",back_populates="module_encapsulation")
-    
+
 class WireBondingTable(db.Model):
     __tablename__ = "WireBondingTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
     upload_img: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
-    excel_file: Mapped[str] = mapped_column(String, nullable=True)  # Optional Excel or CSV data file
-    
-    # Delta heights
-    delta_height_top: Mapped[float] = mapped_column(Float, nullable=True)  # Delta height for top
-    delta_height_bottom: Mapped[float] = mapped_column(Float, nullable=True)  # Delta height for bottom
-    
-    # Correction factors K1 (SEN)
-    correction_factor_K1_top: Mapped[float] = mapped_column(Float, nullable=True)  # K1 for top
-    correction_factor_K1_bottom: Mapped[float] = mapped_column(Float, nullable=True)  # K1 for bottom
-    
-    # Correction factors K2 (FEH)
-    correction_factor_K2_top: Mapped[float] = mapped_column(Float, nullable=True)  # K2 for top
-    correction_factor_K2_bottom: Mapped[float] = mapped_column(Float, nullable=True)  # K2 for bottom
-    
-    # Mean Force values
-    mean_force_1_top: Mapped[float] = mapped_column(Float, nullable=True)  # Mean Force 1 for top
-    mean_force_1_bottom: Mapped[float] = mapped_column(Float, nullable=True)  # Mean Force 1 for bottom
-    mean_force_2_top: Mapped[float] = mapped_column(Float, nullable=True)  # Mean Force 2 for top
-    mean_force_2_bottom: Mapped[float] = mapped_column(Float, nullable=True)  # Mean Force 2 for bottom
-    
-    # Rms values
-    rms_value_top: Mapped[float] = mapped_column(Float, nullable=True)  # RMS Value for top
-    rms_value_bottom: Mapped[float] = mapped_column(Float, nullable=True)  # RMS Value for bottom
-    
-    # Standard Deviation values
-    std_deviation_top: Mapped[float] = mapped_column(Float, nullable=True)  # Standard Deviation for top
-    std_deviation_bottom: Mapped[float] = mapped_column(Float, nullable=True)  # Standard Deviation for bottom
-    #Relation with other tables
     # ------------------ parent table --------------------------------
     userid: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user  = relationship("UserTable", back_populates="wire_bonding")
@@ -750,9 +724,13 @@ class WireBondingTable(db.Model):
     hybrid_gluing = relationship("HybridGluingTable", back_populates="wire_bonding")
     jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
     jig = relationship("JigTable", back_populates="wire_bonding")
+    bond_wire_id: Mapped[int] = mapped_column(ForeignKey("BondWireTable.id"), nullable=False)
+    bond_wire = relationship("BondWireTable", back_populates="wire_bonding")
+    wire_bonder_wedge_tool_id: Mapped[int] = mapped_column(ForeignKey("WireBonderWedgeToolTable.id"), nullable=False)
+    wire_bonder_wedge_tool = relationship("WireBonderWedgeToolTable", back_populates="wire_bonding")
     station_id: Mapped[int] = mapped_column(ForeignKey("StationTable.id"), nullable=False)
     station =relationship("StationTable",back_populates="wire_bonding")
-    
+
 #ASF
 class NoiseTestPh2ACFTable(db.Model):
     __tablename__ = "NoiseTestPh2ACFTable"
