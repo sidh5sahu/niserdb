@@ -1,4 +1,4 @@
-{% extends "base1.html" %}
+{% extends "postlogin_base.html" %}
 {% block content %}
 
 <main class="mb-4">
@@ -71,8 +71,8 @@
               <input type="text" name="received_from" id="received-from" class="form-control" required />
             </div>
             <div class="col">
-              <label for="date" class="form-label">Date</label>
-              <input type="date" name="date" id="date" class="form-control" required />
+              <label for="date" class="form-label">Datetime</label>
+              <input type="datetime-local" name="date" id="date" class="form-control" required step="60" \>
             </div>
             <div class="col">
               <label for="po-number" class="form-label">PO Number</label>
