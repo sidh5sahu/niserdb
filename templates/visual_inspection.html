@@ -5,7 +5,7 @@
   <nav aria-label="breadcrumb">
     <ol class="breadcrumb">
       <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
-      <li class="breadcrumb-item"><a href="{{ url_for('work_flow') }}">Workflow</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('work_flow') }}">Workflow Editor</a></li>
       
       {% if request.args.get('workflow_name') %}
         <li class="breadcrumb-item">
