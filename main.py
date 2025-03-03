@@ -219,7 +219,7 @@ import sqlite3
 
 # Function to execute a database query
 def query_db(query, args=(), one=False):
-    conn = sqlite3.connect('DATABASE/DB/nisers.db')  # Update with your actual database file
+    conn = sqlite3.connect('DATABASE/DB/nisers.db')  
     conn.row_factory = sqlite3.Row
     cur = conn.cursor()
     cur.execute(query, args)
@@ -228,7 +228,6 @@ def query_db(query, args=(), one=False):
     conn.close()
     return (rv[0] if rv else None) if one else rv
 
-
 @app.route('/workflow_viewer')
 def workflow_viewer():
     workflow_name = request.args.get("workflow_name", "")
@@ -236,10 +235,10 @@ def workflow_viewer():
     materials = []
     inspections = []
     kapton_gluing = []
-    table_name = "MaterialReceivingCommonTable"  # Correct table name
 
     if workflow_name == "Material Receiver":
-        materials = query_db(f"SELECT * FROM {table_name}")
+        materials = query_db(f"SELECT * FROM MaterialReceivingCommonTable")
+        return render_template('viewer_template/material_receiver_viewer.html', workflow_name=workflow_name, materials=materials)
     elif workflow_name == "Visual Inspection":
         inspections = []
         inspections.extend(query_db("SELECT * FROM VSensorTable"))
@@ -247,11 +246,31 @@ def workflow_viewer():
         inspections.extend(query_db("SELECT * FROM VSEHTable"))
         inspections.extend(query_db("SELECT * FROM VMainBridgeTable"))
         inspections.extend(query_db("SELECT * FROM VStumpBridgeTable"))
-        # inspections.extend(query_db("SELECT * FROM VTRxTable"))
+        return render_template('viewer_template/visual_inspection_viewer.html', workflow_name=workflow_name, inspections=inspections)
     elif workflow_name == "Kapton Gluing":
-        kapton_gluing = query_db("SELECT * FROM KaptonGluingTable")  
-
-    return render_template('workflow_viewer.html', workflow_name=workflow_name, materials=materials, inspections=inspections, kapton_gluing=kapton_gluing)
+        kapton_gluing = query_db("SELECT * FROM KaptonGluingTable")
+        return render_template('viewer_template/kapton_gluing_viewer.html', workflow_name=workflow_name, kapton_gluing=kapton_gluing)
+    elif workflow_name == "Hv Form":
+        return render_template('viewer_template/hv_form_viewer.html', workflow_name=workflow_name)
+    elif workflow_name == "Iv Form":
+        return render_template('viewer_template/iv_form_viewer.html', workflow_name=workflow_name)
+    elif workflow_name == "Sensor Gluing":
+        return render_template('viewer_template/sensor_gluing_viewer.html', workflow_name=workflow_name)
+    elif workflow_name == "Needle Metrology":
+        return render_template('viewer_template/needle_metrology_viewer.html', workflow_name=workflow_name)
+    elif workflow_name == "Skeleton Test":
+        return render_template('viewer_template/skeleton_test_viewer.html', workflow_name=workflow_name)
+    elif workflow_name == "Hybrid Gluing":
+        return render_template('viewer_template/hybrid_gluing_viewer.html', workflow_name=workflow_name)
+    elif workflow_name == "Module Encapsulation":
+        return render_template('viewer_template/module_encapsulation_viewer.html', workflow_name=workflow_name)
+    elif workflow_name == "Wire Bonding":
+        return render_template('viewer_template/wire_bonding_viewer.html', workflow_name=workflow_name)
+    elif workflow_name == "Noise Test GIPHT":
+        return render_template('viewer_template/noise_test_gipht_viewer.html', workflow_name=workflow_name)
+    elif workflow_name == "Burnin Test":
+        return render_template('viewer_template/burnin_test_viewer.html', workflow_name=workflow_name)
+    return render_template('viewer_template/workflow_viewer.html', workflow_name=workflow_name)
 
 
 # when you click on the modules in the homepage this method is called and modules.html is rendered 
