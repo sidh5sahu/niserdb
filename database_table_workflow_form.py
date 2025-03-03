@@ -145,7 +145,6 @@ class MaterialReceivingCommonTable(db.Model):
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # Fields
     received_from: Mapped[str] = mapped_column(String(255), nullable=False)  # Who the material was received from
-    received_date:Mapped[datetime.date] = mapped_column(Date, nullable=False)
     po_number: Mapped[str] = mapped_column(String(255), nullable=True)  # Purchase order number
     material_name: Mapped[str] = mapped_column(String(255), nullable=False)  # Name of the material
     img: Mapped[str] = mapped_column(String(1000), nullable=True)  # Image path
