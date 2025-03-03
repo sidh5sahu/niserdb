@@ -2,6 +2,7 @@
 
 ## Description
 This project is a database management system designed for CMS Outer Tracker Module Assembly for processing and visualization of data. It uses Flask for the front-end, SQLite3 for the relational database management, and includes a variety of tools for managing workflows, forms, and visual inspections.
+- **chromium**-based browser are supported
 
 ## Dependencies
 - **Python**: 3.10+
@@ -9,7 +10,6 @@ This project is a database management system designed for CMS Outer Tracker Modu
 - **SQLAlchemy**: For database interaction
 - **WTForms**: For form handling
 - **Matplotlib**: For visualization
-
 For more, refer to `requirements.txt`.
 
 ## Installation
