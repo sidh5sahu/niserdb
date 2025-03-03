@@ -251,9 +251,9 @@ def workflow_viewer():
         kapton_gluing = query_db("SELECT * FROM KaptonGluingTable")
         return render_template('viewer_template/kapton_gluing_viewer.html', workflow_name=workflow_name, kapton_gluing=kapton_gluing)
     elif workflow_name == "Sensor-Kapton HV Isolation Test":
-        return render_template('viewer_template/hv_form_viewer.html', workflow_name=workflow_name)
+        return render_template('viewer_template/sensor_kapton_hv_isolation_test_viewer.html', workflow_name=workflow_name)
     elif workflow_name == "Sensor IV Test":
-        return render_template('viewer_template/iv_form_viewer.html', workflow_name=workflow_name)
+        return render_template('viewer_template/sensor_iv_test_viewer.html', workflow_name=workflow_name)
     elif workflow_name == "Sensor Gluing":
         return render_template('viewer_template/sensor_gluing_viewer.html', workflow_name=workflow_name)
     elif workflow_name == "Needle Metrology":
