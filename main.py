@@ -390,17 +390,6 @@ def add_data():
         else:
             return render_template("material_reciever.html",breadcrumbs=breadcrumbs,select_material="Jig",station_names = get_station_info())
     elif workflow_name == "Visual Inspection":
-        breadcrumbs.append(("Visual Inspection", "#"))
-        datetime_data ='2025-02-07'
-        record_id = save_datetime_to_db(datetime_data)
-        print(record_id)
-        temp_humi_dew_data = {
-    "temperature": 22.5,
-    "dew_point": 15.3,
-    "humidity": 65.4
-                                }
-        new_temp_humi_dew_record_id = save_temp_humi_dew_to_db(temp_humi_dew_data)
-        print(new_temp_humi_dew_record_id)
         return render_template("visual_type.html", breadcrumbs=breadcrumbs)
 
     elif workflow_name == "Kapton Gluing":
