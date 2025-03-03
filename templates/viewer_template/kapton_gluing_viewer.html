@@ -1,3 +1,6 @@
+{% extends "postlogin_base.html" %} 
+
+{% block content %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,39 +12,31 @@
             font-family: Arial, sans-serif;
             margin: 0;
             padding: 20px;
-            background-color: rgb(239, 241, 246);
+            background-color: rgb(18, 62, 193);
         }
         .container {
             max-width: 1200px;
             margin: 0 auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
         }
-        .table-container {
-            margin-top: 30px;
+        h3 {
+            color: #333;
         }
         table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 20px;
-        }
-        table, th, td {
-            border: 1px solid #ddd;
+            margin-top: 20px;
         }
         th, td {
-            padding: 12px;
+            border: 1px solid #ddd;
+            padding: 8px;
             text-align: left;
         }
         th {
             background-color: #f2f2f2;
-        }
-        tr:nth-child(even) {
-            background-color: #f9f9f9;
-        }
-        tr:hover {
-            background-color: #f1f1f1;
-        }
-        img {
-            width: 100px;
-            height: auto;
         }
     </style>
 </head>
@@ -60,7 +55,7 @@
                     <th>Glue ID B</th>
                     <th>Sensor ID</th>
                     <th>Jig ID</th>
-                    <th>Gluer</th>
+                    <th>User ID</th>
                     <th>DateTime</th>
                     <th>Station ID</th>
                     <th>Temp/Humidity/Dew</th>
@@ -95,3 +90,4 @@
 
 </body>
 </html>
+{% endblock %}
