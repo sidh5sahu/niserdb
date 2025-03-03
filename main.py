@@ -551,11 +551,15 @@ def add_data():
             print(module_encapsulation_data_dict)
             return redirect(url_for('work_flow'))
 
+    elif workflow_name == "Pull Test":
+        pass
+
     elif workflow_name == "Wire Bonding":
         form = WireBondingForm()
         form.module_id.choices = get_field_values_with_id(HybridGluingTable, "module_id")
         form.station.choices = get_station_info()
-        form.jig.choices = get_field_values_with_id(JigTable,"name")
+        form.top_jig.choices = get_field_values_with_id(JigTable,"name")
+        form.bottom_jig.choices = get_field_values_with_id(JigTable,"name")
         form.bond_wire_id.choices = get_field_values_with_id(BondWireTable,"spool_no")
         form.wedge_tool_id.choices = get_field_values_with_id(WireBonderWedgeToolTable,"wedge_no")
         if form.validate_on_submit():
