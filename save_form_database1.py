@@ -95,10 +95,10 @@ class SaveFormToDataBase():
             # if not sensor_entry:
                 # raise ValueError(f"Sensor with ID {form.sensor_id.data} not found.")
 
-            # Step 3: Map working_date to DateTimeTable
+            # Step 3: Map working_datetime to DateTimeTable
             # Assuming DateTimeTable has a field `date` and `id`
-            working_date = form.working_date.data
-            date_time_entry = DateTimeTable.query.filter_by(date_time=working_date).first()
+            working_datetime = form.working_datetime.data
+            date_time_entry = DateTimeTable.query.filter_by(date_time=working_datetime).first()
             if not date_time_entry:
                 date_time_data = {
         "date_time": datetime(2025, 1, 29, 17, 42, 19)
@@ -160,13 +160,13 @@ class SaveFormToDataBase():
             if not feh_entry:
                 raise ValueError(f"FEH with ID {form.FEH_id.data} not found.")
 
-            # Step 3: Map working_date to DateTimeTable
+            # Step 3: Map working_datetime to DateTimeTable
             # Assuming DateTimeTable has a field `date` and `id`
-            working_date = form.working_date.data
-            date_time_entry = DateTimeTable.query.filter_by(date=working_date).first()
+            working_datetime = form.working_datetime.data
+            date_time_entry = DateTimeTable.query.filter_by(date=working_datetime).first()
             if not date_time_entry:
                 # Create a new DateTimeTable entry if it doesn't exist
-                date_time_entry = DateTimeTable(date=working_date)
+                date_time_entry = DateTimeTable(date=working_datetime)
                 db.session.add(date_time_entry)
                 db.session.commit()
 
@@ -225,13 +225,13 @@ class SaveFormToDataBase():
             if not seh_entry:
                 raise ValueError(f"SEH with ID {form.SEH_id.data} not found.")
 
-            # Step 3: Map working_date to DateTimeTable
+            # Step 3: Map working_datetime to DateTimeTable
             # Assuming DateTimeTable has a field `date` and `id`
-            working_date = form.working_date.data
-            date_time_entry = DateTimeTable.query.filter_by(date=working_date).first()
+            working_datetime = form.working_datetime.data
+            date_time_entry = DateTimeTable.query.filter_by(date=working_datetime).first()
             if not date_time_entry:
                 # Create a new DateTimeTable entry if it doesn't exist
-                date_time_entry = DateTimeTable(date=working_date)
+                date_time_entry = DateTimeTable(date=working_datetime)
                 db.session.add(date_time_entry)
                 db.session.commit()
 
@@ -290,13 +290,13 @@ class SaveFormToDataBase():
             if not main_bridge_entry:
                 raise ValueError(f"Main Bridge with ID {form.main_bridge_id.data} not found.")
 
-            # Step 3: Map working_date to DateTimeTable
+            # Step 3: Map working_datetime to DateTimeTable
             # Assuming DateTimeTable has a field `date` and `id`
-            working_date = form.working_date.data
-            date_time_entry = DateTimeTable.query.filter_by(date=working_date).first()
+            working_datetime = form.working_datetime.data
+            date_time_entry = DateTimeTable.query.filter_by(date=working_datetime).first()
             if not date_time_entry:
                 # Create a new DateTimeTable entry if it doesn't exist
-                date_time_entry = DateTimeTable(date=working_date)
+                date_time_entry = DateTimeTable(date=working_datetime)
                 db.session.add(date_time_entry)
                 db.session.commit()
 
@@ -355,13 +355,13 @@ class SaveFormToDataBase():
             if not stump_bridge_entry:
                 raise ValueError(f"Stump Bridge with ID {form.stump_bridge_id.data} not found.")
 
-            # Step 3: Map working_date to DateTimeTable
+            # Step 3: Map working_datetime to DateTimeTable
             # Assuming DateTimeTable has a field `date` and `id`
-            working_date = form.working_date.data
-            date_time_entry = DateTimeTable.query.filter_by(date=working_date).first()
+            working_datetime = form.working_datetime.data
+            date_time_entry = DateTimeTable.query.filter_by(date=working_datetime).first()
             if not date_time_entry:
                 # Create a new DateTimeTable entry if it doesn't exist
-                date_time_entry = DateTimeTable(date=working_date)
+                date_time_entry = DateTimeTable(date=working_datetime)
                 db.session.add(date_time_entry)
                 db.session.commit()
 
