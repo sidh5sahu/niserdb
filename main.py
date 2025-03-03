@@ -54,7 +54,7 @@ now import all the stups related to the database tike the table and db , all are
 #from database_table import User , Station , db
 #TO DO: Need to change the import statement to import all the tables from database_table.py
 from database_table_workflow_form import (db , UserTable , DateTimeTable , StationTable , TempHumiDewTable ,MaterialReceivingCommonTable , SensorTable , FEHTable , SEHTable , MainBridgeTable , StumpBridgeTable ,
-KaptonTapeTable , OtherTable , VTRxTable , GroundBalancerTable , GlueTable , WireBonderTable,JigTable, VSensorTable, VFEHTable , VSEHTable,
+KaptonTapeTable , OtherTable , VTRxTable , GroundBalancerTable , GlueTable , BondWireTable,JigTable, VSensorTable, VFEHTable , VSEHTable,
 VMainBridgeTable , VStumpBridgeTable , KaptonGluingTable , HVTable , IVTable , SensorGluingTable , NeedleMetrologyTable , SkeletonTestTable,
 HybridGluingTable , ModuleEncapsulationTable , WireBondingTable , NoiseTestPh2ACFTable , NoiseTestGIPHTTable , BurninTestTable )
 
@@ -98,7 +98,7 @@ TABLES = {
     'Sensor Table': SensorTable, 'FEH Table': FEHTable, 'SEH Table': SEHTable, 'Main Bridge Table': MainBridgeTable, 
     'Stump Bridge Table': StumpBridgeTable, 'Kapton Tape Table': KaptonTapeTable, 'Other Table': OtherTable, 
     'VTRx Table': VTRxTable, 'Ground Balancer Table': GroundBalancerTable, 'Glue Table': GlueTable, 
-    'Wire Bonder Table': WireBonderTable, 'Jig Table': JigTable, 'VSensor Table': VSensorTable, 
+    'Bond Wire Table': BondWireTable, 'Jig Table': JigTable, 'VSensor Table': VSensorTable, 
     'VFEH Table': VFEHTable, 'VSEH Table': VSEHTable, 'VMain Bridge Table': VMainBridgeTable, 
     'VStump Bridge Table': VStumpBridgeTable, 'Kapton Gluing Table': KaptonGluingTable, 
     'HV Table': HVTable, 'IV Table': IVTable, 'Sensor Gluing Table': SensorGluingTable, 
@@ -775,7 +775,7 @@ def material_receiver_form_dict(form ,filename):
                                 "temperature":form.get('temperature', 'Unknown'),"humidity":form.get('humidity', 'Unknown'), "dew_point":form.get('dew_point', 'Unknown'), "station_id":int(form.get('station_name', 'Unknown')),
                                 "material_comment":form.get('material_comment', ''),"img_url":None}
     material_data = {"Sensor":None,"FEH":None,"SEH":None,"Main Bridge":None ,"Stump Bridge":None,"Glue":None,"Kapton Tapes":None,
-                     "Optical Fibre":None ,"Wire Bonder":None , "Other":[]}
+                     "Optical Fibre":None ,"Bond Wire":None , "Other":[]}
     for file_key in request.files:
             file = request.files[file_key]
             if file.filename:
@@ -788,7 +788,7 @@ def material_receiver_form_dict(form ,filename):
     if form.getlist('material_type[]')[0]=="Glue":
         materials["material_data"]={"material_ids":form.getlist('material_id[]'),"expiry_dates":form.getlist('expiry_date[]')}
 
-    elif form.getlist('material_type[]')[0]=="Wire Bonder":
+    elif form.getlist('material_type[]')[0]=="Bond Wire":
         materials["material_data"]={"material_ids":form.getlist('material_id[]'),"expiry_dates":form.getlist('expiry_date[]'),"spool_numbers": form.getlist('spool_number[]') ,
                                     "wedge_tool_numbers":form.getlist('wedge_tool_no[]')}
     else :
@@ -1485,9 +1485,9 @@ def save_material_receiving_data_to_db(form_data_dict):
                 )
             ]
 
-        elif form_data_dict["material_type"] == "Wire Bonder":
+        elif form_data_dict["material_type"] == "Bond Wire":
             materials = [
-                WireBonderTable(
+                BondWireTable(
                     expiry_date=datetime.datetime.strptime(expiry_date, "%Y-%m-%d").date(),
                     spool_no=spool_number,
                     wedge_no=wedge_tool_number,

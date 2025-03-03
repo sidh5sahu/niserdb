@@ -169,7 +169,7 @@ class MaterialReceivingCommonTable(db.Model):
     ground_balancer = relationship("GroundBalancerTable", back_populates="material_receiver_common" )
     vtrx = relationship("VTRxTable", back_populates="material_receiver_common" )
     glue = relationship("GlueTable", back_populates="material_receiver_common" )
-    wire_bonder = relationship("WireBonderTable", back_populates="material_receiver_common" )
+    wire_bonder = relationship("BondWireTable", back_populates="material_receiver_common" )
     other = relationship("OtherTable", back_populates="material_receiver_common" )
     jig = relationship("JigTable", back_populates="material_receiver_common" )
    
@@ -323,8 +323,8 @@ class GlueTable(db.Model):
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="glue")
     
 
-class WireBonderTable(db.Model):
-    __tablename__ = "WireBonderTable"
+class BondWireTable(db.Model):
+    __tablename__ = "BondWireTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields 
     spool_no: Mapped[str] = mapped_column(String(255), nullable=False)  # Spool number for wire bonding
