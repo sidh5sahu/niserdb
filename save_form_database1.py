@@ -392,8 +392,3 @@ class SaveFormToDataBase():
         except Exception as e:
             db.session.rollback()
             raise ValueError(f"An unexpected error occurred: {str(e)}")
-
-
-
-            
-
