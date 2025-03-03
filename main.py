@@ -1404,7 +1404,6 @@ def save_material_receiving_data_to_db(form_data_dict):
     {"material_type": "Sensor", "common_data": {"received_from": "sdf", "date": "2025-02-12", "temperature": "23", "humidity": "23", "dew_point": "23", "station_name": "station_4", "material_comment": "dsfr", "img_url": "material_receiver.png"}, "material_data": {"material_ids": ["3er", "43", "lregejth"]}}    '''   
     material_data = {
         "received_from": form_data_dict["common_data"]["received_from"],
-        "received_date": received_datetime_value,
         "po_number": form_data_dict["common_data"]["po_number"],
         "material_name": form_data_dict["material_type"],
         "img": form_data_dict["common_data"]["img_url"],
