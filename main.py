@@ -1004,12 +1004,10 @@ def save_datetime_to_db(working_datetime):
     try:
         if isinstance(working_datetime_value, str):
             working_datetime_value = datetime.datetime.strptime(working_datetime_value, '%Y-%m-%dT%H:%M')
-            print("within isinstance date:", working_datetime_value)
     except ValueError:
         raise ValueError(f"The 'working_datetime' must be in 'YYYY-MM-DD HH:MM' format. Current value: {working_datetime_value}")
     new_record = DateTimeTable(working_datetime=working_datetime_value)
     try:
-        print(f"Adding new record: {new_record}")
         db.session.add(new_record)
         db.session.commit()
         return new_record.id
