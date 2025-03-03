@@ -408,8 +408,7 @@ def add_data():
         if form.validate_on_submit():
             time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
 
-
-            filename_extension = original_filename.split(".")[-1]
+            filename_extension = form.image.data.filename.split(".")[-1]
             if filename_extension:
                 filename = f"kapton_glue_{time_stamp}.{filename_extension}"
             else:
@@ -553,17 +552,22 @@ def add_data():
             return redirect(url_for('work_flow'))
 
     elif workflow_name == "Wire Bonding":
-        if request.method == 'POST':
-            time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
-            img_name_extension = request.files['image'].filename.split(".")[-1]
-            img_name = f"wire_bonding_img_{time_stamp}.{img_name_extension}"
-            csv_name = f"wire_bonding_data_{time_stamp}.csv"
-            wire_data_dict = wire_form_dict(request.form ,img_name , csv_name)
-            print(wire_data_dict)
-            save_wire_bonding_data(wire_data_dict)
-            return redirect(url_for('work_flow'))
         form = WireBondingForm()
-        return render_template('wire_bonding.html', form=form,module_ids =get_field_values_with_id(HybridGluingTable,"module_id"),station_names = get_station_info())
+        form.module_id.choices = get_field_values_with_id(HybridGluingTable, "module_id")
+        form.station.choices = get_station_info()
+        form.jig.choices = get_field_values_with_id(JigTable,"name")
+
+        if form.validate_on_submit():
+            time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
+
+            filename_extension = original_filename.split(".")[-1]
+            if filename_extension:
+                filename = f"wire_bonding_{time_stamp}.{filename_extension}"
+            else:
+                filename = ""
+            data_dict = wire_bonding_form_dict(form,filename)
+            save_wire_bonding_data(data_dict)
+            return redirect(url_for('work_flow'))
 
     elif workflow_name =="Noise Test Ph2-ACF":
         form = NoiseTestForm_Ph2_ACF()
@@ -962,8 +966,8 @@ def get_noise_test_GIPHT_form_data(form,file_dict):
         "comment": form.comment.data,
     }
 
-def wire_form_dict(form ,img_name , csv_name):
-    data_dict = {
+def wire_bonding_form_dict(form, img_name):
+    return {
             "module_id":form.get('module_id'),
             "station_name":form.get("station_name"),
             "temparature":form.get('temperature'),
@@ -971,65 +975,8 @@ def wire_form_dict(form ,img_name , csv_name):
             "humidity":form.get('humidity'),
             "working_datetime":form.get('date', 'Unknown'),
             "comment":form.get('comment'),
-            "img_url":None,
-            "top_parameter":None,
-            "bottom_parameter":None,
-            "csv_file":None
-                 }
-    if 'image' in request.files:
-            image = request.files['image']
-            if image :
-                data_dict["img_url"] = save_get_file_url(image, img_name, sub_directory = "bondwire_resources")
-    def process_parameters(prefix):
-            return {
-                'delta_height': request.form.get(f'{prefix}_delta_height'),
-                'correction_factor_k1': request.form.get(f'{prefix}_correction_factor_k1'),
-                'correction_factor_k2': request.form.get(f'{prefix}_correction_factor_k2'),
-                'mean_force_1': request.form.get(f'{prefix}_mean_force_1'),
-                'mean_force_2': request.form.get(f'{prefix}_mean_force_2'),
-                'rms_value': request.form.get(f'{prefix}_rms_value'),
-                'standard_deviation': request.form.get(f'{prefix}_standard_deviation')
-            }
-    data_dict["top_parameter"] =  process_parameters('top')
-    data_dict["bottom_parameter"] = process_parameters('bottom')
-    def process_table_data(prefix):
-            data = []
-            i = 1
-            while True:
-                if not request.form.get(f'{prefix}_raw_pull_force_{i}'):
-                    break
-                
-                row_data = {
-                    'sensor_type': prefix,  # Adding sensor type
-                    'raw_pull_force': request.form.get(f'{prefix}_raw_pull_force_{i}'),
-                    'distance_between_feet': request.form.get(f'{prefix}_distance_between_feet_{i}'),
-                    'type_of_break': request.form.get(f'{prefix}_type_of_break_{i}'),
-                    'correction_factor': request.form.get(f'{prefix}_correction_factor_{i}'),
-                    'corrected_force': request.form.get(f'{prefix}_corrected_force_{i}')
-                    
-                }
-                data.append(row_data)
-                print(f"\n{prefix.capitalize()} Row {i}:")
-                print(json.dumps(row_data, indent=2))
-                i += 1
-            return data
-
-    def generate_csv(filename):
-        top_data = process_table_data('top')
-        bottom_data = process_table_data('bottom')
-        combined_data = top_data + bottom_data
-        csv_file =os.path.join(app.config['UPLOADS'],filename)
-        try:
-            with open(csv_file, mode='w', newline='') as file:
-                fieldnames = ['sensor_type', 'raw_pull_force', 'distance_between_feet', 'type_of_break', 'correction_factor', 'corrected_force', 'comment']
-                writer = csv.DictWriter(file, fieldnames=fieldnames)
-                writer.writeheader()
-                writer.writerows(combined_data)
-            return filename
-        except:
-            return None
-    data_dict["csv_file"]=generate_csv(csv_name)
-    return data_dict
+            "img_url":save_get_file_url(form.image.data, img_name, sub_directory = "wire_bonding_resources")
+     }
 
 def burnin_form_dict(form, file_dict):
                 data_dict = {
@@ -1366,45 +1313,16 @@ def save_wire_bonding_data(data_dict):
 
     date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
 
-    # Create a new database entry for Wire Bonding
     wire_bonding_record = WireBondingTable(
-        comment=data_dict.get("comment", ""),
-        upload_img=data_dict.get("img_url", None),
-        excel_file=data_dict.get("csv_file", None),
-        
-        # Delta heights
-        delta_height_top=float(data_dict.get("top_parameter", {}).get("delta_height", 0.0)),
-        delta_height_bottom=float(data_dict.get("bottom_parameter", {}).get("delta_height", 0.0)),
-
-        # Correction factors
-        correction_factor_K1_top=float(data_dict.get("top_parameter", {}).get("correction_factor_k1", 0.0)),
-        correction_factor_K1_bottom=float(data_dict.get("bottom_parameter", {}).get("correction_factor_k1", 0.0)),
-
-        correction_factor_K2_top=float(data_dict.get("top_parameter", {}).get("correction_factor_k2", 0.0)),
-        correction_factor_K2_bottom=float(data_dict.get("bottom_parameter", {}).get("correction_factor_k2", 0.0)),
-
-        # Mean force values
-        mean_force_1_top=float(data_dict.get("top_parameter", {}).get("mean_force_1", 0.0)),
-        mean_force_1_bottom=float(data_dict.get("bottom_parameter", {}).get("mean_force_1", 0.0)),
-        mean_force_2_top=float(data_dict.get("top_parameter", {}).get("mean_force_2", 0.0)),
-        mean_force_2_bottom=float(data_dict.get("bottom_parameter", {}).get("mean_force_2", 0.0)),
-
-        # RMS values
-        rms_value_top=float(data_dict.get("top_parameter", {}).get("rms_value", 0.0)),
-        rms_value_bottom=float(data_dict.get("bottom_parameter", {}).get("rms_value", 0.0)),
-
-        # Standard Deviation values
-        std_deviation_top=float(data_dict.get("top_parameter", {}).get("standard_deviation", 0.0)),
-        std_deviation_bottom=float(data_dict.get("bottom_parameter", {}).get("standard_deviation", 0.0)),
-
-        # Relations to other tables
-        date_time_id=date_time_id,
-        userid=get_current_user_id(),  # Assuming a function to get current user ID
-        temp_humi_dew_id=temp_humi_dew_id,
-        hybrid_gluing_id=int(data_dict.get("module_id", 0)),
-        jig_id=int(data_dict.get("jig", 0)),
-        station_id=int(data_dict.get("station_name", 0))
+            module_id=data_dict.get("module_id"),
+            station_id=data_dict.get("station_name"),
+            temp_humi_dew_id=temp_humi_dew_id,
+            date_time_id=date_time_id,
+            comment=data_dict.get("comment"),
+            image=data_dict.get("img_url"),
+            user_id=get_current_user_id()
     )
+
     db.session.add(wire_bonding_record)
     db.session.commit()
 
