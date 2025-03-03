@@ -51,8 +51,8 @@ class DateTimeTable(db.Model):
     __tablename__ = "DateTimeTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True) 
     # --------------------------Fields------------------------------------------------ 
-    working_date: Mapped[datetime.date] = mapped_column(Date, nullable=False)
-    current_datetime: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.utcnow)
+    working_datetime: Mapped[datetime.date] = mapped_column(DateTime, nullable=False)
+    record_insertion_datetime: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.utcnow)
     # ------------------------- Child Tables ------------------------------------------
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="date_time" )
     v_sensor = relationship("VSensorTable", back_populates="date_time" )
