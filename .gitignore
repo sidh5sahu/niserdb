@@ -214,6 +214,7 @@ celerybeat.pid
 # Environments
 .env
 .venv
+venv
 __init.py__
 __pycache__
 TEST_DATABASE

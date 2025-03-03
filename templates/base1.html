@@ -28,7 +28,7 @@
             margin-right: 10px;
         }
 
-        /* Workflow Box Styling */
+        /* Workflow Editor Box Styling */
         .long-box {
             display: flex;
             flex-direction: column;
@@ -123,7 +123,7 @@
                         <a class="nav-link {% if request.endpoint == 'show_database_table' %}active{% endif %}" href="{{ url_for('show_database_table') }}">Database</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link {% if request.endpoint == 'work_flow' %}active{% endif %}" href="{{ url_for('work_flow') }}">Workflow</a>
+                        <a class="nav-link {% if request.endpoint == 'work_flow' %}active{% endif %}" href="{{ url_for('work_flow') }}">Workflow Editor</a>
                     </li>
                     
                     {% if not current_user.is_authenticated %}
