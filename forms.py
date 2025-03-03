@@ -134,7 +134,7 @@ class KaptonGluing(FlaskForm):
 # ------------------------------Kapton Gluing End Form --------------------------------->
 
 #------------------------------ HVIV Form (WorkFlow)------------------------------------->
-class HvForm(FlaskForm):
+class SensorKaptonHVIsolationTest(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity", validators=[DataRequired()])
     dew_point = FloatField("Dew Point", validators=[DataRequired()])
@@ -152,7 +152,7 @@ class HvForm(FlaskForm):
     image = FileField("Upload Image(optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-class IvForm(FlaskForm):
+class SensorIVTest(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity", validators=[DataRequired()])
     dew_point = FloatField("Dew Point", validators=[DataRequired()])

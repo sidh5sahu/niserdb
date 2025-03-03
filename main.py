@@ -34,8 +34,8 @@ from forms import (
     MainBridgeVisualForm,
     StumpBridgeVisualForm,
     KaptonGluing,
-    HvForm,
-    IvForm ,
+    SensorKaptonHVIsolationTest,
+    SensorIVTest ,
     SensorGluing,
     NeedleMetrologyForm,
     SkeletonTestForm,
@@ -250,9 +250,9 @@ def workflow_viewer():
     elif workflow_name == "Kapton Gluing":
         kapton_gluing = query_db("SELECT * FROM KaptonGluingTable")
         return render_template('viewer_template/kapton_gluing_viewer.html', workflow_name=workflow_name, kapton_gluing=kapton_gluing)
-    elif workflow_name == "Hv Form":
+    elif workflow_name == "Sensor-Kapton HV Isolation Test":
         return render_template('viewer_template/hv_form_viewer.html', workflow_name=workflow_name)
-    elif workflow_name == "Iv Form":
+    elif workflow_name == "Sensor IV Test":
         return render_template('viewer_template/iv_form_viewer.html', workflow_name=workflow_name)
     elif workflow_name == "Sensor Gluing":
         return render_template('viewer_template/sensor_gluing_viewer.html', workflow_name=workflow_name)
@@ -418,8 +418,8 @@ def add_data():
             #SaveToDataBase().save_kapton_gluing_form(form,db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
 
-    elif workflow_name == "Hv Form":
-        form = HvForm()
+    elif workflow_name == "Sensor-Kapton HV Isolation Test":
+        form = SensorKaptonHVIsolationTest()
         sensor_type_ids = [(sensor[0],f"{sensor[1]} ({sensor[2]})") for sensor in get_field_values_with_id(SensorTable, "sensor_id","sensor_type") if sensor[2]]
         form.sensor_id.choices = sensor_type_ids
         form.station.choices = get_station_info()
@@ -436,8 +436,8 @@ def add_data():
             #SaveToDataBase().save_hv_iv_form(form, db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
 
-    elif workflow_name == "Iv Form":
-        form = IvForm()
+    elif workflow_name == "Sensor IV Test":
+        form = SensorIVTest()
         # form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id","sensor_type")
         sensor_type_ids = sensor_type_ids = [(sensor[0],f"{sensor[1]} ({sensor[2]})") for sensor in get_field_values_with_id(SensorTable, "sensor_id","sensor_type") if sensor[2]]        
         form.sensor_id.choices = sensor_type_ids
@@ -691,10 +691,10 @@ def is_choise_empty(workflow_name: str, form: object) -> bool:
     "sensor_id", "part_A_batch_no", "part_B_batch_no", 
     "jig_id", "station"
 ],
-"Hv Form": [
+"Sensor-Kapton HV Isolation Test": [
     "sensor_id", "station"
 ],
-"Iv Form": [
+"Sensor IV Test": [
     "sensor_id", "station"
 ],
 "Sensor Gluing": [
