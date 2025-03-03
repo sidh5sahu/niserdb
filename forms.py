@@ -295,6 +295,12 @@ class WireBondingForm(FlaskForm):
     humidity = FloatField("Humidity", validators=[DataRequired()])
     dew_point = FloatField("Dew Point", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
+    module_id = SelectField("Module ID", validators=[DataRequired()])
+    station = SelectField("Station", validators=[DataRequired()])
+    bond_wire_id = SelectField("Bond Wire ID", validators=[DataRequired()])
+    wedge_tool_id = SelectField("Wedge Tool ID", validators=[DataRequired()])
+    jig = SelectField("Jig", validators=[DataRequired()])
+    image = FileField("Upload Image (optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
 
