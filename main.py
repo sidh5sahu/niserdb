@@ -557,6 +557,7 @@ def add_data():
         form.module_id.choices = get_field_values_with_id(HybridGluingTable, "module_id")
         form.station.choices = get_station_info()
         form.jig.choices = get_field_values_with_id(JigTable,"name")
+        form.quadrant.choices = ["Bottom Left", "Bottom Right", "Top Left", "Top Right"]
         if form.validate_on_submit():
             time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
             excel_file_extension = form.excel_file.data.filename.split(".")[-1]
