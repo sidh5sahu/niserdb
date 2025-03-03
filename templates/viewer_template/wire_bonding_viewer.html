@@ -1,89 +1,223 @@
+{% extends "postlogin_base.html" %} 
+
+{% block content %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HV Form Information</title>
+    <title>Wire Bonding Information</title>
     <style>
         body {
             font-family: Arial, sans-serif;
             margin: 0;
             padding: 20px;
-            background-color: rgb(18, 62, 193);
+            background-color: rgb(239, 241, 246);
         }
         .container {
             max-width: 1200px;
             margin: 0 auto;
-            background-color: #fff;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
         }
-        h3 {
-            color: #333;
+        .table-container {
+            margin-top: 30px;
+            overflow-x: auto;  /* Enables horizontal scrolling */
         }
         table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 20px;
+            margin-bottom: 20px;
+        }
+        table, th, td {
+            border: 1px solid #ddd;
         }
         th, td {
-            border: 1px solid #ddd;
-            padding: 8px;
+            padding: 12px;
             text-align: left;
         }
         th {
             background-color: #f2f2f2;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        tr:hover {
+            background-color: #f1f1f1;
+        }
+        img {
+            width: 100px;
+            height: auto;
+        }
+        .nav-tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #ddd;
+        }
+        .nav-tabs a {
+            padding: 10px 20px;
+            text-decoration: none;
+            color: #007bff;
+            border: 1px solid #ddd;
+            margin-right: 5px;
+            border-bottom: none;
+            background-color: #f8f9fa;
+        }
+        .nav-tabs a.active {
+            background-color: white;
+            border-top: 2px solid #007bff;
+        }
+        .tab-content {
+            padding: 20px;
+            border: 1px solid #ddd;
+            background-color: white;
         }
     </style>
 </head>
 <body>
 
     <div class="container">
-        <h3>HV Form Information</h3>
-        <table class="table table-bordered table-striped">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Cooling Point</th>
-                    <th>Image</th>
-                    <th>Comments</th>
-                    <th>Glue ID A</th>
-                    <th>Glue ID B</th>
-                    <th>Sensor ID</th>
-                    <th>Jig ID</th>
-                    <th>Gluer</th>
-                    <th>DateTime</th>
-                    <th>Station ID</th>
-                    <th>Temp/Humidity/Dew</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for hv in hv_forms %}
-                <tr>
-                    <td>{{ hv.id }}</td>
-                    <td>{{ hv.cooling_point }}</td>
-                    <td>
-                        {% if hv.image %}
-                            <img src="{{ url_for('static', filename='uploads/station_image/' + hv.image) }}" alt="HV Form Image" width="100">
-                        {% else %}
-                            No Image
-                        {% endif %}
-                    </td>
-                    <td>{{ hv.comment }}</td>
-                    <td>{{ hv.glue_idA }}</td>
-                    <td>{{ hv.glue_idB }}</td>
-                    <td>{{ hv.sensor_id }}</td>
-                    <td>{{ hv.jig_id }}</td>
-                    <td>{{ hv.user_id }}</td>
-                    <td>{{ hv.datetime_id }}</td>
-                    <td>{{ hv.station_id }}</td>
-                    <td>{{ hv.temp_humi_dewid }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <h3>Wire Bonding Information</h3>
+
+        <!-- Tab Navigation -->
+        <div class="nav-tabs">
+            <a href="#" class="tab-link active" data-tab="general-info">General Info</a>
+            <a href="#" class="tab-link" data-tab="measurements">Measurements</a>
+            <a href="#" class="tab-link" data-tab="corrections">Corrections</a>
+        </div>
+
+        <div class="tab-content">
+            <!-- General Info Section -->
+            <div id="general-info" class="tab-section active">
+                <div class="table-container">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Cooling Point</th>
+                                <th>Image</th>
+                                <th>Excel File</th>
+                                <th>Comments</th>
+                                <th>Glue ID A</th>
+                                <th>Glue ID B</th>
+                                <th>Sensor ID</th>
+                                <th>Jig ID</th>
+                                <th>User ID</th>
+                                <th> Working DateTime</th>
+                                <th>Record Insertion DateTime</th>
+                                <th>Station ID</th>
+                                <th>Temp/Humidity/Dew</th>
+                                <th>Hybrid Gluing ID</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for wb in wirebond_forms %}
+                            <tr>
+                                <td>{{ wb.id }}</td>
+                                <td>{{ wb.cooling_point }}</td>
+                                <td>
+                                    {% if wb.image %}
+                                        <img src="{{ url_for('static', filename='uploads/station_image/' + wb.image) }}" 
+                                             alt="wb Form Image">
+                                    {% else %}
+                                        No Image
+                                    {% endif %}
+                                </td>
+                                <td>{{ wb.excel_file }}</td>
+                                <td>{{ wb.comment }}</td>
+                                <td>{{ wb.glue_idA }}</td>
+                                <td>{{ wb.glue_idB }}</td>
+                                <td>{{ wb.sensor_id }}</td>
+                                <td>{{ wb.jig_id }}</td>
+                                <td>{{ wb.user_id }}</td>
+                                <td>{{ wb.working_datetime }}</td>
+                                <td>{{ wb.record_insertion_datetime }}</td>
+                                <td>{{ wb.station_id }}</td>
+                                <td>{{ wb.temp_humi_dewid }}</td>
+                                <td>{{ wb.hybrid_gluing_id }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Measurement Values Section -->
+            <div id="measurements" class="tab-section" style="display: none;">
+                <div class="table-container">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Delta Height Top</th>
+                                <th>Delta Height Bottom</th>
+                                <th>Mean Force 1 Top</th>
+                                <th>Mean Force 1 Bottom</th>
+                                <th>Mean Force 2 Top</th>
+                                <th>Mean Force 2 Bottom</th>
+                                <th>RMS Value Top</th>
+                                <th>RMS Value Bottom</th>
+                                <th>Std Deviation Top</th>
+                                <th>Std Deviation Bottom</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for wb in wirebond_forms %}
+                            <tr>
+                                <td>{{ wb.delta_height_top }}</td>
+                                <td>{{ wb.delta_height_bottom }}</td>
+                                <td>{{ wb.mean_force_1_top }}</td>
+                                <td>{{ wb.mean_force_1_bottom }}</td>
+                                <td>{{ wb.mean_force_2_top }}</td>
+                                <td>{{ wb.mean_force_2_bottom }}</td>
+                                <td>{{ wb.rms_value_top }}</td>
+                                <td>{{ wb.rms_value_bottom }}</td>
+                                <td>{{ wb.std_deviation_top }}</td>
+                                <td>{{ wb.std_deviation_bottom }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Correction Factors Section -->
+            <div id="corrections" class="tab-section" style="display: none;">
+                <div class="table-container">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Correction Factor K1 Top</th>
+                                <th>Correction Factor K1 Bottom</th>
+                                <th>Correction Factor K2 Top</th>
+                                <th>Correction Factor K2 Bottom</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for wb in wirebond_forms %}
+                            <tr>
+                                <td>{{ wb.correction_factor_K1_top }}</td>
+                                <td>{{ wb.correction_factor_K1_bottom }}</td>
+                                <td>{{ wb.correction_factor_K2_top }}</td>
+                                <td>{{ wb.correction_factor_K2_bottom }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
     </div>
+
+    <script>
+        document.querySelectorAll('.tab-link').forEach(tab => {
+            tab.addEventListener('click', function() {
+                document.querySelectorAll('.tab-link').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-section').forEach(section => section.style.display = 'none');
+
+                document.getElementById(this.dataset.tab).style.display = 'block';
+                this.classList.add('active');
+            });
+        });
+    </script>
 
 </body>
 </html>
+{% endblock %}

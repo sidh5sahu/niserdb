@@ -1,3 +1,6 @@
+{% extends "postlogin_base.html" %} 
+
+{% block content %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -22,6 +25,32 @@
         h3 {
             color: #333;
         }
+        .nav-tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #ddd;
+        }
+        .nav-tabs a {
+            padding: 10px 20px;
+            text-decoration: none;
+            color: #007bff;
+            border: 1px solid #ddd;
+            margin-right: 5px;
+            border-bottom: none;
+            background-color: #f8f9fa;
+        }
+        .nav-tabs a.active {
+            background-color: white;
+            border-top: 2px solid #007bff;
+        }
+        .tab-content {
+            padding: 20px;
+            border: 1px solid #ddd;
+            background-color: white;
+        }
+        .table-container {
+            overflow-x: auto;
+        }
         table {
             width: 100%;
             border-collapse: collapse;
@@ -35,37 +64,134 @@
         th {
             background-color: #f2f2f2;
         }
+        img {
+            width: 100px;
+            height: auto;
+        }
     </style>
 </head>
 <body>
 
     <div class="container">
         <h3>Skeleton Test Information</h3>
-        <table class="table table-bordered table-striped">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Test Date</th>
-                    <th>Tester</th>
-                    <th>Comments</th>
-                    <th>Station ID</th>
-                    <th>Temp/Humidity/Dew ID</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for test in skeleton_tests %}
-                <tr>
-                    <td>{{ test.id }}</td>
-                    <td>{{ test.test_date }}</td>
-                    <td>{{ test.tester }}</td>
-                    <td>{{ test.comment }}</td>
-                    <td>{{ test.station_id }}</td>
-                    <td>{{ test.temp_humi_dew_id }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+
+        <!-- Tab Navigation -->
+        <div class="nav-tabs">
+            <a href="#" class="tab-link active" data-tab="general-info">General Info</a>
+            <a href="#" class="tab-link" data-tab="image-uploads">Image Uploads</a>
+            <a href="#" class="tab-link" data-tab="component-ids">Component IDs</a>
+        </div>
+
+        <div class="tab-content">
+            <!-- General Info Section -->
+            <div id="general-info" class="tab-section active">
+                <div class="table-container">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Skeleton ID</th>
+                                <th>User</th>
+                                <th>Comments</th>
+                                <th>User ID</th>
+                                <th>Working DateTime</th>
+                                <th>Record Insertion DateTime</th>
+                                <th>Station ID</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for test in skeleton_tests %}
+                            <tr>
+                                <td>{{ test.id }}</td>
+                                <td>{{ test.skeleton_id }}</td>
+                                <td>{{ test.test_date }}</td>
+                                <td>{{ test.tester }}</td>
+                                <td>{{ test.comment }}</td>
+                                <td>{{ test.userid }}</td>
+                                <td>{{ test.working_datetime }}</td>  <!-- Shows the working date -->
+                                <td>{{ test.record_insertion_datetime }}</td>  <!-- Shows the insertion 
+                                <td>{{ test.station_id }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Image Uploads Section -->
+            <div id="image-uploads" class="tab-section" style="display: none;">
+                <div class="table-container">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>Uploaded Image</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for test in skeleton_tests %}
+                            <tr>
+                                <td>
+                                    {% if test.upload_img %}
+                                        <img src="{{ url_for('static', filename='uploads/station_image/' + test.upload_img) }}" 
+                                             alt="Skeleton Test Image">
+                                    {% else %}
+                                        No Image Uploaded
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Component IDs Section -->
+            <div id="component-ids" class="tab-section" style="display: none;">
+                <div class="table-container">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th>FEH ID Left</th>
+                                <th>FEH ID Right</th>
+                                <th>SEH ID</th>
+                                <th>VTRX ID</th>
+                                <th>Jig ID</th>
+                                <th>Ground Balancer ID</th>
+                                <th>Temp/Humidity/Dew ID</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for test in skeleton_tests %}
+                            <tr>
+                                <td>{{ test.feh_idL }}</td>
+                                <td>{{ test.feh_idR }}</td>
+                                <td>{{ test.seh_id }}</td>
+                                <td>{{ test.vtrxid }}</td>
+                                <td>{{ test.jigid }}</td>
+                                <td>{{ test.groundbalancer_id }}</td>
+                                <td>{{ test.temp_humi_id }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
     </div>
+
+    <script>
+        document.querySelectorAll('.tab-link').forEach(tab => {
+            tab.addEventListener('click', function() {
+                document.querySelectorAll('.tab-link').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-section').forEach(section => section.style.display = 'none');
+
+                document.getElementById(this.dataset.tab).style.display = 'block';
+                this.classList.add('active');
+            });
+        });
+    </script>
 
 </body>
 </html>
+{% endblock %}
