@@ -41,6 +41,7 @@ from forms import (
     SkeletonTestForm,
     HybridGluingForm,
     ModuleEncapsulationForm ,
+    PullTestForm,
     WireBondingForm,
     NoiseTestForm_Ph2_ACF,
     NoiseTestForm_GIPHT
@@ -56,7 +57,7 @@ now import all the stups related to the database tike the table and db , all are
 from database_table_workflow_form import (db , UserTable , DateTimeTable , StationTable , TempHumiDewTable ,MaterialReceivingCommonTable , SensorTable , FEHTable , SEHTable , MainBridgeTable , StumpBridgeTable ,
 KaptonTapeTable , OtherTable , VTRxTable , GroundBalancerTable , GlueTable , BondWireTable, WireBonderWedgeToolTable, JigTable, VSensorTable, VFEHTable , VSEHTable,
 VMainBridgeTable , VStumpBridgeTable , KaptonGluingTable , HVTable , IVTable , SensorGluingTable , NeedleMetrologyTable , SkeletonTestTable,
-HybridGluingTable , ModuleEncapsulationTable , WireBondingTable , NoiseTestPh2ACFTable , NoiseTestGIPHTTable , BurninTestTable )
+HybridGluingTable , ModuleEncapsulationTable , PullTestTable, WireBondingTable , NoiseTestPh2ACFTable , NoiseTestGIPHTTable , BurninTestTable )
 
 from save_form_database import SaveToDataBase
 
@@ -552,7 +553,24 @@ def add_data():
             return redirect(url_for('work_flow'))
 
     elif workflow_name == "Pull Test":
-        pass
+        form = PullTestForm()
+        form.module_id.choices = get_field_values_with_id(HybridGluingTable, "module_id")
+        form.station.choices = get_station_info()
+        form.jig.choices = get_field_values_with_id(JigTable,"name")
+        if form.validate_on_submit():
+            time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
+            excel_file_extension = form.excel_file.data.filename.split(".")[-1]
+            image_extension = form.image.data.filename.split(".")[-1]
+            excel_file_name = f"pull_test_{time_stamp}.{excel_file_extension}"
+            if image_extension:
+                image_name = f"pull_test_{time_stamp}.{image_extension}"
+            else:
+                image_name = ""
+            pull_test_data_dict = get_pull_test_form_data(form, excel_file_name, image_name)
+            save_pull_test_data(pull_test_data_dict)
+            print(pull_test_data_dict)
+            return redirect(url_for('work_flow'))
+
 
     elif workflow_name == "Wire Bonding":
         form = WireBondingForm()
@@ -938,6 +956,21 @@ def get_module_encapsulation_form_data(form,image_name):
         "img":save_get_file_url(form.img.data, image_name, sub_directory = "module_encapsulation_resources"),
     }
 
+def get_pull_test_form_data(form, excel_file, image_name):
+    return {
+        "temp":form.temp.data,
+        "humidity": form.humidity.data,
+        "dew_point": form.dew_point.data,
+        "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
+        "module_id": form.module_id.data,
+        "station": form.station.data,
+        "jig": form.jig.data,
+        "quadrant": form.quadrant.data,
+        "excel_file": save_get_file_url(form.excel_file.data, excel_file, sub_directory = "pull_test_resources"),
+        "comment": form.comment.data,
+        "img":save_get_file_url(form.img.data, image_name, sub_directory = "pull_test_resources"),
+    }
+
 def get_noise_test_Ph2_ACF_form_data(form,file_dict):
     return {
         "temp": form.temp.data,
@@ -1289,6 +1322,8 @@ def save_module_encapsulation_data(data_dict):
         "humidity": data_dict.get("humidity", 0.0)
     })
 
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+
     # Create a new database entry for Module Encapsulation
     module_encapsulation_record = ModuleEncapsulationTable(
         glue_idA=int(data_dict.get("glue_a")),  
@@ -1306,6 +1341,32 @@ def save_module_encapsulation_data(data_dict):
 
     # Add to session and commit
     db.session.add(module_encapsulation_record)
+    db.session.commit()  # Commit transaction
+
+def save_pull_test_data(data_dict):
+    temp_humi_dew_id = save_temp_humi_dew_to_db({
+        "temperature": data_dict.get("temp", 0.0),
+        "dew_point": data_dict.get("dew_point", 0.0),
+        "humidity": data_dict.get("humidity", 0.0)
+    })
+
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+
+    pull_test_record = PullTestTable(
+        temp_humi_dew_id=temp_humi_dew_id,
+        date_time_id=date_time_id,
+        module_id=int(data_dict.get("module_id")),
+        station_id=int(data_dict.get("station_name")),
+        jig_id=int(data_dict.get("jig_name")),
+        comment=data_dict.get("comment"),
+        image=data_dict.get("img"),
+        quadrant=data_dict.get("quadrant"),
+        excel_file=data_dict.get("excel_file"),
+        user_id=get_current_user_id()
+    )
+
+    # Add to session and commit
+    db.session.add(pull_test_record)
     db.session.commit()  # Commit transaction
 
 def save_wire_bonding_data(data_dict):

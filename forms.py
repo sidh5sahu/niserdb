@@ -305,6 +305,20 @@ class WireBondingForm(FlaskForm):
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
 
+class PullTestForm(FlaskForm):
+    temp = FloatField("Temperature (°C)", validators=[DataRequired()])
+    humidity = FloatField("Humidity", validators=[DataRequired()])
+    dew_point = FloatField("Dew Point", validators=[DataRequired()])
+    working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
+    module_id = SelectField("Module ID", validators=[DataRequired()])
+    station = SelectField("Station", validators=[DataRequired()])
+    jig = SelectField("Jig", validators=[DataRequired()])
+    quadrant = SelectField("Quadrant", validators=[DataRequired()])
+    excel_file = FileField("Upload CSV/excel", validators=[DataRequired()])
+    image = FileField("Upload Image (optional)")
+    comment = TextAreaField("Comments", validators=[Optional()])
+    submit = SubmitField("Save")
+
 # ------------------------- Wire Bond Form End ----------------------------------------->
 
 # <------------------------- NoiseTestForm Start (workflow)----------------------------
