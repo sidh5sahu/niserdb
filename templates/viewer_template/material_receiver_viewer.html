@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Material Receiver Information</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: rgb(239, 241, 246);
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .table-container {
+            margin-top: 30px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        table, th, td {
+            border: 1px solid #ddd;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        tr:hover {
+            background-color: #f1f1f1;
+        }
+        img {
+            width: 100px;
+            height: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Material Receiver Information</h2>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Received From</th>
+                        <th>Received Date</th>
+                        <th>PO Number</th>
+                        <th>Material Name</th>
+                        <th>Image</th>
+                        <th>Comment</th>
+                        <th>User ID</th>
+                        <th>Datetime ID</th>
+                        <th>Temp/Humidity/Dew ID</th>
+                        <th>Station ID</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for material in materials %}
+                    <tr>
+                        <td>{{ material.id }}</td>
+                        <td>{{ material.received_from }}</td>
+                        <td>{{ material.received_date }}</td>
+                        <td>{{ material.po_number }}</td>
+                        <td>{{ material.material_name }}</td>
+                        <td>
+                            {% if material.img %}
+                                <img src="{{ url_for('static', filename='uploads/station_image/' + material.img) }}" 
+                                     alt="Material Image">
+                            {% else %}
+                                No Image
+                            {% endif %}
+                        </td>
+                        <td>{{ material.comment }}</td>
+                        <td>{{ material.user_id }}</td>
+                        <td>{{ material.datetime_id }}</td>
+                        <td>{{ material.temp_humi_dew_id }}</td>
+                        <td>{{ material.station_id }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</body>
+</html>

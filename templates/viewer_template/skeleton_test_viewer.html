@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skeleton Test Information</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: rgb(18, 62, 193);
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        h3 {
+            color: #333;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h3>Skeleton Test Information</h3>
+        <table class="table table-bordered table-striped">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Test Date</th>
+                    <th>Tester</th>
+                    <th>Comments</th>
+                    <th>Station ID</th>
+                    <th>Temp/Humidity/Dew ID</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for test in skeleton_tests %}
+                <tr>
+                    <td>{{ test.id }}</td>
+                    <td>{{ test.test_date }}</td>
+                    <td>{{ test.tester }}</td>
+                    <td>{{ test.comment }}</td>
+                    <td>{{ test.station_id }}</td>
+                    <td>{{ test.temp_humi_dew_id }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</body>
+</html>
