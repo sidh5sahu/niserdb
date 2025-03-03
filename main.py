@@ -54,7 +54,7 @@ now import all the stups related to the database tike the table and db , all are
 #from database_table import User , Station , db
 #TO DO: Need to change the import statement to import all the tables from database_table.py
 from database_table_workflow_form import (db , UserTable , DateTimeTable , StationTable , TempHumiDewTable ,MaterialReceivingCommonTable , SensorTable , FEHTable , SEHTable , MainBridgeTable , StumpBridgeTable ,
-KaptonTapeTable , OtherTable , VTRxTable , GroundBalancerTable , GlueTable , BondWireTable,JigTable, VSensorTable, VFEHTable , VSEHTable,
+KaptonTapeTable , OtherTable , VTRxTable , GroundBalancerTable , GlueTable , BondWireTable, WireBonderWedgeToolTable, JigTable, VSensorTable, VFEHTable , VSEHTable,
 VMainBridgeTable , VStumpBridgeTable , KaptonGluingTable , HVTable , IVTable , SensorGluingTable , NeedleMetrologyTable , SkeletonTestTable,
 HybridGluingTable , ModuleEncapsulationTable , WireBondingTable , NoiseTestPh2ACFTable , NoiseTestGIPHTTable , BurninTestTable )
 
@@ -556,7 +556,8 @@ def add_data():
         form.module_id.choices = get_field_values_with_id(HybridGluingTable, "module_id")
         form.station.choices = get_station_info()
         form.jig.choices = get_field_values_with_id(JigTable,"name")
-
+        form.bond_wire_id.choices = get_field_values_with_id(BondWireTable,"spool_no")
+        form.wedge_tool_id.choices = get_field_values_with_id(WireBonderWedgeToolTable,"wedge_no")
         if form.validate_on_submit():
             time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
 
