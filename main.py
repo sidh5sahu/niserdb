@@ -362,9 +362,8 @@ def add_data():
         #add_choise_not_go_add_material(workflow_name)
         if form.validate_on_submit():
             time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
-            filename = f"kapton_glue{time_stamp}.png"
+            filename = f"kapton_glue_{time_stamp}.png"
             data_dict = get_dict_kapton_gluing_form(form,filename)
-            print(data_dict)
             save_kapton_data(data_dict)
             #SaveToDataBase().save_kapton_gluing_form(form,db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
@@ -555,7 +554,7 @@ def get_dict_form_visual(form,file_name,material_type):
             "temp": form.temp.data,
             "humidity": form.humidity.data,
             "dew_point": form.dew_point.data,
-            "working_datetime": form.working_datetime.data.strftime('%Y-%m-%d'),
+            "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
             "image_url": save_get_file_url(form.image.data, file_name, sub_directory = "visual_inspection_resources"),  # Save file and get the URL
             "comment": form.comment.data
         }
@@ -723,7 +722,7 @@ def get_dict_kapton_gluing_form(form,filename):
         "temp": form.temp.data,
         "humidity": form.humidity.data,
         "dew_point": form.dew_point.data,
-        "working_datetime": form.working_datetime.data.strftime('%Y-%m-%d'),
+        "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
         "sensor_id": form.sensor_id.data,
         "sensor_type": form.sensor_type.data,
         "cooling_points": form.cooling_points.data,
@@ -742,7 +741,7 @@ def get_dict_hv_form(form,hv_csv_file_name,other_file_name):
 "temp": form.temp.data,
 "humidity": form.humidity.data,
 "dew_point": form.dew_point.data,
-"working_datetime": form.working_datetime.data.strftime('%Y-%m-%d'),
+"working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
 "sensor_id": form.sensor_id.data,
 "station_id":int(form.station.data),
 "cooling_points": form.cooling_points.data,
@@ -757,7 +756,7 @@ def get_dict_iv_form(form,iv_csv_file_name,other_file_name):
 "temp": form.temp.data,
 "humidity": form.humidity.data,
 "dew_point": form.dew_point.data,
-"working_datetime": form.working_datetime.data.strftime('%Y-%m-%d'),
+"working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
 "sensor_id": form.sensor_id.data,
 "station_id":int(form.station.data),
 "cooling_points": form.cooling_points.data,
@@ -772,7 +771,7 @@ def get_dict_sensor_gluing_form(form,image_file):
         "temp": form.temp.data,
         "humidity": form.humidity.data,
         "dew_point": form.dew_point.data,
-        "working_datetime": form.working_datetime.data.strftime('%Y-%m-%d') if form.working_datetime.data else None,
+        "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "bare_module_id": form.bare_module_id.data,
         "top_sensor_id": form.top_sensor_id.data,
         "bottom_sensor_id": form.bottom_sensor_id.data,
@@ -794,7 +793,7 @@ def get_dict_needle_metrology(form,csv_excel_file,image_file):
         "temp": form.temp.data,
         "humidity": form.humidity.data,
         "dew_point": form.dew_point.data,
-        "working_datetime": form.working_datetime.data.strftime('%Y-%m-%d') if form.working_datetime.data else None,
+        "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "bare_module_id": form.bare_module_id.data,
         "station_id":int(form.station.data),
         "x_coordinate": form.x_coordinate.data,
@@ -811,7 +810,7 @@ def get_skeleton_test_form_data(form,file_name):
         "temp": form.temp.data,
         "humidity": form.humidity.data,
         "dew_point": form.dew_point.data,
-        "working_datetime": form.working_datetime.data.strftime('%Y-%m-%d') if form.working_datetime.data else None,
+        "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "skeleton_id": form.skeleton_id.data,
         "FEH_L": form.FEH_L.data,
         "FEH_R": form.FEH_R.data,
@@ -828,7 +827,7 @@ def get_hybrid_gluing_form_data(form,image_name):
         "temp": form.temp.data,
         "humidity": form.humidity.data,
         "dew_point": form.dew_point.data,
-        "working_datetime": form.working_datetime.data.strftime('%Y-%m-%d') if form.working_datetime.data else None,
+        "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "module_id": form.module_id.data,
         "bare_module_id": form.bare_module_id.data,
         "skeleton_id": form.skeleton_id.data,
@@ -844,7 +843,7 @@ def get_module_encapsulation_form_data(form,image_name):
         "temp":form.temp.data,
         "humidity": form.humidity.data,
         "dew_point": form.dew_point.data,
-        "working_datetime": form.working_datetime.data.strftime('%Y-%m-%d') if form.working_datetime.data else None,
+        "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "module_id": form.module_id.data,
         "glue_a": form.glue_a.data,
         "glue_b": form.glue_b.data,
@@ -860,7 +859,7 @@ def get_noise_test_Ph2_ACF_form_data(form,file_dict):
         "temp": form.temp.data,
         "humidity": form.humidity.data,
         "dew_point": form.dew_point.data,
-        "working_datetime": form.working_datetime.data.strftime('%Y-%m-%d') if form.working_datetime.data else None,
+        "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "module_id": form.module_id.data,
         "station_id":int(form.station.data),
         "aldrino_file": save_get_file_url(form.upload_folder1.data, file_dict["aldrino_file"], sub_directory = "noise_test_resources"),  # Aldrino File
@@ -877,7 +876,7 @@ def get_noise_test_GIPHT_form_data(form,file_dict):
         "temp": form.temp.data,
         "humidity": form.humidity.data,
         "dew_point": form.dew_point.data,
-        "working_datetime": form.working_datetime.data.strftime('%Y-%m-%d') if form.working_datetime.data else None,
+        "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "module_id": form.module_id.data,
         "station_id":int(form.station.data),
         "aldrino_file": save_get_file_url(form.upload_folder1.data, file_dict["aldrino_file"], sub_directory = "noise_test_resources"),  # Aldrino File
@@ -892,7 +891,6 @@ def wire_form_dict(form ,img_name , csv_name):
     data_dict = {"module_id":form.get('module_id'),"station_name":form.get("station_name"),"temparature":form.get('temperature'),"dewpoint":form.get('dewpoint'),"humidity":form.get('humidity'),"working_datetime":form.get('date', 'Unknown'),
                  "comment":form.get('comment'),"img_url":None,"top_parameter":None, "bottom_parameter":None , "csv_file":None
                  }
-    # data_dict["working_datetime"]=form.working_datetime.data.strftime('%Y-%m-%d') if form.working_datetime.data else None
     if 'image' in request.files:
             image = request.files['image']
             if image :
@@ -1005,11 +1003,13 @@ def save_datetime_to_db(working_datetime):
         raise ValueError("The 'working_datetime' field is required.")
     try:
         if isinstance(working_datetime_value, str):
-            working_datetime_value = datetime.datetime.strptime(working_datetime_value, '%Y-%m-%d').date()
+            working_datetime_value = datetime.datetime.strptime(working_datetime_value, '%Y-%m-%dT%H:%M')
+            print("within isinstance date:", working_datetime_value)
     except ValueError:
-        raise ValueError("The 'working_datetime' must be in 'YYYY-MM-DD' format.")
+        raise ValueError(f"The 'working_datetime' must be in 'YYYY-MM-DD HH:MM' format. Current value: {working_datetime_value}")
     new_record = DateTimeTable(working_datetime=working_datetime_value)
     try:
+        print(f"Adding new record: {new_record}")
         db.session.add(new_record)
         db.session.commit()
         return new_record.id
@@ -1394,19 +1394,19 @@ def save_station_to_db(form_dict):
                 raise e
 
 def save_material_receiving_data_to_db(form_data_dict):
-    received_date_value = form_data_dict["common_data"].get("date")
-    if received_date_value:
+    received_datetime_value = form_data_dict["common_data"].get("date")
+    if received_datetime_value:
         try:
-            received_date_value = datetime.datetime.strptime(received_date_value, '%Y-%m-%d').date()
+            received_datetime_value = datetime.datetime.strptime(received_datetime_value, '%Y-%m-%dT%H:%M')
         except ValueError:
-            raise ValueError("The 'received_date' must be in 'YYYY-MM-DD' format.")
+            raise ValueError(f"The 'received_date' must be in 'YYYY-MM-DD HH:MM AM' format. Current input: {received_datetime_value}")
     else:
         raise ValueError("The 'received_date' field is required.")
     '''
     {"material_type": "Sensor", "common_data": {"received_from": "sdf", "date": "2025-02-12", "temperature": "23", "humidity": "23", "dew_point": "23", "station_name": "station_4", "material_comment": "dsfr", "img_url": "material_receiver.png"}, "material_data": {"material_ids": ["3er", "43", "lregejth"]}}    '''   
     material_data = {
         "received_from": form_data_dict["common_data"]["received_from"],
-        "received_date": received_date_value, 
+        "received_date": received_datetime_value,
         "po_number": form_data_dict["common_data"]["po_number"],
         "material_name": form_data_dict["material_type"],
         "img": form_data_dict["common_data"]["img_url"],
