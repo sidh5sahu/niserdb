@@ -219,7 +219,7 @@ class NeedleMetrologyForm(FlaskForm):
 
 # --------------------------  Needle Metrology Form End (workflow)--------------------->
 
-# <-------------------------- SkeletonTest START (Workflow) ----------------------------
+# <-------------------------- SkeletonTest START (Workflow Editor) ----------------------------
 
 class SkeletonTestForm(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])

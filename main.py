@@ -211,10 +211,10 @@ def login():
 def secrets():
     return render_template("home.html")
 
-@app.route('/workflow')
+@app.route('/workflow_editor')
 @login_required
 def work_flow():
-    return render_template("workflow.html")
+    return render_template("workflow_editor.html")
 
 # when you click on the modules in the homepage this method is called and modules.html is rendered 
 
@@ -315,10 +315,10 @@ def download_module_report():
 @app.route('/add_data', methods=["GET", "POST"])
 @login_required
 def add_data():
-    workflow_name = request.args.get('workflow_name', 'Workflow')
+    workflow_name = request.args.get('workflow_name', 'Workflow Editor')
 
     # Initialize breadcrumbs
-    breadcrumbs = [("Home", url_for('home')), ("Workflow", url_for('work_flow'))]
+    breadcrumbs = [("Home", url_for('home')), ("Workflow Editor", url_for('work_flow'))]
 
     if workflow_name=="Material Receiver" :
         if request.method == "POST":
