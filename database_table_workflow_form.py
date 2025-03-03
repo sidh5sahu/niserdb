@@ -169,7 +169,8 @@ class MaterialReceivingCommonTable(db.Model):
     ground_balancer = relationship("GroundBalancerTable", back_populates="material_receiver_common" )
     vtrx = relationship("VTRxTable", back_populates="material_receiver_common" )
     glue = relationship("GlueTable", back_populates="material_receiver_common" )
-    wire_bonder = relationship("BondWireTable", back_populates="material_receiver_common" )
+    bond_wire = relationship("BondWireTable", back_populates="material_receiver_common" )
+    wire_bonder_wedge_tool = relationship("WireBonderWedgeToolTable", back_populates="material_receiver_common" )
     other = relationship("OtherTable", back_populates="material_receiver_common" )
     jig = relationship("JigTable", back_populates="material_receiver_common" )
    
@@ -326,15 +327,23 @@ class GlueTable(db.Model):
 class BondWireTable(db.Model):
     __tablename__ = "BondWireTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
-    # fields 
+    # fields
     spool_no: Mapped[str] = mapped_column(String(255), nullable=False)  # Spool number for wire bonding
+    expiry_date: Mapped[datetime.date] = mapped_column(Date, nullable=False)  # Expiry date of the wire bond material
+    # -------------------- Parent Tables --------------------------------
+    material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
+    material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="bond_wire")
+
+class WireBonderWedgeToolTable(db.Model):
+    __tablename__ = "WireBonderWedgeToolTable"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True )
+    # fields
     wedge_no: Mapped[str] = mapped_column(String(255), nullable=False)  # Wedge number for wire bonding
     expiry_date: Mapped[datetime.date] = mapped_column(Date, nullable=False)  # Expiry date of the wire bond material
     # -------------------- Parent Tables --------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
-    material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="wire_bonder")
-    
-   
+    material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="wire_bonder_wedge_tool")
+
 # ---------------------- Visual Inspection Tables ----------------------------
 # foreign key : temp_humi_dew , Datetime , Material Table , Station id ,
 

@@ -47,7 +47,8 @@
             <option value="Ground Balancer">Ground Balancer</option>
             <option value="Kapton Tapes">Kapton Tapes</option>
             <!-- <option value="Optical Fibre">Optical Fibre</option> -->
-            <option value="Wire Bonder">Wire Bonder</option>
+            <option value="Bond Wire">Bond Wire</option>
+            <option value="Wire Bonder Wedge Tool">Wire Bonder Wedge Tool</option>
             <option value="Other">Other (Specify Material)</option>
           </select>
         </div>
@@ -144,7 +145,6 @@
     const tableBody = document.getElementById("table-body");
     const otherMaterialGroup = document.getElementById("other-material-group");
 
-
     // Reset the form
     materialForm.classList.add("d-none");
     otherMaterialGroup.classList.add("d-none");
@@ -164,15 +164,22 @@
           <th>Glue Batch ID</th>
           <th>Expiry Date</th>
         </tr>`;
-    } else if (selectedMaterial === "Wire Bonder") {
+    } else if (selectedMaterial === "Bond Wire") {
       materialForm.classList.remove("d-none");
-      formTitle.textContent = "Wire Bonder Details";
+      formTitle.textContent = "Bond Wire Details";
       tableHeader.innerHTML = `
         <tr>
           <th>S.No</th>
-          <th>Wire Bonder ID</th>
-          <th>Spool Number</th>
-          <th>Wedge Tool No.</th>
+          <th>Spool ID</th>
+          <th>Expiry Date</th>
+        </tr>`;
+    } else if (selectedMaterial === "Wire Bonder Wedge Tool") {
+      materialForm.classList.remove("d-none");
+      formTitle.textContent = "Wire Bonder Wedge Tool Details";
+      tableHeader.innerHTML = `
+        <tr>
+          <th>S.No</th>
+          <th>Wedge Tool ID</th>
           <th>Expiry Date</th>
         </tr>`;
     } else if (selectedMaterial) {
@@ -253,12 +260,15 @@ function addMaterialRow() {
         <td><input type="text" name="material_id[]" class="form-control" required /></td>
         <input type="hidden" name="material_type[]" value="${selectedMaterial}" />
         <td><input type="date" name="expiry_date[]" class="form-control" required /></td>`;
-    } else if (selectedMaterial === "Wire Bonder") {
+    } else if (selectedMaterial === "Bond Wire") {
       rowContent += `
         <td><input type="text" name="material_id[]" class="form-control" required /></td>
-        <input type="hidden" name="material_type[]" value="${selectedMaterial}" />
-        <td><input type="text" name="spool_number[]" class="form-control" required /></td>
-        <td><input type="text" name="wedge_tool_no[]" class="form-control" required /></td>
+        <input type="hidden" name="spool_number[]" value="${selectedMaterial}" />
+        <td><input type="date" name="expiry_date[]" class="form-control" required /></td>`;
+    } else if (selectedMaterial === "Wire Bonder Wedge Tool") {
+      rowContent += `
+        <td><input type="text" name="material_id[]" class="form-control" required /></td>
+        <input type="hidden" name="wedge_tool_number[]" value="${selectedMaterial}" />
         <td><input type="date" name="expiry_date[]" class="form-control" required /></td>`;
     } else {
       rowContent += `

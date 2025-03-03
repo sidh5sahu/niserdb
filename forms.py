@@ -297,8 +297,9 @@ class WireBondingForm(FlaskForm):
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
     module_id = SelectField("Module ID", validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
-    image = FileField("Upload Image (optional)")
+    wire_spool_id = SelectField("Wire Spool ID", validators=[DataRequired()])
     jig = SelectField("Jig", validators=[DataRequired()])
+    image = FileField("Upload Image (optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
 
