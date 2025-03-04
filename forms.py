@@ -241,7 +241,7 @@ class SensorGluing(FlaskForm):
     part_A_batch_no = SelectField("Polytec TC437 partA / Batch No :")
     part_B_batch_no = SelectField("Polytec TC437 partB / Batch No :")
     station = SelectField("Station", validators=[DataRequired()])
-    image = FileField("Upload Image")
+    multi_file = MultipleFileField("Upload Files (optional)" )
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
 
@@ -299,7 +299,7 @@ class HybridGluingForm(FlaskForm):
     part_A_batch_no = SelectField("Polytec TC437 partA / Batch No :")
     part_B_batch_no = SelectField("Polytec TC437 partB / Batch No :")
     station = SelectField("Station", validators=[DataRequired()])
-    image = FileField("Upload Image (optional)")
+    multi_file = MultipleFileField("Upload Files (optional)" )
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
 
@@ -319,7 +319,7 @@ class ModuleEncapsulationForm(FlaskForm):
     jig = SelectField("Jig", validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
     comment = TextAreaField("Comments", validators=[Optional()])
-    img = FileField("Upload Image (Optional)")
+    multi_file = MultipleFileField("Upload Files (optional)")
     submit = SubmitField("Save")
 
 #-------------------------------- Module Encap. End Form ------------------------------->
