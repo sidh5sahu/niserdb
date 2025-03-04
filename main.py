@@ -44,7 +44,7 @@ from forms import (
     ModuleEncapsulationForm ,
     PullTestForm,
     WireBondingForm,
-    NoiseTestForm_Ph2_ACF,
+
     NoiseTestForm_GIPHT
 )
 
@@ -58,7 +58,7 @@ now import all the stups related to the database tike the table and db , all are
 from database_table_workflow_form import (db , UserTable , DateTimeTable , StationTable , TempHumiDewTable ,MaterialReceivingCommonTable , SensorTable , FEHTable , SEHTable , MainBridgeTable , StumpBridgeTable ,
 KaptonTapeTable , OtherTable , VTRxTable , GroundBalancerTable , GlueTable , BondWireTable, WireBonderWedgeToolTable, JigTable, VSensorTable, VFEHTable , VSEHTable,
 VMainBridgeTable , VStumpBridgeTable , KaptonGluingTable , HVTable , IVTable , SensorGluingTable , NeedleMetrologyTable , SkeletonTestTable,
-HybridGluingTable , ModuleEncapsulationTable , PullTestTable, WireBondingTable , NoiseTestPh2ACFTable , NoiseTestGIPHTTable , BurninTestTable )
+HybridGluingTable , ModuleEncapsulationTable , PullTestTable, WireBondingTable , NoiseTestGIPHTTable , BurninTestTable )
 
 from save_form_database import SaveToDataBase
 
@@ -106,7 +106,7 @@ TABLES = {
     'HV Table': HVTable, 'IV Table': IVTable, 'Sensor Gluing Table': SensorGluingTable, 
     'Needle Metrology Table': NeedleMetrologyTable, 'Skeleton Test Table': SkeletonTestTable, 
     'Hybrid Gluing Table': HybridGluingTable, 'Module Encapsulation Table': ModuleEncapsulationTable, 
-    'Wire Bonding Table': WireBondingTable, 'Noise Test Ph2 ACF Table': NoiseTestPh2ACFTable, 
+    'Wire Bonding Table': WireBondingTable, 
     'Noise Test GIPHT Table': NoiseTestGIPHTTable, 'Burn-in Test Table': BurninTestTable
 }
 
@@ -533,24 +533,6 @@ def add_data():
             save_wire_bonding_data(data_dict)
             return redirect(url_for('work_flow'))
 
-    elif workflow_name =="Noise Test Ph2-ACF":
-        form = NoiseTestForm_Ph2_ACF()
-        form.module_id.choices = get_field_values_with_id(HybridGluingTable,"module_id")
-        form.station.choices = get_station_info()
-        #form.module_id.choices = [(module.module_id, module.module_id) for module in module_ids]
-        if form.validate_on_submit():
-            time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
-            file_dict = {
-    "aldrino_file": f"aldrino_{time_stamp}.yml",
-    "hv_file": f"hvfile_{time_stamp}.png",
-    "lv_file": f"lvfile_{time_stamp}.csv",
-    "iv_file": f"ivfile_{time_stamp}.txt",
-    "root_file": f"data_{time_stamp}.root"
-}
-            dict_data = get_noise_test_Ph2_ACF_form_data(form,file_dict)
-            print(dict_data)
-            save_noise_ph2ACF_data(dict_data)
-            return redirect(url_for('work_flow'))
     elif workflow_name == "Noise Test GIPHT":
         form = NoiseTestForm_GIPHT()
         form.module_id.choices = get_field_values_with_id(HybridGluingTable,"module_id")
@@ -683,9 +665,7 @@ def is_choise_empty(workflow_name: str, form: object) -> bool:
 "Wire Bonding": [
     "module_ids", "station_names"
 ],
-"Noise Test Ph2-ACF": [
-    "module_id", "station"
-],
+
 "Noise Test GIPHT": [
     "module_id", "station"
 ],
@@ -930,23 +910,6 @@ def get_pull_test_form_data(form, excel_file, image_name):
         "excel_file": save_get_file_url(form.excel_file.data, excel_file, sub_directory = "pull_test_resources"),
         "comment": form.comment.data,
         "img":save_get_file_url(form.img.data, image_name, sub_directory = "pull_test_resources"),
-    }
-
-def get_noise_test_Ph2_ACF_form_data(form,file_dict):
-    return {
-        "temp": form.temp.data,
-        "humidity": form.humidity.data,
-        "dew_point": form.dew_point.data,
-        "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
-        "module_id": form.module_id.data,
-        "station_id":int(form.station.data),
-        "aldrino_file": save_get_file_url(form.upload_folder1.data, file_dict["aldrino_file"], sub_directory = "noise_test_resources"),  # Aldrino File
-        "hv_file": save_get_file_url(form.upload_folder2.data, file_dict["hv_file"], sub_directory = "noise_test_resources"),  # HV File
-        "lv_file": save_get_file_url(form.upload_folder3.data, file_dict["lv_file"], sub_directory = "noise_test_resources"),
-        "iv_file": save_get_file_url(form.upload_folder4.data, file_dict["iv_file"], sub_directory = "noise_test_resources"),  # IV File
-
-        "root_file": save_get_file_url(form.upload_folder5.data, file_dict["root_file"], sub_directory = "noise_test_resources"),  # ROOT File
-        "comment": form.comment.data,
     }
 
 def get_noise_test_GIPHT_form_data(form,file_dict):
@@ -1352,28 +1315,6 @@ def save_wire_bonding_data(data_dict):
 
     db.session.add(wire_bonding_record)
     db.session.commit()
-
-def save_noise_ph2ACF_data(data_dict):
-    temp_humi_dew_id = save_temp_humi_dew_to_db({
-        "temperature": data_dict.get("temp", 0.0),
-        "dew_point": data_dict.get("dew_point", 0.0),
-        "humidity": data_dict.get("humidity", 0.0)
-    })
-    noise_test_ph2ACF_record = NoiseTestPh2ACFTable(
-       aldrino_file=data_dict.get("aldrino_file", None),
-        hv_file=data_dict.get("hv_file", None),
-        lv_file=data_dict.get("lv_file", None),
-        iv_file=data_dict.get("iv_file", None),
-        root_file=data_dict.get("root_file", None),
-        comment=data_dict.get("comment", ""),
-        datetimeid=save_datetime_to_db(data_dict.get("working_datetime")),
-        user_id=get_current_user_id(), 
-        temp_id=temp_humi_dew_id,
-        hybrid_gluing_id=int(data_dict.get("module_id", 0)),
-        station_id=int(data_dict.get("station_id", 0))
-    )
-    db.session.add(noise_test_ph2ACF_record)
-    db.session.commit()  
 
 def save_noise_GIPHT_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db({
