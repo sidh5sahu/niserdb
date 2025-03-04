@@ -26,6 +26,7 @@ For more, refer to `requirements.txt`.
 3. **Set Up the Virtual Environment and install dependencies:**
    ```bash
    python3 -m venv venv
+   source venv/bin/activate
    pip install -r requirements.txt
    ```
 
