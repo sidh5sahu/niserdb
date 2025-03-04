@@ -458,7 +458,7 @@ class KaptonGluingTable(db.Model):
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields
     cooling_point: Mapped[str] = mapped_column(Enum('5cp', '6cp', name='cooling_point_enum'), nullable=False)
-    image: Mapped[str] = mapped_column(String(1000), nullable=True)  # Image path or URL
+    files: Mapped[str] = mapped_column(String(2000), nullable=True)  # Image path or URL
     comment: Mapped[str] = mapped_column(Text, nullable=True)  # Comment field
     glue_idB:Mapped[int] = mapped_column(Integer,nullable=False)
 
