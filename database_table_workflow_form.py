@@ -551,7 +551,7 @@ class SensorHVTailEncapsulationTable(db.Model):
     #fields
     preparation_time: Mapped[float] = mapped_column(Float, nullable=False)  # Time for glue preparation
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
-    image: Mapped[str] = mapped_column(String, nullable=True)  # Optional image (path or URL)
+    files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image (path or URL)
     #foreigntables ---------------------- parent tables ----------------------------
     date_time_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
     date_time = relationship("DateTimeTable", back_populates="sensor_hv_tail_encapsulation")
