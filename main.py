@@ -58,7 +58,7 @@ now import all the stups related to the database tike the table and db , all are
 #from database_table import User , Station , db
 #TO DO: Need to change the import statement to import all the tables from database_table.py
 from database_table_workflow_form import (db , UserTable , DateTimeTable , StationTable , TempHumiDewTable ,MaterialReceivingCommonTable , SensorTable , FEHTable , SEHTable , MainBridgeTable , StumpBridgeTable ,
-KaptonTapeTable , OtherTable , VTRxTable , GroundBalancerTable , GlueTable , BondWireTable, WireBonderWedgeToolTable, JigTable, VSensorTable, VFEHTable , VSEHTable,
+KaptonStripsTable , OtherTable , VTRxTable , GroundBalancerTable , GlueTable , BondWireTable, WireBonderWedgeToolTable, JigTable, VSensorTable, VFEHTable , VSEHTable,
 VMainBridgeTable , VStumpBridgeTable , KaptonGluingTable , HVTable , IVTable , SensorGluingTable , NeedleMetrologyTable , SkeletonTestTable , SensorHVTailPullTestTable,
 HybridGluingTable , ModuleEncapsulationTable , PullTestTable, WireBondingTable , NoiseTestGIPHTTable , BurninTestTable , SensorHVTailBondingTable , SensorHVTailEncapsulationTable) 
 
@@ -100,7 +100,7 @@ TABLES = {
     'User Table': UserTable, 'DateTime Table': DateTimeTable, 'Station Table': StationTable, 
     'TempHumiDew Table': TempHumiDewTable, 'Material Receiver Common Table': MaterialReceivingCommonTable, 
     'Sensor Table': SensorTable, 'FEH Table': FEHTable, 'SEH Table': SEHTable, 'Main Bridge Table': MainBridgeTable, 
-    'Stump Bridge Table': StumpBridgeTable, 'Kapton Tape Table': KaptonTapeTable, 'Other Table': OtherTable, 
+    'Stump Bridge Table': StumpBridgeTable, 'Kapton Strips Table': KaptonStripsTable, 'Other Table': OtherTable, 
     'VTRx Table': VTRxTable, 'Ground Balancer Table': GroundBalancerTable, 'Glue Table': GlueTable, 
     'Bond Wire Table': BondWireTable, 'Jig Table': JigTable, 'VSensor Table': VSensorTable, 
     'VFEH Table': VFEHTable, 'VSEH Table': VSEHTable, 'VMain Bridge Table': VMainBridgeTable, 
@@ -144,10 +144,8 @@ def allowed_file(filename):
     return '.' in filename and \
            filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
-
 with app.app_context():
     db.create_all()
-
 
 @app.route('/')
 def home():
@@ -344,6 +342,8 @@ def add_data():
     elif workflow_name == "Kapton Gluing":
         form = KaptonGluing()
         form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id")
+        form.kapton_long_strips.choices = get_field_values_with_id(KaptonStripsTable,"kapton_id")
+        form.kapton_short_strips.choices = get_field_values_with_id(KaptonStripsTable,"kapton_id")
         form.part_A_batch_no.choices = get_field_values_with_id(GlueTable,"glue_batch_id")
         form.part_B_batch_no.choices =  get_field_values_with_id(GlueTable,"glue_batch_id")
         form.jig_id.choices = get_field_values_with_id(JigTable,"name")
@@ -358,7 +358,7 @@ def add_data():
             save_kapton_data(data_dict)
             #SaveToDataBase().save_kapton_gluing_form(form,db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
-    
+
     elif workflow_name == "Sensor HV Tail Bonding":
         form = SensorHVTailBondingForm()
         form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id")
@@ -366,35 +366,29 @@ def add_data():
         form.bond_wire_id.choices = get_field_values_with_id(BondWireTable, "spool_no")
         form.wire_bonder_wedge_tool_id.choices = get_field_values_with_id(WireBonderWedgeToolTable, "wedge_no")
         form.station_id.choices = get_station_info()
-        # if is_choice_empty(workflow_name,form):
-        #     workflow_name=="Material Receiver"
-        #     return redirect(url_for('add_data',workflow_name="Material Receiver"))
-        
+        if is_choice_empty(workflow_name,form):
+            workflow_name=="Material Receiver"
+            return redirect(url_for('add_data',workflow_name="Material Receiver"))
+
         if form.validate_on_submit():
             filenames_cs = save_multi_files(form.files.data, filename_starts_with="sensor_hv_tail_bonding", sub_directory="sensor_hv_tail_bonding_resources")
             data_dict = get_dict_sensor_hv_tail_bonding_form(form, filenames_cs)
             save_sensor_hv_tail_bonding_data(data_dict)
             return redirect(url_for('work_flow'))
-        
+
     elif workflow_name == "Sensor HV Tail Pull Test":
         form = SensorHVTailPullTestForm()
         form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id")
         form.station.choices = get_station_info()
         form.jig.choices = get_field_values_with_id(JigTable,"name")
         if form.validate_on_submit():
-            time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
-            excel_file_extension = form.excel_file.data.filename.split(".")[-1]
-            image_extension = form.image.data.filename.split(".")[-1]
-            excel_file_name = f"sensor_hv_tail pull_test_{time_stamp}.{excel_file_extension}"
-            if image_extension:
-                image_name = f"sensor_hv_tail pull_test_{time_stamp}.{image_extension}"
-            else:
-                image_name = ""
-            sensor_hv_tail_pull_test_data_dict = get_sensor_hv_tail_pull_test_form_data(form, excel_file_name, image_name)
+            excel_filename = save_single_file(form.excel_file.data, filename_starts_with="sensor_hv_tail_pull_test", sub_directory="sensor_hv_tail_pull_test_resources")
+            filenames_cs = multi_files = save_multi_files(form.files.data, filename_starts_with="sensor_hv_tail_pull_test", sub_directory="sensor_hv_tail_pull_test_resources")
+            sensor_hv_tail_pull_test_data_dict = get_sensor_hv_tail_pull_test_form_data(form, excel_filename, filenames_cs)
             save_sensor_hv_tail_pull_test_data(sensor_hv_tail_pull_test_data_dict)
             print(sensor_hv_tail_pull_test_data_dict)
             return redirect(url_for('work_flow'))
-        
+
     elif workflow_name == "Sensor HV Tail Encapsulation":
         form = SensorHVTailEncapsulationForm()
         form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id")
@@ -604,22 +598,18 @@ def add_data():
     return render_template("visual_inspection.html", form=form, process_name=workflow_name, breadcrumbs=breadcrumbs)
 
 
-def get_dict_form_visual(form,filename,material_type):
-    # dict_materials = {'sensor_visual':"sensor_id",'FEH_visual':"feh_id",'SEH_visual':"seh_id",'main_bridge_visual':"main_bridge_id",
-    #                   'stump_bridge_visual':"stump_bridge_id"}
-    form_data_dict = {
-            "material_type":material_type, 
-            "material_id": int(form.material_id.data),
-            "station": int(form.station.data),
-            "temp": form.temp.data,
-            "humidity": form.humidity.data,
-            "dew_point": form.dew_point.data,
-            "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
-            "image_url": save_get_file_url(form.image.data, filename, sub_directory = "visual_inspection_resources"),  # Save file and get the URL
-            "comment": form.comment.data
-        }
-    print(type(form_data_dict["material_id"]))
-    return form_data_dict
+def get_dict_form_visual(form,filenames_cs,material_type):
+    return {
+        "material_type":material_type, 
+        "material_id": int(form.material_id.data),
+        "station": int(form.station.data),
+        "temp": form.temp.data,
+        "humidity": form.humidity.data,
+        "dew_point": form.dew_point.data,
+        "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
+        "files": filenames_cs,
+        "comment": form.comment.data
+    }
 
 # < ---------------------- Visual Inspection Part ------------------------------
 @app.route('/visual_inspection_data', methods=["GET", "POST"])
@@ -632,11 +622,8 @@ def visual_inspection_data():
     visual_material_form.station.choices = get_station_info()
     visual_material_form.material_id.choices = get_field_values_with_id(material_list[2], material_list[1])
     if visual_material_form.validate_on_submit():
-        time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
-
-        filename_extension = visual_material_form.image.data.filename.split(".")[-1]
-        filename = f"visual_{material_type}_{time_stamp}.{filename_extension}"
-        form_dict_data = get_dict_form_visual(visual_material_form,filename,material_type)
+        filenames_cs = save_multi_files(visual_material_form.multi_file.data, filename_starts_with = f"visual_{material_type}", sub_directory = "visual_inspection_resources")
+        form_dict_data = get_dict_form_visual(visual_material_form,filenames_cs,material_type)
         print(form_dict_data)
         print(save_datetime_to_db(form_dict_data["working_datetime"]))
         save_visual_data_to_db(form_dict_data,material_list)
@@ -673,17 +660,17 @@ def is_choice_empty(workflow_name: str, form: object) -> bool:
     "sensor_id", "part_A_batch_no", "part_B_batch_no", 
     "jig_id", "station"
 ],
-# "Sensor HV Tail Bonding": [
-#     "sensor_id", "jig_id", "bond_wire_id",
-#     "wire_bonder_wedge_tool_id", "station"
-# ],
-# "Sensor HV Tail Pull Test": [
-#     "module_id", "station", "jig"
-# ],
-# "Sensor HV Tail Encapsulation": [
-#     "sensor_id", "jig_id", "glue_part_A_id",
-#     "glue_part_B_id", "station"
-# ],
+ "Sensor HV Tail Bonding": [
+     "sensor_id", "jig_id", "bond_wire_id",
+     "wire_bonder_wedge_tool_id", "station"
+ ],
+ "Sensor HV Tail Pull Test": [
+     "module_id", "station", "jig"
+ ],
+ "Sensor HV Tail Encapsulation": [
+     "sensor_id", "jig_id", "glue_part_A_id",
+     "glue_part_B_id", "station"
+ ],
 "Sensor-Kapton HV Isolation Test": [
     "sensor_id", "station"
 ],
@@ -740,6 +727,19 @@ def is_choice_empty(workflow_name: str, form: object) -> bool:
 
 def save_get_file_url(file, filename, sub_directory = ""):
     filename = secure_filename(filename)
+    try:
+        os.makedirs(os.path.join(app.config['UPLOADS'], sub_directory), exist_ok=True)
+        file_path = os.path.join(app.config['UPLOADS'], sub_directory, filename)
+        file.save(file_path)
+        return filename
+    except:
+        print("Failed to save the file")
+        return None
+
+def save_single_file(file, filename_starts_with, sub_directory = ""):
+    time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
+    filename_extension = file.filename.split(".")[-1]
+    filename = f"{filename_starts_with}_{time_stamp}.{filename_extension}"
     try:
         os.makedirs(os.path.join(app.config['UPLOADS'], sub_directory), exist_ok=True)
         file_path = os.path.join(app.config['UPLOADS'], sub_directory, filename)
@@ -813,7 +813,7 @@ def material_receiver_form_dict(form ,filename_cs):
     materials["common_data"] = {"received_from":form.get('received_from', 'Unknown'),"po_number": form.get('po_number', 'Unknown'), "date":form.get('date', 'Unknown'),
                                 "temperature":form.get('temperature', 'Unknown'),"humidity":form.get('humidity', 'Unknown'), "dew_point":form.get('dew_point', 'Unknown'), "station_id":int(form.get('station_name', 'Unknown')),
                                 "material_comment":form.get('material_comment', ''),"img_url":None}
-    material_data = {"Sensor":None,"FEH":None,"SEH":None,"Main Bridge":None ,"Stump Bridge":None,"Glue":None,"Kapton Tapes":None,
+    material_data = {"Sensor":None,"FEH":None,"SEH":None,"Main Bridge":None ,"Stump Bridge":None,"Glue":None,"Kapton Strips":None,
                      "Optical Fibre":None ,"Bond Wire":None , "Other":[]}
     for file_key in request.files:
             file = request.files[file_key]
@@ -846,6 +846,8 @@ def get_dict_kapton_gluing_form(form,filenames_cs):
         "cooling_points": form.cooling_points.data,
         "part_A_batch_no": form.part_A_batch_no.data,
         "part_B_batch_no": form.part_B_batch_no.data,
+        "kapton_long_strips": form.kapton_long_strips.data,
+        "kapton_short_strips": form.kapton_short_strips.data,
         "jig_no": form.jig_id.data,
         "station_id":int(form.station.data),
         "files": filenames_cs,
@@ -869,7 +871,7 @@ def get_dict_sensor_hv_tail_bonding_form(form, files_name):
         "files": save_get_file_url(form.files.data, files_name, sub_directory="sensor_hv_tail_bonding_resources"),
          
     }
-    
+
 def get_dict_sensor_hv_tail_encapsulation_form(form, filenames_cs):
     return {
         "preparation_time": form.preparation_time.data,
@@ -885,7 +887,7 @@ def get_dict_sensor_hv_tail_encapsulation_form(form, filenames_cs):
         "humidity": form.humidity.data,
         "dew_point": form.dew_point.data
     }
-            
+
 def get_dict_hv_form(form,hv_csv_filename,other_filename):
     data_dict = {
 "temp": form.temp.data,
@@ -1018,8 +1020,8 @@ def get_pull_test_form_data(form, excel_file, image_name):
         "comment": form.comment.data,
         "img":save_get_file_url(form.img.data, image_name, sub_directory = "pull_test_resources"),
     }
-    
-def get_sensor_hv_tail_pull_test_form_data(form, excel_file, image_name):
+
+def get_sensor_hv_tail_pull_test_form_data(form, excel_filename, filenames_cs):
     return {
         "temp":form.temp.data,
         "humidity": form.humidity.data,
@@ -1028,9 +1030,9 @@ def get_sensor_hv_tail_pull_test_form_data(form, excel_file, image_name):
         "module_id": form.module_id.data,
         "station": form.station.data,
         "jig": form.jig.data,
-        "excel_file": save_get_file_url(form.excel_file.data, excel_file, sub_directory = "sensor_hv_tail_pull_test_resources"),
+        "excel_file": excel_file,
         "comment": form.comment.data,
-        "img":save_get_file_url(form.img.data, image_name, sub_directory = "sensor_hv_tail_pull_test_resources"),
+        "files": filenames_cs
     }
 
 def get_noise_test_GIPHT_form_data(form,file_dict):
@@ -1151,7 +1153,7 @@ def get_current_user_id():
 
 def save_visual_data_to_db(form_dict, material_list):
     visual_data = {
-        "image": form_dict.get("image_url", None),
+        "files": form_dict.get("files", None),
         "comment": form_dict.get("comment", ""),
         "datetime_id":save_datetime_to_db(form_dict.get("working_datetime")),
         "user_id": get_current_user_id(),
@@ -1198,6 +1200,8 @@ def save_kapton_data(data_dict):
     user_id=user_id,  # Ensure this is correctly set
     temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
     sensor_id=int(data_dict.get("sensor_id")),  # Convert to int
+    kapton_long_strips_id=int(data_dict.get("kapton_long_strips")),  # Convert to int
+    kapton_short_strips_id=int(data_dict.get("kapton_short_strips")),  # Convert to int
     jig_id=int(data_dict.get("jig_no")),  # Convert to int
     station_id=int(data_dict.get("station_id"))  # Ensure correct type
 )
@@ -1462,7 +1466,7 @@ def save_pull_test_data(data_dict):
     # Add to session and commit
     db.session.add(pull_test_record)
     db.session.commit()  # Commit transaction
-    
+
 def save_sensor_hv_tail_pull_test_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db({
         "temperature": data_dict.get("temp", 0.0),
@@ -1479,7 +1483,7 @@ def save_sensor_hv_tail_pull_test_data(data_dict):
         station_id=int(data_dict.get("station_name")),
         jig_id=int(data_dict.get("jig_name")),
         comment=data_dict.get("comment"),
-        image=data_dict.get("img"),
+        files=data_dict.get("files"),
         excel_file=data_dict.get("excel_file"),
         user_id=get_current_user_id()
     )
@@ -1626,9 +1630,9 @@ def save_material_receiving_data_to_db(form_data_dict):
                 for stump_id in form_data_dict["material_data"]["material_ids"]
             ]
 
-        elif form_data_dict["material_type"] == "Kapton Tapes":
+        elif form_data_dict["material_type"] == "Kapton Strips":
             materials = [
-                KaptonTapeTable(
+                KaptonStripsTable(
                     kapton_id=kapton_id,
                     material_receiver_common_id=material_common_id
                 ) 
