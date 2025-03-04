@@ -220,7 +220,7 @@ def work_flow():
 @app.route('/workflow_viewer')
 def workflow_viewer_route():
     return workflow_viewer()
-# when you click on the modules in the homepage this method is called and modules.html is rendered 
+# when you click on the modules in the homepage this method is called and modules.html is rendered
 
 @app.route('/modules')
 @login_required

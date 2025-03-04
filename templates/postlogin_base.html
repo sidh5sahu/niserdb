@@ -134,7 +134,6 @@
                         <a class="nav-link {% if request.endpoint == 'workflow_viewer_route' %}active{% endif %}" href="{{ url_for('workflow_viewer_route') }}">WorkFlow Viewer</a>
                     </li>
 
-                    
                     {% if not current_user.is_authenticated %}
                         <li class="nav-item">
                             <a class="nav-link {% if request.endpoint == 'login' %}active{% endif %}" href="{{ url_for('login') }}">Login</a>
