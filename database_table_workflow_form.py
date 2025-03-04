@@ -36,6 +36,9 @@ class UserTable(UserMixin, db.Model):
     v_main_bridge = relationship("VMainBridgeTable", back_populates="user" )
     v_stump_bridge = relationship("VStumpBridgeTable", back_populates="user" )
     kapton_gluing = relationship("KaptonGluingTable", back_populates="user" )
+    sensor_hv_tail_bonding = relationship("SensorHVTailBondingTable", back_populates="user" )
+    sensor_hv_tail_pull_test = relationship("SensorHVTailPullTestTable", back_populates="user")
+    sensor_hv_tail_encapsulation = relationship("SensorHVTailEncapsulationTable", back_populates="user")
     hv = relationship("HVTable", back_populates="user" )
     iv = relationship("IVTable", back_populates="user" )
     sensor_gluing = relationship("SensorGluingTable", back_populates="user" )
@@ -62,6 +65,9 @@ class DateTimeTable(db.Model):
     v_main_bridge = relationship("VMainBridgeTable", back_populates="date_time" )
     v_stump_bridge = relationship("VStumpBridgeTable", back_populates="date_time" )
     kapton_gluing = relationship("KaptonGluingTable", back_populates="date_time" )
+    sensor_hv_tail_bonding = relationship("SensorHVTailBondingTable", back_populates="date_time")
+    sensor_hv_tail_pull_test = relationship("SensorHVTailPullTestTable", back_populates="date_time")
+    sensor_hv_tail_encapsulation = relationship("SensorHVTailEncapsulationTable", back_populates="date_time")
     hv = relationship("HVTable", back_populates="date_time" )
     iv = relationship("IVTable", back_populates="date_time" )
     sensor_gluing = relationship("SensorGluingTable", back_populates="date_time" )
@@ -96,6 +102,9 @@ class StationTable(db.Model):
     v_main_bridge = relationship("VMainBridgeTable", back_populates="station")
     v_stump_bridge = relationship("VStumpBridgeTable", back_populates="station")
     kapton_gluing = relationship("KaptonGluingTable", back_populates="station")
+    sensor_hv_tail_bonding = relationship("SensorHVTailBondingTable", back_populates="station")
+    sensor_hv_tail_pull_test = relationship("SensorHVTailPullTestTable", back_populates="station")
+    sensor_hv_tail_encapsulation = relationship("SensorHVTailEncapsulationTable", back_populates="station")
     hv = relationship("HVTable", back_populates="station")
     iv = relationship("IVTable", back_populates="station")
     sensor_gluing = relationship("SensorGluingTable", back_populates="station")
@@ -135,8 +144,11 @@ class TempHumiDewTable(db.Model):
     v_feh = relationship("VFEHTable", back_populates="temp_humi_dew" )
     v_seh = relationship("VSEHTable", back_populates="temp_humi_dew" )
     v_main_bridge = relationship("VMainBridgeTable", back_populates="temp_humi_dew" )
-    kapton_gluing = relationship("KaptonGluingTable", back_populates="temp_humi_dew")
     v_stump_bridge = relationship("VStumpBridgeTable", back_populates="temp_humi_dew" )
+    kapton_gluing = relationship("KaptonGluingTable", back_populates="temp_humi_dew")
+    sensor_hv_tail_bonding = relationship("SensorHVTailBondingTable", back_populates="temp_humi_dew")
+    sensor_hv_tail_pull_test = relationship("SensorHVTailPullTestTable", back_populates="temp_humi_dew")
+    sensor_hv_tail_encapsulation = relationship("SensorHVTailEncapsulationTable", back_populates="temp_humi_dew")
 
 # ----------------  All tables linked to Material Receiver _--------------------------!
 # ---- will be refered to the material table -----------------
@@ -148,7 +160,7 @@ class MaterialReceivingCommonTable(db.Model):
     received_from: Mapped[str] = mapped_column(String(255), nullable=False)  # Who the material was received from
     po_number: Mapped[str] = mapped_column(String(255), nullable=True)  # Purchase order number
     material_name: Mapped[str] = mapped_column(String(255), nullable=False)  # Name of the material
-    img: Mapped[str] = mapped_column(String(1000), nullable=True)  # Image path
+    files: Mapped[str] = mapped_column(String(1000), nullable=True)  # Image path
     comment: Mapped[str] = mapped_column(String(4000), nullable=True)  # Any additional comments
     #  ------------------------------- Parent Tables ---------------------------------
 
@@ -175,7 +187,6 @@ class MaterialReceivingCommonTable(db.Model):
     other = relationship("OtherTable", back_populates="material_receiver_common" )
     jig = relationship("JigTable", back_populates="material_receiver_common" )
 
-
 #---------------------------------------------------------------------------------------
 # ----------------------------- Material Table -------------------
 # foreign key : Module , Visual table , temp_humi_dew , Datetime , matreccomm., bareModule id and Skeleton test id
@@ -199,6 +210,9 @@ class JigTable(db.Model):
     sensor_gluing = relationship("SensorGluingTable", back_populates="jig")
     needle_metrology= relationship("NeedleMetrologyTable", back_populates="jig")
     kapton_gluing = relationship("KaptonGluingTable", back_populates="jig")
+    sensor_hv_tail_bonding = relationship("SensorHVTailBondingTable", back_populates="jig")
+    sensor_hv_tail_pull_test = relationship("SensorHVTailPullTestTable", back_populates="jig")
+    sensor_hv_tail_encapsulation = relationship("SensorHVTailEncapsulationTable", back_populates="jig")
     module_encapsulation = relationship("ModuleEncapsulationTable", back_populates="jig")
 
 class SensorTable(db.Model):
@@ -209,6 +223,9 @@ class SensorTable(db.Model):
     sensor_type:Mapped[str] = mapped_column(String(255), nullable=True)
     # -------------------------- Child Tables --------------------------------
     kapton_gluing = relationship("KaptonGluingTable", back_populates="sensor" )
+    sensor_hv_tail_bonding = relationship("SensorHVTailBondingTable", back_populates="sensor")
+    sensor_hv_tail_pull_test = relationship("SensorHVTailPullTestTable", back_populates="sensor")
+    sensor_hv_tail_encapsulation = relationship("SensorHVTailEncapsulationTable", back_populates="sensor")
     hv = relationship("HVTable", back_populates="sensor" )
     iv = relationship("IVTable", back_populates="sensor" )
     sensor_gluing = relationship("SensorGluingTable", back_populates="sensor")
@@ -268,7 +285,6 @@ class StumpBridgeTable(db.Model):
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="stump_bridge")
 
-
 class KaptonTapeTable(db.Model):
     __tablename__ = "KaptonTapeTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
@@ -277,7 +293,6 @@ class KaptonTapeTable(db.Model):
     # ----------------------------------- parent tables ------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="kapton_tape")
-
 
 class OtherTable(db.Model):
     __tablename__ = "OtherTable"
@@ -310,7 +325,6 @@ class GroundBalancerTable(db.Model):
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="ground_balancer")
 
-
 class GlueTable(db.Model):
     __tablename__ = "GlueTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
@@ -318,14 +332,19 @@ class GlueTable(db.Model):
     glue_batch_id: Mapped[str] = mapped_column(String(255), nullable=False)  # Glue batch id
     expiry_date: Mapped[datetime.date] = mapped_column(Date, nullable=False)  # Expiry date of the glue
     # ------------------------------ child tables ---------------------------------
-    sensor_gluing = relationship("SensorGluingTable", back_populates="glue" )
-    kapton_gluing = relationship("KaptonGluingTable", back_populates="glue" )
-    module_encapsulation = relationship("ModuleEncapsulationTable", back_populates="glue" )
-    hybrid_gluing = relationship("HybridGluingTable", back_populates="glue" )
+    sensor_gluing_part_A = relationship("SensorGluingTable", foreign_keys="[SensorGluingTable.glue_part_A_id]", back_populates="glue_part_A")
+    sensor_gluing_part_B = relationship("SensorGluingTable", foreign_keys="[SensorGluingTable.glue_part_B_id]", back_populates="glue_part_B")
+    kapton_gluing_part_A = relationship("KaptonGluingTable", foreign_keys="[KaptonGluingTable.glue_part_A_id]", back_populates="glue_part_A")
+    kapton_gluing_part_B = relationship("KaptonGluingTable", foreign_keys="[KaptonGluingTable.glue_part_B_id]", back_populates="glue_part_B")
+    module_encapsulation_part_A = relationship("ModuleEncapsulationTable", foreign_keys="[ModuleEncapsulationTable.glue_part_A_id]", back_populates="glue_part_A")
+    module_encapsulation_part_B = relationship("ModuleEncapsulationTable", foreign_keys="[ModuleEncapsulationTable.glue_part_B_id]", back_populates="glue_part_B")
+    sensor_hv_tail_encapsulation_part_A = relationship("SensorHVTailEncapsulationTable", foreign_keys="[SensorHVTailEncapsulationTable.glue_part_A_id]", back_populates="glue_part_A")
+    sensor_hv_tail_encapsulation_part_B = relationship("SensorHVTailEncapsulationTable", foreign_keys="[SensorHVTailEncapsulationTable.glue_part_B_id]", back_populates="glue_part_B")
+    hybrid_gluing_part_A = relationship("HybridGluingTable", foreign_keys="[HybridGluingTable.glue_part_A_id]", back_populates="glue_part_A")
+    hybrid_gluing_part_B = relationship("HybridGluingTable", foreign_keys="[HybridGluingTable.glue_part_B_id]", back_populates="glue_part_B")
     # ----------------------------------- parent tables ----------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="glue")
-
 
 class BondWireTable(db.Model):
     __tablename__ = "BondWireTable"
@@ -337,6 +356,7 @@ class BondWireTable(db.Model):
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="bond_wire")
     wire_bonding = relationship("WireBondingTable", back_populates="bond_wire" )
+    sensor_hv_tail_bonding = relationship("SensorHVTailBondingTable", back_populates="bond_wire" )
 
 class WireBonderWedgeToolTable(db.Model):
     __tablename__ = "WireBonderWedgeToolTable"
@@ -347,7 +367,8 @@ class WireBonderWedgeToolTable(db.Model):
     # -------------------- Parent Tables --------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="wire_bonder_wedge_tool")
-    wire_bonding = relationship("WireBondingTable", back_populates="wire_bonder_wedge_tool" )
+    wire_bonding = relationship("WireBondingTable", back_populates="wire_bonder_wedge_tool")
+    sensor_hv_tail_bonding = relationship("SensorHVTailBondingTable", back_populates="wire_bonder_wedge_tool")
 
 # ---------------------- Visual Inspection Tables ----------------------------
 # foreign key : temp_humi_dew , Datetime , Material Table , Station id ,
@@ -447,7 +468,6 @@ class VStumpBridgeTable(db.Model):
     temp_humi_dewid: Mapped[int] = mapped_column(ForeignKey("TempHumiDewTable.id"), nullable=False)
     temp_humi_dew = relationship("TempHumiDewTable", back_populates="v_stump_bridge")
 
-
 #------------------------- Kapton Gluing Tables ----------------------------
 class KaptonGluingTable(db.Model):
     __tablename__ = "KaptonGluingTable"
@@ -456,8 +476,6 @@ class KaptonGluingTable(db.Model):
     cooling_point: Mapped[str] = mapped_column(Enum('5cp', '6cp', name='cooling_point_enum'), nullable=False)
     files: Mapped[str] = mapped_column(String(2000), nullable=True)  # Image path or URL
     comment: Mapped[str] = mapped_column(Text, nullable=True)  # Comment field
-    glue_idB:Mapped[int] = mapped_column(Integer,nullable=False)
-
     # ---------------------------- Parent Tables ---------------------------
     date_time_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
     date_time = relationship("DateTimeTable", back_populates="kapton_gluing")
@@ -471,8 +489,11 @@ class KaptonGluingTable(db.Model):
     sensor_id: Mapped[int] = mapped_column(ForeignKey("SensorTable.id"), nullable=False)
     sensor = relationship("SensorTable", back_populates="kapton_gluing")
 
-    glue_idA: Mapped[int] = mapped_column(ForeignKey("GlueTable.id"), nullable=False)
-    glue = relationship("GlueTable", back_populates="kapton_gluing")
+    glue_part_A_id: Mapped[int] = mapped_column(ForeignKey("GlueTable.id"), nullable=False)
+    glue_part_A = relationship("GlueTable", foreign_keys=[glue_part_A_id], back_populates="kapton_gluing_part_A")
+
+    glue_part_B_id: Mapped[int] = mapped_column(ForeignKey("GlueTable.id"), nullable=False)
+    glue_part_B = relationship("GlueTable", foreign_keys=[glue_part_B_id], back_populates="kapton_gluing_part_B")
 
     jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
     jig = relationship("JigTable", back_populates="kapton_gluing")
@@ -480,6 +501,75 @@ class KaptonGluingTable(db.Model):
     station_id: Mapped[int] = mapped_column(ForeignKey("StationTable.id"), nullable=False)
     station =relationship("StationTable",back_populates="kapton_gluing")
 
+class SensorHVTailBondingTable(db.Model):
+    __tablename__ = "SensorHVTailBondingTable"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True )
+    # fields
+    comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
+    files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
+    # ------------------ parent table --------------------------------
+    userid: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
+    user  = relationship("UserTable", back_populates="sensor_hv_tail_bonding")
+    date_time_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
+    date_time = relationship("DateTimeTable", back_populates="sensor_hv_tail_bonding")
+    temp_humi_dew_id: Mapped[int] = mapped_column(ForeignKey("TempHumiDewTable.id"), nullable=False)
+    temp_humi_dew = relationship("TempHumiDewTable", back_populates="sensor_hv_tail_bonding")
+    sensor_id: Mapped[int] = mapped_column(ForeignKey("SensorTable.id"), nullable=False)
+    sensor = relationship("SensorTable", back_populates="sensor_hv_tail_bonding")
+    jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
+    jig = relationship("JigTable", back_populates="sensor_hv_tail_bonding")
+    bond_wire_id: Mapped[int] = mapped_column(ForeignKey("BondWireTable.id"), nullable=False)
+    bond_wire = relationship("BondWireTable", back_populates="sensor_hv_tail_bonding")
+    wire_bonder_wedge_tool_id: Mapped[int] = mapped_column(ForeignKey("WireBonderWedgeToolTable.id"), nullable=False)
+    wire_bonder_wedge_tool = relationship("WireBonderWedgeToolTable", back_populates="sensor_hv_tail_bonding")
+    station_id: Mapped[int] = mapped_column(ForeignKey("StationTable.id"), nullable=False)
+    station =relationship("StationTable",back_populates="sensor_hv_tail_bonding")
+
+class SensorHVTailPullTestTable(db.Model):
+    __tablename__ = "SensorHVTailPullTestTable"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True )
+    # fields
+    comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
+    files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
+    upload_csv: Mapped[str] = mapped_column(String, nullable=True)  # Optional CSV file upload
+    # ------------------ parent table --------------------------------
+    userid: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
+    user  = relationship("UserTable", back_populates="sensor_hv_tail_pull_test")
+    date_time_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
+    date_time = relationship("DateTimeTable", back_populates="sensor_hv_tail_pull_test")
+    temp_humi_dew_id: Mapped[int] = mapped_column(ForeignKey("TempHumiDewTable.id"), nullable=False)
+    temp_humi_dew = relationship("TempHumiDewTable", back_populates="sensor_hv_tail_pull_test")
+    sensor_id: Mapped[int] = mapped_column(ForeignKey("SensorTable.id"), nullable=False)
+    sensor = relationship("SensorTable", back_populates="sensor_hv_tail_pull_test")
+    station_id: Mapped[int] = mapped_column(ForeignKey("StationTable.id"), nullable=False)
+    station = relationship("StationTable",back_populates="sensor_hv_tail_pull_test")
+    jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
+    jig = relationship("JigTable", back_populates="sensor_hv_tail_pull_test")
+
+class SensorHVTailEncapsulationTable(db.Model):
+    __tablename__ = "SensorHVTailEncapsulationTable"
+    primary: Mapped[int] = mapped_column(Integer, primary_key=True )
+    #fields
+    preparation_time: Mapped[float] = mapped_column(Float, nullable=False)  # Time for glue preparation
+    comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
+    files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image (path or URL)
+    #foreigntables ---------------------- parent tables ----------------------------
+    date_time_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
+    date_time = relationship("DateTimeTable", back_populates="sensor_hv_tail_encapsulation")
+    user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
+    user  = relationship("UserTable", back_populates="sensor_hv_tail_encapsulation")
+    temp_humi_dew_id: Mapped[int] = mapped_column(ForeignKey("TempHumiDewTable.id"), nullable=False)
+    temp_humi_dew = relationship("TempHumiDewTable", back_populates="sensor_hv_tail_encapsulation")
+    sensor_id: Mapped[int] = mapped_column(ForeignKey("SensorTable.id"), nullable=False)
+    sensor = relationship("SensorTable", back_populates="sensor_hv_tail_encapsulation")
+    jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
+    jig = relationship("JigTable", back_populates="sensor_hv_tail_encapsulation")
+    glue_part_A_id: Mapped[int] = mapped_column(ForeignKey("GlueTable.id"), nullable=False)
+    glue_part_A = relationship("GlueTable", foreign_keys=[glue_part_A_id], back_populates="sensor_hv_tail_encapsulation_part_A")
+    glue_part_B_id: Mapped[int] = mapped_column(ForeignKey("GlueTable.id"), nullable=False)
+    glue_part_B = relationship("GlueTable", foreign_keys=[glue_part_B_id], back_populates="sensor_hv_tail_encapsulation_part_B")
+    station_id: Mapped[int] = mapped_column(ForeignKey("StationTable.id"), nullable=False)
+    station = relationship("StationTable",back_populates="sensor_hv_tail_encapsulation")
 
 # ---------------------------  HV & IV Table -------------------------------
 # Foreign key : temp_dew , datetime , sensor ,  station id
@@ -531,7 +621,6 @@ class IVTable(db.Model):
     temp_humi_dewid: Mapped[int] = mapped_column(ForeignKey("TempHumiDewTable.id"), nullable=False)
     temp_humi_dew = relationship("TempHumiDewTable", back_populates="iv")
 
-
 # -----------------------Sensor Gluing Table -------------------------------
 #foreign key , Temp , datetime , station id , jig ,
 class SensorGluingTable(db.Model):
@@ -541,10 +630,9 @@ class SensorGluingTable(db.Model):
     bare_module_id: Mapped[str] = mapped_column(String(1000), nullable=False)
     module_spacing: Mapped[float] = mapped_column(Integer, nullable=False)
     cooling_point: Mapped[str] = mapped_column(Enum('5cp', '6cp', name='cooling_point_enum'), nullable=False)
-    image: Mapped[str] = mapped_column(String(1000), nullable=True)  # Image path or URL
+    files: Mapped[str] = mapped_column(String(2000), nullable=True)  # Image path or URL
     comment: Mapped[str] = mapped_column(Text, nullable=True)  # Comment field
     bottom_sensor_id: Mapped[int] = mapped_column(Integer, nullable=False)
-    glue_idB: Mapped[int] = mapped_column(Integer, nullable=False)
     # ------------------------- Parent Tables ------------------------------
     datetimeid: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
     date_time = relationship("DateTimeTable", back_populates="sensor_gluing")
@@ -567,15 +655,16 @@ class SensorGluingTable(db.Model):
     jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
     jig = relationship("JigTable", back_populates="sensor_gluing")
 
-    glue_idA: Mapped[int] = mapped_column(ForeignKey("GlueTable.id"), nullable=False)
-    glue = relationship("GlueTable", back_populates="sensor_gluing")
+    glue_part_A_id: Mapped[int] = mapped_column(ForeignKey("GlueTable.id"), nullable=False)
+    glue_part_A = relationship("GlueTable", foreign_keys=[glue_part_A_id], back_populates="sensor_gluing_part_A")
+    glue_part_B_id: Mapped[int] = mapped_column(ForeignKey("GlueTable.id"), nullable=False)
+    glue_part_B = relationship("GlueTable", foreign_keys=[glue_part_B_id], back_populates="sensor_gluing_part_B")
 
     station_id: Mapped[int] = mapped_column(ForeignKey("StationTable.id"), nullable=False)
     station =relationship("StationTable",back_populates="sensor_gluing")
     # ------------------------------ child Tables -----------------------------
     needle_metrology = relationship("NeedleMetrologyTable", back_populates="sensor_gluing")
     hybrid_gluing = relationship("HybridGluingTable", back_populates="sensor_gluing")
-
 
 class NeedleMetrologyTable(db.Model):
     __tablename__ = "NeedleMetrologyTable"
@@ -606,7 +695,6 @@ class NeedleMetrologyTable(db.Model):
 
     station_id: Mapped[int] = mapped_column(ForeignKey("StationTable.id"), nullable=False)
     station =relationship("StationTable",back_populates="needle_metrology")
-
 
 class SkeletonTestTable(db.Model):
     __tablename__ = "SkeletonTestTable"
@@ -645,15 +733,13 @@ class SkeletonTestTable(db.Model):
     # -------------------- child table ------------------------------
     hybrid_gluing = relationship("HybridGluingTable", back_populates="skeleton_test")
 
-
 class HybridGluingTable(db.Model):
     __tablename__ = "HybridGluingTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields
     module_id: Mapped[str] = mapped_column(String, nullable=False)
-    upload_img: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
+    files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
     comment: Mapped[str] = mapped_column(String, nullable=True)
-    glue_idB: Mapped[int] = mapped_column(Integer, nullable=False)
     # ------------------------------- parent tables----------------------
     userid: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="hybrid_gluing")
@@ -664,8 +750,10 @@ class HybridGluingTable(db.Model):
     temp_humi_dew_id: Mapped[int] = mapped_column(ForeignKey("TempHumiDewTable.id"), nullable=False)
     temp_humi_dew = relationship("TempHumiDewTable", back_populates="hybrid_gluing")
 
-    glue_idA: Mapped[int] = mapped_column(ForeignKey("GlueTable.id"), nullable=False)
-    glue = relationship("GlueTable", back_populates="hybrid_gluing")
+    glue_part_A_id: Mapped[int] = mapped_column(ForeignKey("GlueTable.id"), nullable=False)
+    glue_part_A = relationship("GlueTable", foreign_keys=[glue_part_A_id], back_populates="hybrid_gluing_part_A")
+    glue_part_B_id: Mapped[int] = mapped_column(ForeignKey("GlueTable.id"), nullable=False)
+    glue_part_B = relationship("GlueTable", foreign_keys=[glue_part_B_id], back_populates="hybrid_gluing_part_B")
 
     sensorgluing_id: Mapped[int] = mapped_column(ForeignKey("SensorGluingTable.id"), nullable=False)
     sensor_gluing = relationship("SensorGluingTable", back_populates="hybrid_gluing")
@@ -690,9 +778,8 @@ class ModuleEncapsulationTable(db.Model):
     primary: Mapped[int] = mapped_column(Integer, primary_key=True )
     #fields
     preparation_time: Mapped[float] = mapped_column(Float, nullable=False)  # Time for glue preparation
-    glue_idB: Mapped[int] = mapped_column(Integer, nullable=False)
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
-    image: Mapped[str] = mapped_column(String, nullable=True)  # Optional image (path or URL)
+    files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image (path or URL)
 
     #foreigntables ---------------------- parent tables ----------------------------
     date_time_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
@@ -705,8 +792,10 @@ class ModuleEncapsulationTable(db.Model):
     hybrid_gluing = relationship("HybridGluingTable", back_populates="module_encapsulation")
     jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
     jig = relationship("JigTable", back_populates="module_encapsulation")
-    glue_idA: Mapped[int] = mapped_column(ForeignKey("GlueTable.id"), nullable=False)
-    glue = relationship("GlueTable", back_populates="module_encapsulation")
+    glue_part_A_id: Mapped[int] = mapped_column(ForeignKey("GlueTable.id"), nullable=False)
+    glue_part_A = relationship("GlueTable", foreign_keys=[glue_part_A_id], back_populates="module_encapsulation_part_A")
+    glue_part_B_id: Mapped[int] = mapped_column(ForeignKey("GlueTable.id"), nullable=False)
+    glue_part_B = relationship("GlueTable", foreign_keys=[glue_part_B_id], back_populates="module_encapsulation_part_B")
     station_id: Mapped[int] = mapped_column(ForeignKey("StationTable.id"), nullable=False)
     station =relationship("StationTable",back_populates="module_encapsulation")
 
@@ -716,7 +805,7 @@ class PullTestTable(db.Model):
     # fields
     quadrant: Mapped[str] = mapped_column(String, nullable=False)
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
-    upload_img: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
+    files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
     upload_csv: Mapped[str] = mapped_column(String, nullable=True)  # Optional CSV file upload
     # ------------------ parent table --------------------------------
     userid: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
@@ -757,7 +846,6 @@ class WireBondingTable(db.Model):
     wire_bonder_wedge_tool = relationship("WireBonderWedgeToolTable", back_populates="wire_bonding")
     station_id: Mapped[int] = mapped_column(ForeignKey("StationTable.id"), nullable=False)
     station =relationship("StationTable",back_populates="wire_bonding")
-
 
 class NoiseTestGIPHTTable(db.Model):
     __tablename__ = "NoiseTestGIPHTTable"

@@ -60,6 +60,7 @@ class SensorVisualForm(FlaskForm):
     image = FileField("Upload Image", validators=[DataRequired()]) # compulsary 
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
+    
 class FEHVisualForm(FlaskForm):
     material_id = SelectField("FEH ID", validators=[DataRequired()])
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
@@ -70,6 +71,7 @@ class FEHVisualForm(FlaskForm):
     image = FileField("Upload Image", validators=[DataRequired()]) # compulsary 
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
+    
 class SEHVisualForm(FlaskForm):
     material_id = SelectField("SEH ID", validators=[DataRequired()])
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
@@ -80,6 +82,7 @@ class SEHVisualForm(FlaskForm):
     image = FileField("Upload Image", validators=[DataRequired()]) # compulsary 
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
+    
 class MainBridgeVisualForm(FlaskForm):
     material_id = SelectField("Main Bridge ID", validators=[DataRequired()])
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
@@ -90,6 +93,7 @@ class MainBridgeVisualForm(FlaskForm):
     image = FileField("Upload Image", validators=[DataRequired()]) # compulsary 
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
+    
 class StumpBridgeVisualForm(FlaskForm):
     material_id = SelectField("Stump Bridge ID", validators=[DataRequired()])
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
@@ -131,6 +135,49 @@ class KaptonGluing(FlaskForm):
 
 # ------------------------------Kapton Gluing End Form --------------------------------->
 
+class SensorHVTailBondingForm(FlaskForm):
+    temp = FloatField("Temperature (°C)", validators=[DataRequired()])
+    humidity = FloatField("Humidity", validators=[DataRequired()])
+    dew_point = FloatField("Dew Point", validators=[DataRequired()])
+    working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
+    comment = TextAreaField("Comments", validators=[Optional()])
+    files = MultipleFileField('Files')
+    sensor_id = SelectField('Sensor ID', coerce=int, validators=[DataRequired()])
+    jig_id = SelectField('Jig ID', coerce=int, validators=[DataRequired()])
+    bond_wire_id = SelectField('Bond Wire ID', coerce=int, validators=[DataRequired()])
+    wire_bonder_wedge_tool_id = SelectField('Wire Bonder Wedge Tool ID', coerce=int, validators=[DataRequired()])
+    station_id = SelectField('Station ID', coerce=int, validators=[DataRequired()])
+    submit = SubmitField('Save')
+    
+
+class SensorHVTailPullTestForm(FlaskForm):
+    temp = FloatField("Temperature (°C)", validators=[DataRequired()])
+    humidity = FloatField("Humidity", validators=[DataRequired()])
+    dew_point = FloatField("Dew Point", validators=[DataRequired()])
+    working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
+    module_id = SelectField("Module ID", validators=[DataRequired()])
+    station = SelectField("Station", validators=[DataRequired()])
+    jig = SelectField("Jig", validators=[DataRequired()])
+    excel_file = FileField("Upload CSV/excel", validators=[DataRequired()])
+    image = MultipleFileField("Upload Image (optional)")
+    comment = TextAreaField("Comments", validators=[Optional()])
+    submit = SubmitField("Save")
+    
+class SensorHVTailEncapsulationForm(FlaskForm):
+    temp = FloatField("Temperature (°C)", validators=[DataRequired()])
+    humidity = FloatField("Humidity", validators=[DataRequired()])
+    dew_point = FloatField("Dew Point", validators=[DataRequired()])
+    working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
+    preparation_time = FloatField("Preparation Time (minutes)", validators=[DataRequired()])
+    sensor_id = SelectField('Sensor ID', coerce=int, validators=[DataRequired()])
+    jig_id = SelectField('Jig ID', coerce=int, validators=[DataRequired()])
+    glue_part_A_id = SelectField('Glue Part A ID', coerce=int, validators=[DataRequired()])
+    glue_part_B_id = SelectField('Glue Part B ID', coerce=int, validators=[DataRequired()])
+    station_id = SelectField('Station ID', coerce=int, validators=[DataRequired()])
+    comment = TextAreaField("Comments", validators=[Optional()])
+    files = MultipleFileField('Files')
+    submit = SubmitField('Save')
+    
 #------------------------------ HVIV Form (WorkFlow)------------------------------------->
 class SensorKaptonHVIsolationTest(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
@@ -145,11 +192,13 @@ class SensorKaptonHVIsolationTest(FlaskForm):
         validators=[DataRequired()])#auto
     hv_csv = FileField("HV CSV" ,validators=[DataRequired()])
     
+    
   # upload csv
     
     image = FileField("Upload Image(optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
+    
 class SensorIVTest(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity", validators=[DataRequired()])
@@ -192,7 +241,7 @@ class SensorGluing(FlaskForm):
     part_A_batch_no = SelectField("Polytec TC437 partA / Batch No :")
     part_B_batch_no = SelectField("Polytec TC437 partB / Batch No :")
     station = SelectField("Station", validators=[DataRequired()])
-    image = FileField("Upload Image")
+    multi_file = MultipleFileField("Upload Files (optional)" )
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
 
@@ -250,7 +299,7 @@ class HybridGluingForm(FlaskForm):
     part_A_batch_no = SelectField("Polytec TC437 partA / Batch No :")
     part_B_batch_no = SelectField("Polytec TC437 partB / Batch No :")
     station = SelectField("Station", validators=[DataRequired()])
-    image = FileField("Upload Image (optional)")
+    multi_file = MultipleFileField("Upload Files (optional)" )
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
 
@@ -270,7 +319,7 @@ class ModuleEncapsulationForm(FlaskForm):
     jig = SelectField("Jig", validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
     comment = TextAreaField("Comments", validators=[Optional()])
-    img = FileField("Upload Image (Optional)")
+    multi_file = MultipleFileField("Upload Files (optional)")
     submit = SubmitField("Save")
 
 #-------------------------------- Module Encap. End Form ------------------------------->
