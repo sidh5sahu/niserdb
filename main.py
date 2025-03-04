@@ -353,14 +353,8 @@ def add_data():
 
         #add_choise_not_go_add_material(workflow_name)
         if form.validate_on_submit():
-            time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
-
-            filename_extension = form.image.data.filename.split(".")[-1]
-            if filename_extension:
-                filename = f"kapton_glue_{time_stamp}.{filename_extension}"
-            else:
-                filename = ""
-            data_dict = get_dict_kapton_gluing_form(form,filename)
+            filenames_cs = save_multi_files(form.multi_file.data, filename_starts_with = "kapton_glue", sub_directory = "kapton_gluing_resources")
+            data_dict = get_dict_kapton_gluing_form(form,filenames_cs)
             save_kapton_data(data_dict)
             #SaveToDataBase().save_kapton_gluing_form(form,db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
@@ -727,6 +721,26 @@ def save_get_file_url(file, filename, sub_directory = ""):
         print("Failed to save the file")
         return None
 
+def save_multi_files(files, filename_starts_with, sub_directory = ""):
+    filenames = []
+    time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
+    try:
+        os.makedirs(os.path.join(app.config['UPLOADS'], sub_directory), exist_ok=True)
+        for file in files:
+            if file.filename:
+                filename_extension = file.filename.split(".")[-1]
+                filename = f"{filename_starts_with}_{time_stamp}_{len(filenames)+1}.{filename_extension}"
+                filename = secure_filename(filename)
+                file_path = os.path.join(app.config['UPLOADS'], sub_directory, filename)
+                file.save(file_path)
+                filenames.append(filename)
+
+        return ",".join(filenames) if filenames else None
+
+    except Exception as e:
+        print(f"Failed to save files: {e}")
+        return None
+
 def get_add_station_form_data(form,img_name):
     return {
         "station_name": form.station_name.data,
@@ -766,7 +780,7 @@ def material_receiver_form_dict(form ,filename):
         materials["material_data"]={"material_ids":form.getlist('material_id[]')}
     return materials
 
-def get_dict_kapton_gluing_form(form,filename):       
+def get_dict_kapton_gluing_form(form,filenames_cs):
     data_dict = {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
@@ -779,7 +793,7 @@ def get_dict_kapton_gluing_form(form,filename):
         "part_B_batch_no": form.part_B_batch_no.data,
         "jig_no": form.jig_id.data,
         "station_id":int(form.station.data),
-        "image": save_get_file_url(form.image.data,filename, sub_directory = "kapton_gluing_resources"),
+        "files": filenames_cs,
         "comment": form.comment.data
     }
     print(data_dict["station_id"])
@@ -1083,7 +1097,7 @@ def save_visual_data_to_db(form_dict, material_list):
         raise e
 
 def save_kapton_data(data_dict):
-    datetime_id = save_datetime_to_db(data_dict.get("working_datetime")) 
+    datetime_id = save_datetime_to_db(data_dict.get("working_datetime"))
     temp_humi_dew_id = save_temp_humi_dew_to_db({
         "temperature": data_dict.get("temp", 0.0),
         "dew_point": data_dict.get("dew_point", 0.0),
@@ -1092,7 +1106,7 @@ def save_kapton_data(data_dict):
     user_id = get_current_user_id() 
     kapton_record = KaptonGluingTable(
     cooling_point=data_dict.get("cooling_points").replace(" ", ""),  # Fix space issue
-    image=data_dict.get("image", None),
+    files=data_dict.get("files", None),
     comment=data_dict.get("comment", ""),
     glue_idA=int(data_dict.get("part_A_batch_no")),  # Convert to int
     glue_idB=int(data_dict.get("part_B_batch_no")),  # Convert to int
@@ -1105,9 +1119,9 @@ def save_kapton_data(data_dict):
 )
 
     try:
-        db.session.add(kapton_record)  
+        db.session.add(kapton_record)
         db.session.commit()
-        update_record(SensorTable,kapton_record.sensor_id,"sensor_type",data_dict.get("sensor_type"))  
+        update_record(SensorTable,kapton_record.sensor_id,"sensor_type",data_dict.get("sensor_type"))
         return kapton_record
     except Exception as e:
         db.session.rollback()

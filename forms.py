@@ -122,12 +122,10 @@ class KaptonGluing(FlaskForm):
         validators=[DataRequired()]
     )
     part_A_batch_no = SelectField("Polytec 601 partA / Batch No :")
-    # part_A_exp_date = DateField("part A Expiry Date", format='%Y-%m-%d' ,validators=[DataRequired()])# auto fill
     part_B_batch_no = SelectField("Polytec 601 partB / Batch No :")
-    # part_B_exp_date = DateField("part B Expiry Date", format='%Y-%m-%d', validators=[DataRequired()]) # auto fill
     jig_id = SelectField("Select Jig No.",validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
-    image = FileField("Upload Image (optional)" )
+    multi_file = MultipleFileField("Upload Files (optional)" )
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
 
