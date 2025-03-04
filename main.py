@@ -836,7 +836,7 @@ def material_receiver_form_dict(form ,filename_cs):
     return materials
 
 def get_dict_kapton_gluing_form(form,filenames_cs):
-    data_dict = {
+    return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
         "dew_point": form.dew_point.data,
@@ -846,6 +846,7 @@ def get_dict_kapton_gluing_form(form,filenames_cs):
         "cooling_points": form.cooling_points.data,
         "part_A_batch_no": form.part_A_batch_no.data,
         "part_B_batch_no": form.part_B_batch_no.data,
+        "glue_prepared_at": form.glue_prepared_at.data,
         "kapton_long_strips": form.kapton_long_strips.data,
         "kapton_short_strips": form.kapton_short_strips.data,
         "jig_no": form.jig_id.data,
@@ -853,8 +854,6 @@ def get_dict_kapton_gluing_form(form,filenames_cs):
         "files": filenames_cs,
         "comment": form.comment.data
     }
-    print(data_dict["station_id"])
-    return data_dict
 
 def get_dict_sensor_hv_tail_bonding_form(form, files_name):
     return {
@@ -881,6 +880,7 @@ def get_dict_sensor_hv_tail_encapsulation_form(form, filenames_cs):
         "jig_id": form.jig_id.data,
         "glue_part_A_id": form.glue_part_A_id.data,
         "glue_part_B_id": form.glue_part_B_id.data,
+        "glue_prepared_at": form.glue_prepared_at.data,
         "station_id": form.station_id.data,
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
         "temp": form.temp.data,
@@ -889,34 +889,32 @@ def get_dict_sensor_hv_tail_encapsulation_form(form, filenames_cs):
     }
 
 def get_dict_hv_form(form,hv_csv_filename,other_filename):
-    data_dict = {
-"temp": form.temp.data,
-"humidity": form.humidity.data,
-"dew_point": form.dew_point.data,
-"working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
-"sensor_id": form.sensor_id.data,
-"station_id":int(form.station.data),
-"cooling_points": form.cooling_points.data,
-"hv_csv": save_get_file_url(form.hv_csv.data, hv_csv_filename, sub_directory = "hv_form_resources"),  # CSV file upload
-"image": save_get_file_url(form.image.data, other_filename, sub_directory = "hv_form_resources"),  # Optional image upload
-"comment": form.comment.data,
-}
-    return data_dict
+    return {
+    "temp": form.temp.data,
+    "humidity": form.humidity.data,
+    "dew_point": form.dew_point.data,
+    "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
+    "sensor_id": form.sensor_id.data,
+    "station_id":int(form.station.data),
+    "cooling_points": form.cooling_points.data,
+    "hv_csv": save_get_file_url(form.hv_csv.data, hv_csv_filename, sub_directory = "hv_form_resources"),  # CSV file upload
+    "image": save_get_file_url(form.image.data, other_filename, sub_directory = "hv_form_resources"),  # Optional image upload
+    "comment": form.comment.data,
+    }
 
 def get_dict_iv_form(form,iv_csv_filename,other_filename):
-    data_dict = {
-"temp": form.temp.data,
-"humidity": form.humidity.data,
-"dew_point": form.dew_point.data,
-"working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
-"sensor_id": form.sensor_id.data,
-"station_id":int(form.station.data),
-"cooling_points": form.cooling_points.data,
-"iv_csv": save_get_file_url(form.iv_csv.data, iv_csv_filename, sub_directory = "iv_form_resources"),  # CSV file upload
-"image": save_get_file_url(form.image.data, other_filename, sub_directory = "iv_form_resources"),  # Optional image upload
-"comment": form.comment.data,
-}
-    return data_dict
+    return {
+    "temp": form.temp.data,
+    "humidity": form.humidity.data,
+    "dew_point": form.dew_point.data,
+    "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
+    "sensor_id": form.sensor_id.data,
+    "station_id":int(form.station.data),
+    "cooling_points": form.cooling_points.data,
+    "iv_csv": save_get_file_url(form.iv_csv.data, iv_csv_filename, sub_directory = "iv_form_resources"),  # CSV file upload
+    "image": save_get_file_url(form.image.data, other_filename, sub_directory = "iv_form_resources"),  # Optional image upload
+    "comment": form.comment.data,
+    }
 
 def get_dict_sensor_gluing_form(form, filenames_cs):
     data_dict = {
@@ -935,6 +933,7 @@ def get_dict_sensor_gluing_form(form, filenames_cs):
         "station_id":int(form.station.data),
         "part_A_batch_no": form.part_A_batch_no.data,
         "part_B_batch_no": form.part_B_batch_no.data,
+        "glue_prepared_at": form.glue_prepared_at.data,
         "files": filenames_cs,
         "comment": form.comment.data,
     }
@@ -985,6 +984,7 @@ def get_hybrid_gluing_form_data(form, filenames_cs):
         "skeleton_id": form.skeleton_id.data,
         "part_A_batch_no": form.part_A_batch_no.data,
         "part_B_batch_no": form.part_B_batch_no.data,
+        "glue_prepared_at": form.glue_prepared_at.data,
         "station_id":int(form.station.data),
         "files": filenames_cs,
         "comment": form.comment.data,
@@ -999,7 +999,7 @@ def get_module_encapsulation_form_data(form, filenames_cs):
         "module_id": form.module_id.data,
         "glue_a": form.glue_a.data,
         "glue_b": form.glue_b.data,
-        "glue_preparation_time": form.glue_preparation_time.data,
+        "glue_prepared_at": form.glue_prepared_at.data,
         "jig": form.jig.data,
         "station": form.station.data,
         "comment": form.comment.data,
@@ -1196,6 +1196,7 @@ def save_kapton_data(data_dict):
     comment=data_dict.get("comment", ""),
     glue_part_A_id=int(data_dict.get("part_A_batch_no")),  # Convert to int
     glue_part_B_id=int(data_dict.get("part_B_batch_no")),  # Convert to int
+    glue_prepared_at=data_dict.get("glue_prepared_at"),
     date_time_id=datetime_id,  # Ensure this is correctly set
     user_id=user_id,  # Ensure this is correctly set
     temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
@@ -1204,8 +1205,7 @@ def save_kapton_data(data_dict):
     kapton_short_strips_id=int(data_dict.get("kapton_short_strips")),  # Convert to int
     jig_id=int(data_dict.get("jig_no")),  # Convert to int
     station_id=int(data_dict.get("station_id"))  # Ensure correct type
-)
-
+    )
     try:
         db.session.add(kapton_record)
         db.session.commit()
@@ -1256,6 +1256,7 @@ def save_sensor_hv_tail_encapsulation_data(data_dict):
         jig_id=int(data_dict.get("jig_id")),
         glue_part_A_id=int(data_dict.get("glue_part_A_id")),
         glue_part_B_id=int(data_dict.get("glue_part_B_id")),
+        glue_prepared_at=data_dict.get("glue_prepared_at"),
         station_id=int(data_dict.get("station_id")),
         date_time_id=date_time_id,
         temp_humi_dew_id=temp_humi_dew_id,
@@ -1327,6 +1328,7 @@ def save_sens_gluing(data_dict):
         station_id=int(data_dict.get("station_id")),  # Convert to int
         glue_part_A_id=int(data_dict.get("part_A_batch_no")),  # Convert to int
         glue_part_B_id=int(data_dict.get("part_B_batch_no")),  # Convert to int
+        glue_prepared_at=data_dict.get("glue_prepared_at"),
         datetimeid=save_datetime_to_db(data_dict.get("working_datetime")),  # Ensure this is correctly set
         user_id=get_current_user_id(),  # Ensure this is correctly set
         temp_humi_dewid=temp_humi_dew_id  # Ensure this is correctly set
@@ -1403,6 +1405,7 @@ def save_hybrid_gluing_data(data_dict):
         skeletontest_id=data_dict.get("skeleton_id"),
         glue_part_A_id=int(data_dict.get("part_A_batch_no", 0)),  # Convert to int
         glue_part_B_id=int(data_dict.get("part_B_batch_no", 0)),  # Convert to int
+        glue_prepared_at=data_dict.get("glue_prepared_at"),
         station_id=int(data_dict.get("station_id")),
         jig_id =1, # not included in forms 
         datetimeid=save_datetime_to_db(data_dict.get("working_datetime")),  # Ensure datetime_id is correctly set
@@ -1426,6 +1429,7 @@ def save_module_encapsulation_data(data_dict):
     module_encapsulation_record = ModuleEncapsulationTable(
         glue_part_A_id=int(data_dict.get("glue_a")),
         glue_part_B_id=int(data_dict.get("glue_b")),
+        glue_prepared_at=data_dict.get("glue_prepared_at"),
         preparation_time = float(data_dict.get("glue_preparation_time", 0)),
         comment=data_dict.get("comment", ""),
         files =data_dict.get("files", None),
