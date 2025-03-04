@@ -321,20 +321,6 @@ class PullTestForm(FlaskForm):
 
 # <------------------------- NoiseTestForm Start (workflow)----------------------------
 
-class NoiseTestForm_Ph2_ACF(FlaskForm):
-    temp = FloatField("Temperature (°C):", validators=[DataRequired()])
-    humidity = FloatField("Humidity:", validators=[DataRequired()])
-    dew_point = FloatField("Dew Point:", validators=[DataRequired()])
-    working_datetime = DateField("Working Datetime:", validators=[DataRequired()])
-    module_id = SelectField("Module ID:",validators=[DataRequired()])
-    station = SelectField("Station", validators=[DataRequired()])
-    upload_folder1 = FileField("Aldrino File:",validators=[DataRequired()])
-    upload_folder2 = FileField("HV File:",validators=[DataRequired()])
-    upload_folder3 = FileField("LV File:",validators=[DataRequired()])
-    upload_folder4 = FileField("IV File:",validators=[DataRequired()])
-    upload_folder5 = FileField("ROOT File:",validators=[DataRequired()])
-    comment = TextAreaField("Comments", validators=[Optional()])
-    submit= SubmitField("Save")
 class NoiseTestForm_GIPHT(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity", validators=[DataRequired()])
