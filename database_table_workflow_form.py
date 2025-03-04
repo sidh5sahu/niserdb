@@ -36,6 +36,7 @@ class UserTable(UserMixin, db.Model):
     v_main_bridge = relationship("VMainBridgeTable", back_populates="user" )
     v_stump_bridge = relationship("VStumpBridgeTable", back_populates="user" )
     kapton_gluing = relationship("KaptonGluingTable", back_populates="user" )
+    sensor_hv_tail_bonding = relationship("SensorHVTailBondingTable", back_populates="user" )
     hv = relationship("HVTable", back_populates="user" )
     iv = relationship("IVTable", back_populates="user" )
     sensor_gluing = relationship("SensorGluingTable", back_populates="user" )
@@ -62,6 +63,7 @@ class DateTimeTable(db.Model):
     v_main_bridge = relationship("VMainBridgeTable", back_populates="date_time" )
     v_stump_bridge = relationship("VStumpBridgeTable", back_populates="date_time" )
     kapton_gluing = relationship("KaptonGluingTable", back_populates="date_time" )
+    sensor_hv_tail_bonding = relationship("SensorHVTailBondingTable", back_populates="date_time" )
     hv = relationship("HVTable", back_populates="date_time" )
     iv = relationship("IVTable", back_populates="date_time" )
     sensor_gluing = relationship("SensorGluingTable", back_populates="date_time" )
@@ -96,6 +98,7 @@ class StationTable(db.Model):
     v_main_bridge = relationship("VMainBridgeTable", back_populates="station")
     v_stump_bridge = relationship("VStumpBridgeTable", back_populates="station")
     kapton_gluing = relationship("KaptonGluingTable", back_populates="station")
+    sensor_hv_tail_bonding = relationship("SensorHVTailBondingTable", back_populates="station")
     hv = relationship("HVTable", back_populates="station")
     iv = relationship("IVTable", back_populates="station")
     sensor_gluing = relationship("SensorGluingTable", back_populates="station")
@@ -135,8 +138,9 @@ class TempHumiDewTable(db.Model):
     v_feh = relationship("VFEHTable", back_populates="temp_humi_dew" )
     v_seh = relationship("VSEHTable", back_populates="temp_humi_dew" )
     v_main_bridge = relationship("VMainBridgeTable", back_populates="temp_humi_dew" )
-    kapton_gluing = relationship("KaptonGluingTable", back_populates="temp_humi_dew")
     v_stump_bridge = relationship("VStumpBridgeTable", back_populates="temp_humi_dew" )
+    kapton_gluing = relationship("KaptonGluingTable", back_populates="temp_humi_dew")
+    sensor_hv_tail_bonding = relationship("SensorHVTailBondingTable", back_populates="temp_humi_dew")
 
 # ----------------  All tables linked to Material Receiver _--------------------------!
 # ---- will be refered to the material table -----------------
@@ -175,7 +179,6 @@ class MaterialReceivingCommonTable(db.Model):
     other = relationship("OtherTable", back_populates="material_receiver_common" )
     jig = relationship("JigTable", back_populates="material_receiver_common" )
 
-
 #---------------------------------------------------------------------------------------
 # ----------------------------- Material Table -------------------
 # foreign key : Module , Visual table , temp_humi_dew , Datetime , matreccomm., bareModule id and Skeleton test id
@@ -199,6 +202,7 @@ class JigTable(db.Model):
     sensor_gluing = relationship("SensorGluingTable", back_populates="jig")
     needle_metrology= relationship("NeedleMetrologyTable", back_populates="jig")
     kapton_gluing = relationship("KaptonGluingTable", back_populates="jig")
+    sensor_hv_tail_bonding = relationship("SensorHVTailBondingTable", back_populates="jig")
     module_encapsulation = relationship("ModuleEncapsulationTable", back_populates="jig")
 
 class SensorTable(db.Model):
@@ -209,6 +213,7 @@ class SensorTable(db.Model):
     sensor_type:Mapped[str] = mapped_column(String(255), nullable=True)
     # -------------------------- Child Tables --------------------------------
     kapton_gluing = relationship("KaptonGluingTable", back_populates="sensor" )
+    sensor_hv_tail_bonding = relationship("SensorHVTailBondingTable", back_populates="sensor")
     hv = relationship("HVTable", back_populates="sensor" )
     iv = relationship("IVTable", back_populates="sensor" )
     sensor_gluing = relationship("SensorGluingTable", back_populates="sensor")
@@ -337,6 +342,7 @@ class BondWireTable(db.Model):
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="bond_wire")
     wire_bonding = relationship("WireBondingTable", back_populates="bond_wire" )
+    sensor_hv_tail_bonding = relationship("SensorHVTailBondingTable", back_populates="bond_wire" )
 
 class WireBonderWedgeToolTable(db.Model):
     __tablename__ = "WireBonderWedgeToolTable"
@@ -347,7 +353,8 @@ class WireBonderWedgeToolTable(db.Model):
     # -------------------- Parent Tables --------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="wire_bonder_wedge_tool")
-    wire_bonding = relationship("WireBondingTable", back_populates="wire_bonder_wedge_tool" )
+    wire_bonding = relationship("WireBondingTable", back_populates="wire_bonder_wedge_tool")
+    sensor_hv_tail_bonding = relationship("SensorHVTailBondingTable", back_populates="wire_bonder_wedge_tool")
 
 # ---------------------- Visual Inspection Tables ----------------------------
 # foreign key : temp_humi_dew , Datetime , Material Table , Station id ,
@@ -480,6 +487,29 @@ class KaptonGluingTable(db.Model):
     station_id: Mapped[int] = mapped_column(ForeignKey("StationTable.id"), nullable=False)
     station =relationship("StationTable",back_populates="kapton_gluing")
 
+class SensorHVTailBondingTable(db.Model):
+    __tablename__ = "SensorHVTailBondingTable"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True )
+    # fields
+    comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
+    upload_img: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
+    # ------------------ parent table --------------------------------
+    userid: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
+    user  = relationship("UserTable", back_populates="sensor_hv_tail_bonding")
+    date_time_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
+    date_time = relationship("DateTimeTable", back_populates="sensor_hv_tail_bonding")
+    temp_humi_dew_id: Mapped[int] = mapped_column(ForeignKey("TempHumiDewTable.id"), nullable=False)
+    temp_humi_dew = relationship("TempHumiDewTable", back_populates="sensor_hv_tail_bonding")
+    sensor_id: Mapped[int] = mapped_column(ForeignKey("SensorTable.id"), nullable=False)
+    sensor = relationship("SensorTable", back_populates="sensor_hv_tail_bonding")
+    jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
+    jig = relationship("JigTable", back_populates="sensor_hv_tail_bonding")
+    bond_wire_id: Mapped[int] = mapped_column(ForeignKey("BondWireTable.id"), nullable=False)
+    bond_wire = relationship("BondWireTable", back_populates="sensor_hv_tail_bonding")
+    wire_bonder_wedge_tool_id: Mapped[int] = mapped_column(ForeignKey("WireBonderWedgeToolTable.id"), nullable=False)
+    wire_bonder_wedge_tool = relationship("WireBonderWedgeToolTable", back_populates="sensor_hv_tail_bonding")
+    station_id: Mapped[int] = mapped_column(ForeignKey("StationTable.id"), nullable=False)
+    station =relationship("StationTable",back_populates="sensor_hv_tail_bonding")
 
 # ---------------------------  HV & IV Table -------------------------------
 # Foreign key : temp_dew , datetime , sensor ,  station id
@@ -757,7 +787,6 @@ class WireBondingTable(db.Model):
     wire_bonder_wedge_tool = relationship("WireBonderWedgeToolTable", back_populates="wire_bonding")
     station_id: Mapped[int] = mapped_column(ForeignKey("StationTable.id"), nullable=False)
     station =relationship("StationTable",back_populates="wire_bonding")
-
 
 class NoiseTestGIPHTTable(db.Model):
     __tablename__ = "NoiseTestGIPHTTable"
