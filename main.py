@@ -58,7 +58,7 @@ now import all the stups related to the database tike the table and db , all are
 from database_table_workflow_form import (db , UserTable , DateTimeTable , StationTable , TempHumiDewTable ,MaterialReceivingCommonTable , SensorTable , FEHTable , SEHTable , MainBridgeTable , StumpBridgeTable ,
 KaptonTapeTable , OtherTable , VTRxTable , GroundBalancerTable , GlueTable , BondWireTable, WireBonderWedgeToolTable, JigTable, VSensorTable, VFEHTable , VSEHTable,
 VMainBridgeTable , VStumpBridgeTable , KaptonGluingTable , HVTable , IVTable , SensorGluingTable , NeedleMetrologyTable , SkeletonTestTable,
-HybridGluingTable , ModuleEncapsulationTable , PullTestTable, WireBondingTable , NoiseTestGIPHTTable , BurninTestTable )
+HybridGluingTable , ModuleEncapsulationTable , PullTestTable, WireBondingTable , NoiseTestGIPHTTable , BurninTestTable) 
 
 from save_form_database import SaveToDataBase
 
@@ -106,7 +106,7 @@ TABLES = {
     'HV Table': HVTable, 'IV Table': IVTable, 'Sensor Gluing Table': SensorGluingTable, 
     'Needle Metrology Table': NeedleMetrologyTable, 'Skeleton Test Table': SkeletonTestTable, 
     'Hybrid Gluing Table': HybridGluingTable, 'Module Encapsulation Table': ModuleEncapsulationTable, 
-    'Wire Bonding Table': WireBondingTable, 
+    'Wire Bonding Table': WireBondingTable, 'Pull Test Table': PullTestTable,
     'Noise Test GIPHT Table': NoiseTestGIPHTTable, 'Burn-in Test Table': BurninTestTable
 }
 
