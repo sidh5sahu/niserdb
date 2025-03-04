@@ -106,3 +106,10 @@ fi
 
 #echo rsync ${RSYNCFLAGS} -e '"ssh -o StrictHostKeyChecking=no -i ${SSHCERT}"' ${BACKUP_USER}@${BACKUP_SERVER}:${BACKUP_SERVER_DIR}/ ${DATABASE_DIR}
 rsync ${RSYNCFLAGS} -e "ssh -o StrictHostKeyChecking=no -i ${SSHCERT}" ${BACKUP_USER}@${BACKUP_SERVER}:${BACKUP_SERVER_DIR}/ ${DATABASE_DIR}
+
+# if not DRY-RUN
+if [ "${DRY_RUN}" = false ]; then
+    echo
+    echo "Sync completed"
+    echo "Restart flask server to apply changes"
+fi
