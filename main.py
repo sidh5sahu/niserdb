@@ -342,8 +342,8 @@ def add_data():
     elif workflow_name == "Kapton Gluing":
         form = KaptonGluing()
         form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id")
-        form.kapton_long_strips.choise = get_field_values_with_id(KaptonStripsTable,"kapton_id")
-        form.kapton_short_strips.choise = get_field_values_with_id(KaptonStripsTable,"kapton_id")
+        form.kapton_long_strips.choices = get_field_values_with_id(KaptonStripsTable,"kapton_id")
+        form.kapton_short_strips.choices = get_field_values_with_id(KaptonStripsTable,"kapton_id")
         form.part_A_batch_no.choices = get_field_values_with_id(GlueTable,"glue_batch_id")
         form.part_B_batch_no.choices =  get_field_values_with_id(GlueTable,"glue_batch_id")
         form.jig_id.choices = get_field_values_with_id(JigTable,"name")
