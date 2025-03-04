@@ -36,7 +36,7 @@ def workflow_viewer():
         "Main Bridge": [],
         "Stump Bridge": [],
         "Glue": [],
-        "Kapton Tapes": [],
+        "Kapton Strips": [],
         "Optical Fibre": [],
         "Wire Bonder": [],
         "Add Jig Id": [],
@@ -73,7 +73,7 @@ def workflow_viewer():
             elif "glue" in material_name_lower:
                 categorized_materials["Glue"].append(material)
             elif "kapton" in material_name_lower:
-                categorized_materials["Kapton Tapes"].append(material)
+                categorized_materials["Kapton Strips"].append(material)
             elif "optical" in material_name_lower:
                 categorized_materials["Optical Fibre"].append(material)
             elif "wire bonder" in material_name_lower:

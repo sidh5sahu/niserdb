@@ -127,6 +127,8 @@ class KaptonGluing(FlaskForm):
     )
     part_A_batch_no = SelectField("Polytec 601 partA / Batch No :")
     part_B_batch_no = SelectField("Polytec 601 partB / Batch No :")
+    kapton_long_strips = SelectField("Kapton Long Strips", validators=[DataRequired()])
+    kapton_short_strips = SelectField("Kapton Short Strips", validators=[DataRequired()])
     jig_id = SelectField("Select Jig No.",validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
     multi_file = MultipleFileField("Upload Files (optional)" )
