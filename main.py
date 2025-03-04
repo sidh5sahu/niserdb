@@ -366,9 +366,9 @@ def add_data():
         form.bond_wire_id.choices = get_field_values_with_id(BondWireTable, "spool_no")
         form.wire_bonder_wedge_tool_id.choices = get_field_values_with_id(WireBonderWedgeToolTable, "wedge_no")
         form.station_id.choices = get_station_info()
-        if is_choice_empty(workflow_name,form):
-            workflow_name=="Material Receiver"
-            return redirect(url_for('add_data',workflow_name="Material Receiver"))
+        # if is_choice_empty(workflow_name,form):
+        #     workflow_name=="Material Receiver"
+        #     return redirect(url_for('add_data',workflow_name="Material Receiver"))
         
         if form.validate_on_submit():
             filenames_cs = save_multi_files(form.files.data, filename_starts_with="sensor_hv_tail_bonding", sub_directory="sensor_hv_tail_bonding_resources")
@@ -378,7 +378,7 @@ def add_data():
         
     elif workflow_name == "Sensor HV Tail Pull Test":
         form = SensorHVTailPullTestForm()
-        form.module_id.choices = get_field_values_with_id(HybridGluingTable, "module_id")
+        form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id")
         form.station.choices = get_station_info()
         form.jig.choices = get_field_values_with_id(JigTable,"name")
         if form.validate_on_submit():
@@ -531,7 +531,7 @@ def add_data():
 
     elif workflow_name == "Pull Test":
         form = PullTestForm()
-        form.module_id.choices = get_field_values_with_id(HybridGluingTable, "module_id")
+        form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id")
         form.station.choices = get_station_info()
         form.jig.choices = get_field_values_with_id(JigTable,"name")
         form.quadrant.choices = ["Bottom Left", "Bottom Right", "Top Left", "Top Right"]
@@ -673,17 +673,17 @@ def is_choice_empty(workflow_name: str, form: object) -> bool:
     "sensor_id", "part_A_batch_no", "part_B_batch_no", 
     "jig_id", "station"
 ],
-"Sensor HV Tail Bonding": [
-    "sensor_id", "jig_id", "bond_wire_id",
-    "wire_bonder_wedge_tool_id", "station"
-],
-"Sensor HV Tail Pull Test": [
-    "module_id", "station", "jig"
-],
-"Sensor HV Tail Encapsulation": [
-    "sensor_id", "jig_id", "glue_part_A_id",
-    "glue_part_B_id", "station"
-],
+# "Sensor HV Tail Bonding": [
+#     "sensor_id", "jig_id", "bond_wire_id",
+#     "wire_bonder_wedge_tool_id", "station"
+# ],
+# "Sensor HV Tail Pull Test": [
+#     "module_id", "station", "jig"
+# ],
+# "Sensor HV Tail Encapsulation": [
+#     "sensor_id", "jig_id", "glue_part_A_id",
+#     "glue_part_B_id", "station"
+# ],
 "Sensor-Kapton HV Isolation Test": [
     "sensor_id", "station"
 ],
