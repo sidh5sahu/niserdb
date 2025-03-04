@@ -178,7 +178,7 @@ class MaterialReceivingCommonTable(db.Model):
     seh = relationship("SEHTable", back_populates="material_receiver_common" )
     main_bridge = relationship("MainBridgeTable", back_populates="material_receiver_common" )
     stump_bridge = relationship("StumpBridgeTable", back_populates="material_receiver_common" )
-    kapton_tape = relationship("KaptonTapeTable", back_populates="material_receiver_common" )
+    kapton_strips = relationship("KaptonStripsTable", back_populates="material_receiver_common" )
     ground_balancer = relationship("GroundBalancerTable", back_populates="material_receiver_common" )
     vtrx = relationship("VTRxTable", back_populates="material_receiver_common" )
     glue = relationship("GlueTable", back_populates="material_receiver_common" )
@@ -285,14 +285,14 @@ class StumpBridgeTable(db.Model):
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="stump_bridge")
 
-class KaptonTapeTable(db.Model):
-    __tablename__ = "KaptonTapeTable"
+class KaptonStripsTable(db.Model):
+    __tablename__ = "KaptonStripsTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields
     kapton_id: Mapped[str] = mapped_column(String(255), nullable=False)  # Type of Kapton tape
     # ----------------------------------- parent tables ------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
-    material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="kapton_tape")
+    material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="kapton_strips")
 
 class OtherTable(db.Model):
     __tablename__ = "OtherTable"
@@ -391,7 +391,6 @@ class VSensorTable(db.Model):
     temp_humi_dewid: Mapped[int] = mapped_column(ForeignKey("TempHumiDewTable.id"), nullable=False)
     temp_humi_dew = relationship("TempHumiDewTable", back_populates="v_sensor")
 
-
 class VFEHTable(db.Model):
     __tablename__ = "VFEHTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
@@ -428,7 +427,6 @@ class VSEHTable(db.Model):
     station =relationship("StationTable",back_populates="v_seh")
     temp_humi_dewid: Mapped[int] = mapped_column(ForeignKey("TempHumiDewTable.id"), nullable=False)
     temp_humi_dew = relationship("TempHumiDewTable", back_populates="v_seh")
-
 
 class VMainBridgeTable(db.Model):
     __tablename__ = "VMainBridgeTable"

@@ -58,7 +58,7 @@ now import all the stups related to the database tike the table and db , all are
 #from database_table import User , Station , db
 #TO DO: Need to change the import statement to import all the tables from database_table.py
 from database_table_workflow_form import (db , UserTable , DateTimeTable , StationTable , TempHumiDewTable ,MaterialReceivingCommonTable , SensorTable , FEHTable , SEHTable , MainBridgeTable , StumpBridgeTable ,
-KaptonTapeTable , OtherTable , VTRxTable , GroundBalancerTable , GlueTable , BondWireTable, WireBonderWedgeToolTable, JigTable, VSensorTable, VFEHTable , VSEHTable,
+KaptonStripsTable , OtherTable , VTRxTable , GroundBalancerTable , GlueTable , BondWireTable, WireBonderWedgeToolTable, JigTable, VSensorTable, VFEHTable , VSEHTable,
 VMainBridgeTable , VStumpBridgeTable , KaptonGluingTable , HVTable , IVTable , SensorGluingTable , NeedleMetrologyTable , SkeletonTestTable , SensorHVTailPullTestTable,
 HybridGluingTable , ModuleEncapsulationTable , PullTestTable, WireBondingTable , NoiseTestGIPHTTable , BurninTestTable , SensorHVTailBondingTable , SensorHVTailEncapsulationTable) 
 
@@ -100,7 +100,7 @@ TABLES = {
     'User Table': UserTable, 'DateTime Table': DateTimeTable, 'Station Table': StationTable, 
     'TempHumiDew Table': TempHumiDewTable, 'Material Receiver Common Table': MaterialReceivingCommonTable, 
     'Sensor Table': SensorTable, 'FEH Table': FEHTable, 'SEH Table': SEHTable, 'Main Bridge Table': MainBridgeTable, 
-    'Stump Bridge Table': StumpBridgeTable, 'Kapton Tape Table': KaptonTapeTable, 'Other Table': OtherTable, 
+    'Stump Bridge Table': StumpBridgeTable, 'Kapton Strips Table': KaptonStripsTable, 'Other Table': OtherTable, 
     'VTRx Table': VTRxTable, 'Ground Balancer Table': GroundBalancerTable, 'Glue Table': GlueTable, 
     'Bond Wire Table': BondWireTable, 'Jig Table': JigTable, 'VSensor Table': VSensorTable, 
     'VFEH Table': VFEHTable, 'VSEH Table': VSEHTable, 'VMain Bridge Table': VMainBridgeTable, 
@@ -144,10 +144,8 @@ def allowed_file(filename):
     return '.' in filename and \
            filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
-
 with app.app_context():
     db.create_all()
-
 
 @app.route('/')
 def home():
@@ -813,7 +811,7 @@ def material_receiver_form_dict(form ,filename_cs):
     materials["common_data"] = {"received_from":form.get('received_from', 'Unknown'),"po_number": form.get('po_number', 'Unknown'), "date":form.get('date', 'Unknown'),
                                 "temperature":form.get('temperature', 'Unknown'),"humidity":form.get('humidity', 'Unknown'), "dew_point":form.get('dew_point', 'Unknown'), "station_id":int(form.get('station_name', 'Unknown')),
                                 "material_comment":form.get('material_comment', ''),"img_url":None}
-    material_data = {"Sensor":None,"FEH":None,"SEH":None,"Main Bridge":None ,"Stump Bridge":None,"Glue":None,"Kapton Tapes":None,
+    material_data = {"Sensor":None,"FEH":None,"SEH":None,"Main Bridge":None ,"Stump Bridge":None,"Glue":None,"Kapton Strips":None,
                      "Optical Fibre":None ,"Bond Wire":None , "Other":[]}
     for file_key in request.files:
             file = request.files[file_key]
@@ -1626,9 +1624,9 @@ def save_material_receiving_data_to_db(form_data_dict):
                 for stump_id in form_data_dict["material_data"]["material_ids"]
             ]
 
-        elif form_data_dict["material_type"] == "Kapton Tapes":
+        elif form_data_dict["material_type"] == "Kapton Strips":
             materials = [
-                KaptonTapeTable(
+                KaptonStripsTable(
                     kapton_id=kapton_id,
                     material_receiver_common_id=material_common_id
                 ) 
