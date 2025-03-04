@@ -326,8 +326,8 @@ def add_data():
 
     if workflow_name=="Material Receiver" :
         if request.method == "POST":
-            print("all files", request.files.values())
-            filenames_cs = save_multi_files(request.files.values(), filename_starts_with=request.form.getlist('material_type[]')[0], sub_directory = "material_receiver_resources")
+            print("all files", request.files)
+            filenames_cs = save_multi_request_files(request.files, filename_starts_with=request.form.getlist('material_type[]')[0], sub_directory = "material_receiver_resources")
             form_data_dict = material_receiver_form_dict(request.form, filenames_cs)
             print("form data dict", form_data_dict)
             save_material_receiving_data_to_db(form_data_dict)
@@ -719,6 +719,31 @@ def save_multi_files(files, filename_starts_with, sub_directory = ""):
         print(f"Failed to save files: {e}")
         return None
 
+def save_multi_request_files(request_files, filename_starts_with, sub_directory = ""):
+    filenames = []
+    time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
+    try:
+        os.makedirs(os.path.join(app.config['UPLOADS'], sub_directory), exist_ok=True)
+        # request_file is werkzeug.datastructures.structures.ImmutableMultiDict
+        for key in request_files:
+            files = request_files.getlist(key)
+            print(f"key: {key}, files: {files}")
+
+            for file in files:
+                if file.filename:
+                    filename_extension = file.filename.split(".")[-1]
+                    filename = f"{filename_starts_with}_{time_stamp}_{len(filenames)+1}.{filename_extension}"
+                    filename = secure_filename(filename)
+                    file_path = os.path.join(app.config['UPLOADS'], sub_directory, filename)
+                    file.save(file_path)
+                    filenames.append(filename)
+
+        return ",".join(filenames) if filenames else None
+
+    except Exception as e:
+        print(f"Failed to save files: {e}")
+        return None
+
 def get_add_station_form_data(form,img_name):
     return {
         "station_name": form.station_name.data,
@@ -731,7 +756,7 @@ def get_add_station_form_data(form,img_name):
         "station_iteration_number": form.station_iteration_number.data
     }
 
-def material_receiver_form_dict(form ,filename):
+def material_receiver_form_dict(form ,filename_cs):
     materials = {"material_type":None,"common_data":None,"material_data":None}
     materials["common_data"] = {"received_from":form.get('received_from', 'Unknown'),"po_number": form.get('po_number', 'Unknown'), "date":form.get('date', 'Unknown'),
                                 "temperature":form.get('temperature', 'Unknown'),"humidity":form.get('humidity', 'Unknown'), "dew_point":form.get('dew_point', 'Unknown'), "station_id":int(form.get('station_name', 'Unknown')),
@@ -742,8 +767,8 @@ def material_receiver_form_dict(form ,filename):
             file = request.files[file_key]
             if file.filename:
                 # filename = "filename"
-                filename = save_get_file_url(file, filename, sub_directory = "material_receiver_resources")
-                materials["common_data"]["img_url"]=filename
+                filename = filename_cs
+                materials["common_data"]["files"]=filename
             else:
                 print(f"Empty file upload: {file_key}")
     materials["material_type"]=form.getlist('material_type[]')[0]
@@ -1367,12 +1392,12 @@ def save_material_receiving_data_to_db(form_data_dict):
     else:
         raise ValueError("The 'received_date' field is required.")
     '''
-    {"material_type": "Sensor", "common_data": {"received_from": "sdf", "date": "2025-02-12", "temperature": "23", "humidity": "23", "dew_point": "23", "station_name": "station_4", "material_comment": "dsfr", "img_url": "material_receiver.png"}, "material_data": {"material_ids": ["3er", "43", "lregejth"]}}    '''   
+    {"material_type": "Sensor", "common_data": {"received_from": "sdf", "date": "2025-02-12", "temperature": "23", "humidity": "23", "dew_point": "23", "station_name": "station_4", "material_comment": "dsfr", "files": "material_receiver.png"}, "material_data": {"material_ids": ["3er", "43", "lregejth"]}}    '''   
     material_data = {
         "received_from": form_data_dict["common_data"]["received_from"],
         "po_number": form_data_dict["common_data"]["po_number"],
         "material_name": form_data_dict["material_type"],
-        "img": form_data_dict["common_data"]["img_url"],
+        "files": form_data_dict["common_data"]["files"],
         "comment": form_data_dict["common_data"]["material_comment"],
         "user_id": get_current_user_id(),  
         "datetime_id": save_datetime_to_db(form_data_dict["common_data"]["date"]), 
