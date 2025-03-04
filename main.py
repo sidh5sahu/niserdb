@@ -1200,8 +1200,8 @@ def save_kapton_data(data_dict):
     user_id=user_id,  # Ensure this is correctly set
     temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
     sensor_id=int(data_dict.get("sensor_id")),  # Convert to int
-    kapton_long_strip_id=int(data_dict.get("kapton_long_strip_id")),  # Convert to int
-    kapton_short_strip_id=int(data_dict.get("kapton_short_strip_id")),  # Convert to int
+    kapton_long_strips_id=int(data_dict.get("kapton_long_strips")),  # Convert to int
+    kapton_short_strips_id=int(data_dict.get("kapton_short_strips")),  # Convert to int
     jig_id=int(data_dict.get("jig_no")),  # Convert to int
     station_id=int(data_dict.get("station_id"))  # Ensure correct type
 )
