@@ -141,7 +141,7 @@ def workflow_viewer():
         """)
         return render_template('viewer_template/kapton_gluing_viewer.html', workflow_name=workflow_name, kapton_gluing=kapton_gluing)
     
-    elif workflow_name == "Hv Form":
+    elif workflow_name == "Sensor-Kapton HV Isolation Test":
         hv_form = query_db("""
             SELECT h.*, 
                 COALESCE(d.working_datetime, 'N/A') AS working_datetime,  
@@ -149,9 +149,9 @@ def workflow_viewer():
             FROM HvFormTable h
             LEFT JOIN DateTimeTable d ON h.datetime_id = d.id;
         """)
-        return render_template('viewer_template/hv_form_viewer.html', workflow_name=workflow_name, hv_form=hv_form)
+        return render_template('viewer_template/sensor_kapton_hv_isolation_test_viewer.html', workflow_name=workflow_name, hv_form=hv_form)
     
-    elif workflow_name == "Iv Form":
+    elif workflow_name == "Sensor IV Test":
         iv_form = query_db("""
             SELECT i.*, 
                 COALESCE(d.working_datetime, 'N/A') AS working_datetime,  
@@ -159,7 +159,7 @@ def workflow_viewer():
             FROM IvFormTable i
             LEFT JOIN DateTimeTable d ON i.datetime_id = d.id;
         """)
-        return render_template('viewer_template/iv_form_viewer.html', workflow_name=workflow_name, iv_form=iv_form)
+        return render_template('viewer_template/sensor_iv_test_viewer.html', workflow_name=workflow_name, iv_form=iv_form)
     
     elif workflow_name == "Sensor Gluing":
         sensor_gluing = query_db("""

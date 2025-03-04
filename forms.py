@@ -134,7 +134,7 @@ class KaptonGluing(FlaskForm):
 # ------------------------------Kapton Gluing End Form --------------------------------->
 
 #------------------------------ HVIV Form (WorkFlow)------------------------------------->
-class HvForm(FlaskForm):
+class SensorKaptonHVIsolationTest(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity", validators=[DataRequired()])
     dew_point = FloatField("Dew Point", validators=[DataRequired()])
@@ -152,7 +152,7 @@ class HvForm(FlaskForm):
     image = FileField("Upload Image(optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-class IvForm(FlaskForm):
+class SensorIVTest(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity", validators=[DataRequired()])
     dew_point = FloatField("Dew Point", validators=[DataRequired()])
@@ -299,7 +299,22 @@ class WireBondingForm(FlaskForm):
     station = SelectField("Station", validators=[DataRequired()])
     bond_wire_id = SelectField("Bond Wire ID", validators=[DataRequired()])
     wedge_tool_id = SelectField("Wedge Tool ID", validators=[DataRequired()])
+    top_jig = SelectField("Jig", validators=[DataRequired()])
+    bottom_jig = SelectField("Jig", validators=[DataRequired()])
+    image = FileField("Upload Image (optional)")
+    comment = TextAreaField("Comments", validators=[Optional()])
+    submit = SubmitField("Save")
+
+class PullTestForm(FlaskForm):
+    temp = FloatField("Temperature (°C)", validators=[DataRequired()])
+    humidity = FloatField("Humidity", validators=[DataRequired()])
+    dew_point = FloatField("Dew Point", validators=[DataRequired()])
+    working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
+    module_id = SelectField("Module ID", validators=[DataRequired()])
+    station = SelectField("Station", validators=[DataRequired()])
     jig = SelectField("Jig", validators=[DataRequired()])
+    quadrant = SelectField("Quadrant", validators=[DataRequired()])
+    excel_file = FileField("Upload CSV/excel", validators=[DataRequired()])
     image = FileField("Upload Image (optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
