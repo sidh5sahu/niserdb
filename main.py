@@ -713,7 +713,9 @@ def save_multi_files(files, filename_starts_with, sub_directory = ""):
                 file.save(file_path)
                 filenames.append(filename)
 
-        return ",".join(filenames) if filenames else None
+        filename_cs = ",".join(filenames) if filenames else None
+        #print(f"comma separated filenames: {filename_cs}")
+        return filename_cs
 
     except Exception as e:
         print(f"Failed to save files: {e}")
@@ -1094,8 +1096,8 @@ def save_kapton_data(data_dict):
     cooling_point=data_dict.get("cooling_points").replace(" ", ""),  # Fix space issue
     files=data_dict.get("files", None),
     comment=data_dict.get("comment", ""),
-    glue_idA=int(data_dict.get("part_A_batch_no")),  # Convert to int
-    glue_idB=int(data_dict.get("part_B_batch_no")),  # Convert to int
+    glue_part_A_id=int(data_dict.get("part_A_batch_no")),  # Convert to int
+    glue_part_B_id=int(data_dict.get("part_B_batch_no")),  # Convert to int
     date_time_id=datetime_id,  # Ensure this is correctly set
     user_id=user_id,  # Ensure this is correctly set
     temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set

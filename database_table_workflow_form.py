@@ -336,8 +336,9 @@ class GlueTable(db.Model):
     expiry_date: Mapped[datetime.date] = mapped_column(Date, nullable=False)  # Expiry date of the glue
     # ------------------------------ child tables ---------------------------------
     sensor_gluing = relationship("SensorGluingTable", back_populates="glue" )
-    kapton_gluing = relationship("KaptonGluingTable", back_populates="glue" )
-    module_encapsulation = relationship("ModuleEncapsulationTable", back_populates="glue" )
+    kapton_gluing_part_A = relationship("KaptonGluingTable", foreign_keys="[KaptonGluingTable.glue_part_A_id]", back_populates="glue_part_A")
+    kapton_gluing_part_B = relationship("KaptonGluingTable", foreign_keys="[KaptonGluingTable.glue_part_B_id]", back_populates="glue_part_B")
+    module_encapsulation = relationship("ModuleEncapsulationTable", back_populates="glue")
     sensor_hv_tail_encapsulation_part_A = relationship("SensorHVTailEncapsulationTable", foreign_keys="[SensorHVTailEncapsulationTable.glue_part_A_id]", back_populates="glue_part_A")
     sensor_hv_tail_encapsulation_part_B = relationship("SensorHVTailEncapsulationTable", foreign_keys="[SensorHVTailEncapsulationTable.glue_part_B_id]", back_populates="glue_part_B")
     hybrid_gluing = relationship("HybridGluingTable", back_populates="glue" )
@@ -476,8 +477,6 @@ class KaptonGluingTable(db.Model):
     cooling_point: Mapped[str] = mapped_column(Enum('5cp', '6cp', name='cooling_point_enum'), nullable=False)
     files: Mapped[str] = mapped_column(String(2000), nullable=True)  # Image path or URL
     comment: Mapped[str] = mapped_column(Text, nullable=True)  # Comment field
-    glue_idB:Mapped[int] = mapped_column(Integer,nullable=False)
-
     # ---------------------------- Parent Tables ---------------------------
     date_time_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
     date_time = relationship("DateTimeTable", back_populates="kapton_gluing")
@@ -491,8 +490,11 @@ class KaptonGluingTable(db.Model):
     sensor_id: Mapped[int] = mapped_column(ForeignKey("SensorTable.id"), nullable=False)
     sensor = relationship("SensorTable", back_populates="kapton_gluing")
 
-    glue_idA: Mapped[int] = mapped_column(ForeignKey("GlueTable.id"), nullable=False)
-    glue = relationship("GlueTable", back_populates="kapton_gluing")
+    glue_part_A_id: Mapped[int] = mapped_column(ForeignKey("GlueTable.id"), nullable=False)
+    glue_part_A = relationship("GlueTable", foreign_keys=[glue_part_A_id], back_populates="kapton_gluing_part_A")
+
+    glue_part_B_id: Mapped[int] = mapped_column(ForeignKey("GlueTable.id"), nullable=False)
+    glue_part_B = relationship("GlueTable", foreign_keys=[glue_part_B_id], back_populates="kapton_gluing_part_B")
 
     jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
     jig = relationship("JigTable", back_populates="kapton_gluing")
