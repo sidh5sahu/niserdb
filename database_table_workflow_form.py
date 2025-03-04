@@ -247,7 +247,6 @@ class FEHTable(db.Model):
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="feh")
 
-
 class SEHTable(db.Model):
     __tablename__ = "SEHTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
@@ -259,7 +258,6 @@ class SEHTable(db.Model):
     # ---------------------------- Parent Tables -----------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="seh")
-
 
 class MainBridgeTable(db.Model):
     __tablename__ = "MainBridgeTable"
@@ -290,6 +288,9 @@ class KaptonStripsTable(db.Model):
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields
     kapton_id: Mapped[str] = mapped_column(String(255), nullable=False)  # Type of Kapton tape
+    # ----------------------------------- child tables ------------------------------
+    kapton_gluing_long_strips = relationship("KaptonGluingTable", foreign_keys="[KaptonGluingTable.kapton_long_strips_id]", back_populates="kapton_long_strips")
+    kapton_gluing_short_strips = relationship("KaptonGluingTable", foreign_keys="[KaptonGluingTable.kapton_short_strips_id]", back_populates="kapton_short_strips")
     # ----------------------------------- parent tables ------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="kapton_strips")
@@ -492,6 +493,11 @@ class KaptonGluingTable(db.Model):
 
     glue_part_B_id: Mapped[int] = mapped_column(ForeignKey("GlueTable.id"), nullable=False)
     glue_part_B = relationship("GlueTable", foreign_keys=[glue_part_B_id], back_populates="kapton_gluing_part_B")
+
+    kapton_long_strips_id: Mapped[int] = mapped_column(ForeignKey("KaptonStripsTable.id"), nullable=False)
+    kapton_long_strips = relationship("KaptonStripsTable", foreign_keys=[kapton_long_strips_id], back_populates="kapton_gluing_long_strips")
+    kapton_short_strips_id: Mapped[int] = mapped_column(ForeignKey("KaptonStripsTable.id"), nullable=False)
+    kapton_short_strips = relationship("KaptonStripsTable", foreign_keys=[kapton_short_strips_id], back_populates="kapton_gluing_short_strips")
 
     jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
     jig = relationship("JigTable", back_populates="kapton_gluing")

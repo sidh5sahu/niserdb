@@ -342,6 +342,8 @@ def add_data():
     elif workflow_name == "Kapton Gluing":
         form = KaptonGluing()
         form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id")
+        form.kapton_long_strips.choise = get_field_values_with_id(KaptonStripsTable,"kapton_id")
+        form.kapton_short_strips.choise = get_field_values_with_id(KaptonStripsTable,"kapton_id")
         form.part_A_batch_no.choices = get_field_values_with_id(GlueTable,"glue_batch_id")
         form.part_B_batch_no.choices =  get_field_values_with_id(GlueTable,"glue_batch_id")
         form.jig_id.choices = get_field_values_with_id(JigTable,"name")
@@ -844,6 +846,8 @@ def get_dict_kapton_gluing_form(form,filenames_cs):
         "cooling_points": form.cooling_points.data,
         "part_A_batch_no": form.part_A_batch_no.data,
         "part_B_batch_no": form.part_B_batch_no.data,
+        "kapton_long_strips": form.kapton_long_strips.data,
+        "kapton_short_strips": form.kapton_short_strips.data,
         "jig_no": form.jig_id.data,
         "station_id":int(form.station.data),
         "files": filenames_cs,
@@ -1196,6 +1200,8 @@ def save_kapton_data(data_dict):
     user_id=user_id,  # Ensure this is correctly set
     temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
     sensor_id=int(data_dict.get("sensor_id")),  # Convert to int
+    kapton_long_strip_id=int(data_dict.get("kapton_long_strip_id")),  # Convert to int
+    kapton_short_strip_id=int(data_dict.get("kapton_short_strip_id")),  # Convert to int
     jig_id=int(data_dict.get("jig_no")),  # Convert to int
     station_id=int(data_dict.get("station_id"))  # Ensure correct type
 )
