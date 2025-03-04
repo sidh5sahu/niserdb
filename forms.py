@@ -57,7 +57,7 @@ class SensorVisualForm(FlaskForm):
     dew_point = FloatField("Dew Point", validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
-    image = FileField("Upload Image", validators=[DataRequired()]) # compulsary 
+    multi_file = MultipleFileField("Upload Files", validators=[DataRequired()]) # compulsary 
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
     
@@ -68,7 +68,7 @@ class FEHVisualForm(FlaskForm):
     dew_point = FloatField("Dew Point", validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
-    image = FileField("Upload Image", validators=[DataRequired()]) # compulsary 
+    multi_file = MultipleFileField("Upload Image", validators=[DataRequired()]) # compulsary 
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
     
@@ -79,7 +79,7 @@ class SEHVisualForm(FlaskForm):
     dew_point = FloatField("Dew Point", validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
-    image = FileField("Upload Image", validators=[DataRequired()]) # compulsary 
+    multi_file = MultipleFileField("Upload Image", validators=[DataRequired()]) # compulsary 
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
     
@@ -90,7 +90,7 @@ class MainBridgeVisualForm(FlaskForm):
     dew_point = FloatField("Dew Point", validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
-    image = FileField("Upload Image", validators=[DataRequired()]) # compulsary 
+    multi_file = MultipleFileField("Upload Image", validators=[DataRequired()]) # compulsary 
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
     
@@ -101,7 +101,7 @@ class StumpBridgeVisualForm(FlaskForm):
     dew_point = FloatField("Dew Point", validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
-    image = FileField("Upload Image", validators=[DataRequired()]) # compulsary 
+    multi_file = MultipleFileField("Upload Image", validators=[DataRequired()]) # compulsary 
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
 
@@ -147,7 +147,7 @@ class SensorHVTailBondingForm(FlaskForm):
     bond_wire_id = SelectField('Bond Wire ID', coerce=int, validators=[DataRequired()])
     wire_bonder_wedge_tool_id = SelectField('Wire Bonder Wedge Tool ID', coerce=int, validators=[DataRequired()])
     station_id = SelectField('Station ID', coerce=int, validators=[DataRequired()])
-    files = MultipleFileField('Files')
+    files = MultipleFileField('Upload Files (Optional)')
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField('Save')
     
@@ -161,7 +161,7 @@ class SensorHVTailPullTestForm(FlaskForm):
     station = SelectField("Station", validators=[DataRequired()])
     jig = SelectField("Jig", validators=[DataRequired()])
     excel_file = FileField("Upload CSV/excel", validators=[DataRequired()])
-    image = MultipleFileField("Upload Image (optional)")
+    multi_file = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
     
@@ -176,8 +176,8 @@ class SensorHVTailEncapsulationForm(FlaskForm):
     glue_part_A_id = SelectField('Glue Part A ID', coerce=int, validators=[DataRequired()])
     glue_part_B_id = SelectField('Glue Part B ID', coerce=int, validators=[DataRequired()])
     station_id = SelectField('Station ID', coerce=int, validators=[DataRequired()])
+    files = MultipleFileField('Upload Files (Optional)')
     comment = TextAreaField("Comments", validators=[Optional()])
-    files = MultipleFileField('Files')
     submit = SubmitField('Save')
     
 #------------------------------ HVIV Form (WorkFlow)------------------------------------->

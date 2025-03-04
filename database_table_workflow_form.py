@@ -378,7 +378,7 @@ class VSensorTable(db.Model):
     __tablename__ = "VSensorTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # Fields -------------------------------
-    image: Mapped[str] = mapped_column(String(1000), nullable=True)  # Image of the visual inspection result
+    files: Mapped[str] = mapped_column(String(2000), nullable=True)  # Image of the visual inspection result
     comment: Mapped[str] = mapped_column(String(4000), nullable=True)  # Any additional comments or notes
     # --------------------------- Parent Tables -------------------------------
     datetime_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
@@ -396,7 +396,7 @@ class VFEHTable(db.Model):
     __tablename__ = "VFEHTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields
-    image: Mapped[str] = mapped_column(String(1000), nullable=True)  # Image of the visual inspection result
+    files: Mapped[str] = mapped_column(String(2000), nullable=True)  # Image of the visual inspection result
     comment: Mapped[str] = mapped_column(String(4000), nullable=True)  # Any additional comments or notes
     # --------------------------------- Parent Tables --------------------------
     datetime_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
@@ -414,7 +414,7 @@ class VSEHTable(db.Model):
     __tablename__ = "VSEHTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields ------------
-    image: Mapped[str] = mapped_column(String(1000), nullable=True)  # Image of the visual inspection result
+    files: Mapped[str] = mapped_column(String(2000), nullable=True)  # Image of the visual inspection result
     comment: Mapped[str] = mapped_column(String(4000), nullable=True)  # Any additional comments or notes
     # -------------------------------- Parent Tables -------------------------
     datetime_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
@@ -433,7 +433,7 @@ class VMainBridgeTable(db.Model):
     __tablename__ = "VMainBridgeTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields -----------
-    image: Mapped[str] = mapped_column(String(1000), nullable=True)  # Image of the visual inspection result
+    files: Mapped[str] = mapped_column(String(2000), nullable=True)  # Image of the visual inspection result
     comment: Mapped[str] = mapped_column(String(4000), nullable=True)  # Any additional comments or notes
     # ---------------------- parent Tables ----------------------------------
     datetime_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
@@ -452,7 +452,7 @@ class VStumpBridgeTable(db.Model):
     __tablename__ = "VStumpBridgeTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields
-    image: Mapped[str] = mapped_column(String(1000), nullable=True)  # Image of the visual inspection result
+    files: Mapped[str] = mapped_column(String(2000), nullable=True)  # Image of the visual inspection result
     comment: Mapped[str] = mapped_column(String(4000), nullable=True)  # Any additional comments or notes
     # ---------------------------- Parent Tables --------------------------------
     datetime_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
