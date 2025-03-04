@@ -326,11 +326,9 @@ def add_data():
 
     if workflow_name=="Material Receiver" :
         if request.method == "POST":
-            time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
-            # get filename from uploaded file
-            filename_extension = request.files[list(request.files.keys())[0]].filename.split(".")[-1]
-            filename = f"{request.form.getlist('material_type[]')[0]}_{time_stamp}.{filename_extension}"
-            form_data_dict = material_receiver_form_dict(request.form, filename)
+            print("all files", request.files.values())
+            filenames_cs = save_multi_files(request.files.values(), filename_starts_with=request.form.getlist('material_type[]')[0], sub_directory = "material_receiver_resources")
+            form_data_dict = material_receiver_form_dict(request.form, filenames_cs)
             print("form data dict", form_data_dict)
             save_material_receiving_data_to_db(form_data_dict)
             return redirect(url_for('work_flow'))
