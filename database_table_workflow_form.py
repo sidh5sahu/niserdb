@@ -620,7 +620,6 @@ class IVTable(db.Model):
     temp_humi_dewid: Mapped[int] = mapped_column(ForeignKey("TempHumiDewTable.id"), nullable=False)
     temp_humi_dew = relationship("TempHumiDewTable", back_populates="iv")
 
-
 # -----------------------Sensor Gluing Table -------------------------------
 #foreign key , Temp , datetime , station id , jig ,
 class SensorGluingTable(db.Model):
@@ -805,7 +804,7 @@ class PullTestTable(db.Model):
     # fields
     quadrant: Mapped[str] = mapped_column(String, nullable=False)
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
-    upload_img: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
+    files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
     upload_csv: Mapped[str] = mapped_column(String, nullable=True)  # Optional CSV file upload
     # ------------------ parent table --------------------------------
     userid: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
