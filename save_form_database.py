@@ -121,6 +121,7 @@ class SaveToDataBase:
         )
         db.session.add(new_hv_iv_record)
         db.session.commit()
+    
     def save_sensor_gluing_form(self, form, db, file_dir):
         bare_module_id = form.bare_module_id.data
         top_sensor_id = form.top_sensor_id.data
@@ -211,6 +212,7 @@ class SaveToDataBase:
         )
         db.session.add(new_skeleton_test)
         db.session.commit()
+    
     def save_hybrid_gluing_form(self, form ,db ,file_dir):
         module_id = form.module_id.data
         bare_module_id = form.bare_module_id.data
@@ -239,11 +241,13 @@ class SaveToDataBase:
 
         db.session.add(new_record)
         db.session.commit()
+    
     def save_module_data_form(self, form):
         pass
 
     def save_wire_bonding_form(self, form):
         pass
+    
     def save_burnim_test_form(self, form, db, file_dir, module_quantity):
         # Get the form data
         burnim_box_result = form.burnim_box_result.data
@@ -295,11 +299,13 @@ class SaveToDataBase:
         # Add the new record to the database session and commit it
         db.session.add(new_record)
         db.session.commit()
+    
     def save_noise_test_form(self, form):
         pass
 
     def save_to_table(self, table_name, form):
         pass
+    
     def save_get_file_url(self ,file,file_dir):
         filename = secure_filename(file.filename)
         file_path = os.path.join(file_dir,filename)
