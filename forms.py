@@ -57,7 +57,7 @@ class SensorVisualForm(FlaskForm):
     dew_point = FloatField("Dew Point", validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
-    image = FileField("Upload Image", validators=[DataRequired()]) # compulsary 
+    multi_file = MultipleFileField("Upload Files", validators=[DataRequired()]) # compulsary 
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
     
@@ -68,7 +68,7 @@ class FEHVisualForm(FlaskForm):
     dew_point = FloatField("Dew Point", validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
-    image = FileField("Upload Image", validators=[DataRequired()]) # compulsary 
+    multi_file = MultipleFileField("Upload Image", validators=[DataRequired()]) # compulsary 
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
     
@@ -79,7 +79,7 @@ class SEHVisualForm(FlaskForm):
     dew_point = FloatField("Dew Point", validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
-    image = FileField("Upload Image", validators=[DataRequired()]) # compulsary 
+    multi_file = MultipleFileField("Upload Image", validators=[DataRequired()]) # compulsary 
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
     
@@ -90,7 +90,7 @@ class MainBridgeVisualForm(FlaskForm):
     dew_point = FloatField("Dew Point", validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
-    image = FileField("Upload Image", validators=[DataRequired()]) # compulsary 
+    multi_file = MultipleFileField("Upload Image", validators=[DataRequired()]) # compulsary 
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
     
@@ -101,7 +101,7 @@ class StumpBridgeVisualForm(FlaskForm):
     dew_point = FloatField("Dew Point", validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
-    image = FileField("Upload Image", validators=[DataRequired()]) # compulsary 
+    multi_file = MultipleFileField("Upload Image", validators=[DataRequired()]) # compulsary 
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
 

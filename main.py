@@ -598,22 +598,18 @@ def add_data():
     return render_template("visual_inspection.html", form=form, process_name=workflow_name, breadcrumbs=breadcrumbs)
 
 
-def get_dict_form_visual(form,filename,material_type):
-    # dict_materials = {'sensor_visual':"sensor_id",'FEH_visual':"feh_id",'SEH_visual':"seh_id",'main_bridge_visual':"main_bridge_id",
-    #                   'stump_bridge_visual':"stump_bridge_id"}
-    form_data_dict = {
-            "material_type":material_type, 
-            "material_id": int(form.material_id.data),
-            "station": int(form.station.data),
-            "temp": form.temp.data,
-            "humidity": form.humidity.data,
-            "dew_point": form.dew_point.data,
-            "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
-            "image_url": save_get_file_url(form.image.data, filename, sub_directory = "visual_inspection_resources"),  # Save file and get the URL
-            "comment": form.comment.data
-        }
-    print(type(form_data_dict["material_id"]))
-    return form_data_dict
+def get_dict_form_visual(form,filenames_cs,material_type):
+    return {
+        "material_type":material_type, 
+        "material_id": int(form.material_id.data),
+        "station": int(form.station.data),
+        "temp": form.temp.data,
+        "humidity": form.humidity.data,
+        "dew_point": form.dew_point.data,
+        "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
+        "files": filenames_cs,
+        "comment": form.comment.data
+    }
 
 # < ---------------------- Visual Inspection Part ------------------------------
 @app.route('/visual_inspection_data', methods=["GET", "POST"])
@@ -626,11 +622,8 @@ def visual_inspection_data():
     visual_material_form.station.choices = get_station_info()
     visual_material_form.material_id.choices = get_field_values_with_id(material_list[2], material_list[1])
     if visual_material_form.validate_on_submit():
-        time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
-
-        filename_extension = visual_material_form.image.data.filename.split(".")[-1]
-        filename = f"visual_{material_type}_{time_stamp}.{filename_extension}"
-        form_dict_data = get_dict_form_visual(visual_material_form,filename,material_type)
+        filenames_cs = save_multi_files(visual_material_form.multi_file.data, filename_starts_with = f"visual_{material_type}", sub_directory = "visual_inspection_resources")
+        form_dict_data = get_dict_form_visual(visual_material_form,filenames_cs,material_type)
         print(form_dict_data)
         print(save_datetime_to_db(form_dict_data["working_datetime"]))
         save_visual_data_to_db(form_dict_data,material_list)
@@ -1160,7 +1153,7 @@ def get_current_user_id():
 
 def save_visual_data_to_db(form_dict, material_list):
     visual_data = {
-        "image": form_dict.get("image_url", None),
+        "files": form_dict.get("files", None),
         "comment": form_dict.get("comment", ""),
         "datetime_id":save_datetime_to_db(form_dict.get("working_datetime")),
         "user_id": get_current_user_id(),
