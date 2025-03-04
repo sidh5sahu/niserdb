@@ -55,7 +55,7 @@ class DateTimeTable(db.Model):
     __tablename__ = "DateTimeTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # --------------------------Fields------------------------------------------------
-    working_datetime: Mapped[datetime.date] = mapped_column(DateTime, nullable=False)
+    working_datetime: Mapped[datetime.datetime] = mapped_column(DateTime, nullable=False)
     record_insertion_datetime: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.utcnow)
     # ------------------------- Child Tables ------------------------------------------
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="date_time" )
@@ -178,7 +178,7 @@ class MaterialReceivingCommonTable(db.Model):
     seh = relationship("SEHTable", back_populates="material_receiver_common" )
     main_bridge = relationship("MainBridgeTable", back_populates="material_receiver_common" )
     stump_bridge = relationship("StumpBridgeTable", back_populates="material_receiver_common" )
-    kapton_tape = relationship("KaptonTapeTable", back_populates="material_receiver_common" )
+    kapton_strips = relationship("KaptonStripsTable", back_populates="material_receiver_common" )
     ground_balancer = relationship("GroundBalancerTable", back_populates="material_receiver_common" )
     vtrx = relationship("VTRxTable", back_populates="material_receiver_common" )
     glue = relationship("GlueTable", back_populates="material_receiver_common" )
@@ -247,7 +247,6 @@ class FEHTable(db.Model):
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="feh")
 
-
 class SEHTable(db.Model):
     __tablename__ = "SEHTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
@@ -259,7 +258,6 @@ class SEHTable(db.Model):
     # ---------------------------- Parent Tables -----------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="seh")
-
 
 class MainBridgeTable(db.Model):
     __tablename__ = "MainBridgeTable"
@@ -285,14 +283,17 @@ class StumpBridgeTable(db.Model):
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="stump_bridge")
 
-class KaptonTapeTable(db.Model):
-    __tablename__ = "KaptonTapeTable"
+class KaptonStripsTable(db.Model):
+    __tablename__ = "KaptonStripsTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields
     kapton_id: Mapped[str] = mapped_column(String(255), nullable=False)  # Type of Kapton tape
+    # ----------------------------------- child tables ------------------------------
+    kapton_gluing_long_strips = relationship("KaptonGluingTable", foreign_keys="[KaptonGluingTable.kapton_long_strips_id]", back_populates="kapton_long_strips")
+    kapton_gluing_short_strips = relationship("KaptonGluingTable", foreign_keys="[KaptonGluingTable.kapton_short_strips_id]", back_populates="kapton_short_strips")
     # ----------------------------------- parent tables ------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
-    material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="kapton_tape")
+    material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="kapton_strips")
 
 class OtherTable(db.Model):
     __tablename__ = "OtherTable"
@@ -377,7 +378,7 @@ class VSensorTable(db.Model):
     __tablename__ = "VSensorTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # Fields -------------------------------
-    image: Mapped[str] = mapped_column(String(1000), nullable=True)  # Image of the visual inspection result
+    files: Mapped[str] = mapped_column(String(2000), nullable=True)  # Image of the visual inspection result
     comment: Mapped[str] = mapped_column(String(4000), nullable=True)  # Any additional comments or notes
     # --------------------------- Parent Tables -------------------------------
     datetime_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
@@ -391,12 +392,11 @@ class VSensorTable(db.Model):
     temp_humi_dewid: Mapped[int] = mapped_column(ForeignKey("TempHumiDewTable.id"), nullable=False)
     temp_humi_dew = relationship("TempHumiDewTable", back_populates="v_sensor")
 
-
 class VFEHTable(db.Model):
     __tablename__ = "VFEHTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields
-    image: Mapped[str] = mapped_column(String(1000), nullable=True)  # Image of the visual inspection result
+    files: Mapped[str] = mapped_column(String(2000), nullable=True)  # Image of the visual inspection result
     comment: Mapped[str] = mapped_column(String(4000), nullable=True)  # Any additional comments or notes
     # --------------------------------- Parent Tables --------------------------
     datetime_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
@@ -414,7 +414,7 @@ class VSEHTable(db.Model):
     __tablename__ = "VSEHTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields ------------
-    image: Mapped[str] = mapped_column(String(1000), nullable=True)  # Image of the visual inspection result
+    files: Mapped[str] = mapped_column(String(2000), nullable=True)  # Image of the visual inspection result
     comment: Mapped[str] = mapped_column(String(4000), nullable=True)  # Any additional comments or notes
     # -------------------------------- Parent Tables -------------------------
     datetime_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
@@ -429,12 +429,11 @@ class VSEHTable(db.Model):
     temp_humi_dewid: Mapped[int] = mapped_column(ForeignKey("TempHumiDewTable.id"), nullable=False)
     temp_humi_dew = relationship("TempHumiDewTable", back_populates="v_seh")
 
-
 class VMainBridgeTable(db.Model):
     __tablename__ = "VMainBridgeTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields -----------
-    image: Mapped[str] = mapped_column(String(1000), nullable=True)  # Image of the visual inspection result
+    files: Mapped[str] = mapped_column(String(2000), nullable=True)  # Image of the visual inspection result
     comment: Mapped[str] = mapped_column(String(4000), nullable=True)  # Any additional comments or notes
     # ---------------------- parent Tables ----------------------------------
     datetime_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
@@ -453,7 +452,7 @@ class VStumpBridgeTable(db.Model):
     __tablename__ = "VStumpBridgeTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields
-    image: Mapped[str] = mapped_column(String(1000), nullable=True)  # Image of the visual inspection result
+    files: Mapped[str] = mapped_column(String(2000), nullable=True)  # Image of the visual inspection result
     comment: Mapped[str] = mapped_column(String(4000), nullable=True)  # Any additional comments or notes
     # ---------------------------- Parent Tables --------------------------------
     datetime_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
@@ -473,6 +472,7 @@ class KaptonGluingTable(db.Model):
     __tablename__ = "KaptonGluingTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields
+    glue_prepared_at: Mapped[datetime.datetime] = mapped_column(DateTime, nullable=False)
     cooling_point: Mapped[str] = mapped_column(Enum('5cp', '6cp', name='cooling_point_enum'), nullable=False)
     files: Mapped[str] = mapped_column(String(2000), nullable=True)  # Image path or URL
     comment: Mapped[str] = mapped_column(Text, nullable=True)  # Comment field
@@ -494,6 +494,11 @@ class KaptonGluingTable(db.Model):
 
     glue_part_B_id: Mapped[int] = mapped_column(ForeignKey("GlueTable.id"), nullable=False)
     glue_part_B = relationship("GlueTable", foreign_keys=[glue_part_B_id], back_populates="kapton_gluing_part_B")
+
+    kapton_long_strips_id: Mapped[int] = mapped_column(ForeignKey("KaptonStripsTable.id"), nullable=False)
+    kapton_long_strips = relationship("KaptonStripsTable", foreign_keys=[kapton_long_strips_id], back_populates="kapton_gluing_long_strips")
+    kapton_short_strips_id: Mapped[int] = mapped_column(ForeignKey("KaptonStripsTable.id"), nullable=False)
+    kapton_short_strips = relationship("KaptonStripsTable", foreign_keys=[kapton_short_strips_id], back_populates="kapton_gluing_short_strips")
 
     jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
     jig = relationship("JigTable", back_populates="kapton_gluing")
@@ -550,7 +555,7 @@ class SensorHVTailEncapsulationTable(db.Model):
     __tablename__ = "SensorHVTailEncapsulationTable"
     primary: Mapped[int] = mapped_column(Integer, primary_key=True )
     #fields
-    preparation_time: Mapped[float] = mapped_column(Float, nullable=False)  # Time for glue preparation
+    glue_prepared_at: Mapped[datetime.datetime] = mapped_column(DateTime, nullable=False)
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
     files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image (path or URL)
     #foreigntables ---------------------- parent tables ----------------------------
@@ -630,6 +635,7 @@ class SensorGluingTable(db.Model):
     bare_module_id: Mapped[str] = mapped_column(String(1000), nullable=False)
     module_spacing: Mapped[float] = mapped_column(Integer, nullable=False)
     cooling_point: Mapped[str] = mapped_column(Enum('5cp', '6cp', name='cooling_point_enum'), nullable=False)
+    glue_prepared_at: Mapped[datetime.datetime] = mapped_column(DateTime, nullable=False)
     files: Mapped[str] = mapped_column(String(2000), nullable=True)  # Image path or URL
     comment: Mapped[str] = mapped_column(Text, nullable=True)  # Comment field
     bottom_sensor_id: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -738,6 +744,7 @@ class HybridGluingTable(db.Model):
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields
     module_id: Mapped[str] = mapped_column(String, nullable=False)
+    glue_prepared_at: Mapped[datetime.datetime] = mapped_column(DateTime, nullable=False)
     files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
     comment: Mapped[str] = mapped_column(String, nullable=True)
     # ------------------------------- parent tables----------------------
@@ -777,7 +784,7 @@ class ModuleEncapsulationTable(db.Model):
     __tablename__ = "ModuleEncapsulationTable"
     primary: Mapped[int] = mapped_column(Integer, primary_key=True )
     #fields
-    preparation_time: Mapped[float] = mapped_column(Float, nullable=False)  # Time for glue preparation
+    glue_prepared_at: Mapped[datetime.datetime] = mapped_column(DateTime, nullable=False)
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
     files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image (path or URL)
 

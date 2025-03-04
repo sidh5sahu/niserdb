@@ -36,7 +36,7 @@ def workflow_viewer():
         "Main Bridge": [],
         "Stump Bridge": [],
         "Glue": [],
-        "Kapton Tapes": [],
+        "Kapton Strips": [],
         "Optical Fibre": [],
         "Wire Bonder": [],
         "Add Jig Id": [],
@@ -51,8 +51,7 @@ def workflow_viewer():
 
     if workflow_name == "Material Receiver":
         materials = query_db("""
-            SELECT m.id, m.received_from, m.po_number, 
-                   m.material_name, m.img, m.comment, m.user_id, 
+            SELECT m.*, 
                    COALESCE(d.working_datetime, 'N/A') AS working_datetime,  
                    COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime,  
                    m.temp_humi_dew_id, m.station_id
@@ -73,7 +72,7 @@ def workflow_viewer():
             elif "glue" in material_name_lower:
                 categorized_materials["Glue"].append(material)
             elif "kapton" in material_name_lower:
-                categorized_materials["Kapton Tapes"].append(material)
+                categorized_materials["Kapton Strips"].append(material)
             elif "optical" in material_name_lower:
                 categorized_materials["Optical Fibre"].append(material)
             elif "wire bonder" in material_name_lower:
@@ -141,6 +140,36 @@ def workflow_viewer():
         """)
         return render_template('viewer_template/kapton_gluing_viewer.html', workflow_name=workflow_name, kapton_gluing=kapton_gluing)
     
+    elif workflow_name == "Sensor HV Tail Bonding":
+        sensor_hv_tail_bonding = query_db("""
+            SELECT k.*, 
+                COALESCE(d.working_datetime, 'N/A') AS working_datetime,  
+                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime  
+            FROM KaptonGluingTable k
+            LEFT JOIN DateTimeTable d ON k.datetime_id = d.id;
+        """)
+        return render_template('viewer_template/sensor_hv_tail_bonding_viewer.html', workflow_name=workflow_name, sensor_hv_tail_bonding=sensor_hv_tail_bonding)
+    
+    elif workflow_name == "Sensor HV Tail Pull Test":
+        sensor_hv_tail_pull_test = query_db("""
+            SELECT k.*, 
+                COALESCE(d.working_datetime, 'N/A') AS working_datetime,  
+                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime  
+            FROM KaptonGluingTable k
+            LEFT JOIN DateTimeTable d ON k.datetime_id = d.id;
+        """)
+        return render_template('viewer_template/sensor_hv_tail_pull_test_viewer.html', workflow_name=workflow_name, sensor_hv_tail_pull_test=sensor_hv_tail_pull_test)
+    
+    elif workflow_name == "Sensor HV Tail Encapsulation":
+        sensor_hv_tail_encapsulation = query_db("""
+            SELECT k.*, 
+                COALESCE(d.working_datetime, 'N/A') AS working_datetime,  
+                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime  
+            FROM KaptonGluingTable k
+            LEFT JOIN DateTimeTable d ON k.datetime_id = d.id;
+        """)
+        return render_template('viewer_template/sensor_hv_tail_encapsulation_viewer.html', workflow_name=workflow_name, sensor_hv_tail_encapsulation=sensor_hv_tail_encapsulation)
+    
     elif workflow_name == "Sensor-Kapton HV Isolation Test":
         hv_form = query_db("""
             SELECT h.*, 
@@ -200,6 +229,16 @@ def workflow_viewer():
             LEFT JOIN DateTimeTable d ON h.datetime_id = d.id;
         """)
         return render_template('viewer_template/hybrid_gluing_viewer.html', workflow_name=workflow_name, hybrid_gluing=hybrid_gluing)
+    
+    elif workflow_name == "Pull Test":
+        pull_test = query_db("""
+            SELECT k.*, 
+                COALESCE(d.working_datetime, 'N/A') AS working_datetime,  
+                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime  
+            FROM KaptonGluingTable k
+            LEFT JOIN DateTimeTable d ON k.datetime_id = d.id;
+        """)
+        return render_template('viewer_template/pull_test_viewer.html', workflow_name=workflow_name, pull_test=pull_test)
     
     elif workflow_name == "Module Encapsulation":
         module_encapsulation = query_db("""

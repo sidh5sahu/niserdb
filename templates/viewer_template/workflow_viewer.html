@@ -1,125 +1,103 @@
 {% extends "postlogin_base.html" %} 
-{% block content %}
 
+{% block content %}
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Workflow Viewer</title>
-        <style>
-            body {
-                font-family: Arial, sans-serif;
-                margin: 0;
-                padding: 20px;
-                background-color: rgb(18, 62, 193);
-            }
-            .container {
-                max-width: 1200px;
-                margin: 0 auto;
-            }
-            .workflow-card {
-                background-color: #fff;
-                border-radius: 8px;
-                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-                margin: 20px 0;
-                padding: 20px;
-                display: flex;
-                align-items: center;
-            }
-            .workflow-card img {
-                width: 150px;
-                height: 150px;
-                object-fit: cover;
-                border-radius: 8px;
-                margin-right: 20px;
-            }
-            .workflow-info {
-                flex-grow: 1;
-            }
-            .workflow-info h3 {
-                margin: 0;
-                font-size: 24px;
-                color: #333;
-            }
-            .workflow-info p {
-                margin: 5px 0;
-                color: #666;
-            }
-            .button-container {
-                margin-top: 30px;
-                text-align: center;
-            }
-            .btn {
-                padding: 12px 20px;
-                margin: 5px;
-                font-size: 16px;
-                border: none;
-                border-radius: 6px;
-                cursor: pointer;
-            }
-            .btn-add {
-                background-color: rgb(17, 62, 158);
-                color: blue;
-            }
-            .btn-update {
-                background-color: #007BFF;
-                color: white;
-            }
-            .btn:hover {
-                opacity: 0.8;
-            }
-            .no-workflows {
-                text-align: center;
-                color: #777;
-            }
-            .long-box {
-                display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-                gap: 10px;
-                padding: 20px;
-            }
-            .link-box {
-                display: block;
-                padding: 15px;
-                background-color: #007BFF;
-                color: blue;
-                text-align: center;
-                text-decoration: none;
-                border-radius: 6px;
-            }
-            .link-box:hover {
-                background-color: #0056b3;
-                color: darkblue;
-            }
-        </style>
-    </head>
-    <body>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Workflow Viewer</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif, bold;
+            margin: 10;
+            padding: 30px;
+            background-color: rgb(240, 240, 240);
+        }
+        .container {
+            max-width: 1000px;
+            margin: 10 auto;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        h2 {
+            color: #333;
+            text-align: center;
+        }
+        .workflow-list {
+            list-style-type: none;
+            padding: 0;
+        }
+        .workflow-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 15px 0;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            transition: 0.3s;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .workflow-item:hover {
+            background-color: #e9ecef;
+            border-color: #007bff;
+        }
+        .workflow-item a {
+            text-decoration: none;
+            color: #007bff;
+            width: 100%;
+            text-align: left;
+        }
+        .workflow-item span {
+            font-size: 20px;
+            color: #555;
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        .data-table th, .data-table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        .data-table th {
+            background-color: #f2f2f2;
+        }
+    </style>
+</head>
+<body>
 
-        <div class="container">
-            <h2>Workflow Viewer</h2>
+    <div class="container">
+        <h2>Workflow Viewer</h2>
+        <ul class="workflow-list">
+            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Material Receiver') }}">Material Receiver</a> </li>
+            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Visual Inspection') }}">Visual Inspection</a></li>
+            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Kapton Gluing') }}">Kapton Gluing</a></li>
+            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor HV Tail Bonding') }}">Sensor HV Tail Bonding</a></li>
+            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor HV Tail Pull Test') }}">Sensor HV Tail Pull Test</a></li>
+            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor HV Tail Encapsulation') }}">Sensor HV Tail Encapsulation</a></li>
+            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor-Kapton HV Isolation Test') }}">Sensor-Kapton HV Isolation Test</a></li>
+            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor IV Test') }}">Sensor IV Test</a></li>
+            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor Gluing') }}">Sensor Gluing</a></li>
+            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Needle Metrology') }}">Needle Metrology</a></li>
+            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Skeleton Test') }}">Skeleton Test</a></li>
+            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Hybrid Gluing') }}">Hybrid Gluing</a> </li>
+            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Pull Test') }}">Pull Test</a> </li>
+            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Wire Bonding') }}">Wire Bonding</a> </li>
+            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Module Encapsulation') }}">Module Encapsulation</a></li>
+            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Noise Test GIPHT') }}">Noise Test GIPHT</a></li>
+            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Burnin Test') }}">Burnin Test</a></span></li>
+        </ul>
+    </div>
 
-        <!-- Workflow List -->
-        <div class="container text-center my-5">
-            <div class="long-box">
-                <a href="{{ url_for('workflow_viewer_route', workflow_name='Material Receiver') }}" class="link-box">Material Receiver</a>
-                <a href="{{ url_for('workflow_viewer_route', workflow_name='Visual Inspection') }}" class="link-box">Visual Inspection</a>
-                <a href="{{ url_for('workflow_viewer_route', workflow_name='Kapton Gluing') }}" class="link-box">Kapton Gluing</a>
-                <a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor-Kapton HV Isolation Test') }}" class="link-box">Sensor-Kapton HV Isolation Test</a>
-                <a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor IV Test') }}" class="link-box">Sensor IV Test</a>
-                <a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor Gluing') }}" class="link-box">Sensor Gluing</a>
-                <a href="{{ url_for('workflow_viewer_route', workflow_name='Needle Metrology') }}" class="link-box">Needle Metrology</a>
-                <a href="{{ url_for('workflow_viewer_route', workflow_name='Skeleton Test') }}" class="link-box">Skeleton Test</a>
-                <a href="{{ url_for('workflow_viewer_route', workflow_name='Hybrid Gluing') }}" class="link-box">Hybrid Gluing</a>
-                <a href="{{ url_for('workflow_viewer_route', workflow_name='Wire Bonding') }}" class="link-box">Wire Bonding</a>
-                <a href="{{ url_for('workflow_viewer_route', workflow_name='Module Encapsulation') }}" class="link-box">Module Encapsulation</a>
-                <a href="{{ url_for('workflow_viewer_route', workflow_name='Noise Test GIPHT') }}" class="link-box">Noise Test GIPHT</a>  
-                <a href="{{ url_for('workflow_viewer_route', workflow_name='Burnin Test') }}" class="link-box">Burnin Test</a>
-            </div>
-
-        </div>
-
-    </body>
+</body>
 </html>
-
 {% endblock %}
