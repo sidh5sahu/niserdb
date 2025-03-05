@@ -16,7 +16,7 @@
             background-color: rgb(18, 62, 193);
         }
         .container {
-            max-width: 1200px;
+            max-width: 1300px;
             margin: 0 auto;
             background-color: #fff;
             padding: 20px;
@@ -44,8 +44,7 @@
             transition: all 0.3s ease-in-out;
         }
         .material-option.active, .material-option:hover {
-            
-            color:rgb(1, 106, 218);
+            color: rgb(1, 106, 218);
             transform: scale(1.05);
         }
         table {
@@ -62,44 +61,20 @@
             background-color: #f2f2f2;
         }
     </style>
-    <script>
-        function filterTable(material) {
-            let rows = document.querySelectorAll("#inspectionTable tbody tr");
-            document.querySelectorAll('.material-option').forEach(el => el.classList.remove('active'));
-            document.getElementById(material).classList.add('active');
-            
-            rows.forEach(row => {
-                let materialCell = row.querySelector("td:nth-child(4)"); // Material ID column
-                if (material === "all" || materialCell.textContent.trim() === material) {
-                    row.style.display = "";
-                } else {
-                    row.style.display = "none";
-                }
-            });
-        }
-    </script>
+    
 </head>
 <body>
 
     <div class="container">
         <h3>Visual Inspection Information</h3>
     
-        <!-- Material Selection Blocks -->
-        <div class="material-selection">
-            <div id="all" class="material-option active" onclick="filterTable('all')">All Materials</div>
-            <div id="Sensor" class="material-option" onclick="filterTable('Sensor')">Sensor</div>
-            <div id="FEH" class="material-option" onclick="filterTable('FEH')">FEH</div>
-            <div id="SEH" class="material-option" onclick="filterTable('SEH')">SEH</div>
-            <div id="Main Bridge" class="material-option" onclick="filterTable('Main Bridge')">Main Bridge</div>
-            <div id="Stump Bridge" class="material-option" onclick="filterTable('Stump Bridge')">Stump Bridge</div>
-        </div>
-    
         <table id="inspectionTable" class="table table-bordered table-striped">
             <thead>
                 <tr>
-                    <th>Image</th>
+                    <th>ID</th>
                     <th>Comment</th>
                     <th>User ID</th>
+                    <th>Files</th>
                     <th>Material ID</th>
                     <th>Station ID</th>
                     <th>Temp/Humidity/Dew ID</th>
@@ -110,17 +85,11 @@
             <tbody>
                 {% for inspection in inspections %}
                 <tr>
-                    <td>
-                        {% if inspection.image %}
-                            <img src="{{ url_for('static', filename='uploads/station_image/' + inspection.image) }}" 
-                                 alt="Inspection Image" width="100">
-                        {% else %}
-                            No Image
-                        {% endif %}
-                    </td>
+                    <td>{{ inspection.id }}</td>
                     <td>{{ inspection.comment }}</td>
                     <td>{{ inspection.user_id }}</td>
-                    <td>{{ inspection.sensor_id }}</td>
+                    <td>{{ inspection.files }}</td>
+                    <td>{{ inspection.material_id }}</td>
                     <td>{{ inspection.station_id }}</td>
                     <td>{{ inspection.temp_humi_dewid }}</td>
                     <td>{{ inspection.working_datetime }}</td>
