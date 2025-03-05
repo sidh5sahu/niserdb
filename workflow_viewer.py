@@ -1,5 +1,6 @@
 import sqlite3
 from flask import render_template, request
+from utilities.tools import get_material_images
 
 MATERIAL_ID_MAPPING = {
         "VSensorTable": "sensor_id",
@@ -28,23 +29,6 @@ def query_db(query, args=(), one=False):
 def workflow_viewer():
     workflow_name = request.args.get("workflow_name", "")
     
-    # Categorization for Material Receiver
-    categorized_materials = {
-        "Sensor": [],
-        "FEH": [],
-        "SEH": [],
-        "Main Bridge": [],
-        "Stump Bridge": [],
-        "Glue": [],
-        "Kapton Tapes": [],
-        "Optical Fibre": [],
-        "Wire Bonder": [],
-        "Add Jig Id": [],
-        "Others": [],
-        "VTRx": [],
-        "Ground Balancer": []
-    }
-    
     materials = []
     inspections = []
     kapton_gluing = []
@@ -59,32 +43,58 @@ def workflow_viewer():
             LEFT JOIN DateTimeTable d ON m.datetime_id = d.id;
         """)
 
+        categorized_materials = {
+            "Sensor": [],
+            "FEH": [],
+            "SEH": [],
+            "Main Bridge": [],
+            "Stump Bridge": [],
+            "Glue": [],
+            "Kapton Tapes": [],
+            "Optical Fibre": [],
+            "Wire Bonder": [],
+            "Add Jig Id": [],
+            "Others": [],
+            "VTRx": [],
+            "Ground Balancer": []
+        }
+
+        # Process and categorize materials with images
+       
         for material in materials:
-            material_name_lower = material["material_name"].lower()
+            material_id = material["id"]
+            material_name = material["material_name"]
+
+            images = get_material_images(material_id)
+            material_dict = dict(material)
+            material_dict["images"] = images
+
+            # Categorization
+            material_name_lower = material_name.lower()
             if "sensor" in material_name_lower:
-                categorized_materials["Sensor"].append(material)
+                categorized_materials["Sensor"].append(material_dict)
             elif "feh" in material_name_lower:
-                categorized_materials["FEH"].append(material)
+                categorized_materials["FEH"].append(material_dict)
             elif "seh" in material_name_lower:
-                categorized_materials["SEH"].append(material)
+                categorized_materials["SEH"].append(material_dict)
             elif "bridge" in material_name_lower:
-                categorized_materials["Main Bridge"].append(material)
+                categorized_materials["Main Bridge"].append(material_dict)
             elif "glue" in material_name_lower:
-                categorized_materials["Glue"].append(material)
+                categorized_materials["Glue"].append(material_dict)
             elif "kapton" in material_name_lower:
-                categorized_materials["Kapton Tapes"].append(material)
+                categorized_materials["Kapton Tapes"].append(material_dict)
             elif "optical" in material_name_lower:
-                categorized_materials["Optical Fibre"].append(material)
+                categorized_materials["Optical Fibre"].append(material_dict)
             elif "wire bonder" in material_name_lower:
-                categorized_materials["Wire Bonder"].append(material)
+                categorized_materials["Wire Bonder"].append(material_dict)
             elif "jig" in material_name_lower:
-                categorized_materials["Add Jig Id"].append(material)
+                categorized_materials["Add Jig Id"].append(material_dict)
             elif "vtrx" in material_name_lower:
-                categorized_materials["VTRx"].append(material)
+                categorized_materials["VTRx"].append(material_dict)
             elif "ground balancer" in material_name_lower:
-                categorized_materials["Ground Balancer"].append(material)
+                categorized_materials["Ground Balancer"].append(material_dict)
             else:
-                categorized_materials["Others"].append(material)
+                categorized_materials["Others"].append(material_dict)
 
         return render_template('viewer_template/material_receiver_viewer.html', 
                                workflow_name=workflow_name, 
@@ -94,7 +104,7 @@ def workflow_viewer():
     elif workflow_name == "Visual Inspection":
         inspections = []
         materials = set()  # Collect unique material names
-        selected_material_id = request.args.get("material_id", None)
+        selected_material_id = request.args.get("id", None)
 
         for table, id_column in MATERIAL_ID_MAPPING.items():
             # Collect unique material IDs for dropdown
