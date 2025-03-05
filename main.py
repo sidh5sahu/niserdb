@@ -1231,7 +1231,7 @@ def save_sensor_hv_tail_bonding_data(data_dict):
         station_id=int(data_dict.get("station_id")),
         comment=data_dict.get("comment", ""),
         files=data_dict.get("files", None),
-        userid=get_current_user_id()
+        user_id=get_current_user_id()
     )
     db.session.add(sensor_hv_tail_bonding_record)
     db.session.commit()
@@ -1381,7 +1381,7 @@ def save_skeleton_data(data_dict):
         jigid=1,
         datetimeid=save_datetime_to_db(data_dict.get("working_datetime")),  # Ensure this is correctly set
         temp_humi_id=temp_humi_dew_id,  # Ensure this is correctly set
-        userid=get_current_user_id() # Ensure this is correctly set
+        user_id=get_current_user_id() # Ensure this is correctly set
     )
     update_record(FEHTable,int(data_dict.get("FEH_L")),"feh_type","LEFT")
     update_record(FEHTable,int(data_dict.get("FEH_R")),"feh_type","RIGHT")
@@ -1407,7 +1407,7 @@ def save_hybrid_gluing_data(data_dict):
         jig_id =1, # not included in forms 
         datetimeid=save_datetime_to_db(data_dict.get("working_datetime")),  # Ensure datetime_id is correctly set
         temp_humi_dew_id=temp_humi_dew_id,  # Ensure tempid is correctly set
-        userid=get_current_user_id() # Ensure userid is correctly set
+        user_id=get_current_user_id() # Ensure user_id is correctly set
     )
 
     db.session.add(hybrid_gluing_record)  # Add to session
@@ -1741,7 +1741,7 @@ def save_burnin_test_data(data_dict):
         burnin_box_root_file=data_dict.get("burnnin_box_root_file", None),
         comment=data_dict.get("comment", ""),
         all_module = str(data_dict["module_id"]),
-        userid=get_current_user_id(),  # Function to fetch current user ID
+        user_id=get_current_user_id(),  # Function to fetch current user ID
         date_time_id=date_time_id,
         temp_humi_dew_id=temp_humi_dew_id,
         hybri_gluing_id=module_id,  # Hybrid gluing foreign key
