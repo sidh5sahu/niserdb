@@ -229,10 +229,10 @@ class SensorGluing(FlaskForm):
         choices=[('5 cp', '5 cp'), ('6 cp', '6 cp')],
         validators=[DataRequired()]
     )
-    main_bridge_L_id = SelectField("Left side Main Bridge ID", validators=[DataRequired()])
-    main_bridge_R_id = SelectField("Right side Main Bridge ID ", validators=[DataRequired()])
-    stump_bridge_seh_id = SelectField("SEH side Stump Bridge ID", validators=[DataRequired()])
-    stump_bridge_gb_id = SelectField("GB side Stump Bridge ID (Optional)", validators=[Optional()])
+    main_bridge_L_id = SelectField("Left Side Main Bridge ID", validators=[DataRequired()])
+    main_bridge_R_id = SelectField("Right Side Main Bridge ID ", validators=[DataRequired()])
+    stump_bridge_seh_id = SelectField("SEH Side Stump Bridge ID", validators=[DataRequired()])
+    stump_bridge_gb_id = SelectField("GB Side Stump Bridge ID (Optional)", validators=[Optional()])
     multi_file = MultipleFileField("Upload Files (Optional)" )
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
