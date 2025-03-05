@@ -243,7 +243,8 @@ class FEHTable(db.Model):
     feh_type:  Mapped[str] = mapped_column(String(255), nullable= True)
     # -----------------------------------  Child Tables ------------------------------
     v_feh = relationship("VFEHTable", back_populates="feh" )
-    skeleton_test = relationship("SkeletonTestTable", back_populates="feh" )
+    skeleton_test_L = relationship("SkeletonTestTable", foreign_keys="[SkeletonTestTable.feh_L_id]", back_populates="feh_L")
+    skeleton_test_R = relationship("SkeletonTestTable", foreign_keys="[SkeletonTestTable.feh_R_id]", back_populates="feh_R")
     # ----------------------------------- Parent Tables -----------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="feh")
@@ -279,8 +280,8 @@ class StumpBridgeTable(db.Model):
     # Fields
     stump_bridge_id: Mapped[str] = mapped_column(String(255), nullable=False)  # Name of the stump bridge
     # ------------------------------- child tables ---------------------------------
-    sensor_gluing_bridge_SEH = relationship("SensorGluingTable", foreign_keys="[SensorGluingTable.stump_bridge_SEH_id]", back_populates="stump_bridge_SEH")
-    sensor_gluing_bridge_GB = relationship("SensorGluingTable", foreign_keys="[SensorGluingTable.stump_bridge_GB_id]", back_populates="stump_bridge_GB")
+    sensor_gluing_bridge_seh = relationship("SensorGluingTable", foreign_keys="[SensorGluingTable.stump_bridge_seh_id]", back_populates="stump_bridge_seh")
+    sensor_gluing_bridge_gb = relationship("SensorGluingTable", foreign_keys="[SensorGluingTable.stump_bridge_gb_id]", back_populates="stump_bridge_gb")
     v_stump_bridge = relationship("VStumpBridgeTable", back_populates="stump_bridge" )
     # ------------------------------- Parent Tables --------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
@@ -661,10 +662,10 @@ class SensorGluingTable(db.Model):
     main_bridge_L_id: Mapped[int] = mapped_column(ForeignKey("MainBridgeTable.id"), nullable=False)
     main_bridge_L = relationship("MainBridgeTable", foreign_keys=[main_bridge_L_id], back_populates="sensor_gluing_bridge_L")
 
-    stump_bridge_SEH_id: Mapped[int] = mapped_column(ForeignKey("StumpBridgeTable.id"), nullable=False)
-    stump_bridge_SEH = relationship("StumpBridgeTable", foreign_keys=[stump_bridge_SEH_id], back_populates="sensor_gluing_bridge_SEH")
-    stump_bridge_GB_id: Mapped[int] = mapped_column(ForeignKey("StumpBridgeTable.id"), nullable=True)
-    stump_bridge_GB = relationship("StumpBridgeTable", foreign_keys=[stump_bridge_GB_id], back_populates="sensor_gluing_bridge_GB")
+    stump_bridge_seh_id: Mapped[int] = mapped_column(ForeignKey("StumpBridgeTable.id"), nullable=False)
+    stump_bridge_seh = relationship("StumpBridgeTable", foreign_keys=[stump_bridge_seh_id], back_populates="sensor_gluing_bridge_seh")
+    stump_bridge_gb_id: Mapped[int] = mapped_column(ForeignKey("StumpBridgeTable.id"), nullable=True)
+    stump_bridge_gb = relationship("StumpBridgeTable", foreign_keys=[stump_bridge_gb_id], back_populates="sensor_gluing_bridge_gb")
 
     jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
     jig = relationship("JigTable", back_populates="sensor_gluing")
@@ -716,7 +717,6 @@ class SkeletonTestTable(db.Model):
     skeleton_id: Mapped[str] = mapped_column(String, nullable=False)
     upload_img: Mapped[str] = mapped_column(String, nullable=True)
     comment: Mapped[str] = mapped_column(String, nullable=True)
-    feh_idL: Mapped[int] = mapped_column(Integer, nullable=False)
     # --------------------------------- parent tables ---------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="skeleton_test")
@@ -736,8 +736,11 @@ class SkeletonTestTable(db.Model):
     groundebalancer_id: Mapped[int] = mapped_column(ForeignKey("GroundBalancerTable.id"), nullable=False)
     ground_balancer = relationship("GroundBalancerTable", back_populates="skeleton_test")
 
-    feh_idR: Mapped[int] = mapped_column(ForeignKey("FEHTable.id"), nullable=False)
-    feh= relationship("FEHTable", back_populates="skeleton_test")
+    feh_R_id: Mapped[int] = mapped_column(ForeignKey("FEHTable.id"), nullable=False)
+    feh_R = relationship("FEHTable", foreign_keys=[feh_R_id], back_populates="skeleton_test_R")
+
+    feh_L_id: Mapped[int] = mapped_column(ForeignKey("FEHTable.id"), nullable=False)
+    feh_L = relationship("FEHTable", foreign_keys=[feh_L_id], back_populates="skeleton_test_L")
 
     seh_id: Mapped[int] = mapped_column(ForeignKey("SEHTable.id"), nullable=False)
     seh = relationship("SEHTable", back_populates="skeleton_test")
