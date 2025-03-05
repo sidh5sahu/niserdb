@@ -20,13 +20,9 @@ import json
 from sqlalchemy import func
 from routes.resources_endpoints import endpoints_bp
 from workflow_viewer import workflow_viewer
-utc_now = datetime.datetime.now()
-current_date =f"{utc_now.year}-{utc_now.month}-{utc_now.day}" 
-'''
-below  import all the forms required , which is defined in the forms.py
-'''
+from save_form_database import SaveToDataBase
 
-
+# below  import all the forms required , which is defined in the forms.py
 from forms import (
     AddStationForm ,
     SensorVisualForm ,
@@ -50,29 +46,54 @@ from forms import (
     NoiseTestForm_GIPHT
 )
 
-'''
-now import all the stups related to the database tike the table and db , all are defined in the database_table.html
-
-'''
-
 #from database_table import User , Station , db
 #TO DO: Need to change the import statement to import all the tables from database_table.py
-from database_table_workflow_form import (db , UserTable , DateTimeTable , StationTable , TempHumiDewTable ,MaterialReceivingCommonTable , SensorTable , FEHTable , SEHTable , MainBridgeTable , StumpBridgeTable ,
-KaptonStripsTable , OtherTable , VTRxTable , GroundBalancerTable , GlueTable , BondWireTable, WireBonderWedgeToolTable, JigTable, VSensorTable, VFEHTable , VSEHTable,
-VMainBridgeTable , VStumpBridgeTable , KaptonGluingTable , HVTable , IVTable , SensorGluingTable , NeedleMetrologyTable , SkeletonTestTable , SensorHVTailPullTestTable,
-HybridGluingTable , ModuleEncapsulationTable , PullTestTable, WireBondingTable , NoiseTestGIPHTTable , BurninTestTable , SensorHVTailBondingTable , SensorHVTailEncapsulationTable) 
+from database_table_workflow_form import (
+    db,
+    UserTable,
+    DateTimeTable,
+    StationTable,
+    TempHumiDewTable,
+    MaterialReceivingCommonTable,
+    SensorTable,
+    FEHTable,
+    SEHTable,
+    MainBridgeTable,
+    StumpBridgeTable,
+    KaptonStripsTable,
+    OtherTable,
+    VTRxTable,
+    GroundBalancerTable,
+    GlueTable,
+    BondWireTable,
+    WireBonderWedgeToolTable,
+    JigTable,
+    VSensorTable,
+    VFEHTable,
+    VSEHTable,
+    VMainBridgeTable,
+    VStumpBridgeTable,
+    KaptonGluingTable,
+    HVTable,
+    IVTable,
+    SensorGluingTable,
+    NeedleMetrologyTable,
+    SkeletonTestTable,
+    SensorHVTailPullTestTable,
+    HybridGluingTable,
+    ModuleEncapsulationTable,
+    PullTestTable,
+    WireBondingTable,
+    NoiseTestGIPHTTable,
+    BurninTestTable,
+    SensorHVTailBondingTable,
+    SensorHVTailEncapsulationTable,
+)
 
-from save_form_database import SaveToDataBase
-
-
-'''
-  create the flask object and follow some rules
-'''
-
-
+#  create the flask object and follow some rules
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'secret-key-goes-here_a'
-# define the Folder path here 
+# define the Folder path here
 
 # app.config['UPLOAD_FOLDER'] = "static/uploads"
 
@@ -808,6 +829,7 @@ def get_dict_kapton_gluing_form(form):
         "cooling_points": form.cooling_points.data,
         "part_A_batch_no": form.part_A_batch_no.data,
         "part_B_batch_no": form.part_B_batch_no.data,
+        "glue_prepared_at": form.glue_prepared_at.data,
         "kapton_long_strips": form.kapton_long_strips.data,
         "kapton_short_strips": form.kapton_short_strips.data,
         "station_id":int(form.station.data),
@@ -843,6 +865,7 @@ def get_dict_sensor_hv_tail_encapsulation_form(form):
         "jig_id": form.jig_id.data,
         "glue_part_A_id": form.glue_part_A_id.data,
         "glue_part_B_id": form.glue_part_B_id.data,
+        "glue_prepared_at": form.glue_prepared_at.data,
         "station_id": form.station_id.data,
         "comment": form.comment.data,
         "files": filenames_cs,
@@ -900,6 +923,7 @@ def get_dict_sensor_gluing_form(form):
         "station_id":int(form.station.data),
         "part_A_batch_no": form.part_A_batch_no.data,
         "part_B_batch_no": form.part_B_batch_no.data,
+        "glue_prepared_at": form.glue_prepared_at.data,
         "files": filenames_cs,
         "comment": form.comment.data,
     }
@@ -952,6 +976,7 @@ def get_hybrid_gluing_form_data(form):
         "skeleton_id": form.skeleton_id.data,
         "part_A_batch_no": form.part_A_batch_no.data,
         "part_B_batch_no": form.part_B_batch_no.data,
+        "glue_prepared_at": form.glue_prepared_at.data,
         "station_id":int(form.station.data),
         "files": filenames_cs,
         "comment": form.comment.data,
@@ -967,7 +992,7 @@ def get_module_encapsulation_form_data(form):
         "module_id": form.module_id.data,
         "glue_a": form.glue_a.data,
         "glue_b": form.glue_b.data,
-        "glue_preparation_time": form.glue_preparation_time.data,
+        "glue_prepared_at": form.glue_prepared_at.data,
         "jig": form.jig.data,
         "station": form.station.data,
         "comment": form.comment.data,
@@ -1168,6 +1193,7 @@ def save_kapton_data(data_dict):
     comment=data_dict.get("comment", ""),
     glue_part_A_id=int(data_dict.get("part_A_batch_no")),  # Convert to int
     glue_part_B_id=int(data_dict.get("part_B_batch_no")),  # Convert to int
+    glue_prepared_at=data_dict.get("glue_prepared_at"),
     date_time_id=datetime_id,  # Ensure this is correctly set
     user_id=user_id,  # Ensure this is correctly set
     temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
@@ -1176,8 +1202,7 @@ def save_kapton_data(data_dict):
     kapton_short_strips_id=int(data_dict.get("kapton_short_strips")),  # Convert to int
     jig_id=int(data_dict.get("jig_id")),  # Convert to int
     station_id=int(data_dict.get("station_id"))  # Ensure correct type
-)
-
+    )
     try:
         db.session.add(kapton_record)
         db.session.commit()
@@ -1228,6 +1253,7 @@ def save_sensor_hv_tail_encapsulation_data(data_dict):
         jig_id=int(data_dict.get("jig_id")),
         glue_part_A_id=int(data_dict.get("glue_part_A_id")),
         glue_part_B_id=int(data_dict.get("glue_part_B_id")),
+        glue_prepared_at=data_dict.get("glue_prepared_at"),
         station_id=int(data_dict.get("station_id")),
         date_time_id=date_time_id,
         temp_humi_dew_id=temp_humi_dew_id,
@@ -1299,6 +1325,7 @@ def save_sens_gluing(data_dict):
         station_id=int(data_dict.get("station_id")),  # Convert to int
         glue_part_A_id=int(data_dict.get("part_A_batch_no")),  # Convert to int
         glue_part_B_id=int(data_dict.get("part_B_batch_no")),  # Convert to int
+        glue_prepared_at=data_dict.get("glue_prepared_at"),
         datetimeid=save_datetime_to_db(data_dict.get("working_datetime")),  # Ensure this is correctly set
         user_id=get_current_user_id(),  # Ensure this is correctly set
         temp_humi_dewid=temp_humi_dew_id  # Ensure this is correctly set
@@ -1375,6 +1402,7 @@ def save_hybrid_gluing_data(data_dict):
         skeletontest_id=data_dict.get("skeleton_id"),
         glue_part_A_id=int(data_dict.get("part_A_batch_no", 0)),  # Convert to int
         glue_part_B_id=int(data_dict.get("part_B_batch_no", 0)),  # Convert to int
+        glue_prepared_at=data_dict.get("glue_prepared_at"),
         station_id=int(data_dict.get("station_id")),
         jig_id =1, # not included in forms 
         datetimeid=save_datetime_to_db(data_dict.get("working_datetime")),  # Ensure datetime_id is correctly set
@@ -1398,6 +1426,7 @@ def save_module_encapsulation_data(data_dict):
     module_encapsulation_record = ModuleEncapsulationTable(
         glue_part_A_id=int(data_dict.get("glue_a")),
         glue_part_B_id=int(data_dict.get("glue_b")),
+        glue_prepared_at=data_dict.get("glue_prepared_at"),
         preparation_time = float(data_dict.get("glue_preparation_time", 0)),
         comment=data_dict.get("comment", ""),
         files =data_dict.get("files", None),
@@ -1628,26 +1657,22 @@ def save_material_receiving_data_to_db(form_data_dict):
             materials = [
                 BondWireTable(
                     expiry_date=datetime.datetime.strptime(expiry_date, "%Y-%m-%d").date(),
-                    spool_no=spool_number,
+                    spool_id=spool_id,
                     material_receiver_common_id=material_common_id
                 )
-                for  expiry_date, spool_number, wedge_tool_number in zip( 
-                    form_data_dict["material_data"]["expiry_dates"], 
-                    form_data_dict["material_data"]["spool_numbers"], 
+                for  spool_id, expiry_date in zip(
+                    form_data_dict["material_data"]["material_ids"],
+                    form_data_dict["material_data"]["expiry_dates"],
                 )
             ]
 
         elif form_data_dict["material_type"] == "Wire Bonder Wedge Tool":
             materials = [
-                BondWireTable(
-                    expiry_date=datetime.datetime.strptime(expiry_date, "%Y-%m-%d").date(),
-                    wedge_no=wedge_tool_number,
+                WireBonderWedgeToolTable(
+                    wedge_tool_id=wedge_tool_id,
                     material_receiver_common_id=material_common_id
                 )
-                for  expiry_date, spool_number, wedge_tool_number in zip( 
-                    form_data_dict["material_data"]["expiry_dates"], 
-                    form_data_dict["material_data"]["wedge_tool_numbers"]
-                )
+                for wedge_tool_id in form_data_dict["material_data"]["material_ids"]
             ]
         elif form_data_dict["material_type"] == "Jig":
             materials = [

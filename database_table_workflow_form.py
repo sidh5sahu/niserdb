@@ -55,7 +55,7 @@ class DateTimeTable(db.Model):
     __tablename__ = "DateTimeTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # --------------------------Fields------------------------------------------------
-    working_datetime: Mapped[datetime.date] = mapped_column(DateTime, nullable=False)
+    working_datetime: Mapped[datetime.datetime] = mapped_column(DateTime, nullable=False)
     record_insertion_datetime: Mapped[datetime.datetime] = mapped_column(DateTime, default=datetime.datetime.utcnow)
     # ------------------------- Child Tables ------------------------------------------
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="date_time" )
@@ -351,7 +351,7 @@ class BondWireTable(db.Model):
     __tablename__ = "BondWireTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields
-    spool_no: Mapped[str] = mapped_column(String(255), nullable=False)  # Spool number for wire bonding
+    spool_id: Mapped[str] = mapped_column(String(255), nullable=False)  # Spool number for wire bonding
     expiry_date: Mapped[datetime.date] = mapped_column(Date, nullable=False)  # Expiry date of the wire bond material
     # -------------------- Parent Tables --------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
@@ -363,8 +363,7 @@ class WireBonderWedgeToolTable(db.Model):
     __tablename__ = "WireBonderWedgeToolTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields
-    wedge_no: Mapped[str] = mapped_column(String(255), nullable=False)  # Wedge number for wire bonding
-    expiry_date: Mapped[datetime.date] = mapped_column(Date, nullable=False)  # Expiry date of the wire bond material
+    wedge_tool_id: Mapped[str] = mapped_column(String(255), nullable=False)  # Wedge number for wire bonding
     # -------------------- Parent Tables --------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="wire_bonder_wedge_tool")
@@ -472,6 +471,7 @@ class KaptonGluingTable(db.Model):
     __tablename__ = "KaptonGluingTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields
+    glue_prepared_at: Mapped[datetime.datetime] = mapped_column(DateTime, nullable=False)
     cooling_point: Mapped[str] = mapped_column(Enum('5cp', '6cp', name='cooling_point_enum'), nullable=False)
     files: Mapped[str] = mapped_column(String(2000), nullable=True)  # Image path or URL
     comment: Mapped[str] = mapped_column(Text, nullable=True)  # Comment field
@@ -554,7 +554,7 @@ class SensorHVTailEncapsulationTable(db.Model):
     __tablename__ = "SensorHVTailEncapsulationTable"
     primary: Mapped[int] = mapped_column(Integer, primary_key=True )
     #fields
-    preparation_time: Mapped[float] = mapped_column(Float, nullable=False)  # Time for glue preparation
+    glue_prepared_at: Mapped[datetime.datetime] = mapped_column(DateTime, nullable=False)
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
     files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image (path or URL)
     #foreigntables ---------------------- parent tables ----------------------------
@@ -634,6 +634,7 @@ class SensorGluingTable(db.Model):
     bare_module_id: Mapped[str] = mapped_column(String(1000), nullable=False)
     module_spacing: Mapped[float] = mapped_column(Integer, nullable=False)
     cooling_point: Mapped[str] = mapped_column(Enum('5cp', '6cp', name='cooling_point_enum'), nullable=False)
+    glue_prepared_at: Mapped[datetime.datetime] = mapped_column(DateTime, nullable=False)
     files: Mapped[str] = mapped_column(String(2000), nullable=True)  # Image path or URL
     comment: Mapped[str] = mapped_column(Text, nullable=True)  # Comment field
     bottom_sensor_id: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -742,6 +743,7 @@ class HybridGluingTable(db.Model):
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields
     module_id: Mapped[str] = mapped_column(String, nullable=False)
+    glue_prepared_at: Mapped[datetime.datetime] = mapped_column(DateTime, nullable=False)
     files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
     comment: Mapped[str] = mapped_column(String, nullable=True)
     # ------------------------------- parent tables----------------------
@@ -781,7 +783,7 @@ class ModuleEncapsulationTable(db.Model):
     __tablename__ = "ModuleEncapsulationTable"
     primary: Mapped[int] = mapped_column(Integer, primary_key=True )
     #fields
-    preparation_time: Mapped[float] = mapped_column(Float, nullable=False)  # Time for glue preparation
+    glue_prepared_at: Mapped[datetime.datetime] = mapped_column(DateTime, nullable=False)
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
     files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image (path or URL)
 
