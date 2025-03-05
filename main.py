@@ -1660,25 +1660,23 @@ def save_material_receiving_data_to_db(form_data_dict):
             materials = [
                 BondWireTable(
                     expiry_date=datetime.datetime.strptime(expiry_date, "%Y-%m-%d").date(),
-                    spool_no=spool_number,
+                    spool_id=spool_id,
                     material_receiver_common_id=material_common_id
                 )
-                for  expiry_date, spool_number, wedge_tool_number in zip( 
-                    form_data_dict["material_data"]["expiry_dates"], 
-                    form_data_dict["material_data"]["spool_numbers"], 
+                for  expiry_date, spool_number, wedge_tool_number in zip(
+                    form_data_dict["material_data"]["material_ids"],
+                    form_data_dict["material_data"]["expiry_dates"],
                 )
             ]
 
         elif form_data_dict["material_type"] == "Wire Bonder Wedge Tool":
             materials = [
-                BondWireTable(
-                    expiry_date=datetime.datetime.strptime(expiry_date, "%Y-%m-%d").date(),
-                    wedge_no=wedge_tool_number,
+                WireBonderWedgeToolTable(
+                    wedge_tool_id=wedge_tool_id,
                     material_receiver_common_id=material_common_id
                 )
-                for  expiry_date, spool_number, wedge_tool_number in zip( 
-                    form_data_dict["material_data"]["expiry_dates"], 
-                    form_data_dict["material_data"]["wedge_tool_numbers"]
+                for  expiry_date, spool_number, wedge_tool_number in zip(
+                    form_data_dict["material_data"]["material_ids"],
                 )
             ]
         elif form_data_dict["material_type"] == "Jig":

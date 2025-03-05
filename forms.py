@@ -351,7 +351,7 @@ class WireBondingForm(FlaskForm):
     module_id = SelectField("Module ID", validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
     bond_wire_id = SelectField("Bond Wire ID", validators=[DataRequired()])
-    wedge_tool_id = SelectField("Wedge Tool ID", validators=[DataRequired()])
+    wire_bonder_wedge_tool_id = SelectField("Wire Bonder Wedge Tool ID", validators=[DataRequired()])
     top_jig = SelectField("Jig", validators=[DataRequired()])
     bottom_jig = SelectField("Jig", validators=[DataRequired()])
     image = FileField("Upload Image (optional)")
