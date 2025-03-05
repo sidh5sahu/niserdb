@@ -106,7 +106,7 @@ db_dir = os.path.join(os.path.abspath(os.path.dirname(__file__)), 'DATABASE/DB')
 app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{os.path.join(db_dir, "nisers.db")}'
 db.init_app(app)
 
-TABLE = {
+TABLES = {
     "User Table"                          : UserTable,
     "DateTime Table"                      : DateTimeTable,
     "Temperature and Humidity Dew Table"  : TempHumiDewTable,
