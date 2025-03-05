@@ -488,12 +488,13 @@ def add_data():
 
     elif workflow_name == "Skeleton Test":
         form = SkeletonTestForm()
-        form.FEH_L.choices = get_field_values_with_id(FEHTable, "feh_id")
-        form.FEH_R.choices = get_field_values_with_id(FEHTable, "feh_id")
-        form.SEH.choices = get_field_values_with_id(SEHTable, "seh_id")
-        form.VTRx.choices = get_field_values_with_id(VTRxTable, "vt_rx_id")
+        form.feh_L_id.choices = get_field_values_with_id(FEHTable, "feh_id")
+        form.feh_R_id.choices = get_field_values_with_id(FEHTable, "feh_id")
+        form.seh_id.choices = get_field_values_with_id(SEHTable, "seh_id")
+        form.vtrx_id.choices = get_field_values_with_id(VTRxTable, "vtrx_id")
         form.ground_balancer_id.choices = get_field_values_with_id(GroundBalancerTable, "ground_balancer_id")
-        form.station.choices = get_station_info()
+        form.jig_id.choices = get_field_values_with_id(JigTable, "name")
+        form.station_id.choices = get_station_info()
         if form.validate_on_submit():
             skeleton_dict = get_skeleton_test_form_data(form)
             print(skeleton_dict)
@@ -960,20 +961,23 @@ def get_dict_needle_metrology(form):
     return data_dict
 
 def get_skeleton_test_form_data(form):
-    filename_cs = save_multi_files(form.file.data, sub_directory = "skeleton_test_resources")
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
         "dew_point": form.dew_point.data,
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "skeleton_id": form.skeleton_id.data,
-        "FEH_L": form.FEH_L.data,
-        "FEH_R": form.FEH_R.data,
-        "SEH": form.SEH.data,
-        "VTRx": form.VTRx.data,
+        "feh_L_id": form.feh_L_id.data,
+        "feh_R_id": form.feh_R_id.data,
+        "seh_id": form.seh_id.data,
+        "vtrx_id": form.vtrx_id.data,
         "ground_balancer_id": form.ground_balancer_id.data,
-        "station_id":int(form.station.data),
-        "file": filename_cs,
+        "jig_id": form.jig_id.data,
+        "station_id": int(form.station_id.data),
+        "arduino_yml_file": save_single_file(form.arduino_yml_file.data, sub_directory = "skeleton_test_resources"),
+        "lv_yml_file": save_single_file(form.lv_yml_file.data, sub_directory = "skeleton_test_resources"),
+        "root_file": save_single_file(form.root_file.data, sub_directory = "skeleton_test_resources"),
+        "files": save_multi_files(form.files.data, sub_directory = "skeleton_test_resources"),
         "comment": form.comment.data
     }
 
@@ -1377,23 +1381,24 @@ def save_skeleton_data(data_dict):
         "dew_point": data_dict.get("dew_point", 0.0),
         "humidity": data_dict.get("humidity", 0.0)
     })
-    skeleton_test_record = SkeletonTestTable( 
-        skeleton_id=data_dict.get("skeleton_id"),
-        upload_img=data_dict.get("file", None),  # Map file → upload_img
-        comment=data_dict.get("comment", ""),
-        feh_idL=int(data_dict.get("FEH_L")),
-        feh_idR=int(data_dict.get("FEH_R")),
-        seh_id=int(data_dict.get("SEH")),
-        vtrxid=int(data_dict.get("VTRx")),
-        groundebalancer_id=int(data_dict.get("ground_balancer_id")),
-        station_id=int(data_dict.get('station_id')),
-        jigid=1,
-        datetimeid=save_datetime_to_db(data_dict.get("working_datetime")),  # Ensure this is correctly set
-        temp_humi_id=temp_humi_dew_id,  # Ensure this is correctly set
-        user_id=get_current_user_id() # Ensure this is correctly set
+    skeleton_test_record = SkeletonTestTable(
+        skeleton_id = data_dict.get("skeleton_id"),
+        comment = data_dict.get("comment", ""),
+        feh_L_id = int(data_dict.get("feh_L_id")),
+        feh_R_id = int(data_dict.get("feh_R_id")),
+        seh_id = int(data_dict.get("seh_id")),
+        vtrx_id = int(data_dict.get("vtrx_id")),
+        ground_balancer_id = int(data_dict.get("ground_balancer_id")),
+        station_id = int(data_dict.get('station_id')),
+        jig_id = int(data_dict.get('jig_id')),
+        arduino_yml_file = data_dict.get("arduino_yml_file"),
+        lv_yml_file = data_dict.get("lv_yml_file"),
+        root_file = data_dict.get("root_file"),
+        files = data_dict.get("files"),
+        datetime_id = save_datetime_to_db(data_dict.get("working_datetime")),  # Ensure this is correctly set
+        temp_humi_id = temp_humi_dew_id,  # Ensure this is correctly set
+        user_id = get_current_user_id() # Ensure this is correctly set
     )
-    update_record(FEHTable,int(data_dict.get("FEH_L")),"feh_type","LEFT")
-    update_record(FEHTable,int(data_dict.get("FEH_R")),"feh_type","RIGHT")
     db.session.add(skeleton_test_record)  # Add to session
     db.session.commit()
 
