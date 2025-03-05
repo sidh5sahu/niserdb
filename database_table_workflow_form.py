@@ -240,7 +240,6 @@ class FEHTable(db.Model):
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields
     feh_id: Mapped[str] = mapped_column(String(255), nullable=False)
-    feh_type:  Mapped[str] = mapped_column(String(255), nullable= True)
     # -----------------------------------  Child Tables ------------------------------
     v_feh = relationship("VFEHTable", back_populates="feh" )
     skeleton_test_L = relationship("SkeletonTestTable", foreign_keys="[SkeletonTestTable.feh_L_id]", back_populates="feh_L")
@@ -312,7 +311,7 @@ class VTRxTable(db.Model):
     __tablename__ = "VTRxTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields ------------------
-    vt_rx_id: Mapped[str] = mapped_column(String(255), nullable=False)  # Name of the VTRx
+    vtrx_id: Mapped[str] = mapped_column(String(255), nullable=False)  # Name of the VTRx
     # ----------------------------- child tables -----------------------------------
     skeleton_test = relationship("SkeletonTestTable", back_populates="vtrx" )
     # ------------------------------ Parent Tables ----------------------------------
@@ -687,8 +686,9 @@ class NeedleMetrologyTable(db.Model):
     delta_x: Mapped[float] = mapped_column(Float, nullable=False)
     delta_y: Mapped[float] = mapped_column(Float, nullable=False)
     rotation: Mapped[float] = mapped_column(Float, nullable=False)
-    data_file: Mapped[str] = mapped_column(String, nullable=True)
-    image: Mapped[str] = mapped_column(String, nullable=True)      # For storing image files
+    top_csv_file: Mapped[str] = mapped_column(String, nullable=True)
+    bottom_csv_file: Mapped[str] = mapped_column(String, nullable=True)
+    files: Mapped[str] = mapped_column(String, nullable=True)      # For storing image files
     comment: Mapped[str] = mapped_column(String, nullable=True)  # For storing comments
     # --------------------------- Parent tables -----------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
@@ -707,31 +707,34 @@ class NeedleMetrologyTable(db.Model):
     jig = relationship("JigTable", back_populates="needle_metrology")
 
     station_id: Mapped[int] = mapped_column(ForeignKey("StationTable.id"), nullable=False)
-    station =relationship("StationTable",back_populates="needle_metrology")
+    station = relationship("StationTable",back_populates="needle_metrology")
 
 class SkeletonTestTable(db.Model):
     __tablename__ = "SkeletonTestTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     skeleton_id: Mapped[str] = mapped_column(String, nullable=False)
-    upload_img: Mapped[str] = mapped_column(String, nullable=True)
+    lv_yml_file: Mapped[str] = mapped_column(String, nullable=True)
+    arduino_yml_file: Mapped[str] = mapped_column(String, nullable=True)
+    root_file: Mapped[str] = mapped_column(String, nullable=True)
+    files: Mapped[str] = mapped_column(String, nullable=True)
     comment: Mapped[str] = mapped_column(String, nullable=True)
     # --------------------------------- parent tables ---------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="skeleton_test")
 
-    datetimeid: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
+    datetime_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
     date_time = relationship("DateTimeTable", back_populates="skeleton_test")
 
     temp_humi_id: Mapped[int] = mapped_column(ForeignKey("TempHumiDewTable.id"), nullable=False)
     temp_humi_dew = relationship("TempHumiDewTable", back_populates="skeleton_test")
 
-    vtrxid: Mapped[int] = mapped_column(ForeignKey("VTRxTable.id"), nullable=False)
+    vtrx_id: Mapped[int] = mapped_column(ForeignKey("VTRxTable.id"), nullable=False)
     vtrx = relationship("VTRxTable", back_populates="skeleton_test")
 
-    jigid: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
+    jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
     jig = relationship("JigTable", back_populates="skeleton_test")
 
-    groundebalancer_id: Mapped[int] = mapped_column(ForeignKey("GroundBalancerTable.id"), nullable=False)
+    ground_balancer_id: Mapped[int] = mapped_column(ForeignKey("GroundBalancerTable.id"), nullable=False)
     ground_balancer = relationship("GroundBalancerTable", back_populates="skeleton_test")
 
     feh_R_id: Mapped[int] = mapped_column(ForeignKey("FEHTable.id"), nullable=False)
