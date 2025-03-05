@@ -264,10 +264,6 @@ function addMaterialRow() {
         <td><input type="text" name="material_id[]" class="form-control" required /></td>
         <input type="hidden" name="spool_id[]" value="${selectedMaterial}" />
         <td><input type="date" name="expiry_date[]" class="form-control" required /></td>`;
-    } else if (selectedMaterial === "Wire Bonder Wedge Tool") {
-      rowContent += `
-        <td><input type="text" name="material_id[]" class="form-control" required /></td>
-        <input type="hidden" name="wedge_tool_id[]" value="${selectedMaterial}" />`;
     } else {
       rowContent += `
       <td><input type="text" name="material_id[]" class="form-control" required /></td>

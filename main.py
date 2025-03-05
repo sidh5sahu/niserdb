@@ -1663,7 +1663,7 @@ def save_material_receiving_data_to_db(form_data_dict):
                     spool_id=spool_id,
                     material_receiver_common_id=material_common_id
                 )
-                for  expiry_date, spool_number, wedge_tool_number in zip(
+                for  spool_id, expiry_date in zip(
                     form_data_dict["material_data"]["material_ids"],
                     form_data_dict["material_data"]["expiry_dates"],
                 )
@@ -1675,9 +1675,7 @@ def save_material_receiving_data_to_db(form_data_dict):
                     wedge_tool_id=wedge_tool_id,
                     material_receiver_common_id=material_common_id
                 )
-                for  expiry_date, spool_number, wedge_tool_number in zip(
-                    form_data_dict["material_data"]["material_ids"],
-                )
+                for wedge_tool_id in form_data_dict["material_data"]["material_ids"]
             ]
         elif form_data_dict["material_type"] == "Jig":
             materials = [
