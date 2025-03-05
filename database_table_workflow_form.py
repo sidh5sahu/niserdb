@@ -512,7 +512,7 @@ class SensorHVTailBondingTable(db.Model):
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
     files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
     # ------------------ parent table --------------------------------
-    userid: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
+    user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user  = relationship("UserTable", back_populates="sensor_hv_tail_bonding")
     date_time_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
     date_time = relationship("DateTimeTable", back_populates="sensor_hv_tail_bonding")
@@ -537,7 +537,7 @@ class SensorHVTailPullTestTable(db.Model):
     files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
     upload_csv: Mapped[str] = mapped_column(String, nullable=True)  # Optional CSV file upload
     # ------------------ parent table --------------------------------
-    userid: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
+    user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user  = relationship("UserTable", back_populates="sensor_hv_tail_pull_test")
     date_time_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
     date_time = relationship("DateTimeTable", back_populates="sensor_hv_tail_pull_test")
@@ -709,7 +709,7 @@ class SkeletonTestTable(db.Model):
     comment: Mapped[str] = mapped_column(String, nullable=True)
     feh_idL: Mapped[int] = mapped_column(Integer, nullable=False)
     # --------------------------------- parent tables ---------------------------
-    userid: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
+    user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="skeleton_test")
 
     datetimeid: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
@@ -747,7 +747,7 @@ class HybridGluingTable(db.Model):
     files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
     comment: Mapped[str] = mapped_column(String, nullable=True)
     # ------------------------------- parent tables----------------------
-    userid: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
+    user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="hybrid_gluing")
 
     datetimeid: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
@@ -814,7 +814,7 @@ class PullTestTable(db.Model):
     files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
     upload_csv: Mapped[str] = mapped_column(String, nullable=True)  # Optional CSV file upload
     # ------------------ parent table --------------------------------
-    userid: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
+    user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user  = relationship("UserTable", back_populates="pull_test")
     date_time_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
     date_time = relationship("DateTimeTable", back_populates="pull_test")
@@ -834,7 +834,7 @@ class WireBondingTable(db.Model):
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
     upload_img: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
     # ------------------ parent table --------------------------------
-    userid: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
+    user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user  = relationship("UserTable", back_populates="wire_bonding")
     date_time_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
     date_time = relationship("DateTimeTable", back_populates="wire_bonding")
@@ -887,7 +887,7 @@ class BurninTestTable(db.Model):
     burnin_box_root_file: Mapped[str] = mapped_column(String, nullable=True)  # Burnin Box Root File
     all_module: Mapped[str] = mapped_column(String, nullable=True) #  [module_id] later change it and build better relation
     # ------------------------ parent tables -------------------------------
-    userid: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
+    user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="burnin_test")
     date_time_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
     date_time = relationship("DateTimeTable", back_populates="burnin_test")
