@@ -1695,10 +1695,10 @@ def save_material_receiving_data_to_db(form_data_dict):
         elif form_data_dict["material_type"] == "VTRx":
             materials = [
                 VTRxTable(
-                    vt_rx_id=vt_rx_id,
+                    vtrx_id=vtrx_id,
                     material_receiver_common_id=material_common_id
-                ) 
-                for vt_rx_id in  form_data_dict["material_data"]["material_ids"]
+                )
+                for vtrx_id in form_data_dict["material_data"]["material_ids"]
             ]
         elif form_data_dict["material_type"] == "Ground Balancer":
             materials = [

@@ -312,7 +312,7 @@ class VTRxTable(db.Model):
     __tablename__ = "VTRxTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields ------------------
-    vt_rx_id: Mapped[str] = mapped_column(String(255), nullable=False)  # Name of the VTRx
+    vtrx_id: Mapped[str] = mapped_column(String(255), nullable=False)  # Name of the VTRx
     # ----------------------------- child tables -----------------------------------
     skeleton_test = relationship("SkeletonTestTable", back_populates="vtrx" )
     # ------------------------------ Parent Tables ----------------------------------
