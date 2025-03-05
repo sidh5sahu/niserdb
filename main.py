@@ -108,7 +108,6 @@ app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{os.path.join(db_dir, "niser
 db.init_app(app)
 
 TABLES = {
-    "User Table"                          : UserTable,
     "DateTime Table"                      : DateTimeTable,
     "Temperature and Humidity Dew Table"  : TempHumiDewTable,
     "Station Table"                       : StationTable,
