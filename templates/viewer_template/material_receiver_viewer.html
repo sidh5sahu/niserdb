@@ -1,5 +1,4 @@
 {% extends "postlogin_base.html" %} 
-
 {% block content %}
 <!DOCTYPE html>
 <html lang="en">
@@ -10,9 +9,9 @@
     <style>
         body {
             font-family: Arial, sans-serif;
+            background-color: rgb(18, 62, 193);
             margin: 0;
             padding: 20px;
-            background-color: rgb(18, 62, 193);
         }
         .container {
             max-width: 1200px;
@@ -21,9 +20,6 @@
             padding: 20px;
             border-radius: 8px;
             box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-        }
-        h3 {
-            color: #333;
         }
         .nav-tabs {
             display: flex;
@@ -48,117 +44,170 @@
         }
         .tab-content {
             padding: 20px;
+        }
+        .card {
             border: 1px solid #ddd;
-            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
         }
-        .table-container {
-            overflow-x: auto;
-        }
-        table {
+        .card img {
             width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
+            height: 150px;
+            object-fit: cover;
         }
-        th, td {
-            border: 1px solid #ddd;
-            padding: 8px;
+        .card-body {
+            padding: 15px;
+            text-align: center;
+        }
+        .card-title {
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .btn-view {
+            margin-top: 10px;
+            width: 100%;
+            background-color: #007bff;
+            color: white;
+            cursor: pointer;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        .modal-content {
+            background-color: #fff;
+            margin: 10% auto;
+            padding: 20px;
+            width: 50%;
+            border-radius: 10px;
             text-align: left;
+            position: relative;
         }
-        th {
-            background-color: #f2f2f2;
+        .modal-header {
+            font-size: 20px;
+            font-weight: bold;
         }
-        img {
-            width: 100px;
-            height: auto;
+        .modal-close {
+            position: absolute;
+            top: 10px;
+            right: 20px;
+            font-size: 24px;
+            cursor: pointer;
         }
     </style>
 </head>
 <body>
 
-    <div class="container">
-        <h2>Material Receiver Information</h2>
+<div class="container">
+    <h2 class="text-center">Material Receiver Information</h2>
 
-        <!-- Material Category Links -->
-        <div class="nav-tabs">
-            <a href="#" class="tab-link active" data-tab="Sensor">Sensor</a>
-            <a href="#" class="tab-link" data-tab="FEH">FEH</a>
-            <a href="#" class="tab-link" data-tab="SEH">SEH</a>
-            <a href="#" class="tab-link" data-tab="Main Bridge">Main Bridge</a>
-            <a href="#" class="tab-link" data-tab="Stump Bridge">Stump Bridge</a>
-            <a href="#" class="tab-link" data-tab="Glue">Glue</a>
-            <a href="#" class="tab-link" data-tab="Kapton Strips">Kapton Strips</a>
-            <a href="#" class="tab-link" data-tab="Optical Fibre">Optical Fibre</a>
-            <a href="#" class="tab-link" data-tab="Wire Bonder">Wire Bonder</a>
-            <a href="#" class="tab-link" data-tab="Add Jig Id">Add Jig Id</a>
-            <a href="#" class="tab-link" data-tab="Others">Others</a>
-            <a href="#" class="tab-link" data-tab="VTRx">VTRx</a>
-            <a href="#" class="tab-link" data-tab="Ground Balancer">Ground Balancer</a>
-        </div>
-
-        <div class="tab-content">
-            {% for category, materials_list in categorized_materials.items() %}
-            <div id="{{ category }}" class="tab-section" style="{% if category != 'Sensor' %}display: none;{% endif %}">
-                <div class="table-container">
-                    <table class="table table-bordered">
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Received From</th>
-                                <th>Received Date</th>
-                                <th>PO Number</th>
-                                <th>Material Name</th>
-                                <th>Image</th>
-                                <th>Comment</th>
-                                <th>User ID</th>
-                                <th>Working Datetime</th>
-                                <th>Record Insertion Datetime</th>
-                                <th>Temp/Humidity/Dew</th>
-                                <th>Station ID</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for material in materials_list %}
-                            <tr>
-                                <td>{{ material.id }}</td>
-                                <td>{{ material.received_from }}</td>
-                                <td>{{ material.received_date }}</td>
-                                <td>{{ material.po_number }}</td>
-                                <td>{{ material.material_name }}</td>
-                                <td>
-                                    {% if material.img %}
-                                        <img src="{{ url_for('static', filename='uploads/station_image/' + material.img) }}" 
-                                             alt="Material Image">
-                                    {% else %}
-                                        No Image
-                                    {% endif %}
-                                </td>
-                                <td>{{ material.comment }}</td>
-                                <td>{{ material.user_id }}</td>
-                                <td>{{ material.working_datetime }}</td>
-                                <td>{{ material.record_insertion_datetime }}</td>
-                                <td>{{ material.temp_humi_dew_id }}</td>
-                                <td>{{ material.station_id }}</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
+    <!-- Material Category Links -->
+    <div class="nav-tabs">
+        {% for category in categorized_materials.keys() %}
+            <a href="#" class="tab-link {% if loop.first %}active{% endif %}" data-tab="{{ category }}">{{ category }}</a>
+        {% endfor %}
     </div>
 
-    <script>
-        document.querySelectorAll('.tab-link').forEach(tab => {
-            tab.addEventListener('click', function() {
-                document.querySelectorAll('.tab-link').forEach(t => t.classList.remove('active'));
-                document.querySelectorAll('.tab-section').forEach(section => section.style.display = 'none');
+    <!-- Material Cards -->
+    <div class="tab-content">
+        {% for category, materials_list in categorized_materials.items() %}
+        <div id="{{ category }}" class="tab-section" style="{% if not loop.first %}display: none;{% endif %}">
+            <div class="row row-cols-1 row-cols-md-3 row-cols-lg-4 g-4">
+                {% for material in materials_list %}
+                <div class="col">
+                    <div class="card">
+                        <img src="{{ url_for('static', filename='uploads/station_image/' + (material.img or 'placeholder.jpg')) }}" alt="Material Image">
+                        <div class="card-body">
+                            <h5 class="card-title">{{ material.material_name }}</h5>
+                            <p class="card-text">Received From: {{ material.received_from }}</p>
+                            <p class="card-text">PO Number: {{ material.po_number }}</p>
+                            <button class="btn btn-primary btn-view" 
+                                data-id="{{ material.id }}"
+                                data-name="{{ material.material_name }}" 
+                                data-received="{{ material.received_from }}"
+                                data-po="{{ material.po_number }}"
+                                data-files="{{ material.files }}"
+                                data-comment="{{ material.comment }}"
+                                data-user="{{ material.user_id }}"
+                                data-working_datetime="{{ material.working_datetime }}"
+                                data-record_insertion_datetime="{{ material.record_insertion_datetime }}"
+                                data-tempid="{{ material.temp_humi_dew_id }}"
+                                data-station="{{ material.station_id }}">
+                                View Details
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
 
-                document.getElementById(this.dataset.tab).style.display = 'block';
-                this.classList.add('active');
-            });
+<!-- Modal for View Details -->
+<div id="detailsModal" class="modal">
+    <div class="modal-content">
+        <span class="modal-close">&times;</span>
+        <h2 class="modal-header">Material Details</h2>
+        <p><strong>ID:</strong> <span id="modal-id"></span></p>
+        <p><strong>Material Name:</strong> <span id="modal-name"></span></p>
+        <p><strong>Received From:</strong> <span id="modal-received"></span></p>
+        <p><strong>PO Number:</strong> <span id="modal-po"></span></p>
+        <p><strong>Files:</strong> <span id="modal-files"></span></p>
+        <p><strong>Comment:</strong> <span id="modal-comment"></span></p>
+        <p><strong>User ID:</strong> <span id="modal-user"></span></p>
+        <p><strong>Working Datetime:</strong> <span id="modal-working_datetime"></span></p>
+        <p><strong>Record Insertion Datetime:</strong> <span id="modal-record_insertion_datetime"></span></p>
+        <p><strong>Temp/Humidity/Dew ID:</strong> <span id="modal-tempid"></span></p>
+        <p><strong>Station ID:</strong> <span id="modal-station"></span></p>
+    </div>
+</div>
+
+<script>
+    // Tab Navigation
+    document.querySelectorAll('.tab-link').forEach(tab => {
+        tab.addEventListener('click', function() {
+            document.querySelectorAll('.tab-link').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-section').forEach(section => section.style.display = 'none');
+
+            document.getElementById(this.dataset.tab).style.display = 'block';
+            this.classList.add('active');
         });
-    </script>
+    });
+
+    // Modal Handling
+    const modal = document.getElementById("detailsModal");
+    const closeModal = document.querySelector(".modal-close");
+
+    document.querySelectorAll(".btn-view").forEach(button => {
+        button.addEventListener("click", function() {
+            modal.style.display = "block";
+            document.getElementById("modal-id").textContent = this.getAttribute("data-id");
+            document.getElementById("modal-name").textContent = this.getAttribute("data-name");
+            document.getElementById("modal-received").textContent = this.getAttribute("data-received");
+            document.getElementById("modal-po").textContent = this.getAttribute("data-po");
+            document.getElementById("modal-files").textContent = this.getAttribute("data-files");
+            document.getElementById("modal-comment").textContent = this.getAttribute("data-comment");
+            document.getElementById("modal-user").textContent = this.getAttribute("data-user");
+            document.getElementById("modal-working_datetime").textContent = this.getAttribute("data-working_datetime");
+            document.getElementById("modal-record_insertion_datetime").textContent = this.getAttribute("data-record_insertion_datetime");
+            document.getElementById("modal-tempid").textContent = this.getAttribute("data-tempid");
+            document.getElementById("modal-station").textContent = this.getAttribute("data-station");
+        });
+    });
+
+    closeModal.addEventListener("click", function() {
+        modal.style.display = "none";
+    });
+</script>
 
 </body>
 </html>
