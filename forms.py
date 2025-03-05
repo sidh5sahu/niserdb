@@ -151,7 +151,6 @@ class SensorHVTailBondingForm(FlaskForm):
     files = MultipleFileField('Upload Files (Optional)')
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField('Save')
-    
 
 class SensorHVTailPullTestForm(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
@@ -159,8 +158,8 @@ class SensorHVTailPullTestForm(FlaskForm):
     dew_point = FloatField("Dew Point", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
     sensor_id = SelectField("Sensor ID", validators=[DataRequired()])
-    station = SelectField("Station", validators=[DataRequired()])
-    jig = SelectField("Jig", validators=[DataRequired()])
+    station_id = SelectField("Station ID", coerce=int, validators=[DataRequired()])
+    jig_id = SelectField("Jig", validators=[DataRequired()])
     excel_file = FileField("Upload CSV/excel", validators=[DataRequired()])
     multi_file = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
@@ -171,7 +170,6 @@ class SensorHVTailEncapsulationForm(FlaskForm):
     humidity = FloatField("Humidity", validators=[DataRequired()])
     dew_point = FloatField("Dew Point", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
-    preparation_time = FloatField("Preparation Time (minutes)", validators=[DataRequired()])
     sensor_id = SelectField('Sensor ID', coerce=int, validators=[DataRequired()])
     jig_id = SelectField('Jig ID', coerce=int, validators=[DataRequired()])
     glue_part_A_id = SelectField('Glue Part A ID', coerce=int, validators=[DataRequired()])
@@ -188,18 +186,14 @@ class SensorKaptonHVIsolationTest(FlaskForm):
     humidity = FloatField("Humidity", validators=[DataRequired()])
     dew_point = FloatField("Dew Point", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
-    sensor_id = SelectField("Sensor ID", validators=[DataRequired()])
-    station = SelectField("Station", validators=[DataRequired()])
+    sensor_id = SelectField("Sensor ID", coerce=int, validators=[DataRequired()])
+    station_id = SelectField("Station ID", coerce=int, validators=[DataRequired()])
     cooling_points = SelectField(
         'Cooling Point',
         choices=[('6 cp', '6 cp'), ('5 cp', '5 cp')],
         validators=[DataRequired()])#auto
     hv_csv = FileField("HV CSV" ,validators=[DataRequired()])
-    
-    
-  # upload csv
-    
-    image = FileField("Upload Image(optional)")
+    files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
     
@@ -218,7 +212,7 @@ class SensorIVTest(FlaskForm):
     iv_csv =  FileField("IV CSV" ,validators=[DataRequired()])
   # upload csv
     
-    image = FileField("Upload Image(optional)")
+    files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
 # ---------------------  HVIV form End------------------------------------------------>
@@ -229,24 +223,26 @@ class SensorGluing(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity", validators=[DataRequired()])
     dew_point = FloatField("Dew Point", validators=[DataRequired()])
+    part_A_batch_no = SelectField("Polytec TC437 partA / Batch No")
+    part_B_batch_no = SelectField("Polytec TC437 partB / Batch No")
+    glue_prepared_at = DateTimeLocalField("Glue Prepared At", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
-    bare_module_id = StringField("Bare_Module ID/Name", validators=[DataRequired()])
+    station_id = SelectField("Station ID", validators=[DataRequired()])
+    jig_id  = SelectField("Jig ID", validators=[DataRequired()])
+    bare_module_id = StringField("Bare_Module ID / Name", validators=[DataRequired()])
     top_sensor_id = SelectField("Top Sensor ID", validators=[DataRequired()])
     bottom_sensor_id = SelectField("Bottom Sensor ID", validators=[DataRequired()])
-    main_bridge_id = SelectField("Main Bridge ID", validators=[DataRequired()])
-    stump_bridge_id = SelectField("Stump Bridge ID", validators=[DataRequired()])
     module_spacing =  SelectField("Module Spacing",choices=[('1.8mm' , '1.8mm')],validators=[DataRequired()])
     cooling_points = SelectField(
         'Cooling Point',
-        choices=[('6 cp', '6 cp'), ('5 cp', '5 cp')],
+        choices=[('5 cp', '5 cp'), ('6 cp', '6 cp')],
         validators=[DataRequired()]
     )
-    jig_id  = SelectField("Jig Id.", validators=[DataRequired()])
-    part_A_batch_no = SelectField("Polytec TC437 partA / Batch No :")
-    part_B_batch_no = SelectField("Polytec TC437 partB / Batch No :")
-    glue_prepared_at = DateTimeLocalField("Glue Prepared At", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
-    station = SelectField("Station", validators=[DataRequired()])
-    multi_file = MultipleFileField("Upload Files (optional)" )
+    main_bridge_L_id = SelectField("Left side Main Bridge ID", validators=[DataRequired()])
+    main_bridge_R_id = SelectField("Right side Main Bridge ID ", validators=[DataRequired()])
+    stump_bridge_seh_id = SelectField("SEH side Stump Bridge ID", validators=[DataRequired()])
+    stump_bridge_gb_id = SelectField("GB side Stump Bridge ID (Optional)", validators=[Optional()])
+    multi_file = MultipleFileField("Upload Files (Optional)" )
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
 
