@@ -396,8 +396,8 @@ def add_data():
         form = SensorHVTailBondingForm()
         form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id")
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
-        form.bond_wire_id.choices = get_field_values_with_id(BondWireTable, "spool_no")
-        form.wire_bonder_wedge_tool_id.choices = get_field_values_with_id(WireBonderWedgeToolTable, "wedge_no")
+        form.bond_wire_id.choices = get_field_values_with_id(BondWireTable, "spool_id")
+        form.wire_bonder_wedge_tool_id.choices = get_field_values_with_id(WireBonderWedgeToolTable, "wedge_tool_id")
         form.station_id.choices = get_station_info()
         if is_choice_empty(workflow_name,form):
             workflow_name=="Material Receiver"
