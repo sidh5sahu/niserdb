@@ -476,7 +476,8 @@ def add_data():
     elif workflow_name =="Needle Metrology":
         form = NeedleMetrologyForm()
         form.bare_module_id.choices = get_field_values_with_id(SensorGluingTable, "bare_module_id")
-        form.station.choices = get_station_info()
+        form.jig_id.choices = get_field_values_with_id(JigTable, "name")
+        form.station_id.choices = get_station_info()
         # form.bare_module_id.choices = [(bare_module.bare_module_id, bare_module.bare_module_id) for bare_module in bare_module_ids]
         if form.validate_on_submit():
             data_needle_form = get_dict_needle_metrology(form)
@@ -946,12 +947,14 @@ def get_dict_needle_metrology(form):
         "dew_point": form.dew_point.data,
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "bare_module_id": form.bare_module_id.data,
-        "station_id":int(form.station.data),
-        "x_coordinate": form.x_coordinate.data,
-        "y_coordinate": form.y_coordinate.data,
-        "del_theta": form.del_theta.data,
-        "csv_excel": save_single_file(form.csv_excel.data , sub_directory="needle_metrology_resources"),
-        "image": save_multi_files(form.image.data , sub_directory="needle_metrology_resources"),
+        "station_id": int(form.station_id.data),
+        "jig_id": form.jig_id.data,
+        "delta_x": form.delta_x.data,
+        "delta_y": form.delta_y.data,
+        "rotation": form.rotation.data,
+        "top_csv_file": save_single_file(form.top_csv_file.data, sub_directory="needle_metrology_resources"),
+        "bottom_csv_file": save_single_file(form.bottom_csv_file.data, sub_directory="needle_metrology_resources"),
+        "files": save_multi_files(form.files.data, sub_directory="needle_metrology_resources"),
         "comment": form.comment.data
     }
     return data_dict
@@ -1348,22 +1351,20 @@ def save_needle_data(data_dict):
         "dew_point": data_dict.get("dew_point", 0.0),
         "humidity": data_dict.get("humidity", 0.0)
     })
-    delta_x = float(data_dict.get("x_coordinate"))
-    delta_y = float(data_dict.get("y_coordinate"))
-    rotation = float(data_dict.get("del_theta"))
 
     needle_metrology_record = NeedleMetrologyTable(
         user_id=get_current_user_id(),  # Ensure this is correctly set
-        delta_x=delta_x,
-        delta_y=delta_y,
-        rotation=rotation,
-        data_file=data_dict.get("csv_excel", None),  # Store CSV/Excel file path
-        image=data_dict.get("image", None),
+        delta_x= float(data_dict.get("delta_x")),
+        delta_y= float(data_dict.get("delta_y")),
+        rotation= float(data_dict.get("rotation")),
+        top_csv_file=data_dict.get("top_csv_file"),
+        bottom_csv_file=data_dict.get("bottom_csv_file"),
+        files=data_dict.get("files"),
         comment=data_dict.get("comment", ""),
         datetime_id=save_datetime_to_db(data_dict.get("working_datetime")),  # Ensure this is correctly set
         temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
         sensor_gluing_id=int(data_dict.get("bare_module_id")),  # Convert to int
-        jig_id=1,  # Convert to int if available
+        jig_id=int(data_dict.get("jig_id")),  # Convert to int
         station_id=int(data_dict.get("station_id")),  # Convert to int
     )
 

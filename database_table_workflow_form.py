@@ -687,8 +687,9 @@ class NeedleMetrologyTable(db.Model):
     delta_x: Mapped[float] = mapped_column(Float, nullable=False)
     delta_y: Mapped[float] = mapped_column(Float, nullable=False)
     rotation: Mapped[float] = mapped_column(Float, nullable=False)
-    data_file: Mapped[str] = mapped_column(String, nullable=True)
-    image: Mapped[str] = mapped_column(String, nullable=True)      # For storing image files
+    top_csv_file: Mapped[str] = mapped_column(String, nullable=True)
+    bottom_csv_file: Mapped[str] = mapped_column(String, nullable=True)
+    files: Mapped[str] = mapped_column(String, nullable=True)      # For storing image files
     comment: Mapped[str] = mapped_column(String, nullable=True)  # For storing comments
     # --------------------------- Parent tables -----------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
@@ -707,7 +708,7 @@ class NeedleMetrologyTable(db.Model):
     jig = relationship("JigTable", back_populates="needle_metrology")
 
     station_id: Mapped[int] = mapped_column(ForeignKey("StationTable.id"), nullable=False)
-    station =relationship("StationTable",back_populates="needle_metrology")
+    station = relationship("StationTable",back_populates="needle_metrology")
 
 class SkeletonTestTable(db.Model):
     __tablename__ = "SkeletonTestTable"
