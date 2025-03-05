@@ -265,7 +265,8 @@ class MainBridgeTable(db.Model):
     # fields
     main_bridge_id: Mapped[str] = mapped_column(String(255), nullable=False)  # Name of the main bridge
     # ------------------------------- child Tables -----------------------------------
-    sensor_gluing = relationship("SensorGluingTable", back_populates="main_bridge" )
+    sensor_gluing_bridge_R = relationship("SensorGluingTable", foreign_keys="[SensorGluingTable.main_bridge_R_id]", back_populates="main_bridge_R")
+    sensor_gluing_bridge_L = relationship("SensorGluingTable", foreign_keys="[SensorGluingTable.main_bridge_L_id]", back_populates="main_bridge_L")
     v_main_bridge = relationship("VMainBridgeTable", back_populates="main_bridge" )
     # ------------------------------- Parent Tables ------------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
@@ -277,7 +278,8 @@ class StumpBridgeTable(db.Model):
     # Fields
     stump_bridge_id: Mapped[str] = mapped_column(String(255), nullable=False)  # Name of the stump bridge
     # ------------------------------- child tables ---------------------------------
-    sensor_gluing = relationship("SensorGluingTable", back_populates="stump_bridge" )
+    sensor_gluing_bridge_SEH = relationship("SensorGluingTable", foreign_keys="[SensorGluingTable.stump_bridge_SEH_id]", back_populates="stump_bridge_SEH")
+    sensor_gluing_bridge_GB = relationship("SensorGluingTable", foreign_keys="[SensorGluingTable.stump_bridge_GB_id]", back_populates="stump_bridge_GB")
     v_stump_bridge = relationship("VStumpBridgeTable", back_populates="stump_bridge" )
     # ------------------------------- Parent Tables --------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
@@ -651,11 +653,15 @@ class SensorGluingTable(db.Model):
     top_sensor_id: Mapped[int] = mapped_column(ForeignKey("SensorTable.id"), nullable=False)
     sensor = relationship("SensorTable", back_populates="sensor_gluing")
 
-    mainbridgeid: Mapped[int] = mapped_column(ForeignKey("MainBridgeTable.id"), nullable=False)
-    main_bridge = relationship("MainBridgeTable", back_populates="sensor_gluing")
+    main_bridge_R_id: Mapped[int] = mapped_column(ForeignKey("MainBridgeTable.id"), nullable=False)
+    main_bridge_R = relationship("MainBridgeTable", foreign_keys=[main_bridge_R_id], back_populates="sensor_gluing_bridge_R")
+    main_bridge_L_id: Mapped[int] = mapped_column(ForeignKey("MainBridgeTable.id"), nullable=False)
+    main_bridge_L = relationship("MainBridgeTable", foreign_keys=[main_bridge_L_id], back_populates="sensor_gluing_bridge_L")
 
-    stumpbridge_id: Mapped[int] = mapped_column(ForeignKey("StumpBridgeTable.id"), nullable=False)
-    stump_bridge = relationship("StumpBridgeTable", back_populates="sensor_gluing")
+    stump_bridge_SEH_id: Mapped[int] = mapped_column(ForeignKey("StumpBridgeTable.id"), nullable=False)
+    stump_bridge_SEH = relationship("StumpBridgeTable", foreign_keys=[stump_bridge_SEH_id], back_populates="sensor_gluing_bridge_SEH")
+    stump_bridge_GB_id: Mapped[int] = mapped_column(ForeignKey("StumpBridgeTable.id"), nullable=True)
+    stump_bridge_GB = relationship("StumpBridgeTable", foreign_keys=[stump_bridge_GB_id], back_populates="sensor_gluing_bridge_GB")
 
     jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
     jig = relationship("JigTable", back_populates="sensor_gluing")
