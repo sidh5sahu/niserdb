@@ -508,7 +508,8 @@ def add_data():
         form.skeleton_id.choices = get_field_values_with_id(SkeletonTestTable,"skeleton_id")
         form.part_A_batch_no.choices = get_field_values_with_id(GlueTable, "glue_batch_id")
         form.part_B_batch_no.choices = get_field_values_with_id(GlueTable, "glue_batch_id")
-        form.station.choices = get_station_info()
+        form.station_id.choices = get_station_info()
+        form.jig_id.choices = get_field_values_with_id(JigTable,"name")
         if form.validate_on_submit():
             hybrid_data_dict = get_hybrid_gluing_form_data(form)
             print(hybrid_data_dict)
@@ -982,7 +983,7 @@ def get_skeleton_test_form_data(form):
     }
 
 def get_hybrid_gluing_form_data(form):
-    filenames_cs = save_multi_files(form.multi_file.data, sub_directory = "hybrid_gluing_resources")
+    filenames_cs = save_multi_files(form.files.data, sub_directory = "hybrid_gluing_resources")
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
@@ -994,7 +995,8 @@ def get_hybrid_gluing_form_data(form):
         "part_A_batch_no": form.part_A_batch_no.data,
         "part_B_batch_no": form.part_B_batch_no.data,
         "glue_prepared_at": form.glue_prepared_at.data,
-        "station_id":int(form.station.data),
+        "station_id": int(form.station_id.data),
+        "jig_id": form.jig_id.data,
         "files": filenames_cs,
         "comment": form.comment.data,
     }
@@ -1412,18 +1414,17 @@ def save_hybrid_gluing_data(data_dict):
         files=data_dict.get("files", None),
         comment=data_dict.get("comment", ""),
         module_id=data_dict.get("module_id"),  # If module_id should be bare_module_id
-        sensorgluing_id=data_dict.get("bare_module_id"),
-        skeletontest_id=data_dict.get("skeleton_id"),
+        sensor_gluing_id=data_dict.get("bare_module_id"),
+        skeleton_test_id=data_dict.get("skeleton_id"),
         glue_part_A_id=int(data_dict.get("part_A_batch_no", 0)),  # Convert to int
         glue_part_B_id=int(data_dict.get("part_B_batch_no", 0)),  # Convert to int
         glue_prepared_at=data_dict.get("glue_prepared_at"),
         station_id=int(data_dict.get("station_id")),
-        jig_id =1, # not included in forms 
-        datetimeid=save_datetime_to_db(data_dict.get("working_datetime")),  # Ensure datetime_id is correctly set
+        jig_id = int(data_dict.get("jig_id")),
+        datetime_id=save_datetime_to_db(data_dict.get("working_datetime")),  # Ensure datetime_id is correctly set
         temp_humi_dew_id=temp_humi_dew_id,  # Ensure tempid is correctly set
         user_id=get_current_user_id() # Ensure user_id is correctly set
     )
-
     db.session.add(hybrid_gluing_record)  # Add to session
     db.session.commit()  # Commit transaction
 

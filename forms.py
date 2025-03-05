@@ -297,8 +297,9 @@ class HybridGluingForm(FlaskForm):
     part_A_batch_no = SelectField("Polytec TC437 partA / Batch No :")
     part_B_batch_no = SelectField("Polytec TC437 partB / Batch No :")
     glue_prepared_at = DateTimeLocalField("Glue Prepared At", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
-    station = SelectField("Station", validators=[DataRequired()])
-    multi_file = MultipleFileField("Upload Files (optional)" )
+    station_id = SelectField("Station", validators=[DataRequired()])
+    jig_id = SelectField("Jig", validators=[DataRequired()])
+    files = MultipleFileField("Upload Files (Optional)" )
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
 
@@ -333,9 +334,6 @@ class ModuleData(FlaskForm):
 
 # --------------------- Module Save form End -------------------------------------------->
 
-# <---------------------- Wire Bonding Form Start (workflow) -----------------------------
-
-
 class WireBondingForm(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity", validators=[DataRequired()])
@@ -365,8 +363,6 @@ class PullTestForm(FlaskForm):
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
 
-# ------------------------- Wire Bond Form End ----------------------------------------->
-
 # <------------------------- NoiseTestForm Start (workflow)----------------------------
 
 class NoiseTestForm_GIPHT(FlaskForm):
@@ -383,10 +379,3 @@ class NoiseTestForm_GIPHT(FlaskForm):
     upload_folder5 = FileField("ROOT File:",validators=[DataRequired()])
     comment = TextAreaField("Comments", validators=[Optional()])
     submit= SubmitField("Save")
-
-# add two a table with 2 column 5 rows with module id field and add 4 root file
-
-
-
-# ------------------------- Noise Test form End ------------------------------------>
-
