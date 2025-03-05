@@ -1,12 +1,13 @@
-{% extends "postlogin_base.html" %} 
+{% extends "postlogin_base.html" %}
 
 {% block content %}
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HV Form Information</title>
+    <title>Noise Test GIPHT Information</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -25,6 +26,30 @@
         h3 {
             color: #333;
         }
+        .material-selection {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .material-option {
+            padding: 10px 20px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            font-weight: bold;
+            color: #007bff;
+            border: 1px solid #ddd;
+            transition: all 0.3s ease-in-out;
+        }
+        .material-option.active {
+            background-color: #007bff;
+            color: white;
+        }
+        .material-option:hover {
+            font-weight: bold;
+        }
         table {
             width: 100%;
             border-collapse: collapse;
@@ -39,55 +64,97 @@
             background-color: #f2f2f2;
         }
     </style>
+    <script>
+        function filterTable(material) {
+            let rows = document.querySelectorAll("#inspectionTable tbody tr");
+            document.querySelectorAll('.material-option').forEach(el => el.classList.remove('active'));
+            document.getElementById(material).classList.add('active');
+            
+            rows.forEach(row => {
+                let materialCell = row.querySelector("td:nth-child(4)"); // Material ID column
+                if (material === "all" || materialCell.textContent.trim() === material) {
+                    row.style.display = "";
+                } else {
+                    row.style.display = "none";
+                }
+            });
+        }
+    </script>
 </head>
 <body>
 
     <div class="container">
-        <h3>HV Form Information</h3>
-        <table class="table table-bordered table-striped">
+        <h3>Noise Test GIPHT Information</h3>
+    
+        <table id="inspectionTable" class="table table-bordered table-striped">
             <thead>
                 <tr>
                     <th>ID</th>
-                    <th>Cooling Point</th>
-                    <th>Image</th>
-                    <th>Comments</th>
-                    <th>Glue ID A</th>
-                    <th>Glue ID B</th>
-                    <th>Sensor ID</th>
-                    <th>Jig ID</th>
-                    <th>Gluer</th>
-                    <th>DateTime</th>
+                    <th>Aldrino File</th>
+                    <th>HV File</th>
+                    <th>LV File</th>
+                    <th>IV File</th>
+                    <th>Root File</th>
+                    <th>Comment</th>
+                    <th>User ID</th>
+                    <th>Datetime ID</th>
+                    <th>Temp/Humidity/Dew ID</th>
+                    <th>Hybrid Gluing ID</th>
                     <th>Station ID</th>
-                    <th>Temp/Humidity/Dew</th>
                 </tr>
             </thead>
             <tbody>
-                {% for hv in hv_forms %}
+                {% for inspection in inspections %}
                 <tr>
-                    <td>{{ hv.id }}</td>
-                    <td>{{ hv.cooling_point }}</td>
+                    <td>{{ inspection.id }}</td>
                     <td>
-                        {% if hv.image %}
-                            <img src="{{ url_for('static', filename='uploads/station_image/' + hv.image) }}" alt="HV Form Image" width="100">
+                        {% if inspection.aldrino_file %}
+                            <a href="{{ url_for('static', filename='uploads/noise_test_gipht/' + inspection.aldrino_file) }}" target="_blank">Download</a>
                         {% else %}
-                            No Image
+                            No File
                         {% endif %}
                     </td>
-                    <td>{{ hv.comment }}</td>
-                    <td>{{ hv.glue_idA }}</td>
-                    <td>{{ hv.glue_idB }}</td>
-                    <td>{{ hv.sensor_id }}</td>
-                    <td>{{ hv.jig_id }}</td>
-                    <td>{{ hv.user_id }}</td>
-                    <td>{{ hv.datetime_id }}</td>
-                    <td>{{ hv.station_id }}</td>
-                    <td>{{ hv.temp_humi_dewid }}</td>
+                    <td>
+                        {% if inspection.hv_file %}
+                            <a href="{{ url_for('static', filename='uploads/noise_test_gipht/' + inspection.hv_file) }}" target="_blank">Download</a>
+                        {% else %}
+                            No File
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if inspection.lv_file %}
+                            <a href="{{ url_for('static', filename='uploads/noise_test_gipht/' + inspection.lv_file) }}" target="_blank">Download</a>
+                        {% else %}
+                            No File
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if inspection.iv_file %}
+                            <a href="{{ url_for('static', filename='uploads/noise_test_gipht/' + inspection.iv_file) }}" target="_blank">Download</a>
+                        {% else %}
+                            No File
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if inspection.root_file %}
+                            <a href="{{ url_for('static', filename='uploads/noise_test_gipht/' + inspection.root_file) }}" target="_blank">Download</a>
+                        {% else %}
+                            No File
+                        {% endif %}
+                    </td>
+                    <td>{{ inspection.comment }}</td>
+                    <td>{{ inspection.user_id }}</td>
+                    <td>{{ inspection.datetimeid }}</td>
+                    <td>{{ inspection.temp_humi_dew_id }}</td>
+                    <td>{{ inspection.hybrid_gluing_id }}</td>
+                    <td>{{ inspection.station_id }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
-
+    
 </body>
 </html>
+
 {% endblock %}

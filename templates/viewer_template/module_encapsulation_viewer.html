@@ -6,7 +6,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HV Form Information</title>
+    <title>Module Encapsulation Information</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -43,45 +43,45 @@
 <body>
 
     <div class="container">
-        <h3>HV Form Information</h3>
+        <h3>Module Encapsulation Information</h3>
         <table class="table table-bordered table-striped">
             <thead>
                 <tr>
                     <th>ID</th>
-                    <th>Cooling Point</th>
-                    <th>Image</th>
-                    <th>Comments</th>
-                    <th>Glue ID A</th>
-                    <th>Glue ID B</th>
-                    <th>Sensor ID</th>
+                    <th>Glue Prepared At</th>
+                    <th>Comment</th>
+                    <th>Files</th>
+                    <th>DateTime ID</th>
+                    <th>User ID</th>
+                    <th>Temp/Humidity/Dew ID</th>
+                    <th>Hybrid Gluing ID</th>
                     <th>Jig ID</th>
-                    <th>Gluer</th>
-                    <th>DateTime</th>
+                    <th>Glue Part A ID</th>
+                    <th>Glue Part B ID</th>
                     <th>Station ID</th>
-                    <th>Temp/Humidity/Dew</th>
                 </tr>
             </thead>
             <tbody>
                 {% for hv in hv_forms %}
                 <tr>
                     <td>{{ hv.id }}</td>
-                    <td>{{ hv.cooling_point }}</td>
+                    <td>{{ hv.glue_prepared_at }}</td>
+                    <td>{{ hv.comment }}</td>
                     <td>
-                        {% if hv.image %}
-                            <img src="{{ url_for('static', filename='uploads/station_image/' + hv.image) }}" alt="HV Form Image" width="100">
+                        {% if hv.files %}
+                            <a href="{{ url_for('static', filename='uploads/module_encapsulation/' + hv.files) }}" target="_blank">Download</a>
                         {% else %}
-                            No Image
+                            No Files
                         {% endif %}
                     </td>
-                    <td>{{ hv.comment }}</td>
-                    <td>{{ hv.glue_idA }}</td>
-                    <td>{{ hv.glue_idB }}</td>
-                    <td>{{ hv.sensor_id }}</td>
-                    <td>{{ hv.jig_id }}</td>
-                    <td>{{ hv.user_id }}</td>
                     <td>{{ hv.datetime_id }}</td>
+                    <td>{{ hv.user_id }}</td>
+                    <td>{{ hv.temp_humi_dew_id }}</td>
+                    <td>{{ hv.hybrid_gluing_id }}</td>
+                    <td>{{ hv.jig_id }}</td>
+                    <td>{{ hv.glue_part_A_id }}</td>
+                    <td>{{ hv.glue_part_B_id }}</td>
                     <td>{{ hv.station_id }}</td>
-                    <td>{{ hv.temp_humi_dewid }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
