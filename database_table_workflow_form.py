@@ -48,7 +48,7 @@ class UserTable(UserMixin, db.Model):
     module_encapsulation = relationship("ModuleEncapsulationTable", back_populates="user" )
     pull_test = relationship("PullTestTable", back_populates="user" )
     wire_bonding = relationship("WireBondingTable", back_populates="user" )
-    noise_test2 = relationship("NoiseTestGIPHTTable", back_populates="user" )
+    noise_test = relationship("NoiseTestGIPHTTable", back_populates="user" )
     burnin_test = relationship("BurninTestTable", back_populates="user" )
 
 class DateTimeTable(db.Model):
@@ -77,7 +77,7 @@ class DateTimeTable(db.Model):
     module_encapsulation = relationship("ModuleEncapsulationTable", back_populates="date_time" )
     pull_test = relationship("PullTestTable", back_populates="date_time" )
     wire_bonding = relationship("WireBondingTable", back_populates="date_time" )
-    noise_test2 = relationship("NoiseTestGIPHTTable", back_populates="date_time" )
+    noise_test = relationship("NoiseTestGIPHTTable", back_populates="date_time" )
     burnin_test = relationship("BurninTestTable", back_populates="date_time" )
 
 class StationTable(db.Model):
@@ -114,7 +114,7 @@ class StationTable(db.Model):
     module_encapsulation = relationship("ModuleEncapsulationTable", back_populates="station")
     pull_test = relationship("PullTestTable", back_populates="station")
     wire_bonding = relationship("WireBondingTable", back_populates="station")
-    noise_test2 = relationship("NoiseTestGIPHTTable", back_populates="station")
+    noise_test = relationship("NoiseTestGIPHTTable", back_populates="station")
     burnin_test = relationship("BurninTestTable", back_populates="station")
 
 # --------------------------- Basic Form ---------------------------------------------!
@@ -134,7 +134,7 @@ class TempHumiDewTable(db.Model):
     module_encapsulation = relationship("ModuleEncapsulationTable", back_populates="temp_humi_dew")
     pull_test = relationship("PullTestTable", back_populates="temp_humi_dew")
     wire_bonding = relationship("WireBondingTable", back_populates="temp_humi_dew")
-    noise_test2 = relationship("NoiseTestGIPHTTable", back_populates="temp_humi_dew")
+    noise_test = relationship("NoiseTestGIPHTTable", back_populates="temp_humi_dew")
     burnin_test = relationship("BurninTestTable", back_populates="temp_humi_dew")
     needle_metrology = relationship("NeedleMetrologyTable", back_populates="temp_humi_dew")
     skeleton_test = relationship("SkeletonTestTable", back_populates="temp_humi_dew")
@@ -475,7 +475,7 @@ class KaptonGluingTable(db.Model):
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields
     glue_prepared_at: Mapped[datetime.datetime] = mapped_column(DateTime, nullable=False)
-    cooling_point: Mapped[str] = mapped_column(Enum('5cp', '6cp', name='cooling_point_enum'), nullable=False)
+    cooling_point: Mapped[int] = mapped_column(Integer, nullable=False)
     files: Mapped[str] = mapped_column(String(2000), nullable=True)  # Image path or URL
     comment: Mapped[str] = mapped_column(Text, nullable=True)  # Comment field
     # ---------------------------- Parent Tables ---------------------------
@@ -634,7 +634,7 @@ class SensorGluingTable(db.Model):
     # fields
     bare_module_id: Mapped[str] = mapped_column(String(1000), nullable=False)
     module_spacing: Mapped[float] = mapped_column(Integer, nullable=False)
-    cooling_point: Mapped[str] = mapped_column(Enum('5cp', '6cp', name='cooling_point_enum'), nullable=False)
+    cooling_point: Mapped[int] = mapped_column(Integer, nullable=False)
     glue_prepared_at: Mapped[datetime.datetime] = mapped_column(DateTime, nullable=False)
     files: Mapped[str] = mapped_column(String(2000), nullable=True)  # Image path or URL
     comment: Mapped[str] = mapped_column(Text, nullable=True)  # Comment field
@@ -763,7 +763,7 @@ class HybridGluingTable(db.Model):
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="hybrid_gluing")
 
-    datetimeid: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
+    datetime_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
     date_time = relationship("DateTimeTable", back_populates="hybrid_gluing")
 
     temp_humi_dew_id: Mapped[int] = mapped_column(ForeignKey("TempHumiDewTable.id"), nullable=False)
@@ -774,10 +774,10 @@ class HybridGluingTable(db.Model):
     glue_part_B_id: Mapped[int] = mapped_column(ForeignKey("GlueTable.id"), nullable=False)
     glue_part_B = relationship("GlueTable", foreign_keys=[glue_part_B_id], back_populates="hybrid_gluing_part_B")
 
-    sensorgluing_id: Mapped[int] = mapped_column(ForeignKey("SensorGluingTable.id"), nullable=False)
+    sensor_gluing_id: Mapped[int] = mapped_column(ForeignKey("SensorGluingTable.id"), nullable=False)
     sensor_gluing = relationship("SensorGluingTable", back_populates="hybrid_gluing")
 
-    skeletontest_id: Mapped[int] = mapped_column(ForeignKey("SkeletonTestTable.id"), nullable=False)
+    skeleton_test_id: Mapped[int] = mapped_column(ForeignKey("SkeletonTestTable.id"), nullable=False)
     skeleton_test = relationship("SkeletonTestTable", back_populates="hybrid_gluing")
 
     jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
@@ -789,7 +789,7 @@ class HybridGluingTable(db.Model):
     module_encapsulation = relationship("ModuleEncapsulationTable", back_populates="hybrid_gluing")
     pull_test = relationship("PullTestTable", back_populates="hybrid_gluing")
     wire_bonding = relationship("WireBondingTable", back_populates="hybrid_gluing")
-    noise_test2 = relationship("NoiseTestGIPHTTable", back_populates="hybrid_gluing")
+    noise_test = relationship("NoiseTestGIPHTTable", back_populates="hybrid_gluing")
     burnin_test = relationship("BurninTestTable", back_populates="hybrid_gluing")
 
 class ModuleEncapsulationTable(db.Model):
@@ -825,7 +825,7 @@ class PullTestTable(db.Model):
     quadrant: Mapped[str] = mapped_column(String, nullable=False)
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
     files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
-    upload_csv: Mapped[str] = mapped_column(String, nullable=True)  # Optional CSV file upload
+    excel_file: Mapped[str] = mapped_column(String, nullable=True)  # Optional CSV file upload
     # ------------------ parent table --------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user  = relationship("UserTable", back_populates="pull_test")
@@ -879,15 +879,15 @@ class NoiseTestGIPHTTable(db.Model):
     # Relationship with othertables
     # ------------------- parents ------------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
-    user = relationship("UserTable", back_populates="noise_test2")
+    user = relationship("UserTable", back_populates="noise_test")
     datetimeid: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
-    date_time = relationship("DateTimeTable", back_populates="noise_test2")
+    date_time = relationship("DateTimeTable", back_populates="noise_test")
     temp_humi_dew_id: Mapped[int] = mapped_column(ForeignKey("TempHumiDewTable.id"), nullable=False)
-    temp_humi_dew = relationship("TempHumiDewTable", back_populates="noise_test2")
+    temp_humi_dew = relationship("TempHumiDewTable", back_populates="noise_test")
     hybrid_gluing_id: Mapped[int] = mapped_column(ForeignKey("HybridGluingTable.id"), nullable=False)
-    hybrid_gluing = relationship("HybridGluingTable", back_populates="noise_test2")
+    hybrid_gluing = relationship("HybridGluingTable", back_populates="noise_test")
     station_id: Mapped[int] = mapped_column(ForeignKey("StationTable.id"), nullable=False)
-    station =relationship("StationTable",back_populates="noise_test2")
+    station =relationship("StationTable",back_populates="noise_test")
 
 class BurninTestTable(db.Model):
     __tablename__ = "BurninTestTable"
