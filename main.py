@@ -363,7 +363,6 @@ def add_data():
             return redirect(url_for('add_data',workflow_name="Material Receiver"))
 
         if form.validate_on_submit():
-            filenames_cs = save_multi_files(form.multi_file.data,sub_directory = "kapton_gluing_resources")
             data_dict = get_dict_kapton_gluing_form(form)
             save_kapton_data(data_dict)
             #SaveToDataBase().save_kapton_gluing_form(form,db, app.config['UPLOADS'])
@@ -381,7 +380,6 @@ def add_data():
             return redirect(url_for('add_data',workflow_name="Material Receiver"))
 
         if form.validate_on_submit():
-            filenames_cs = save_multi_files(form.files.data, sub_directory="sensor_hv_tail_bonding_resources")
             data_dict = get_dict_sensor_hv_tail_bonding_form(form)
             save_sensor_hv_tail_bonding_data(data_dict)
             return redirect(url_for('work_flow'))
@@ -392,8 +390,6 @@ def add_data():
         form.station.choices = get_station_info()
         form.jig.choices = get_field_values_with_id(JigTable,"name")
         if form.validate_on_submit():
-            excel_filename = save_single_file(form.excel_file.data, sub_directory="sensor_hv_tail_pull_test_resources")
-            filenames_cs = save_multi_files(form.files.data,sub_directory="sensor_hv_tail_pull_test_resources")
             sensor_hv_tail_pull_test_data_dict = get_sensor_hv_tail_pull_test_form_data(form)
             save_sensor_hv_tail_pull_test_data(sensor_hv_tail_pull_test_data_dict)
             print(sensor_hv_tail_pull_test_data_dict)
@@ -407,8 +403,7 @@ def add_data():
         form.glue_part_B_id.choices = get_field_values_with_id(GlueTable, "glue_batch_id")
         form.station_id.choices = get_station_info()
         if form.validate_on_submit():
-            filenames_cs = save_multi_files(form.files.data, sub_directory="sensor_hv_tail_encapsulation_resources")
-            data_dict = get_dict_sensor_hv_tail_encapsulation_form(form, filenames_cs)
+            data_dict = get_dict_sensor_hv_tail_encapsulation_form(form)
             save_sensor_hv_tail_encapsulation_data(data_dict)
             return redirect(url_for('work_flow'))
 
@@ -451,7 +446,6 @@ def add_data():
         form.stump_bridge_id.choices = get_field_values_with_id(StumpBridgeTable, "stump_bridge_id")
         form.station.choices = get_station_info()
         if form.validate_on_submit():
-            filenames_cs = save_multi_files(form.multi_file.data, sub_directory = "sensor_gluing_resources")
             dict_sensor_gluing_data = get_dict_sensor_gluing_form(form)
             print(dict_sensor_gluing_data)
             save_sens_gluing(dict_sensor_gluing_data)
@@ -493,7 +487,6 @@ def add_data():
         form.part_B_batch_no.choices = get_field_values_with_id(GlueTable, "glue_batch_id")
         form.station.choices = get_station_info()
         if form.validate_on_submit():
-            filenames_cs = save_multi_files(form.multi_file.data, sub_directory = "hybrid_gluing_resources")
             hybrid_data_dict = get_hybrid_gluing_form_data(form)
             print(hybrid_data_dict)
             save_hybrid_gluing_data(hybrid_data_dict)
@@ -508,7 +501,6 @@ def add_data():
         form.jig.choices = get_field_values_with_id(JigTable,"name")
         form.station.choices = get_station_info()
         if form.validate_on_submit():
-            filenames_cs = save_multi_files(form.multi_file.data, sub_directory = "module_encapsulation_resources")
             module_encapsulation_data_dict = get_module_encapsulation_form_data(form)
             save_module_encapsulation_data(module_encapsulation_data_dict)
             print(module_encapsulation_data_dict)
@@ -521,7 +513,6 @@ def add_data():
         form.jig.choices = get_field_values_with_id(JigTable,"name")
         form.quadrant.choices = ["Bottom Left", "Bottom Right", "Top Left", "Top Right"]
         if form.validate_on_submit():
-            filenames_cs = save_multi_files(form.files.data, sub_directory="pull_test_resources")
             pull_test_data_dict = get_pull_test_form_data(form)
             save_pull_test_data(pull_test_data_dict)
             print(pull_test_data_dict)
@@ -537,7 +528,6 @@ def add_data():
         form.bond_wire_id.choices = get_field_values_with_id(BondWireTable,"spool_no")
         form.wedge_tool_id.choices = get_field_values_with_id(WireBonderWedgeToolTable,"wedge_no")
         if form.validate_on_submit():
-            filenames_cs = save_multi_files(form.files.data, sub_directory="wire_bonding_resources")
             data_dict = wire_bonding_form_dict(form)
             save_wire_bonding_data(data_dict)
             return redirect(url_for('work_flow'))
@@ -554,7 +544,6 @@ def add_data():
         
     elif workflow_name == "Burnin Test":
         if request.method =="POST":
-            filenames_cs = save_multi_request_files(request.files, sub_directory = "burnin_test_resources")
             data_dict   = burnin_form_dict(request.form)
             save_burnin_test_data(data_dict)
             print(data_dict)
@@ -941,7 +930,7 @@ def get_dict_needle_metrology(form):
         "y_coordinate": form.y_coordinate.data,
         "del_theta": form.del_theta.data,
         "csv_excel": save_single_file(form.csv_excel.data , sub_directory="needle_metrology_resources"),
-        "image": save_single_file(form.image.data , sub_directory="needle_metrology_resources"),
+        "image": save_multi_files(form.image.data , sub_directory="needle_metrology_resources"),
         "comment": form.comment.data
     }
     return data_dict
@@ -1011,7 +1000,7 @@ def get_pull_test_form_data(form):
         "quadrant": form.quadrant.data,
         "excel_file": save_single_file(form.excel_file.data, sub_directory = "pull_test_resources"),
         "comment": form.comment.data,
-        "img":save_single_file(form.img.data, sub_directory = "pull_test_resources"),
+        "img":save_multi_files(form.img.data, sub_directory = "pull_test_resources"),
     }
 
 def get_sensor_hv_tail_pull_test_form_data(form):
