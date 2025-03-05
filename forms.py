@@ -151,7 +151,6 @@ class SensorHVTailBondingForm(FlaskForm):
     files = MultipleFileField('Upload Files (Optional)')
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField('Save')
-    
 
 class SensorHVTailPullTestForm(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])

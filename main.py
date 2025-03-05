@@ -106,21 +106,45 @@ db_dir = os.path.join(os.path.abspath(os.path.dirname(__file__)), 'DATABASE/DB')
 app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{os.path.join(db_dir, "nisers.db")}'
 db.init_app(app)
 
-TABLES = {
-    'User Table': UserTable, 'DateTime Table': DateTimeTable, 'Station Table': StationTable, 
-    'TempHumiDew Table': TempHumiDewTable, 'Material Receiver Common Table': MaterialReceivingCommonTable, 
-    'Sensor Table': SensorTable, 'FEH Table': FEHTable, 'SEH Table': SEHTable, 'Main Bridge Table': MainBridgeTable, 
-    'Stump Bridge Table': StumpBridgeTable, 'Kapton Strips Table': KaptonStripsTable, 'Other Table': OtherTable, 
-    'VTRx Table': VTRxTable, 'Ground Balancer Table': GroundBalancerTable, 'Glue Table': GlueTable, 
-    'Bond Wire Table': BondWireTable, 'Jig Table': JigTable, 'VSensor Table': VSensorTable, 
-    'VFEH Table': VFEHTable, 'VSEH Table': VSEHTable, 'VMain Bridge Table': VMainBridgeTable, 
-    'VStump Bridge Table': VStumpBridgeTable, 'Kapton Gluing Table': KaptonGluingTable, 
-    'HV Table': HVTable, 'IV Table': IVTable, 'Sensor Gluing Table': SensorGluingTable, 
-    'Needle Metrology Table': NeedleMetrologyTable, 'Skeleton Test Table': SkeletonTestTable, 
-    'Hybrid Gluing Table': HybridGluingTable, 'Module Encapsulation Table': ModuleEncapsulationTable, 
-    'Wire Bonding Table': WireBondingTable, 'Pull Test Table': PullTestTable,
-    'Noise Test GIPHT Table': NoiseTestGIPHTTable, 'Burn-in Test Table': BurninTestTable,
-    'Sensor HV Tail Bonding Table': SensorHVTailBondingTable, 'Sensor HV Tail Pull Test Table': SensorHVTailPullTestTable, 'Sensor HV Tail Encapsulation Table': SensorHVTailEncapsulationTable
+TABLE = {
+    "User Table"                          : UserTable,
+    "DateTime Table"                      : DateTimeTable,
+    "Temperature and Humidity Dew Table"  : TempHumiDewTable,
+    "Station Table"                       : StationTable,
+    "Jig Table"                           : JigTable,
+    "Sensor Table"                        : SensorTable,
+    "FEH Table"                           : FEHTable,
+    "SEH Table"                           : SEHTable,
+    "Main Bridge Table"                   : MainBridgeTable,
+    "Stump Bridge Table"                  : StumpBridgeTable,
+    "Kapton Strips Table"                 : KaptonStripsTable,
+    "Other Table"                         : OtherTable,
+    "VTRx Table"                          : VTRxTable,
+    "Ground Balancer Table"               : GroundBalancerTable,
+    "Glue Table"                          : GlueTable,
+    "VSensor Table"                       : VSensorTable,
+    "VFEH Table"                          : VFEHTable,
+    "VSEH Table"                          : VSEHTable,
+    "VMain Bridge Table"                  : VMainBridgeTable,
+    "VStump Bridge Table"                 : VStumpBridgeTable,
+    "HV Table"                            : HVTable,
+    "IV Table"                            : IVTable,
+    "Skeleton Test Table"                 : SkeletonTestTable,
+    "Needle Metrology Table"              : NeedleMetrologyTable,
+    "Noise Test GIPHT Table"              : NoiseTestGIPHTTable,
+    "Burn-in Test Table"                  : BurninTestTable,
+    "Material Receiving Common Table"     : MaterialReceivingCommonTable,
+    "Wire Bonding Table"                  : WireBondingTable,
+    "Sensor HV Tail Bonding Table"        : SensorHVTailBondingTable,
+    "Sensor HV Tail Pull Test Table"      : SensorHVTailPullTestTable,
+    "Pull Test Table"                     : PullTestTable,
+    "Kapton Gluing Table"                 : KaptonGluingTable,
+    "Sensor HV Tail Encapsulation Table"  : SensorHVTailEncapsulationTable,
+    "Sensor Gluing Table"                 : SensorGluingTable,
+    "Hybrid Gluing Table"                 : HybridGluingTable,
+    "Module Encapsulation Table"          : ModuleEncapsulationTable,
+    "Bond Wire Table"                     : BondWireTable,
+    "Wire Bonder Wedge Tool Table"        : WireBonderWedgeToolTable,
 }
 
 FORM_MAPPING_VISUAL_INSPECTION = {
@@ -130,7 +154,7 @@ FORM_MAPPING_VISUAL_INSPECTION = {
     "main_bridge_visual": [MainBridgeVisualForm,"main_bridge_id",MainBridgeTable,VMainBridgeTable],
     "stump_bridge_visual": [StumpBridgeVisualForm,"stump_bridge_id",StumpBridgeTable,VStumpBridgeTable]
 }
- 
+
 app.register_blueprint(endpoints_bp)
 #Flask log-in  ,this part is crucial for authenticaton 
 
