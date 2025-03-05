@@ -188,10 +188,6 @@ class SensorKaptonHVIsolationTest(FlaskForm):
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
     sensor_id = SelectField("Sensor ID", coerce=int, validators=[DataRequired()])
     station_id = SelectField("Station ID", coerce=int, validators=[DataRequired()])
-    cooling_points = SelectField(
-        'Cooling Point',
-        choices=[('6 cp', '6 cp'), ('5 cp', '5 cp')],
-        validators=[DataRequired()])#auto
     hv_csv = FileField("HV CSV" ,validators=[DataRequired()])
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
@@ -204,11 +200,6 @@ class SensorIVTest(FlaskForm):
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
     sensor_id = SelectField("Sensor ID", validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
-    cooling_points = SelectField(
-        'Cooling Point',
-        choices=[('6 cp', '6 cp'), ('5 cp', '5 cp')],
-        validators=[DataRequired()])#auto
-
     iv_csv =  FileField("IV CSV" ,validators=[DataRequired()])
   # upload csv
     
