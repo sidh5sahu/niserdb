@@ -98,31 +98,42 @@ def workflow_viewer():
 
         for table, id_column in MATERIAL_ID_MAPPING.items():
             # Collect unique material IDs for dropdown
-            material_ids = query_db(f"SELECT DISTINCT {id_column} FROM {table} WHERE {id_column} IS NOT NULL;")
+            material_ids_query = f"SELECT DISTINCT {id_column} FROM {table} WHERE {id_column} IS NOT NULL;"
+            print(f"Executing query: {material_ids_query}")
+            material_ids = query_db(material_ids_query)
+            print(f"Material IDs from {table}: {material_ids}")
             materials.update(m[id_column] for m in material_ids)
 
             # Query data (filtered if a material is selected)
             if selected_material_id:
                 query = f"""
-                    SELECT v.id, v.image, v.comment, v.user_id, v.{id_column} AS material_id, 
+                    SELECT v.id, v.files, v.comment, v.user_id, v.{id_column} AS material_id, 
                         v.station_id, v.temp_humi_dewid, 
                         COALESCE(d.working_datetime, 'N/A') AS working_datetime,  
-                        COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime  
+                        COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
+                        '{table}' AS material_type
                     FROM {table} v
                     LEFT JOIN DateTimeTable d ON v.datetime_id = d.id
                     WHERE v.{id_column} = ?;  -- Filter by selected material ID
                 """
+                print(f"Executing query: {query} with parameter: {selected_material_id}")
                 inspections.extend(query_db(query, (selected_material_id,)))  
             else:
                 query = f"""
-                    SELECT v.id, v.image, v.comment, v.user_id, v.{id_column} AS material_id, 
+                    SELECT v.id, v.files, v.comment, v.user_id, v.{id_column} AS material_id, 
                         v.station_id, v.temp_humi_dewid, 
                         COALESCE(d.working_datetime, 'N/A') AS working_datetime,  
-                        COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime  
+                        COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
+                        '{table}' AS material_type
                     FROM {table} v
                     LEFT JOIN DateTimeTable d ON v.datetime_id = d.id;
                 """
+                print(f"Executing query: {query}")
                 inspections.extend(query_db(query))
+
+        print(f"Inspections: {inspections}")
+        print(f"Materials: {sorted(materials)}")
+        print(f"Selected Material ID: {selected_material_id}")
 
         return render_template('viewer_template/visual_inspection_viewer.html', 
                             workflow_name=workflow_name, 
