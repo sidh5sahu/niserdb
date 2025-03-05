@@ -254,7 +254,7 @@ class NeedleMetrologyForm(FlaskForm):
     rotation = StringField("Rotation (μrad)", validators=[DataRequired()])
     top_csv_file = FileField("Upload Top Sensor CSV" ,validators=[DataRequired()])
     bottom_csv_file = FileField("Upload Bottom Sensor CSV" ,validators=[DataRequired()])
-    files = FileField("Upload Files (Optional)" )
+    files = MultipleFileField("Upload Files (Optional)" )
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
 
