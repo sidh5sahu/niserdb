@@ -838,7 +838,7 @@ def get_dict_kapton_gluing_form(form):
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
         "sensor_id": form.sensor_id.data,
         "jig_id": form.jig_id.data,
-        "cooling_points": form.cooling_points.data,
+        "cooling_point": int(form.cooling_point.data),
         "part_A_batch_no": form.part_A_batch_no.data,
         "part_B_batch_no": form.part_B_batch_no.data,
         "glue_prepared_at": form.glue_prepared_at.data,
@@ -930,7 +930,7 @@ def get_dict_sensor_gluing_form(form):
         "stump_bridge_seh_id": form.stump_bridge_seh_id.data,
         "stump_bridge_gb_id": form.stump_bridge_gb_id.data,
         "module_spacing": form.module_spacing.data,
-        "cooling_points": form.cooling_points.data,
+        "cooling_point": int(form.cooling_point.data),
         "jig_id": form.jig_id.data,
         "station_id":int(form.station_id.data),
         "part_A_batch_no": form.part_A_batch_no.data,
@@ -1204,8 +1204,8 @@ def save_kapton_data(data_dict):
     })
     user_id = get_current_user_id() 
     kapton_record = KaptonGluingTable(
-    cooling_point=data_dict.get("cooling_points").replace(" ", ""),  # Fix space issue
-    files=data_dict.get("files", None),
+    cooling_point=data_dict.get("cooling_point"),
+    files=data_dict.get("files"),
     comment=data_dict.get("comment", ""),
     glue_part_A_id=int(data_dict.get("part_A_batch_no")),  # Convert to int
     glue_part_B_id=int(data_dict.get("part_B_batch_no")),  # Convert to int
@@ -1327,8 +1327,8 @@ def save_sens_gluing(data_dict):
     sensor_gluing_record = SensorGluingTable(
         bare_module_id=data_dict.get("bare_module_id"),
         module_spacing=module_spacing,
-        cooling_point=data_dict.get("cooling_points").replace(" ", ""),
-        files=data_dict.get("files", None),
+        cooling_point=data_dict.get("cooling_point"),
+        files=data_dict.get("files"),
         comment=data_dict.get("comment", ""),
         bottom_sensor_id=int(data_dict.get("bottom_sensor_id")),  # Convert to int
         top_sensor_id=int(data_dict.get("top_sensor_id")),  # Convert to int

@@ -120,9 +120,9 @@ class KaptonGluing(FlaskForm):
     )
     station = SelectField("Station", validators=[DataRequired()])
 
-    cooling_points = SelectField(
+    cooling_point = SelectField(
         'Cooling Point',
-        choices=[('6 cp', '6 cp'), ('5 cp', '5 cp')],
+        choices=[(5, 5), (6, 6)],
         validators=[DataRequired()]
     )
     part_A_batch_no = SelectField("Polytec 601 partA / Batch No :")
@@ -224,9 +224,9 @@ class SensorGluing(FlaskForm):
     top_sensor_id = SelectField("Top Sensor ID", validators=[DataRequired()])
     bottom_sensor_id = SelectField("Bottom Sensor ID", validators=[DataRequired()])
     module_spacing =  SelectField("Module Spacing",choices=[('1.8mm' , '1.8mm')],validators=[DataRequired()])
-    cooling_points = SelectField(
+    cooling_point = SelectField(
         'Cooling Point',
-        choices=[('5 cp', '5 cp'), ('6 cp', '6 cp')],
+        choices=[(5, 5), (6, 6)],
         validators=[DataRequired()]
     )
     main_bridge_L_id = SelectField("Left Side Main Bridge ID", validators=[DataRequired()])

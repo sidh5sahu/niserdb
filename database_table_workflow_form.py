@@ -475,7 +475,7 @@ class KaptonGluingTable(db.Model):
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields
     glue_prepared_at: Mapped[datetime.datetime] = mapped_column(DateTime, nullable=False)
-    cooling_point: Mapped[str] = mapped_column(Enum('5cp', '6cp', name='cooling_point_enum'), nullable=False)
+    cooling_point: Mapped[int] = mapped_column(Integer, nullable=False)
     files: Mapped[str] = mapped_column(String(2000), nullable=True)  # Image path or URL
     comment: Mapped[str] = mapped_column(Text, nullable=True)  # Comment field
     # ---------------------------- Parent Tables ---------------------------
@@ -634,7 +634,7 @@ class SensorGluingTable(db.Model):
     # fields
     bare_module_id: Mapped[str] = mapped_column(String(1000), nullable=False)
     module_spacing: Mapped[float] = mapped_column(Integer, nullable=False)
-    cooling_point: Mapped[str] = mapped_column(Enum('5cp', '6cp', name='cooling_point_enum'), nullable=False)
+    cooling_point: Mapped[int] = mapped_column(Integer, nullable=False)
     glue_prepared_at: Mapped[datetime.datetime] = mapped_column(DateTime, nullable=False)
     files: Mapped[str] = mapped_column(String(2000), nullable=True)  # Image path or URL
     comment: Mapped[str] = mapped_column(Text, nullable=True)  # Comment field
