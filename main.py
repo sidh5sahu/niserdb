@@ -458,13 +458,14 @@ def add_data():
         form.part_A_batch_no.choices = get_field_values_with_id(GlueTable, "glue_batch_id")
         form.part_B_batch_no.choices = get_field_values_with_id(GlueTable, "glue_batch_id")
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
-        form.top_sensor_id.choices = sensor_type_ids = [(sensor[0],f"{sensor[1]} ({sensor[2]})") for sensor in get_field_values_with_id(SensorTable, "sensor_id","sensor_type") 
-                                                        if sensor[2]=="Top Sensor"]
-        form.bottom_sensor_id.choices = sensor_type_ids = [(sensor[0],f"{sensor[1]} ({sensor[2]})") for sensor in get_field_values_with_id(SensorTable, "sensor_id","sensor_type") 
-                                                        if sensor[2]=="Bottom Sensor"]
-        form.main_bridge_id.choices = get_field_values_with_id(MainBridgeTable, "main_bridge_id")
-        form.stump_bridge_id.choices = get_field_values_with_id(StumpBridgeTable, "stump_bridge_id")
-        form.station.choices = get_station_info()
+        form.top_sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id")
+        form.bottom_sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id")
+        form.main_bridge_L_id.choices = get_field_values_with_id(MainBridgeTable, "main_bridge_id")
+        form.main_bridge_R_id.choices = get_field_values_with_id(MainBridgeTable, "main_bridge_id")
+        form.stump_bridge_seh_id.choices = get_field_values_with_id(StumpBridgeTable, "stump_bridge_id")
+        # also add null value in below choice
+        form.stump_bridge_gb_id.choices = [(0, None)] + get_field_values_with_id(StumpBridgeTable, "stump_bridge_id")
+        form.station_id.choices = get_station_info()
         if form.validate_on_submit():
             dict_sensor_gluing_data = get_dict_sensor_gluing_form(form)
             print(dict_sensor_gluing_data)
@@ -924,12 +925,14 @@ def get_dict_sensor_gluing_form(form):
         "bare_module_id": form.bare_module_id.data,
         "top_sensor_id": form.top_sensor_id.data,
         "bottom_sensor_id": form.bottom_sensor_id.data,
-        "main_bridge_id": form.main_bridge_id.data,
-        "stump_bridge_id": form.stump_bridge_id.data,
+        "main_bridge_L_id": form.main_bridge_L_id.data,
+        "main_bridge_R_id": form.main_bridge_R_id.data,
+        "stump_bridge_seh_id": form.stump_bridge_seh_id.data,
+        "stump_bridge_gb_id": form.stump_bridge_gb_id.data,
         "module_spacing": form.module_spacing.data,
         "cooling_points": form.cooling_points.data,
         "jig_id": form.jig_id.data,
-        "station_id":int(form.station.data),
+        "station_id":int(form.station_id.data),
         "part_A_batch_no": form.part_A_batch_no.data,
         "part_B_batch_no": form.part_B_batch_no.data,
         "glue_prepared_at": form.glue_prepared_at.data,
@@ -1325,8 +1328,10 @@ def save_sens_gluing(data_dict):
         comment=data_dict.get("comment", ""),
         bottom_sensor_id=int(data_dict.get("bottom_sensor_id")),  # Convert to int
         top_sensor_id=int(data_dict.get("top_sensor_id")),  # Convert to int
-        mainbridgeid=int(data_dict.get("main_bridge_id")),  # Convert to int
-        stumpbridge_id=int(data_dict.get("stump_bridge_id")),  # Convert to int
+        main_bridge_L_id=int(data_dict.get("main_bridge_L_id")),  # Convert to int
+        main_bridge_R_id=int(data_dict.get("main_bridge_R_id")),  # Convert to int
+        stump_bridge_seh_id=int(data_dict.get("stump_bridge_seh_id")),  # Convert to int
+        stump_bridge_gb_id=int(data_dict.get("stump_bridge_gb_id")),  # Convert to int
         jig_id=int(data_dict.get("jig_id")),  # Convert to int
         station_id=int(data_dict.get("station_id")),  # Convert to int
         glue_part_A_id=int(data_dict.get("part_A_batch_no")),  # Convert to int
