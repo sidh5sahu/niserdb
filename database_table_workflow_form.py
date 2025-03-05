@@ -228,7 +228,8 @@ class SensorTable(db.Model):
     sensor_hv_tail_encapsulation = relationship("SensorHVTailEncapsulationTable", back_populates="sensor")
     hv = relationship("HVTable", back_populates="sensor" )
     iv = relationship("IVTable", back_populates="sensor" )
-    sensor_gluing = relationship("SensorGluingTable", back_populates="sensor")
+    sensor_gluing_top = relationship("SensorGluingTable", foreign_keys="[SensorGluingTable.top_sensor_id]", back_populates="top_sensor")
+    sensor_gluing_bottom = relationship("SensorGluingTable", foreign_keys="[SensorGluingTable.bottom_sensor_id]", back_populates="bottom_sensor")
     v_sensor = relationship("VSensorTable", back_populates="sensor" )
     # ----------------------------- Parent Tables ------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
@@ -637,7 +638,6 @@ class SensorGluingTable(db.Model):
     glue_prepared_at: Mapped[datetime.datetime] = mapped_column(DateTime, nullable=False)
     files: Mapped[str] = mapped_column(String(2000), nullable=True)  # Image path or URL
     comment: Mapped[str] = mapped_column(Text, nullable=True)  # Comment field
-    bottom_sensor_id: Mapped[int] = mapped_column(Integer, nullable=False)
     # ------------------------- Parent Tables ------------------------------
     datetimeid: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
     date_time = relationship("DateTimeTable", back_populates="sensor_gluing")
@@ -649,7 +649,10 @@ class SensorGluingTable(db.Model):
     temp_humi_dew = relationship("TempHumiDewTable", back_populates="sensor_gluing")
 
     top_sensor_id: Mapped[int] = mapped_column(ForeignKey("SensorTable.id"), nullable=False)
-    sensor = relationship("SensorTable", back_populates="sensor_gluing")
+    top_sensor = relationship("SensorTable", foreign_keys=[top_sensor_id], back_populates="sensor_gluing_top")
+
+    bottom_sensor_id: Mapped[int] = mapped_column(ForeignKey("SensorTable.id"), nullable=False)
+    bottom_sensor = relationship("SensorTable", foreign_keys=[bottom_sensor_id], back_populates="sensor_gluing_bottom")
 
     mainbridgeid: Mapped[int] = mapped_column(ForeignKey("MainBridgeTable.id"), nullable=False)
     main_bridge = relationship("MainBridgeTable", back_populates="sensor_gluing")
