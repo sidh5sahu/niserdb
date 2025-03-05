@@ -891,7 +891,6 @@ def get_dict_hv_form(form):
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
         "sensor_id": form.sensor_id.data,
         "station_id": int(form.station_id.data),
-        "cooling_points": form.cooling_points.data,
         "hv_csv": hv_csv_filename,  # CSV file upload
         "files": filenames_cs,  # Optional image upload
         "comment": form.comment.data,
@@ -908,7 +907,6 @@ def get_dict_iv_form(form):
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
         "sensor_id": form.sensor_id.data,
         "station_id":int(form.station.data),
-        "cooling_points": form.cooling_points.data,
         "iv_csv": iv_csv_filename,  # CSV file upload
         "files": filenames_cs,
         "comment": form.comment.data,
@@ -1279,7 +1277,6 @@ def save_hv_data(data_dict):
         "humidity": data_dict.get("humidity", 0.0)
     })
     hv_record = HVTable(
-        cooling_point=data_dict.get("cooling_points").replace(" ", ""),  # Fix space issue
         hv_csv=data_dict.get("hv_csv", None),
         files = data_dict.get("files", None),  # Mapping 'image' to 'optional_file'
         comment=data_dict.get("comment", ""),
@@ -1299,7 +1296,6 @@ def save_iv_data(data_dict):
         "humidity": data_dict.get("humidity", 0.0)
     })
     iv_record = IVTable(
-        cooling_point=data_dict.get("cooling_points").replace(" ", ""),  
         iv_csv=data_dict.get("iv_csv"),
         files = data_dict.get("files"),
         comment=data_dict.get("comment", ""),
