@@ -22,6 +22,7 @@ from routes.resources_endpoints import endpoints_bp
 from workflow_viewer import workflow_viewer
 from save_form_database import SaveToDataBase
 
+
 # below  import all the forms required , which is defined in the forms.py
 from forms import (
     AddStationForm ,
@@ -256,6 +257,13 @@ def work_flow():
 def workflow_viewer_route():
     return workflow_viewer()
 # when you click on the modules in the homepage this method is called and modules.html is rendered
+
+MATERIAL_UPLOAD_FOLDER = "DATABASE/UPLOADS/material_receiver_resources/"
+
+@app.route("/get_image/<filename>")
+def get_image(filename):
+    """Serve images from the MATERIAL_UPLOAD_FOLDER."""
+    return send_from_directory(MATERIAL_UPLOAD_FOLDER, filename)
 
 @app.route('/modules')
 @login_required
