@@ -825,7 +825,7 @@ class PullTestTable(db.Model):
     quadrant: Mapped[str] = mapped_column(String, nullable=False)
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
     files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
-    upload_csv: Mapped[str] = mapped_column(String, nullable=True)  # Optional CSV file upload
+    excel_file: Mapped[str] = mapped_column(String, nullable=True)  # Optional CSV file upload
     # ------------------ parent table --------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user  = relationship("UserTable", back_populates="pull_test")

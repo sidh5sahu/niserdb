@@ -532,16 +532,15 @@ def add_data():
 
     elif workflow_name == "Pull Test":
         form = PullTestForm()
-        form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id")
-        form.station.choices = get_station_info()
-        form.jig.choices = get_field_values_with_id(JigTable,"name")
+        form.hybrid_gluing_id.choices = get_field_values_with_id(HybridGluingTable,"module_id")
+        form.station_id.choices = get_station_info()
+        form.jig_id.choices = get_field_values_with_id(JigTable,"name")
         form.quadrant.choices = ["Bottom Left", "Bottom Right", "Top Left", "Top Right"]
         if form.validate_on_submit():
             pull_test_data_dict = get_pull_test_form_data(form)
             save_pull_test_data(pull_test_data_dict)
             print(pull_test_data_dict)
             return redirect(url_for('work_flow'))
-
 
     elif workflow_name == "Wire Bonding":
         form = WireBondingForm()
@@ -850,7 +849,6 @@ def get_dict_kapton_gluing_form(form):
         "comment": form.comment.data
     }
     # print(data_dict["station_id"])
-   
 def get_dict_sensor_hv_tail_bonding_form(form):
     filenames_cs = save_multi_files(form.files.data, sub_directory="sensor_hv_tail_bonding_resources")
     return {
@@ -1019,18 +1017,19 @@ def get_module_encapsulation_form_data(form):
     }
 
 def get_pull_test_form_data(form):
+    print(f"form.quadrant.data: {form.quadrant.data}")
     return {
         "temp":form.temp.data,
         "humidity": form.humidity.data,
         "dew_point": form.dew_point.data,
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
-        "module_id": form.module_id.data,
-        "station": form.station.data,
-        "jig": form.jig.data,
+        "hybrid_gluing_id": form.hybrid_gluing_id.data,
+        "station_id": form.station_id.data,
+        "jig_id": form.jig_id.data,
         "quadrant": form.quadrant.data,
         "excel_file": save_single_file(form.excel_file.data, sub_directory = "pull_test_resources"),
+        "files": save_multi_files(form.files.data, sub_directory = "pull_test_resources"),
         "comment": form.comment.data,
-        "img":save_multi_files(form.img.data, sub_directory = "pull_test_resources"),
     }
 
 def get_sensor_hv_tail_pull_test_form_data(form):
@@ -1469,13 +1468,13 @@ def save_pull_test_data(data_dict):
     pull_test_record = PullTestTable(
         temp_humi_dew_id=temp_humi_dew_id,
         date_time_id=date_time_id,
-        module_id=int(data_dict.get("module_id")),
+        hybrid_gluing_id=int(data_dict.get("hybrid_gluing_id")),
         station_id=int(data_dict.get("station_id")),
-        jig_id=int(data_dict.get("jig_name")),
+        jig_id=int(data_dict.get("jig_id")),
         comment=data_dict.get("comment"),
-        image=data_dict.get("img"),
         quadrant=data_dict.get("quadrant"),
         excel_file=data_dict.get("excel_file"),
+        files=data_dict.get("files"),
         user_id=get_current_user_id()
     )
 
