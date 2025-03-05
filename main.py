@@ -1283,6 +1283,7 @@ def save_hv_data(data_dict):
         datetime_id=save_datetime_to_db(data_dict.get("working_datetime")),  
         user_id=get_current_user_id() ,  
         station_id=int(data_dict.get("station_id")),  
+        sensor_id=int(data_dict.get("sensor_id")),
         temp_humi_dewid=temp_humi_dew_id  
     )
 
