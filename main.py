@@ -20,13 +20,9 @@ import json
 from sqlalchemy import func
 from routes.resources_endpoints import endpoints_bp
 from workflow_viewer import workflow_viewer
-utc_now = datetime.datetime.now()
-current_date =f"{utc_now.year}-{utc_now.month}-{utc_now.day}" 
-'''
-below  import all the forms required , which is defined in the forms.py
-'''
+from save_form_database import SaveToDataBase
 
-
+# below  import all the forms required , which is defined in the forms.py
 from forms import (
     AddStationForm ,
     SensorVisualForm ,
@@ -50,29 +46,54 @@ from forms import (
     NoiseTestForm_GIPHT
 )
 
-'''
-now import all the stups related to the database tike the table and db , all are defined in the database_table.html
-
-'''
-
 #from database_table import User , Station , db
 #TO DO: Need to change the import statement to import all the tables from database_table.py
-from database_table_workflow_form import (db , UserTable , DateTimeTable , StationTable , TempHumiDewTable ,MaterialReceivingCommonTable , SensorTable , FEHTable , SEHTable , MainBridgeTable , StumpBridgeTable ,
-KaptonStripsTable , OtherTable , VTRxTable , GroundBalancerTable , GlueTable , BondWireTable, WireBonderWedgeToolTable, JigTable, VSensorTable, VFEHTable , VSEHTable,
-VMainBridgeTable , VStumpBridgeTable , KaptonGluingTable , HVTable , IVTable , SensorGluingTable , NeedleMetrologyTable , SkeletonTestTable , SensorHVTailPullTestTable,
-HybridGluingTable , ModuleEncapsulationTable , PullTestTable, WireBondingTable , NoiseTestGIPHTTable , BurninTestTable , SensorHVTailBondingTable , SensorHVTailEncapsulationTable) 
+from database_table_workflow_form import (
+    db,
+    UserTable,
+    DateTimeTable,
+    StationTable,
+    TempHumiDewTable,
+    MaterialReceivingCommonTable,
+    SensorTable,
+    FEHTable,
+    SEHTable,
+    MainBridgeTable,
+    StumpBridgeTable,
+    KaptonStripsTable,
+    OtherTable,
+    VTRxTable,
+    GroundBalancerTable,
+    GlueTable,
+    BondWireTable,
+    WireBonderWedgeToolTable,
+    JigTable,
+    VSensorTable,
+    VFEHTable,
+    VSEHTable,
+    VMainBridgeTable,
+    VStumpBridgeTable,
+    KaptonGluingTable,
+    HVTable,
+    IVTable,
+    SensorGluingTable,
+    NeedleMetrologyTable,
+    SkeletonTestTable,
+    SensorHVTailPullTestTable,
+    HybridGluingTable,
+    ModuleEncapsulationTable,
+    PullTestTable,
+    WireBondingTable,
+    NoiseTestGIPHTTable,
+    BurninTestTable,
+    SensorHVTailBondingTable,
+    SensorHVTailEncapsulationTable,
+)
 
-from save_form_database import SaveToDataBase
-
-
-'''
-  create the flask object and follow some rules
-'''
-
-
+#  create the flask object and follow some rules
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'secret-key-goes-here_a'
-# define the Folder path here 
+# define the Folder path here
 
 # app.config['UPLOAD_FOLDER'] = "static/uploads"
 
@@ -96,21 +117,45 @@ def save_get_file_url(file, sub_directory = ""):
     file.save(file_path)
     return file_path
 
-TABLES = {
-    'User Table': UserTable, 'DateTime Table': DateTimeTable, 'Station Table': StationTable, 
-    'TempHumiDew Table': TempHumiDewTable, 'Material Receiver Common Table': MaterialReceivingCommonTable, 
-    'Sensor Table': SensorTable, 'FEH Table': FEHTable, 'SEH Table': SEHTable, 'Main Bridge Table': MainBridgeTable, 
-    'Stump Bridge Table': StumpBridgeTable, 'Kapton Strips Table': KaptonStripsTable, 'Other Table': OtherTable, 
-    'VTRx Table': VTRxTable, 'Ground Balancer Table': GroundBalancerTable, 'Glue Table': GlueTable, 
-    'Bond Wire Table': BondWireTable, 'Jig Table': JigTable, 'VSensor Table': VSensorTable, 
-    'VFEH Table': VFEHTable, 'VSEH Table': VSEHTable, 'VMain Bridge Table': VMainBridgeTable, 
-    'VStump Bridge Table': VStumpBridgeTable, 'Kapton Gluing Table': KaptonGluingTable, 
-    'HV Table': HVTable, 'IV Table': IVTable, 'Sensor Gluing Table': SensorGluingTable, 
-    'Needle Metrology Table': NeedleMetrologyTable, 'Skeleton Test Table': SkeletonTestTable, 
-    'Hybrid Gluing Table': HybridGluingTable, 'Module Encapsulation Table': ModuleEncapsulationTable, 
-    'Wire Bonding Table': WireBondingTable, 'Pull Test Table': PullTestTable,
-    'Noise Test GIPHT Table': NoiseTestGIPHTTable, 'Burn-in Test Table': BurninTestTable,
-    'Sensor HV Tail Bonding Table': SensorHVTailBondingTable, 'Sensor HV Tail Pull Test Table': SensorHVTailPullTestTable, 'Sensor HV Tail Encapsulation Table': SensorHVTailEncapsulationTable
+TABLE = {
+    "User Table"                          : UserTable,
+    "DateTime Table"                      : DateTimeTable,
+    "Temperature and Humidity Dew Table"  : TempHumiDewTable,
+    "Station Table"                       : StationTable,
+    "Jig Table"                           : JigTable,
+    "Sensor Table"                        : SensorTable,
+    "FEH Table"                           : FEHTable,
+    "SEH Table"                           : SEHTable,
+    "Main Bridge Table"                   : MainBridgeTable,
+    "Stump Bridge Table"                  : StumpBridgeTable,
+    "Kapton Strips Table"                 : KaptonStripsTable,
+    "Other Table"                         : OtherTable,
+    "VTRx Table"                          : VTRxTable,
+    "Ground Balancer Table"               : GroundBalancerTable,
+    "Glue Table"                          : GlueTable,
+    "VSensor Table"                       : VSensorTable,
+    "VFEH Table"                          : VFEHTable,
+    "VSEH Table"                          : VSEHTable,
+    "VMain Bridge Table"                  : VMainBridgeTable,
+    "VStump Bridge Table"                 : VStumpBridgeTable,
+    "HV Table"                            : HVTable,
+    "IV Table"                            : IVTable,
+    "Skeleton Test Table"                 : SkeletonTestTable,
+    "Needle Metrology Table"              : NeedleMetrologyTable,
+    "Noise Test GIPHT Table"              : NoiseTestGIPHTTable,
+    "Burn-in Test Table"                  : BurninTestTable,
+    "Material Receiving Common Table"     : MaterialReceivingCommonTable,
+    "Wire Bonding Table"                  : WireBondingTable,
+    "Sensor HV Tail Bonding Table"        : SensorHVTailBondingTable,
+    "Sensor HV Tail Pull Test Table"      : SensorHVTailPullTestTable,
+    "Pull Test Table"                     : PullTestTable,
+    "Kapton Gluing Table"                 : KaptonGluingTable,
+    "Sensor HV Tail Encapsulation Table"  : SensorHVTailEncapsulationTable,
+    "Sensor Gluing Table"                 : SensorGluingTable,
+    "Hybrid Gluing Table"                 : HybridGluingTable,
+    "Module Encapsulation Table"          : ModuleEncapsulationTable,
+    "Bond Wire Table"                     : BondWireTable,
+    "Wire Bonder Wedge Tool Table"        : WireBonderWedgeToolTable,
 }
 
 FORM_MAPPING_VISUAL_INSPECTION = {
