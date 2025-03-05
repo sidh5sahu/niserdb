@@ -433,9 +433,8 @@ def add_data():
 
     elif workflow_name == "Sensor-Kapton HV Isolation Test":
         form = SensorKaptonHVIsolationTest()
-        sensor_type_ids = [(sensor[0],f"{sensor[1]} ({sensor[2]})") for sensor in get_field_values_with_id(SensorTable, "sensor_id","sensor_type") if sensor[2]]
-        form.sensor_id.choices = sensor_type_ids
-        form.station.choices = get_station_info()
+        form.sensor_id.choices =  get_field_values_with_id(SensorTable, "sensor_id")
+        form.station_id.choices = get_station_info()
         # form.sensor_id.choices = [(sensor.sensor_id, sensor.sensor_id) for sensor in sensor_ids]
         if form.validate_on_submit():
             dict_hv_data = get_dict_hv_form(form)
@@ -445,15 +444,12 @@ def add_data():
 
     elif workflow_name == "Sensor IV Test":
         form = SensorIVTest()
-        # form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id","sensor_type")
-        sensor_type_ids = sensor_type_ids = [(sensor[0],f"{sensor[1]} ({sensor[2]})") for sensor in get_field_values_with_id(SensorTable, "sensor_id","sensor_type") if sensor[2]]        
-        form.sensor_id.choices = sensor_type_ids
+        form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id")
         form.station.choices = get_station_info()
         if form.validate_on_submit():
             dict_iv_data = get_dict_iv_form(form)
             save_iv_data(dict_iv_data)
             print("iv test data ",dict_iv_data)
-            #SaveToDataBase().save_hv_iv_form(form, db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
 
     elif workflow_name == "Sensor Gluing":
@@ -886,24 +882,24 @@ def get_dict_sensor_hv_tail_encapsulation_form(form):
 
 def get_dict_hv_form(form):
     hv_csv_filename = save_single_file(form.hv_csv.data, sub_directory = "hv_form_resources")
-    other_filename = save_single_file(form.image.data, sub_directory = "hv_form_resources")
+    filenames_cs = save_multi_files(form.files.data, sub_directory = "hv_form_resources")
     data_dict = {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
         "dew_point": form.dew_point.data,
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
         "sensor_id": form.sensor_id.data,
-        "station_id": int(form.station.data),
+        "station_id": int(form.station_id.data),
         "cooling_points": form.cooling_points.data,
         "hv_csv": hv_csv_filename,  # CSV file upload
-        "image": other_filename,  # Optional image upload
+        "files": filenames_cs,  # Optional image upload
         "comment": form.comment.data,
     }
     return data_dict
 
 def get_dict_iv_form(form):
     iv_csv_filename = save_single_file(form.iv_csv.data, sub_directory = "iv_form_resources")
-    other_filename = save_single_file(form.image.data,sub_directory = "iv_form_resources")
+    filenames_cs = save_multi_files(form.files.data, sub_directory = "iv_form_resources")
     data_dict = {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
@@ -913,7 +909,7 @@ def get_dict_iv_form(form):
         "station_id":int(form.station.data),
         "cooling_points": form.cooling_points.data,
         "iv_csv": iv_csv_filename,  # CSV file upload
-        "image": other_filename,  # Optional image upload
+        "files": filenames_cs,
         "comment": form.comment.data,
     }
     return data_dict
@@ -1282,11 +1278,10 @@ def save_hv_data(data_dict):
     hv_record = HVTable(
         cooling_point=data_dict.get("cooling_points").replace(" ", ""),  # Fix space issue
         hv_csv=data_dict.get("hv_csv", None),
-        optional_file=data_dict.get("image", None),  # Mapping 'image' to 'optional_file'
+        files = data_dict.get("files", None),  # Mapping 'image' to 'optional_file'
         comment=data_dict.get("comment", ""),
         datetime_id=save_datetime_to_db(data_dict.get("working_datetime")),  
         user_id=get_current_user_id() ,  
-          
         station_id=int(data_dict.get("station_id")),  
         temp_humi_dewid=temp_humi_dew_id  
     )
@@ -1302,11 +1297,11 @@ def save_iv_data(data_dict):
     })
     iv_record = IVTable(
         cooling_point=data_dict.get("cooling_points").replace(" ", ""),  
-        iv_csv=data_dict.get("iv_csv", None),
-        optional_file=data_dict.get("image", None), 
+        iv_csv=data_dict.get("iv_csv"),
+        files = data_dict.get("files"),
         comment=data_dict.get("comment", ""),
         datetime_id=save_datetime_to_db(data_dict.get("working_datetime")),  
-        user_id=get_current_user_id() ,  
+        user_id=get_current_user_id(),  
         sensor_id=int(data_dict.get("sensor_id")),  
         station_id=int(data_dict.get("station_id")),  
         temp_humi_dewid=temp_humi_dew_id  

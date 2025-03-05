@@ -587,7 +587,7 @@ class HVTable(db.Model):
     #fields
     cooling_point: Mapped[str] = mapped_column(Enum('5cp', '6cp', name='cooling_point_enum'), nullable=False)
     hv_csv: Mapped[str] = mapped_column(String(1000), nullable=True)  # Path or URL to HV plot CSV
-    optional_file: Mapped[str] = mapped_column(String(1000), nullable=True)  # Path or URL to optional file
+    files: Mapped[str] = mapped_column(String(2000), nullable=True)  # Path or URL to optional file
     comment: Mapped[str] = mapped_column(Text, nullable=True)  # Comment field
 
     # ----------------------------- Parent Tables ------------------------------
@@ -612,7 +612,7 @@ class IVTable(db.Model):
     # fields
     cooling_point: Mapped[str] = mapped_column(Enum('5cp', '6cp', name='cooling_point_enum'), nullable=False)
     iv_csv: Mapped[str] = mapped_column(String(1000), nullable=True)  # Path or URL to HV plot CSV
-    optional_file: Mapped[str] = mapped_column(String(1000), nullable=True)  # Path or URL to optional file
+    files: Mapped[str] = mapped_column(String(2000), nullable=True)  # Path or URL to optional file
     comment: Mapped[str] = mapped_column(Text, nullable=True)  # Comment field
     # ----------------------------------- Parent Tables ---------------------------
     datetime_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)

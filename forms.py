@@ -186,18 +186,14 @@ class SensorKaptonHVIsolationTest(FlaskForm):
     humidity = FloatField("Humidity", validators=[DataRequired()])
     dew_point = FloatField("Dew Point", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
-    sensor_id = SelectField("Sensor ID", validators=[DataRequired()])
-    station = SelectField("Station", validators=[DataRequired()])
+    sensor_id = SelectField("Sensor ID", coerce=int, validators=[DataRequired()])
+    station_id = SelectField("Station ID", coerce=int, validators=[DataRequired()])
     cooling_points = SelectField(
         'Cooling Point',
         choices=[('6 cp', '6 cp'), ('5 cp', '5 cp')],
         validators=[DataRequired()])#auto
     hv_csv = FileField("HV CSV" ,validators=[DataRequired()])
-    
-    
-  # upload csv
-    
-    image = FileField("Upload Image(optional)")
+    files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
     
@@ -216,7 +212,7 @@ class SensorIVTest(FlaskForm):
     iv_csv =  FileField("IV CSV" ,validators=[DataRequired()])
   # upload csv
     
-    image = FileField("Upload Image(optional)")
+    files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
 # ---------------------  HVIV form End------------------------------------------------>
