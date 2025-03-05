@@ -1025,7 +1025,6 @@ def get_module_encapsulation_form_data(form):
     }
 
 def get_pull_test_form_data(form):
-    print(f"form.quadrant.data: {form.quadrant.data}")
     return {
         "temp":form.temp.data,
         "humidity": form.humidity.data,
