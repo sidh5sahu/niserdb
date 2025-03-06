@@ -73,6 +73,15 @@
 <body>
 
     <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+              <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+              <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
+              <li class="breadcrumb-item">
+                <a href="{{ url_for('workflow_viewer_route', workflow_name='Burnin Test') }}">Burnin Test Viewer</a>
+              </li>
+            </ol>
+          </nav>
         <h3>Burn-in Test Information</h3>
 
         <!-- Tab Navigation -->

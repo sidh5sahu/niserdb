@@ -15,12 +15,13 @@
             background-color: rgb(18, 62, 193);
         }
         .container {
-            max-width: 1200px;
+            max-width: 90%;
             margin: 0 auto;
             background-color: #fff;
             border-radius: 8px;
             padding: 20px;
             box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            overflow-x: auto;
         }
         h3 {
             color: #333;
@@ -29,57 +30,213 @@
             width: 100%;
             border-collapse: collapse;
             margin-top: 20px;
+            table-layout: auto;
         }
         th, td {
             border: 1px solid #ddd;
             padding: 8px;
             text-align: left;
+            word-wrap: break-word;
         }
         th {
             background-color: #f2f2f2;
+            text-align: center;
+        }
+        .csv-column {
+            width: 20%; 
+            text-align: center;
+            word-break: break-word; 
+        }
+        .image-column {
+            width: 10px;
+            text-align: center;
+        }
+        .text-column {
+            width: auto;
+        }
+        .button-column {
+            width: 15%;
+            text-align: center;
+        }
+        .download-link {
+            text-decoration: none;
+            color: #007bff;
+            font-weight: bold;
+            font-size: 12px;
+        }
+        .download-link:hover {
+            text-decoration: underline;
+        }
+        .image-preview {
+            max-width: 100px; /* Small images take less space */
+            height: auto;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .image-preview:hover {
+            transform: scale(1.1);
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+        }
+        .modal-content {
+            margin: 10% auto;
+            display: block;
+            max-width: 80%;
+            max-height: 80%;
+        }
+        .close {
+            position: absolute;
+            top: 20px;
+            right: 35px;
+            color: white;
+            font-size: 40px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            justify-content: center;
+        }
+        .btn {
+            padding: 6px 12px;
+            border: none;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        .btn-action1 {
+            background-color: #28a745;
+            color: white;
+        }
+        .btn-action2 {
+            background-color: #007bff;
+            color: white;
         }
     </style>
 </head>
 <body>
 
     <div class="container">
-        <h3>Needle Metrology Information</h3>
-        <table class="table table-bordered table-striped">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Measurement Type</th>
-                    <th>Image</th>
-                    <th>Comments</th>
-                    <th>User ID</th>
-                    <th>DateTime</th>
-                    <th>Station ID</th>
-                    <th>Temp/Humidity/Dew</th>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+              <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+              <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
+              <li class="breadcrumb-item">
+                <a href="{{ url_for('workflow_viewer_route', workflow_name='Needle Metrology') }}">Needle Metrology Information</a>
+              </li>
+            </ol>
+          </nav>
+        <h3>Needle Metrology Information Information</h3>
+
+        {% if needle_metrology %}
+            <table class="table table-bordered table-striped">
+                <thead>
+                    <tr>
+                    <th class="text-column">ID</th>
+                    <th class="text-column"> User ID</th>
+                    <th class="text-column">Delta X</th>
+                    <th class="text-column">Delta Y</th>
+                    <th class="text-column">Rotation</th>
+                    <th class="csv-column">Top CSV</th>
+                    <th class="csv-column">Bottom CSV</th>
+                    <th class="image-column">Image</th>
+                    <th class="text-column">Sensor Gluing ID</th>
+                    <th class="text-column">Jig ID</th>
+                    <th class="text-column">Comments</th>
+                    <th class="text-column">Working DateTime</th>
+                    <th class="button-column">Station ID</th>
+                    <th>Actions</th>
                 </tr>
-            </thead>
-            <tbody>
-                {% for metrology in needle_metrology %}
-                <tr>
-                    <td>{{ metrology.id }}</td>
-                    <td>{{ metrology.measurement_type }}</td>
-                    <td>
-                        {% if metrology.img %}
-                            <img src="{{ url_for('static', filename='uploads/station_image/' + metrology.img) }}" 
-                                 alt="Needle Metrology Image" width="100">
+                </thead>
+                <tbody>
+                    {% for metrology in needle_metrology %}
+                    <tr>
+                        <td>{{ metrology.id }}</td>
+                    <td>{{ metrology.user_id }}</td>
+                    <td>{{ metrology.delta_x }}</td>
+                    <td>{{ metrology.delta_y }}</td>
+                    <td>{{ metrology.rotation }}</td>
+
+                        <!-- Show CSV Filename Instead of "Download CSV" -->
+                        <td class="csv-column">
+                            {% if metrology.top_csv_file %}
+                                <a href="{{ url_for('static', filename=metrology.top_csv_file) }}" class="download-link" download>
+                                    📄 CSV
+                                </a>
+                            {% else %}
+                                No CSV
+                            {% endif %}
+                        </td>
+
+                        <td class="csv-column">
+                            {% if metrology.bottom_csv_file %}
+                                <a href="{{ url_for('static', filename=metrology.bottom_csv_file) }}" class="download-link" download>
+                                    📄 CSV
+                                </a>
+                            {% else %}
+                                No CSV
+                            {% endif %}
+                        </td>
+
+                        <!-- Image Column -->
+                    <td class="image-column">
+                        {% if metrology.files %}
+                            <img src="{{ metrology.files }}" alt="Metrology Files" class="image-preview" onclick="openModal('{{ metrology.files }}')">
                         {% else %}
-                            No Image
+                            <span style="color: gray;">No Image</span>
                         {% endif %}
                     </td>
+                    <td>{{ metrology.sensor_gluing_id }}</td>
+                    <td>{{ metrology.jig_id }}</td>
                     <td>{{ metrology.comment }}</td>
-                    <td>{{ metrology.user_id }}</td>
-                    <td>{{ metrology.datetime_id }}</td>
-                    <td>{{ metrology.station_id }}</td>
-                    <td>{{ metrology.temp_humi_dewid }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                    <td>{{ metrology.working_datetime }}</td>
+                    <td>{{ metrology.station_id }}</td> 
+
+                        <!-- Action Buttons -->
+                        <td class="button-column">
+                            <div class="button-group">
+                                <button class="btn btn-action1">Action1</button>
+                                <button class="btn btn-action2">Action2</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>⚠️ No IV Test records found.</p>
+        {% endif %}
     </div>
+
+    <!-- Modal for Image Popup -->
+    <div id="imageModal" class="modal" onclick="closeModal()">
+        <span class="close">&times;</span>
+        <img class="modal-content" id="fullImage">
+    </div>
+
+    <script>
+        function openModal(imageSrc) {
+            var modal = document.getElementById("imageModal");
+            var fullImage = document.getElementById("fullImage");
+            fullImage.src = imageSrc;
+            modal.style.display = "block";
+        }
+
+        function closeModal() {
+            document.getElementById("imageModal").style.display = "none";
+        }
+    </script>
 
 </body>
 </html>

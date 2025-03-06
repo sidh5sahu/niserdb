@@ -100,6 +100,15 @@
 <body>
 
 <div class="container">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+          <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
+          <li class="breadcrumb-item">
+            <a href="{{ url_for('workflow_viewer_route', workflow_name='Material Receiver') }}">Material Receiver Viewer</a>
+          </li>
+        </ol>
+    </nav>
     <h2 class="text-center">Material Receiver Viewer</h2>
 
     <!-- Material Category Links -->
