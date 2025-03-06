@@ -6,7 +6,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sensor Kapton HV Isolation Test Viewer</title>
+    <title>Sensor Kapton HV Isolation Test</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -15,12 +15,13 @@
             background-color: rgb(18, 62, 193);
         }
         .container {
-            max-width: 1200px;
+            max-width: 90%;
             margin: 0 auto;
             background-color: #fff;
-            padding: 20px;
             border-radius: 8px;
+            padding: 20px;
             box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            overflow-x: auto;
         }
         h3 {
             color: #333;
@@ -29,64 +30,187 @@
             width: 100%;
             border-collapse: collapse;
             margin-top: 20px;
+            table-layout: auto;
         }
         th, td {
             border: 1px solid #ddd;
             padding: 8px;
             text-align: left;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
         }
         th {
             background-color: #f2f2f2;
+            text-align: center;
+        }
+        .csv-column {
+            width: 10%; 
+            text-align: center;
+            word-break: break-word; 
+        }
+        .image-column {
+            width: 20%;
+            text-align: center;
+        }
+        .text-column {
+            width: auto;
+        }
+        .button-column {
+            width: 12%;
+            text-align: center;
+        }
+        .download-link {
+            text-decoration: none;
+            color: #007bff;
+            font-weight: bold;
+            font-size: 12px;
+            display: block;
+        }
+        .download-link:hover {
+            text-decoration: underline;
+        }
+        .image-preview {
+            max-width: 300px;
+            height: auto;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .image-preview:hover {
+            transform: scale(1.1);
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+        }
+        .modal-content {
+            margin: 10% auto;
+            display: block;
+            max-width: 80%;
+            max-height: 80%;
+        }
+        .close {
+            position: absolute;
+            top: 20px;
+            right: 35px;
+            color: white;
+            font-size: 40px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .button-group {
+            display: flex;
+            gap: 5px;
+            justify-content: center;
+        }
+        .btn {
+            padding: 6px 12px;
+            border: none;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        .btn-action1 {
+            background-color: #28a745;
+            color: white;
+        }
+        .btn-action2 {
+            background-color: #007bff;
+            color: white;
         }
     </style>
 </head>
 <body>
 
     <div class="container">
-        <h3>Sensor Kapton HV Isolation Test Information</h3>
-        <table class="table table-bordered table-striped">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Cooling Point</th>
-                    <th>Image</th>
-                    <th>Comments</th>
-                    <th>Glue ID A</th>
-                    <th>Glue ID B</th>
-                    <th>Sensor ID</th>
-                    <th>Jig ID</th>
-                    <th>Gluer</th>
-                    <th>DateTime</th>
-                    <th>Station ID</th>
-                    <th>Temp/Humidity/Dew</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for hv in hv_forms %}
-                <tr>
-                    <td>{{ hv.id }}</td>
-                    <td>{{ hv.cooling_point }}</td>
-                    <td>
-                        {% if hv.image %}
-                            <img src="{{ url_for('static', filename='uploads/station_image/' + hv.image) }}" alt="HV Form Image" width="100">
-                        {% else %}
-                            No Image
-                        {% endif %}
-                    </td>
-                    <td>{{ hv.comment }}</td>
-                    <td>{{ hv.glue_idA }}</td>
-                    <td>{{ hv.glue_idB }}</td>
-                    <td>{{ hv.sensor_id }}</td>
-                    <td>{{ hv.jig_id }}</td>
-                    <td>{{ hv.user_id }}</td>
-                    <td>{{ hv.datetime_id }}</td>
-                    <td>{{ hv.station_id }}</td>
-                    <td>{{ hv.temp_humi_dewid }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <h3>Sensor Kapton HV Isolation Test</h3>
+
+        {% if hv_tests %}
+            <table class="table table-bordered table-striped">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th class="csv-column">HV CSV</th>
+                        <th class="image-column">Files</th>
+                        <th class="text-column">Comment</th>
+                        <th class="text-column">Inspection Date</th>
+                        <th class="text-column">User ID</th>
+                        <th class="text-column">Sensor ID</th>
+                        <th class="text-column">Station ID</th>
+                        <th class="button-column">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for hv in hv_tests %}
+                    <tr>
+                        <td>{{ hv.id }}</td>
+
+                        <!-- Show CSV Filename Instead of "Download CSV" -->
+                        <td class="csv-column">
+                            {% if hv.hv_csv %}
+                                <a href="{{ hv.hv_csv }}" class="download-link" download>
+                                    {{ hv.hv_csv.split('/')[-1] }}
+                                </a>
+                            {% else %}
+                                ❌ No CSV
+                            {% endif %}
+                        </td>
+
+                        <!-- Show Image as a Clickable Popup -->
+                        <td class="image-column">
+                            {% if hv.files %}
+                                <img src="{{ hv.files }}" alt="HV Test Image" class="image-preview" onclick="openModal('{{ hv.files }}')">
+                            {% else %}
+                                ❌ No Image
+                            {% endif %}
+                        </td>
+
+                        <td class="text-column">{{ hv.comment if hv.comment else "No Comment" }}</td>
+                        <td class="text-column">{{ hv.working_datetime }}</td>
+                        <td class="text-column">{{ hv.user_id }}</td>
+                        <td class="text-column">{{ hv.sensor_id }}</td>
+                        <td class="text-column">{{ hv.station_id }}</td>
+
+                        <!-- Action Buttons -->
+                        <td class="button-column">
+                            <div class="button-group">
+                                <button class="btn btn-action1">Action1</button>
+                                <button class="btn btn-action2">Action2</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>⚠️ No HV Test records found.</p>
+        {% endif %}
     </div>
+
+    <!-- Modal for Image Popup -->
+    <div id="imageModal" class="modal" onclick="closeModal()">
+        <span class="close">&times;</span>
+        <img class="modal-content" id="fullImage">
+    </div>
+
+    <script>
+        function openModal(imageSrc) {
+            var modal = document.getElementById("imageModal");
+            var fullImage = document.getElementById("fullImage");
+            fullImage.src = imageSrc;
+            modal.style.display = "block";
+        }
+
+        function closeModal() {
+            document.getElementById("imageModal").style.display = "none";
+        }
+    </script>
 
 </body>
 </html>
