@@ -262,6 +262,13 @@ def workflow_viewer_route():
 MATERIAL_UPLOAD_FOLDER = "DATABASE/UPLOADS/material_receiver_resources/"
 IV_UPLOAD_FOLDER = "DATABASE/UPLOADS/iv_form_resources/" 
 HV_UPLOAD_FOLDER = "DATABASE/UPLOADS/hv_form_resources/"
+NEEDLE_METROLOGY_UPLOAD_FOLDER = "DATABASE/UPLOADS/needle_metrology_resources/"
+SKELETON_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/skeleton_test_resources/"
+HYBRID_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/hybrid_gluing_resources/"
+MODULE_ENCAPSULATION_UPLOAD_FOLDER = "DATABASE/UPLOADS/module_encapsulation_resources/"
+SENSOR_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/sensor_gluing_resources/"
+KAPTON_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/kapton_gluing_resources/"
+
 
 @app.route("/get_image/<filename>")
 def get_image(filename):
@@ -281,6 +288,32 @@ def download_sensor_hv_isolation_file(filename):
     Route to download files from the IV test upload folder.
     """
     return send_from_directory(HV_UPLOAD_FOLDER, filename, as_attachment=True)
+
+@app.route("/download_needle_metrology_file/<filename>")
+def download_needle_metrology_file(filename):
+    """
+    Route to download files from the IV test upload folder.
+    """
+    return send_from_directory(NEEDLE_METROLOGY_UPLOAD_FOLDER, filename, as_attachment=True)
+
+
+@app.route("/download_skeleton_test_file/<filename>")
+@app.route("/download_skeleton_file/<filename>")
+def download_skeleton_file(filename):
+    """
+    Route to serve both Skeleton Test files and Skeleton files from the same folder.
+    The calling route determines the type of file.
+    """
+    return send_from_directory(SKELETON_TEST_UPLOAD_FOLDER, filename, as_attachment=True)
+
+@app.route("/download_kapton_gluing_file/<filename>")
+def download_kapton_gluing_file(filename):
+    """
+    Route to download Kapton Gluing files.
+    """
+    return send_from_directory(KAPTON_GLUING_UPLOAD_FOLDER, filename, as_attachment=True)
+
+    
 
 @app.route('/modules')
 @login_required

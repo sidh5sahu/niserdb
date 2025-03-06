@@ -5,6 +5,13 @@ from flask import url_for,send_from_directory
 MATERIAL_UPLOAD_FOLDER = "DATABASE/UPLOADS/material_receiver_resources/"
 IV_UPLOAD_FOLDER = "DATABASE/UPLOADS/iv_form_resources/"
 HV_UPLOAD_FOLDER = "DATABASE/UPLOADS/hv_form_resources/"
+NEEDLE_METROLOGY_UPLOAD_FOLDER = "DATABASE/UPLOADS/needle_metrology_resources/"
+SKELETON_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/skeleton_test_resources/"
+HYBRID_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/hybrid_gluing_resources/"
+MODULE_ENCAPSULATION_UPLOAD_FOLDER = "DATABASE/UPLOADS/module_encapsulation_resources/"
+SENSOR_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/sensor_gluing_resources/"
+KAPTON_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/kapton_gluing_resources/"
+
 
 DB_PATH = "DATABASE/DB/nisers.db"  
 
@@ -134,7 +141,6 @@ def get_sensor_hv_isolation_tests():
 
     return hv_tests
 
-
 def download_sensor_hv_isolation_file(filename):
     """
     Route to download files from the IV test upload folder.
@@ -142,5 +148,205 @@ def download_sensor_hv_isolation_file(filename):
     file_path = os.path.join(HV_UPLOAD_FOLDER, filename)
     if os.path.exists(file_path):
         return send_from_directory(HV_UPLOAD_FOLDER, filename, as_attachment=True)
+    else:
+        return "File Not Found", 404
+       
+def get_needle_metrology():
+    
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    needle_metrology_tests = []
+    
+    try:
+        cursor.execute("""
+            SELECT n.id, n.user_id, n.delta_x, n.delta_y, n.rotation, n.top_csv_file, n.bottom_csv_file, n.files, n.comment, 
+                   n.datetime_id, n.temp_humi_dew_id, n.sensor_gluing_id, n.jig_id, n.station_id,
+                   COALESCE(d.working_datetime, 'N/A') AS working_datetime,  
+                   COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
+            FROM NeedleMetrologyTable n
+            LEFT JOIN DateTimeTable d ON n.datetime_id = d.id
+        """)
+        
+        results = cursor.fetchall()
+
+        for row in results:
+            test_id, user_id, delta_x, delta_y, rotation, top_csv_file, bottom_csv_file, files, comment, datetime_id, temp_humi_dew_id, sensor_gluing_id, jig_id, station_id, working_datetime, record_insertion_datetime = row
+            top_csv_path = f"/download_needle_metrology_file/{top_csv_file}" if top_csv_file else None
+            bottom_csv_path = f"/download_needle_metrology_file/{bottom_csv_file}" if bottom_csv_file else None
+            image_path = f"/download_needle_metrology_file/{files}" if files else None
+
+            needle_metrology_tests.append({
+                "id": test_id,
+                "user_id": user_id,
+                "delta_x": delta_x,
+                "delta_y": delta_y,
+                "rotation": rotation,
+                "top_csv_file": top_csv_path,
+                "bottom_csv_file": bottom_csv_path,
+                "files": image_path,
+                "comment": comment,
+                "datetime_id": datetime_id,
+                "working_datetime": working_datetime,
+                "record_insertion_datetime": record_insertion_datetime,
+                "temp_humi_dew_id": temp_humi_dew_id,
+                "sensor_gluing_id": sensor_gluing_id,
+                "jig_id": jig_id,
+                "station_id": station_id,
+            })
+    except sqlite3.Error as e:
+        print(f"Database Error: {e}")
+    finally:
+        cursor.close()
+        conn.close()
+
+    return needle_metrology_tests
+
+def download_needle_metrology_file(filename):
+    """
+    Route to download files from the Needle Metrology upload folder.
+    """
+    file_path = os.path.join(NEEDLE_METROLOGY_UPLOAD_FOLDER, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(NEEDLE_METROLOGY_UPLOAD_FOLDER, filename, as_attachment=True)
+    else:
+        return "File Not Found", 404
+    
+
+def get_skeleton_tests():
+    """
+    Fetch Skeleton Test and Skeleton Table data.
+    - Retrieve file names from SkeletonTestTable and construct full paths for download.
+    - Retrieve metadata from SkeletonTable.
+    Returns a list of dictionaries for rendering in the frontend.
+    """
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    skeleton_tests = []
+    
+    try:
+        cursor.execute("""
+            SELECT 
+                st.id AS test_id, st.gipht_version, st.lv_yml_file, st.arduino_yml_file, 
+                st.root_file, st.files AS test_files, st.comment AS test_comment, 
+                st.user_id AS test_user_id, st.datetime_id AS test_datetime_id, 
+                st.temp_humi_id AS test_temp_humi_id, st.skeleton_id AS test_skeleton_id, 
+                st.station_id AS test_station_id,
+
+                s.id AS skeleton_id, s.skeleton_id AS skeleton_skeleton_id, 
+                s.comment AS skeleton_comment, s.user_id AS skeleton_user_id, 
+                s.datetime_id AS skeleton_datetime_id, s.temp_humi_id AS skeleton_temp_humi_id, 
+                s.vtrx_id, s.carrier_id, s.bending_tool_id, s.ground_balancer_id, 
+                s.feh_R_id, s.feh_L_id, s.seh_id,
+                
+                COALESCE(d1.working_datetime, 'N/A') AS test_working_datetime,  
+                COALESCE(d1.record_insertion_datetime, 'N/A') AS test_record_insertion_datetime,
+                COALESCE(d2.working_datetime, 'N/A') AS skeleton_working_datetime,  
+                COALESCE(d2.record_insertion_datetime, 'N/A') AS skeleton_record_insertion_datetime
+
+            FROM SkeletonTestTable st
+            LEFT JOIN SkeletonTable s ON st.skeleton_id = s.id
+            LEFT JOIN DateTimeTable d1 ON st.datetime_id = d1.id
+            LEFT JOIN DateTimeTable d2 ON s.datetime_id = d2.id
+          
+        """)
+
+        results = cursor.fetchall()
+
+        columns = [desc[0] for desc in cursor.description]
+
+        for row in results:
+            data = dict(zip(columns, row))
+
+            # Build file paths
+            for file_key in ["lv_yml_file", "arduino_yml_file", "root_file"]:
+                if data[file_key]:
+                    data[file_key] = f"/download_skeleton_test_file/{data[file_key]}"
+
+            # Handle multiple test files (images)
+            if data["test_files"]:
+                image_files = data["test_files"].split(",")  # Convert CSV filenames into a list
+                data["test_images"] = [f"/download_skeleton_test_file/{img.strip()}" for img in image_files]
+            else:
+                data["test_images"] = []
+
+            skeleton_tests.append(data)
+
+    except sqlite3.Error as e:
+        print(f"Database Error: {e}")
+    finally:
+        cursor.close()
+        conn.close()
+
+    return skeleton_tests
+
+
+def download_skeleton_test_file(filename):
+
+    file_path = os.path.join(SKELETON_TEST_UPLOAD_FOLDER, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(SKELETON_TEST_UPLOAD_FOLDER, filename, as_attachment=True)
+    else:
+        return "File Not Found", 404
+
+def get_kapton_gluing_data():
+
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    kapton_gluing_tests = []
+    
+    try:
+        cursor.execute("""
+            SELECT id, glue_prepared_at, cooling_point, files, comment, date_time_id, user_id, temp_humi_dew_id, 
+                   sensor_id, glue_part_A_id, glue_part_B_id, kapton_long_strips_id, kapton_short_strips_id, 
+                   jig_id, station_id 
+            FROM KaptonGluingTable
+        """)
+
+        results = cursor.fetchall()
+
+        for row in results:
+            (test_id, glue_prepared_at, cooling_point, files, comment, date_time_id, user_id, temp_humi_dew_id, 
+             sensor_id, glue_part_A_id, glue_part_B_id, kapton_long_strips_id, kapton_short_strips_id, 
+             jig_id, station_id) = row
+
+            # Process file paths
+            file_paths = []
+            if files:
+                file_names = files.split(',')
+                file_paths = [f"/download_kapton_gluing_file/{file}" for file in file_names]
+
+            kapton_gluing_tests.append({
+                "test_id": test_id,
+                "glue_prepared_at": glue_prepared_at,
+                "cooling_point": cooling_point,
+                "files": file_paths,
+                "comment": comment,
+                "date_time_id": date_time_id,
+                "user_id": user_id,
+                "temp_humi_dew_id": temp_humi_dew_id,
+                "sensor_id": sensor_id,
+                "glue_part_A_id": glue_part_A_id,
+                "glue_part_B_id": glue_part_B_id,
+                "kapton_long_strips_id": kapton_long_strips_id,
+                "kapton_short_strips_id": kapton_short_strips_id,
+                "jig_id": jig_id,
+                "station_id": station_id,
+            })
+    
+    except sqlite3.Error as e:
+        print(f"Database Error: {e}")
+    finally:
+        cursor.close()
+        conn.close()
+
+    return kapton_gluing_tests
+
+def download_kapton_gluing_file(filename):
+    """
+    Route to download files from the Kapton Gluing upload folder.
+    """
+    file_path = os.path.join(KAPTON_GLUING_UPLOAD_FOLDER, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(KAPTON_GLUING_UPLOAD_FOLDER, filename, as_attachment=True)
     else:
         return "File Not Found", 404

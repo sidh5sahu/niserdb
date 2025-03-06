@@ -1,6 +1,6 @@
 import sqlite3
 from flask import render_template, request
-from utilities.tools import get_material_images, get_sensor_iv_tests,get_sensor_hv_isolation_tests
+from utilities.tools import get_material_images, get_sensor_iv_tests , get_sensor_hv_isolation_tests , get_needle_metrology , get_skeleton_tests , get_kapton_gluing_data
 
 MATERIAL_ID_MAPPING = {
         "VSensorTable": "sensor_id",
@@ -152,13 +152,7 @@ def workflow_viewer():
                             selected_material_id=selected_material_id)
 
     elif workflow_name == "Kapton Gluing":
-        kapton_gluing = query_db("""
-            SELECT k.*, 
-                COALESCE(d.working_datetime, 'N/A') AS working_datetime,  
-                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime  
-            FROM KaptonGluingTable k
-            LEFT JOIN DateTimeTable d ON k.datetime_id = d.id;
-        """)
+        kapton_gluing = get_kapton_gluing_data()
         return render_template('viewer_template/kapton_gluing_viewer.html', workflow_name=workflow_name, kapton_gluing=kapton_gluing)
     
     elif workflow_name == "Sensor HV Tail Bonding":
@@ -221,24 +215,13 @@ def workflow_viewer():
         return render_template('viewer_template/sensor_gluing_viewer.html', workflow_name=workflow_name, sensor_gluing=sensor_gluing)
     
     elif workflow_name == "Needle Metrology":
-        needle_metrology = query_db("""
-            SELECT n.*, 
-                COALESCE(d.working_datetime, 'N/A') AS working_datetime,  
-                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime  
-            FROM NeedleMetrologyTable n
-            LEFT JOIN DateTimeTable d ON n.datetime_id = d.id;
-        """)
+        needle_metrology = []
+        needle_metrology = get_needle_metrology()
         return render_template('viewer_template/needle_metrology_viewer.html', workflow_name=workflow_name, needle_metrology=needle_metrology)
     
     elif workflow_name == "Skeleton Test":
-        skeleton_test = query_db("""
-            SELECT s.*, 
-                COALESCE(d.working_datetime, 'N/A') AS working_datetime,  
-                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime  
-            FROM SkeletonTestTable s
-            LEFT JOIN DateTimeTable d ON s.datetime_id = d.id;
-        """)
-        return render_template('viewer_template/skeleton_test_viewer.html', workflow_name=workflow_name, skeleton_test=skeleton_test)
+        skeleton_test = get_skeleton_tests()
+        return render_template('viewer_template/skeleton_test_viewer.html', workflow_name=workflow_name, skeleton_tests=skeleton_test)
     
     elif workflow_name == "Hybrid Gluing":
         hybrid_gluing = query_db("""
@@ -269,8 +252,7 @@ def workflow_viewer():
             LEFT JOIN DateTimeTable d ON m.datetime_id = d.id;
         """)
         return render_template('viewer_template/module_encapsulation_viewer.html', workflow_name=workflow_name, module_encapsulation=module_encapsulation)
-
-    
+  
     elif workflow_name == "Wire Bonding":
         wire_bonding = query_db("""
             SELECT w.*, 
