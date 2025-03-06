@@ -1619,7 +1619,7 @@ def save_noise_GIPHT_data(data_dict):
         station_id=int(data_dict.get("station_id", 0))
     )
     db.session.add(noise_test_GIPHIT_record)
-    db.session.commit()  
+    db.session.commit()
 
 def save_station_to_db(form_dict):
             station_data = {
@@ -1659,7 +1659,11 @@ def save_material_receiving_data_to_db(form_data_dict):
         "comment": form_data_dict["common_data"]["material_comment"],
         "user_id": get_current_user_id(),  
         "datetime_id": save_datetime_to_db(form_data_dict["common_data"]["date"]), 
-        "temp_humi_dew_id": save_temp_humi_dew_to_db({"temperature":form_data_dict["common_data"]["temperature"],"dew_point":form_data_dict["common_data"]["dew_point"],"humidity":form_data_dict["common_data"][ "humidity"]}), 
+        "temp_humi_dew_id": save_temp_humi_dew_to_db({
+            "temperature": form_data_dict["common_data"]["temperature"] if form_data_dict["common_data"]["temperature"] else -999,
+            "dew_point": calculate_dew_point(form_data_dict["common_data"]["temperature"], form_data_dict["common_data"]["humidity"]),
+            "humidity": form_data_dict["common_data"][ "humidity"] if form_data_dict["common_data"]["humidity"] else -999
+             }),
         "station_id": form_data_dict["common_data"]["station_id"],  
         
     }
@@ -1679,7 +1683,7 @@ def save_material_receiving_data_to_db(form_data_dict):
         elif form_data_dict["material_type"] == "FEH":
             materials = [
                 FEHTable(
-                    feh_id=feh_id,feh_type =None,
+                    feh_id=feh_id,
                     material_receiver_common_id=material_common_id
                 ) 
                 for feh_id in form_data_dict["material_data"]["material_ids"]
@@ -1805,9 +1809,9 @@ def save_burnin_test_data(data_dict):
     if not working_datetime:
         raise ValueError("Working date is required!")
     temp_humi_dew_id = save_temp_humi_dew_to_db({
-        "temperature": float(data_dict.get("temperature", 0.0)),
-        "dew_point": float(data_dict.get("dewPoint", 0.0)),
-        "humidity": float(data_dict.get("humidity", 0.0))
+        "temperature": float(data_dict.get("temperature", -999)),
+        "dew_point": float(data_dict.get("dewPoint", -999)),
+        "humidity": float(data_dict.get("humidity", -999))
     })
 
     date_time_id = save_datetime_to_db(working_datetime)
