@@ -44,7 +44,16 @@
 <body>
 
     <div class="container">
-        <h2>Sensor HV Tail Pull Bond Information</h2>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+              <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+              <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
+              <li class="breadcrumb-item">
+                <a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor HV Tail Bonding') }}">Sensor HV Tail Bonding Information</a>
+              </li>
+            </ol>
+          </nav>
+        <h2>Sensor HV Tail Bonding Information</h2>
        
         <table class="data-table">
             <thead>

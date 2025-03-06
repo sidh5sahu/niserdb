@@ -84,6 +84,15 @@
 <body>
 
     <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+              <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+              <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
+              <li class="breadcrumb-item">
+                <a href="{{ url_for('workflow_viewer_route', workflow_name='Noise Test GIPHT') }}">Noise Test GIPHT Information</a>
+              </li>
+            </ol>
+          </nav>
         <h3>Noise Test GIPHT Information</h3>
     
         <table id="inspectionTable" class="table table-bordered table-striped">
