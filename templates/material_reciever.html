@@ -84,12 +84,12 @@
           <!-- Temperature, Humidity, Dew Point Row -->
           <div class="row mt-3">
             <div class="col">
-              <label for="temperature" class="form-label">Temperature (°C)</label>
-              <input type="number" name="temperature" id="temperature" step="0.1" class="form-control" required>
+              <label for="temperature" class="form-label">Temperature (°C) (Optional)</label>
+              <input type="number" name="temperature" id="temperature" class="form-control" step="any"/>
             </div>
             <div class="col">
-              <label for="humidity" class="form-label">Humidity (%)</label>
-              <input type="number" name="humidity" id="humidity" step="0.1" class="form-control" required />
+              <label for="humidity" class="form-label">Humidity (%) (Optional)</label>
+              <input type="number" name="humidity" id="humidity" class="form-control" step="any"/>
             </div>
             
             <div class="col">
@@ -106,7 +106,7 @@
           <!-- Image Upload and Comment -->
           <div class="row mt-3">
             <div class="col">
-              <label for="material-image" class="form-label">Upload Files</label>
+              <label for="material-image" class="form-label">Upload Files (Optional)</label>
               <input type="file" name="material_image" id="material-image" class="form-control" multiple/>
             </div>
             <div class="col">

@@ -21,6 +21,7 @@ from sqlalchemy import func
 from routes.resources_endpoints import endpoints_bp
 from workflow_viewer import workflow_viewer
 from save_form_database import SaveToDataBase
+from utilities.calculate_dew_point import calculate_dew_point
 
 # below  import all the forms required , which is defined in the forms.py
 from forms import (
@@ -446,6 +447,7 @@ def add_data():
 
         if form.validate_on_submit():
             data_dict = get_dict_kapton_gluing_form(form)
+            print(data_dict)
             save_kapton_data(data_dict)
             #SaveToDataBase().save_kapton_gluing_form(form,db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
@@ -651,7 +653,7 @@ def get_dict_form_visual(form,filenames_cs,material_type):
         "station": int(form.station.data),
         "temp": form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": 0.1,
+        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
         "files": filenames_cs,
         "comment": form.comment.data
@@ -871,7 +873,7 @@ def material_receiver_form_dict(form, filenames_cs):
         "date": form.get('date', 'Unknown'),
         "temperature": form.get('temperature', 'Unknown'),
         "humidity": form.get('humidity', 'Unknown'),
-        "dew_point": form.get('dew_point', 'Unknown'),
+        "dew_point": calculate_dew_point(form.get('temperature', 'Unknown'), form.get('humidity', 'Unknown')),
         "station_id": int(form.get('station_name', 'Unknown')),
         "material_comment": form.get('material_comment', ''),
         "img_url": None,
@@ -903,7 +905,7 @@ def get_dict_kapton_gluing_form(form):
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": 0.1,
+        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
         "sensor_id": form.sensor_id.data,
         "jig_id": form.jig_id.data,
@@ -923,7 +925,7 @@ def get_dict_sensor_hv_tail_bonding_form(form):
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": 0.1,
+        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
         "sensor_id": form.sensor_id.data,
         "jig_id": form.jig_id.data,
@@ -939,7 +941,7 @@ def get_dict_sensor_hv_tail_encapsulation_form(form):
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": 0.1,
+        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
         "sensor_id": form.sensor_id.data,
         "jig_id": form.jig_id.data,
@@ -957,7 +959,7 @@ def get_dict_hv_form(form):
     data_dict = {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": 0.1,
+        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
         "sensor_id": form.sensor_id.data,
         "station_id": int(form.station_id.data),
@@ -973,7 +975,7 @@ def get_dict_iv_form(form):
     data_dict = {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": 0.1,
+        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
         "sensor_id": form.sensor_id.data,
         "station_id":int(form.station.data),
@@ -988,7 +990,7 @@ def get_dict_sensor_gluing_form(form):
     data_dict = {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": 0.1,
+        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "bare_module_id": form.bare_module_id.data,
         "top_sensor_id": form.top_sensor_id.data,
@@ -1013,7 +1015,7 @@ def get_dict_needle_metrology(form):
     data_dict ={
         "temp": form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": 0.1,
+        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "bare_module_id": form.bare_module_id.data,
         "station_id": int(form.station_id.data),
@@ -1032,7 +1034,7 @@ def get_skeleton_form_data(form):
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": 0.1,
+        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "skeleton_id": form.skeleton_id.data,
         "feh_L_id": form.feh_L_id.data,
@@ -1050,7 +1052,7 @@ def get_skeleton_test_form_data(form):
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": 0.1,
+        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "skeleton_id": form.skeleton_id.data,
         "station_id": int(form.station_id.data),
@@ -1067,7 +1069,7 @@ def get_hybrid_gluing_form_data(form):
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": 0.1,
+        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "module_id": form.module_id.data,
         "bare_module_id": form.bare_module_id.data,
@@ -1086,7 +1088,7 @@ def get_module_encapsulation_form_data(form):
     return {
         "temp":form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": 0.1,
+        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "module_id": form.module_id.data,
         "glue_a": form.glue_a.data,
@@ -1102,7 +1104,7 @@ def get_pull_test_form_data(form):
     return {
         "temp":form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": 0.1,
+        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "hybrid_gluing_id": form.hybrid_gluing_id.data,
         "station_id": form.station_id.data,
@@ -1120,7 +1122,7 @@ def get_sensor_hv_tail_pull_test_form_data(form):
     return {
         "temp":form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": 0.1,
+        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "sensor_id": form.sensor_id.data,
         "station_id": form.station_id.data,
@@ -1134,7 +1136,7 @@ def get_noise_test_GIPHT_form_data(form):
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": 0.1,
+        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "module_id": form.module_id.data,
         "station_id":int(form.station.data),
@@ -1256,8 +1258,8 @@ def save_visual_data_to_db(form_dict, material_list):
         "station_id": form_dict.get("station"),
         "temp_humi_dewid": save_temp_humi_dew_to_db({
             "temperature": form_dict.get("temp", 0.0),
-            "dew_point": form_dict.get("dew_point", 0.0),
-            "humidity": form_dict.get("humidity", 0.0)
+            "humidity": form_dict.get("humidity", 0.0),
+            "dew_point": calculate_dew_point(form_dict.get("temp", 0.0), form_dict.get("humidity", 0.0))
         })
     }
     print(visual_data["temp_humi_dewid"])
@@ -1650,7 +1652,7 @@ def save_noise_GIPHT_data(data_dict):
         station_id=int(data_dict.get("station_id", 0))
     )
     db.session.add(noise_test_GIPHIT_record)
-    db.session.commit()  
+    db.session.commit()
 
 def save_station_to_db(form_dict):
             station_data = {
@@ -1682,8 +1684,6 @@ def save_material_receiving_data_to_db(form_data_dict):
             raise ValueError(f"The 'received_date' must be in 'YYYY-MM-DD HH:MM AM' format. Current input: {received_datetime_value}")
     else:
         raise ValueError("The 'received_date' field is required.")
-    '''
-    {"material_type": "Sensor", "common_data": {"received_from": "sdf", "date": "2025-02-12", "temperature": "23", "humidity": "23", "dew_point": "23", "station_name": "station_4", "material_comment": "dsfr", "files": "material_receiver.png"}, "material_data": {"material_ids": ["3er", "43", "lregejth"]}}    '''   
     material_data = {
         "received_from": form_data_dict["common_data"]["received_from"],
         "po_number": form_data_dict["common_data"]["po_number"],
@@ -1692,7 +1692,11 @@ def save_material_receiving_data_to_db(form_data_dict):
         "comment": form_data_dict["common_data"]["material_comment"],
         "user_id": get_current_user_id(),  
         "datetime_id": save_datetime_to_db(form_data_dict["common_data"]["date"]), 
-        "temp_humi_dew_id": save_temp_humi_dew_to_db({"temperature":form_data_dict["common_data"]["temperature"],"dew_point":form_data_dict["common_data"]["dew_point"],"humidity":form_data_dict["common_data"][ "humidity"]}), 
+        "temp_humi_dew_id": save_temp_humi_dew_to_db({
+            "temperature": form_data_dict["common_data"]["temperature"] if form_data_dict["common_data"]["temperature"] else -999,
+            "dew_point": calculate_dew_point(form_data_dict["common_data"]["temperature"], form_data_dict["common_data"]["humidity"]),
+            "humidity": form_data_dict["common_data"][ "humidity"] if form_data_dict["common_data"]["humidity"] else -999
+             }),
         "station_id": form_data_dict["common_data"]["station_id"],  
         
     }
@@ -1712,7 +1716,7 @@ def save_material_receiving_data_to_db(form_data_dict):
         elif form_data_dict["material_type"] == "FEH":
             materials = [
                 FEHTable(
-                    feh_id=feh_id,feh_type =None,
+                    feh_id=feh_id,
                     material_receiver_common_id=material_common_id
                 ) 
                 for feh_id in form_data_dict["material_data"]["material_ids"]
@@ -1838,9 +1842,9 @@ def save_burnin_test_data(data_dict):
     if not working_datetime:
         raise ValueError("Working date is required!")
     temp_humi_dew_id = save_temp_humi_dew_to_db({
-        "temperature": float(data_dict.get("temperature", 0.0)),
-        "dew_point": float(data_dict.get("dewPoint", 0.0)),
-        "humidity": float(data_dict.get("humidity", 0.0))
+        "temperature": float(data_dict.get("temperature", -999)),
+        "dew_point": float(data_dict.get("dewPoint", -999)),
+        "humidity": float(data_dict.get("humidity", -999))
     })
 
     date_time_id = save_datetime_to_db(working_datetime)
