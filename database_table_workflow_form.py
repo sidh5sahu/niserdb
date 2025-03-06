@@ -44,6 +44,7 @@ class UserTable(UserMixin, db.Model):
     sensor_gluing = relationship("SensorGluingTable", back_populates="user" )
     needle_metrology = relationship("NeedleMetrologyTable", back_populates="user" )
     skeleton_test = relationship("SkeletonTestTable", back_populates="user" )
+    skeleton = relationship("SkeletonTable", back_populates="user")
     hybrid_gluing = relationship("HybridGluingTable", back_populates="user" )
     module_encapsulation = relationship("ModuleEncapsulationTable", back_populates="user" )
     pull_test = relationship("PullTestTable", back_populates="user" )
@@ -73,6 +74,7 @@ class DateTimeTable(db.Model):
     sensor_gluing = relationship("SensorGluingTable", back_populates="date_time" )
     needle_metrology = relationship("NeedleMetrologyTable", back_populates="date_time" )
     skeleton_test = relationship("SkeletonTestTable", back_populates="date_time" )
+    skeleton = relationship("SkeletonTable", back_populates="date_time")
     hybrid_gluing = relationship("HybridGluingTable", back_populates="date_time" )
     module_encapsulation = relationship("ModuleEncapsulationTable", back_populates="date_time" )
     pull_test = relationship("PullTestTable", back_populates="date_time" )
@@ -138,6 +140,7 @@ class TempHumiDewTable(db.Model):
     burnin_test = relationship("BurninTestTable", back_populates="temp_humi_dew")
     needle_metrology = relationship("NeedleMetrologyTable", back_populates="temp_humi_dew")
     skeleton_test = relationship("SkeletonTestTable", back_populates="temp_humi_dew")
+    skeleton = relationship("SkeletonTable", back_populates="temp_humi_dew")
     hv = relationship("HVTable", back_populates="temp_humi_dew")
     iv = relationship("IVTable", back_populates="temp_humi_dew")
     v_sensor = relationship("VSensorTable", back_populates="temp_humi_dew" )
@@ -202,7 +205,8 @@ class JigTable(db.Model):
     # Define relationships to child tables
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="jig")
-    skeleton_test = relationship("SkeletonTestTable", back_populates="jig")
+    skeleton_carrier = relationship("SkeletonTable", foreign_keys="[SkeletonTable.carrier_id]", back_populates="carrier")
+    skeleton_bending_tool = relationship("SkeletonTable", foreign_keys="[SkeletonTable.bending_tool_id]", back_populates="bending_tool")
     hybrid_gluing = relationship("HybridGluingTable", back_populates="jig")
     pull_test = relationship("PullTestTable", back_populates="jig")
     wire_bonding_top = relationship("WireBondingTable", foreign_keys="[WireBondingTable.top_jig_id]", back_populates="top_jig")
@@ -242,8 +246,8 @@ class FEHTable(db.Model):
     feh_id: Mapped[str] = mapped_column(String(255), nullable=False)
     # -----------------------------------  Child Tables ------------------------------
     v_feh = relationship("VFEHTable", back_populates="feh" )
-    skeleton_test_L = relationship("SkeletonTestTable", foreign_keys="[SkeletonTestTable.feh_L_id]", back_populates="feh_L")
-    skeleton_test_R = relationship("SkeletonTestTable", foreign_keys="[SkeletonTestTable.feh_R_id]", back_populates="feh_R")
+    skeleton_L = relationship("SkeletonTable", foreign_keys="[SkeletonTable.feh_L_id]", back_populates="feh_L")
+    skeleton_R = relationship("SkeletonTable", foreign_keys="[SkeletonTable.feh_R_id]", back_populates="feh_R")
     # ----------------------------------- Parent Tables -----------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="feh")
@@ -255,7 +259,7 @@ class SEHTable(db.Model):
     seh_id: Mapped[str] = mapped_column(String(255), nullable=False)
     # ----------------------------- Child Tables ----------------------------------
     v_seh = relationship("VSEHTable", back_populates="seh" )
-    skeleton_test = relationship("SkeletonTestTable", back_populates="seh" )
+    skeleton = relationship("SkeletonTable", back_populates="seh" )
     # ---------------------------- Parent Tables -----------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="seh")
@@ -313,7 +317,7 @@ class VTRxTable(db.Model):
     # fields ------------------
     vtrx_id: Mapped[str] = mapped_column(String(255), nullable=False)  # Name of the VTRx
     # ----------------------------- child tables -----------------------------------
-    skeleton_test = relationship("SkeletonTestTable", back_populates="vtrx" )
+    skeleton = relationship("SkeletonTable", back_populates="vtrx" )
     # ------------------------------ Parent Tables ----------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="vtrx")
@@ -324,7 +328,7 @@ class GroundBalancerTable(db.Model):
     # fields
     ground_balancer_id: Mapped[str] = mapped_column(String(255), nullable=False)  # Type of ground balancer
     # ---------------------------- child tables ---------------------------------
-    skeleton_test = relationship("SkeletonTestTable", back_populates="ground_balancer" )
+    skeleton = relationship("SkeletonTable", back_populates="ground_balancer" )
     # ----------------------------  parent tables -------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(ForeignKey("MaterialReceivingCommonTable.id"), nullable=False)
     material_receiver_common = relationship("MaterialReceivingCommonTable", back_populates="ground_balancer")
@@ -709,10 +713,50 @@ class NeedleMetrologyTable(db.Model):
     station_id: Mapped[int] = mapped_column(ForeignKey("StationTable.id"), nullable=False)
     station = relationship("StationTable",back_populates="needle_metrology")
 
+class SkeletonTable(db.Model):
+    __tablename__ = "SkeletonTable"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True )
+    skeleton_id: Mapped[str] = mapped_column(String, nullable=False)
+    files: Mapped[str] = mapped_column(String, nullable=True)
+    comment: Mapped[str] = mapped_column(String, nullable=True)
+    # --------------------------------- parent tables ---------------------------
+    user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
+    user = relationship("UserTable", back_populates="skeleton")
+
+    datetime_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
+    date_time = relationship("DateTimeTable", back_populates="skeleton")
+
+    temp_humi_id: Mapped[int] = mapped_column(ForeignKey("TempHumiDewTable.id"), nullable=False)
+    temp_humi_dew = relationship("TempHumiDewTable", back_populates="skeleton")
+
+    vtrx_id: Mapped[int] = mapped_column(ForeignKey("VTRxTable.id"), nullable=False)
+    vtrx = relationship("VTRxTable", back_populates="skeleton")
+
+    carrier_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
+    carrier = relationship("JigTable", foreign_keys=[carrier_id], back_populates="skeleton_carrier")
+    bending_tool_id : Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
+    bending_tool = relationship("JigTable", foreign_keys=[bending_tool_id], back_populates="skeleton_bending_tool")
+
+    ground_balancer_id: Mapped[int] = mapped_column(ForeignKey("GroundBalancerTable.id"), nullable=False)
+    ground_balancer = relationship("GroundBalancerTable", back_populates="skeleton")
+
+    feh_R_id: Mapped[int] = mapped_column(ForeignKey("FEHTable.id"), nullable=False)
+    feh_R = relationship("FEHTable", foreign_keys=[feh_R_id], back_populates="skeleton_R")
+
+    feh_L_id: Mapped[int] = mapped_column(ForeignKey("FEHTable.id"), nullable=False)
+    feh_L = relationship("FEHTable", foreign_keys=[feh_L_id], back_populates="skeleton_L")
+
+    seh_id: Mapped[int] = mapped_column(ForeignKey("SEHTable.id"), nullable=False)
+    seh = relationship("SEHTable", back_populates="skeleton")
+
+    # -------------------- child table ------------------------------
+    hybrid_gluing = relationship("HybridGluingTable", back_populates="skeleton")
+    skeleton_test = relationship("SkeletonTestTable", back_populates="skeleton")
+
 class SkeletonTestTable(db.Model):
     __tablename__ = "SkeletonTestTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
-    skeleton_id: Mapped[str] = mapped_column(String, nullable=False)
+    gipht_version: Mapped[str] = mapped_column(String, nullable=False)
     lv_yml_file: Mapped[str] = mapped_column(String, nullable=True)
     arduino_yml_file: Mapped[str] = mapped_column(String, nullable=True)
     root_file: Mapped[str] = mapped_column(String, nullable=True)
@@ -728,28 +772,11 @@ class SkeletonTestTable(db.Model):
     temp_humi_id: Mapped[int] = mapped_column(ForeignKey("TempHumiDewTable.id"), nullable=False)
     temp_humi_dew = relationship("TempHumiDewTable", back_populates="skeleton_test")
 
-    vtrx_id: Mapped[int] = mapped_column(ForeignKey("VTRxTable.id"), nullable=False)
-    vtrx = relationship("VTRxTable", back_populates="skeleton_test")
-
-    jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
-    jig = relationship("JigTable", back_populates="skeleton_test")
-
-    ground_balancer_id: Mapped[int] = mapped_column(ForeignKey("GroundBalancerTable.id"), nullable=False)
-    ground_balancer = relationship("GroundBalancerTable", back_populates="skeleton_test")
-
-    feh_R_id: Mapped[int] = mapped_column(ForeignKey("FEHTable.id"), nullable=False)
-    feh_R = relationship("FEHTable", foreign_keys=[feh_R_id], back_populates="skeleton_test_R")
-
-    feh_L_id: Mapped[int] = mapped_column(ForeignKey("FEHTable.id"), nullable=False)
-    feh_L = relationship("FEHTable", foreign_keys=[feh_L_id], back_populates="skeleton_test_L")
-
-    seh_id: Mapped[int] = mapped_column(ForeignKey("SEHTable.id"), nullable=False)
-    seh = relationship("SEHTable", back_populates="skeleton_test")
+    skeleton_id: Mapped[int] = mapped_column(ForeignKey("SkeletonTable.id"), nullable=False)
+    skeleton = relationship("SkeletonTable", back_populates="skeleton_test")
 
     station_id: Mapped[int] = mapped_column(ForeignKey("StationTable.id"), nullable=False)
     station =relationship("StationTable",back_populates="skeleton_test")
-    # -------------------- child table ------------------------------
-    hybrid_gluing = relationship("HybridGluingTable", back_populates="skeleton_test")
 
 class HybridGluingTable(db.Model):
     __tablename__ = "HybridGluingTable"
@@ -777,8 +804,8 @@ class HybridGluingTable(db.Model):
     sensor_gluing_id: Mapped[int] = mapped_column(ForeignKey("SensorGluingTable.id"), nullable=False)
     sensor_gluing = relationship("SensorGluingTable", back_populates="hybrid_gluing")
 
-    skeleton_test_id: Mapped[int] = mapped_column(ForeignKey("SkeletonTestTable.id"), nullable=False)
-    skeleton_test = relationship("SkeletonTestTable", back_populates="hybrid_gluing")
+    skeleton_id: Mapped[int] = mapped_column(ForeignKey("SkeletonTable.id"), nullable=False)
+    skeleton = relationship("SkeletonTable", back_populates="hybrid_gluing")
 
     jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
     jig = relationship("JigTable", back_populates="hybrid_gluing")

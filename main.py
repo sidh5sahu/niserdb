@@ -39,6 +39,7 @@ from forms import (
     SensorIVTest ,
     SensorGluing,
     NeedleMetrologyForm,
+    SkeletonForm,
     SkeletonTestForm,
     HybridGluingForm,
     ModuleEncapsulationForm ,
@@ -79,6 +80,7 @@ from database_table_workflow_form import (
     IVTable,
     SensorGluingTable,
     NeedleMetrologyTable,
+    SkeletonTable,
     SkeletonTestTable,
     SensorHVTailPullTestTable,
     HybridGluingTable,
@@ -129,6 +131,7 @@ TABLES = {
     "VStump Bridge Table"                 : VStumpBridgeTable,
     "HV Table"                            : HVTable,
     "IV Table"                            : IVTable,
+    "Skeleton Table"                      : SkeletonTable,
     "Skeleton Test Table"                 : SkeletonTestTable,
     "Needle Metrology Table"              : NeedleMetrologyTable,
     "Noise Test GIPHT Table"              : NoiseTestGIPHTTable,
@@ -493,19 +496,30 @@ def add_data():
             #SaveToDataBase().save_needle_metrology_form( form, db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
 
-    elif workflow_name == "Skeleton Test":
-        form = SkeletonTestForm()
+    elif workflow_name == "Skeleton Preparation":
+        form = SkeletonForm()
         form.feh_L_id.choices = get_field_values_with_id(FEHTable, "feh_id")
         form.feh_R_id.choices = get_field_values_with_id(FEHTable, "feh_id")
         form.seh_id.choices = get_field_values_with_id(SEHTable, "seh_id")
         form.vtrx_id.choices = get_field_values_with_id(VTRxTable, "vtrx_id")
         form.ground_balancer_id.choices = get_field_values_with_id(GroundBalancerTable, "ground_balancer_id")
-        form.jig_id.choices = get_field_values_with_id(JigTable, "name")
-        form.station_id.choices = get_station_info()
+        form.carrier_id.choices = get_field_values_with_id(JigTable, "name")
+        form.bending_tool_id.choices = get_field_values_with_id(JigTable, "name")
         if form.validate_on_submit():
-            skeleton_dict = get_skeleton_test_form_data(form)
+            skeleton_dict = get_skeleton_form_data(form)
             print(skeleton_dict)
             save_skeleton_data(skeleton_dict)
+            #SaveToDataBase().save_skeleton_test_form( form, db, app.config['UPLOADS'])
+            return redirect(url_for('work_flow'))
+
+    elif workflow_name == "Skeleton Test":
+        form = SkeletonTestForm()
+        form.skeleton_id.choices = get_field_values_with_id(SkeletonTable, "skeleton_id")
+        form.station_id.choices = get_station_info()
+        if form.validate_on_submit():
+            skeleton_test_dict = get_skeleton_test_form_data(form)
+            print(skeleton_test_dict)
+            save_skeleton_test_data(skeleton_test_dict)
             #SaveToDataBase().save_skeleton_test_form( form, db, app.config['UPLOADS'])
             return redirect(url_for('work_flow'))
 
@@ -966,7 +980,7 @@ def get_dict_needle_metrology(form):
     }
     return data_dict
 
-def get_skeleton_test_form_data(form):
+def get_skeleton_form_data(form):
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
@@ -978,8 +992,21 @@ def get_skeleton_test_form_data(form):
         "seh_id": form.seh_id.data,
         "vtrx_id": form.vtrx_id.data,
         "ground_balancer_id": form.ground_balancer_id.data,
-        "jig_id": form.jig_id.data,
+        "carrier_id": form.carrier_id.data,
+        "bending_tool_id": form.bending_tool_id.data,
+        "files": save_multi_files(form.files.data, sub_directory = "skeleton_test_resources"),
+        "comment": form.comment.data
+    }
+
+def get_skeleton_test_form_data(form):
+    return {
+        "temp": form.temp.data,
+        "humidity": form.humidity.data,
+        "dew_point": form.dew_point.data,
+        "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
+        "skeleton_id": form.skeleton_id.data,
         "station_id": int(form.station_id.data),
+        "gipht_version": form.gipht_version.data,
         "arduino_yml_file": save_single_file(form.arduino_yml_file.data, sub_directory = "skeleton_test_resources"),
         "lv_yml_file": save_single_file(form.lv_yml_file.data, sub_directory = "skeleton_test_resources"),
         "root_file": save_single_file(form.root_file.data, sub_directory = "skeleton_test_resources"),
@@ -1388,7 +1415,7 @@ def save_skeleton_data(data_dict):
         "dew_point": data_dict.get("dew_point", 0.0),
         "humidity": data_dict.get("humidity", 0.0)
     })
-    skeleton_test_record = SkeletonTestTable(
+    skeleton_record = SkeletonTable(
         skeleton_id = data_dict.get("skeleton_id"),
         comment = data_dict.get("comment", ""),
         feh_L_id = int(data_dict.get("feh_L_id")),
@@ -1396,8 +1423,27 @@ def save_skeleton_data(data_dict):
         seh_id = int(data_dict.get("seh_id")),
         vtrx_id = int(data_dict.get("vtrx_id")),
         ground_balancer_id = int(data_dict.get("ground_balancer_id")),
+        carrier_id = int(data_dict.get("carrier_id")),
+        bending_tool_id = int(data_dict.get("bending_tool_id")),
+        files = data_dict.get("files"),
+        datetime_id = save_datetime_to_db(data_dict.get("working_datetime")),  # Ensure this is correctly set
+        temp_humi_id = temp_humi_dew_id,  # Ensure this is correctly set
+        user_id = get_current_user_id() # Ensure this is correctly set
+    )
+    db.session.add(skeleton_record)  # Add to session
+    db.session.commit()
+
+def save_skeleton_test_data(data_dict):
+    temp_humi_dew_id = save_temp_humi_dew_to_db({
+        "temperature": data_dict.get("temp", 0.0),
+        "dew_point": data_dict.get("dew_point", 0.0),
+        "humidity": data_dict.get("humidity", 0.0)
+    })
+    skeleton_test_record = SkeletonTestTable(
+        skeleton_id = data_dict.get("skeleton_id"),
+        comment = data_dict.get("comment", ""),
         station_id = int(data_dict.get('station_id')),
-        jig_id = int(data_dict.get('jig_id')),
+        gipht_version = data_dict.get("gipht_version"),
         arduino_yml_file = data_dict.get("arduino_yml_file"),
         lv_yml_file = data_dict.get("lv_yml_file"),
         root_file = data_dict.get("root_file"),
