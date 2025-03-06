@@ -105,30 +105,22 @@
             font-weight: bold;
             cursor: pointer;
         }
-        .button-group {
-            display: flex;
-            gap: 5px;
-            justify-content: center;
-        }
-        .btn {
-            padding: 6px 12px;
-            border: none;
-            cursor: pointer;
-            border-radius: 4px;
-        }
-        .btn-action1 {
-            background-color: #28a745;
-            color: white;
-        }
-        .btn-action2 {
-            background-color: #007bff;
-            color: white;
-        }
+        
+        
     </style>
 </head>
 <body>
 
     <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+              <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+              <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
+              <li class="breadcrumb-item">
+                <a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor Kapton HV Isolation Test') }}">Sensor Kapton HV Isolation Test Information</a>
+              </li>
+            </ol>
+          </nav>
         <h3>Sensor Kapton HV Isolation Test</h3>
 
         {% if hv_tests %}
@@ -143,7 +135,7 @@
                         <th class="text-column">User ID</th>
                         <th class="text-column">Sensor ID</th>
                         <th class="text-column">Station ID</th>
-                        <th class="button-column">Actions</th>
+                      
                     </tr>
                 </thead>
                 <tbody>
@@ -177,13 +169,7 @@
                         <td class="text-column">{{ hv.sensor_id }}</td>
                         <td class="text-column">{{ hv.station_id }}</td>
 
-                        <!-- Action Buttons -->
-                        <td class="button-column">
-                            <div class="button-group">
-                                <button class="btn btn-action1">Action1</button>
-                                <button class="btn btn-action2">Action2</button>
-                            </div>
-                        </td>
+                        
                     </tr>
                     {% endfor %}
                 </tbody>
