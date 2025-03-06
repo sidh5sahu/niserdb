@@ -252,7 +252,7 @@ class NeedleMetrologyForm(FlaskForm):
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
 
-class SkeletonTestForm(FlaskForm):
+class SkeletonForm(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity", validators=[DataRequired()])
     dew_point = FloatField("Dew Point", validators=[DataRequired()])
@@ -263,8 +263,20 @@ class SkeletonTestForm(FlaskForm):
     seh_id = SelectField("SEH ID",validators=[DataRequired()])
     vtrx_id = SelectField("VTRx+ ID", validators=[DataRequired()])
     ground_balancer_id = SelectField("Ground Balancer ID", validators=[DataRequired()])
+    carrier_id = SelectField("Skeleton Carrier Fixture ID", validators=[DataRequired()])
+    bending_tool_id = SelectField("Bending Tool ID", validators=[DataRequired()])
+    files = MultipleFileField("Upload File (Optional)")
+    comment = TextAreaField("Comments", validators=[Optional()])
+    submit = SubmitField("Save")
+
+class SkeletonTestForm(FlaskForm):
+    temp = FloatField("Temperature (°C)", validators=[DataRequired()])
+    humidity = FloatField("Humidity", validators=[DataRequired()])
+    dew_point = FloatField("Dew Point", validators=[DataRequired()])
+    working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
+    skeleton_id = SelectField("Skeleton ID", validators=[DataRequired()])
     station_id = SelectField("Station ID", validators=[DataRequired()])
-    jig_id = SelectField("Jig ID, Skeleton Carrier Fixture", validators=[DataRequired()])
+    gipht_version = FloatField("GIPHT Version", validators=[DataRequired()])
     arduino_yml_file = FileField("Upload Arduino YML File", validators=[DataRequired()])
     lv_yml_file = FileField("Upload LV YML File", validators=[DataRequired()])
     root_file = FileField("Upload Root File", validators=[DataRequired()])

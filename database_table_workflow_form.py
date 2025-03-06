@@ -205,8 +205,8 @@ class JigTable(db.Model):
     # Define relationships to child tables
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="jig")
-    skeleton_carrier = relationship("SkeletonCarrierTable", foreign_keys="[SkeletonTable.carrier_id]", back_populates="carrier")
-    skeleton_bending_tool = relationship("SkeletonBendingToolTable", foreign_keys="[SkeletonTable.bending_tool_id]", back_populates="bending_tool")
+    skeleton_carrier = relationship("SkeletonTable", foreign_keys="[SkeletonTable.carrier_id]", back_populates="carrier")
+    skeleton_bending_tool = relationship("SkeletonTable", foreign_keys="[SkeletonTable.bending_tool_id]", back_populates="bending_tool")
     hybrid_gluing = relationship("HybridGluingTable", back_populates="jig")
     pull_test = relationship("PullTestTable", back_populates="jig")
     wire_bonding_top = relationship("WireBondingTable", foreign_keys="[WireBondingTable.top_jig_id]", back_populates="top_jig")
