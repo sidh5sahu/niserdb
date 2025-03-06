@@ -22,7 +22,6 @@ from routes.resources_endpoints import endpoints_bp
 from workflow_viewer import workflow_viewer
 from save_form_database import SaveToDataBase
 
-
 # below  import all the forms required , which is defined in the forms.py
 from forms import (
     AddStationForm ,
@@ -171,7 +170,7 @@ def load_user(username):
 #upload folder for the images
 # Configuration
 UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'DATABASE', 'UPLOADS')
-ALLOWED_EXTENSIONS = {'txt', 'pdf', 'png', 'jpg', 'jpeg', 'gif'}
+ALLOWED_EXTENSIONS = {'txt', 'pdf', 'png', 'jpg', 'jpeg', 'gif', 'csv', 'xlsx', 'xls'}
 
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 # Ensure upload directory exists
@@ -261,11 +260,27 @@ def workflow_viewer_route():
 # when you click on the modules in the homepage this method is called and modules.html is rendered
 
 MATERIAL_UPLOAD_FOLDER = "DATABASE/UPLOADS/material_receiver_resources/"
+IV_UPLOAD_FOLDER = "DATABASE/UPLOADS/iv_form_resources/" 
+HV_UPLOAD_FOLDER = "DATABASE/UPLOADS/hv_form_resources/"
 
 @app.route("/get_image/<filename>")
 def get_image(filename):
     """Serve images from the MATERIAL_UPLOAD_FOLDER."""
     return send_from_directory(MATERIAL_UPLOAD_FOLDER, filename)
+
+@app.route("/download_sensor_iv_file/<filename>")
+def download_sensor_iv_file(filename):
+    """
+    Route to download files from the IV test upload folder.
+    """
+    return send_from_directory(IV_UPLOAD_FOLDER, filename, as_attachment=True)
+
+@app.route("/download_sensor_hv_isolation_file/<filename>")
+def download_sensor_hv_isolation_file(filename):
+    """
+    Route to download files from the IV test upload folder.
+    """
+    return send_from_directory(HV_UPLOAD_FOLDER, filename, as_attachment=True)
 
 @app.route('/modules')
 @login_required
@@ -603,7 +618,7 @@ def get_dict_form_visual(form,filenames_cs,material_type):
         "station": int(form.station.data),
         "temp": form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": form.dew_point.data,
+        "dew_point": 0.1,
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
         "files": filenames_cs,
         "comment": form.comment.data
@@ -855,7 +870,7 @@ def get_dict_kapton_gluing_form(form):
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": form.dew_point.data,
+        "dew_point": 0.1,
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
         "sensor_id": form.sensor_id.data,
         "jig_id": form.jig_id.data,
@@ -875,7 +890,7 @@ def get_dict_sensor_hv_tail_bonding_form(form):
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": form.dew_point.data,
+        "dew_point": 0.1,
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
         "sensor_id": form.sensor_id.data,
         "jig_id": form.jig_id.data,
@@ -891,7 +906,7 @@ def get_dict_sensor_hv_tail_encapsulation_form(form):
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": form.dew_point.data,
+        "dew_point": 0.1,
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
         "sensor_id": form.sensor_id.data,
         "jig_id": form.jig_id.data,
@@ -909,7 +924,7 @@ def get_dict_hv_form(form):
     data_dict = {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": form.dew_point.data,
+        "dew_point": 0.1,
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
         "sensor_id": form.sensor_id.data,
         "station_id": int(form.station_id.data),
@@ -925,7 +940,7 @@ def get_dict_iv_form(form):
     data_dict = {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": form.dew_point.data,
+        "dew_point": 0.1,
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M'),
         "sensor_id": form.sensor_id.data,
         "station_id":int(form.station.data),
@@ -940,7 +955,7 @@ def get_dict_sensor_gluing_form(form):
     data_dict = {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": form.dew_point.data,
+        "dew_point": 0.1,
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "bare_module_id": form.bare_module_id.data,
         "top_sensor_id": form.top_sensor_id.data,
@@ -965,7 +980,7 @@ def get_dict_needle_metrology(form):
     data_dict ={
         "temp": form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": form.dew_point.data,
+        "dew_point": 0.1,
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "bare_module_id": form.bare_module_id.data,
         "station_id": int(form.station_id.data),
@@ -984,7 +999,7 @@ def get_skeleton_form_data(form):
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": form.dew_point.data,
+        "dew_point": 0.1,
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "skeleton_id": form.skeleton_id.data,
         "feh_L_id": form.feh_L_id.data,
@@ -1002,7 +1017,7 @@ def get_skeleton_test_form_data(form):
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": form.dew_point.data,
+        "dew_point": 0.1,
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "skeleton_id": form.skeleton_id.data,
         "station_id": int(form.station_id.data),
@@ -1019,7 +1034,7 @@ def get_hybrid_gluing_form_data(form):
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": form.dew_point.data,
+        "dew_point": 0.1,
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "module_id": form.module_id.data,
         "bare_module_id": form.bare_module_id.data,
@@ -1038,7 +1053,7 @@ def get_module_encapsulation_form_data(form):
     return {
         "temp":form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": form.dew_point.data,
+        "dew_point": 0.1,
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "module_id": form.module_id.data,
         "glue_a": form.glue_a.data,
@@ -1054,7 +1069,7 @@ def get_pull_test_form_data(form):
     return {
         "temp":form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": form.dew_point.data,
+        "dew_point": 0.1,
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "hybrid_gluing_id": form.hybrid_gluing_id.data,
         "station_id": form.station_id.data,
@@ -1072,7 +1087,7 @@ def get_sensor_hv_tail_pull_test_form_data(form):
     return {
         "temp":form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": form.dew_point.data,
+        "dew_point": 0.1,
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "sensor_id": form.sensor_id.data,
         "station_id": form.station_id.data,
@@ -1086,7 +1101,7 @@ def get_noise_test_GIPHT_form_data(form):
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
-        "dew_point": form.dew_point.data,
+        "dew_point": 0.1,
         "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
         "module_id": form.module_id.data,
         "station_id":int(form.station.data),

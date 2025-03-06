@@ -1,6 +1,6 @@
 import sqlite3
 from flask import render_template, request
-from utilities.tools import get_material_images
+from utilities.tools import get_material_images, get_sensor_iv_tests,get_sensor_hv_isolation_tests
 
 MATERIAL_ID_MAPPING = {
         "VSensorTable": "sensor_id",
@@ -192,24 +192,23 @@ def workflow_viewer():
         return render_template('viewer_template/sensor_hv_tail_encapsulation_viewer.html', workflow_name=workflow_name, sensor_hv_tail_encapsulation=sensor_hv_tail_encapsulation)
     
     elif workflow_name == "Sensor-Kapton HV Isolation Test":
-        hv_form = query_db("""
-            SELECT h.*, 
-                COALESCE(d.working_datetime, 'N/A') AS working_datetime,  
-                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime  
-            FROM HvFormTable h
-            LEFT JOIN DateTimeTable d ON h.datetime_id = d.id;
-        """)
-        return render_template('viewer_template/sensor_kapton_hv_isolation_test_viewer.html', workflow_name=workflow_name, hv_form=hv_form)
+        hv_tests = []
+        hv_tests = get_sensor_hv_isolation_tests() 
+        print(hv_tests)
+        return render_template(
+            'viewer_template/sensor_kapton_hv_isolation_test_viewer.html', 
+            workflow_name=workflow_name, 
+            hv_tests=hv_tests 
+        )
     
     elif workflow_name == "Sensor IV Test":
-        iv_form = query_db("""
-            SELECT i.*, 
-                COALESCE(d.working_datetime, 'N/A') AS working_datetime,  
-                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime  
-            FROM IvFormTable i
-            LEFT JOIN DateTimeTable d ON i.datetime_id = d.id;
-        """)
-        return render_template('viewer_template/sensor_iv_test_viewer.html', workflow_name=workflow_name, iv_form=iv_form)
+        iv_tests = []
+        iv_tests = get_sensor_iv_tests() 
+        return render_template(
+            'viewer_template/sensor_iv_test_viewer.html', 
+            workflow_name=workflow_name, 
+            iv_tests=iv_tests 
+        )
     
     elif workflow_name == "Sensor Gluing":
         sensor_gluing = query_db("""
