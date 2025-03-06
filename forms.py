@@ -53,7 +53,7 @@ class AddStationForm(FlaskForm):
 class SensorVisualForm(FlaskForm):
     material_id = SelectField("Sensor ID", validators=[DataRequired()])
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
-    humidity = FloatField("Humidity", validators=[DataRequired()])
+    humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
     multi_file = MultipleFileField("Upload Files", validators=[DataRequired()]) # compulsary 
@@ -63,7 +63,7 @@ class SensorVisualForm(FlaskForm):
 class FEHVisualForm(FlaskForm):
     material_id = SelectField("FEH ID", validators=[DataRequired()])
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
-    humidity = FloatField("Humidity", validators=[DataRequired()])
+    humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
     multi_file = MultipleFileField("Upload Image", validators=[DataRequired()]) # compulsary 
@@ -73,7 +73,7 @@ class FEHVisualForm(FlaskForm):
 class SEHVisualForm(FlaskForm):
     material_id = SelectField("SEH ID", validators=[DataRequired()])
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
-    humidity = FloatField("Humidity", validators=[DataRequired()])
+    humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
     multi_file = MultipleFileField("Upload Image", validators=[DataRequired()]) # compulsary 
@@ -83,7 +83,7 @@ class SEHVisualForm(FlaskForm):
 class MainBridgeVisualForm(FlaskForm):
     material_id = SelectField("Main Bridge ID", validators=[DataRequired()])
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
-    humidity = FloatField("Humidity", validators=[DataRequired()])
+    humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
     multi_file = MultipleFileField("Upload Image", validators=[DataRequired()]) # compulsary 
@@ -93,7 +93,7 @@ class MainBridgeVisualForm(FlaskForm):
 class StumpBridgeVisualForm(FlaskForm):
     material_id = SelectField("Stump Bridge ID", validators=[DataRequired()])
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
-    humidity = FloatField("Humidity", validators=[DataRequired()])
+    humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
     multi_file = MultipleFileField("Upload Image", validators=[DataRequired()]) # compulsary 
@@ -104,7 +104,7 @@ class StumpBridgeVisualForm(FlaskForm):
 
 class KaptonGluing(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
-    humidity = FloatField("Humidity", validators=[DataRequired()])
+    humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
     sensor_id = SelectField("Sensor ID", validators=[DataRequired()])
     sensor_type = SelectField(
@@ -134,7 +134,7 @@ class KaptonGluing(FlaskForm):
 
 class SensorHVTailBondingForm(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
-    humidity = FloatField("Humidity", validators=[DataRequired()])
+    humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
     sensor_id = SelectField('Sensor ID', coerce=int, validators=[DataRequired()])
     jig_id = SelectField('Jig ID', coerce=int, validators=[DataRequired()])
@@ -147,7 +147,7 @@ class SensorHVTailBondingForm(FlaskForm):
 
 class SensorHVTailPullTestForm(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
-    humidity = FloatField("Humidity", validators=[DataRequired()])
+    humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
     sensor_id = SelectField("Sensor ID", validators=[DataRequired()])
     station_id = SelectField("Station ID", coerce=int, validators=[DataRequired()])
@@ -159,7 +159,7 @@ class SensorHVTailPullTestForm(FlaskForm):
     
 class SensorHVTailEncapsulationForm(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
-    humidity = FloatField("Humidity", validators=[DataRequired()])
+    humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
     sensor_id = SelectField('Sensor ID', coerce=int, validators=[DataRequired()])
     jig_id = SelectField('Jig ID', coerce=int, validators=[DataRequired()])
@@ -173,8 +173,8 @@ class SensorHVTailEncapsulationForm(FlaskForm):
     
 #------------------------------ HVIV Form (WorkFlow)------------------------------------->
 class SensorKaptonHVIsolationTest(FlaskForm):
-    temp = FloatField("Temperature (°C)", validators=[DataRequired()])
-    humidity = FloatField("Humidity", validators=[DataRequired()])
+    temp = FloatField("Temperature (°C) Inside Probe Station", validators=[DataRequired()])
+    humidity = FloatField("Humidity (%) Inside Probe Station", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
     sensor_id = SelectField("Sensor ID", coerce=int, validators=[DataRequired()])
     station_id = SelectField("Station ID", coerce=int, validators=[DataRequired()])
@@ -184,8 +184,8 @@ class SensorKaptonHVIsolationTest(FlaskForm):
     submit = SubmitField("Save")
     
 class SensorIVTest(FlaskForm):
-    temp = FloatField("Temperature (°C)", validators=[DataRequired()])
-    humidity = FloatField("Humidity", validators=[DataRequired()])
+    temp = FloatField("Temperature (°C) Inside Probe Station", validators=[DataRequired()])
+    humidity = FloatField("Humidity (%) Inside Probe Station", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
     sensor_id = SelectField("Sensor ID", validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
@@ -199,7 +199,7 @@ class SensorIVTest(FlaskForm):
 
 class SensorGluing(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
-    humidity = FloatField("Humidity", validators=[DataRequired()])
+    humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     part_A_batch_no = SelectField("Polytec TC437 partA / Batch No")
     part_B_batch_no = SelectField("Polytec TC437 partB / Batch No")
     glue_prepared_at = DateTimeLocalField("Glue Prepared At", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
@@ -225,7 +225,7 @@ class SensorGluing(FlaskForm):
 
 class NeedleMetrologyForm(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
-    humidity = FloatField("Humidity", validators=[DataRequired()])
+    humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
     bare_module_id = SelectField("Bare_Module ID", validators=[DataRequired()])
     station_id = SelectField("Station ID", validators=[DataRequired()])
@@ -241,7 +241,7 @@ class NeedleMetrologyForm(FlaskForm):
 
 class SkeletonForm(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
-    humidity = FloatField("Humidity", validators=[DataRequired()])
+    humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
     skeleton_id = StringField("Skeleton ID", validators=[DataRequired()])
     feh_L_id =  SelectField("FEH_L ID", validators=[DataRequired()])
@@ -256,8 +256,8 @@ class SkeletonForm(FlaskForm):
     submit = SubmitField("Save")
 
 class SkeletonTestForm(FlaskForm):
-    temp = FloatField("Temperature (°C)", validators=[DataRequired()])
-    humidity = FloatField("Humidity", validators=[DataRequired()])
+    temp = FloatField("Temperature (°C) Inside KIRA Box", validators=[DataRequired()])
+    humidity = FloatField("Humidity (%) Inside KIRA Box", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
     skeleton_id = SelectField("Skeleton ID", validators=[DataRequired()])
     station_id = SelectField("Station ID", validators=[DataRequired()])
@@ -271,7 +271,7 @@ class SkeletonTestForm(FlaskForm):
 
 class HybridGluingForm(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
-    humidity = FloatField("Humidity", validators=[DataRequired()])
+    humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
     module_id = StringField("Module ID", validators=[DataRequired()])
     bare_module_id = SelectField("Bare_Module ID", validators=[DataRequired()])
@@ -287,7 +287,7 @@ class HybridGluingForm(FlaskForm):
 
 class PullTestForm(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
-    humidity = FloatField("Humidity", validators=[DataRequired()])
+    humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
     hybrid_gluing_id = SelectField("Module ID", validators=[DataRequired()])
     station_id = SelectField("Station ID", validators=[DataRequired()])
@@ -300,7 +300,7 @@ class PullTestForm(FlaskForm):
 
 class WireBondingForm(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
-    humidity = FloatField("Humidity", validators=[DataRequired()])
+    humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
     module_id = SelectField("Module ID", validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
@@ -314,7 +314,7 @@ class WireBondingForm(FlaskForm):
 
 class ModuleEncapsulationForm(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
-    humidity = FloatField("Humidity", validators=[DataRequired()])
+    humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
     module_id = SelectField("Module ID (Select)", validators=[DataRequired()])
     glue_a = SelectField("Glue A", validators=[DataRequired()])
@@ -327,8 +327,8 @@ class ModuleEncapsulationForm(FlaskForm):
     submit = SubmitField("Save")
 
 class NoiseTestForm_GIPHT(FlaskForm):
-    temp = FloatField("Temperature (°C)", validators=[DataRequired()])
-    humidity = FloatField("Humidity", validators=[DataRequired()])
+    temp = FloatField("Temperature (°C) Inside KIRA Box", validators=[DataRequired()])
+    humidity = FloatField("Humidity (%) Inside KIRA Box", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
     module_id = SelectField("Module ID",validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
