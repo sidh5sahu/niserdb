@@ -31,7 +31,7 @@ def workflow_viewer():
     
     materials = []
     inspections = []
-    kapton_gluing = []
+
 
     if workflow_name == "Material Receiver":
         materials = query_db("""

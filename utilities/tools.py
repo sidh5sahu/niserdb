@@ -338,7 +338,6 @@ def get_kapton_gluing_data():
     finally:
         cursor.close()
         conn.close()
-
     return kapton_gluing_tests
 
 def download_kapton_gluing_file(filename):
