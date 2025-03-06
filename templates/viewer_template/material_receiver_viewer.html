@@ -5,7 +5,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Material Receiver Information</title>
+    <title>Material Receiver Viewer</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -50,19 +50,14 @@
             border-radius: 8px;
             box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
             overflow: hidden;
-        }
-        .card img {
-            width: 100%;
-            height: 150px;
-            object-fit: cover;
-        }
-        .card-body {
-            padding: 15px;
             text-align: center;
+            padding: 10px;
         }
-        .card-title {
-            font-size: 18px;
-            font-weight: bold;
+        .image-gallery img {
+            width: 200px;
+            height: 200px;
+            margin: 5px;
+            border-radius: 5px;
         }
         .btn-view {
             margin-top: 10px;
@@ -70,6 +65,9 @@
             background-color: #007bff;
             color: white;
             cursor: pointer;
+            border: none;
+            padding: 8px;
+            border-radius: 5px;
         }
         .modal {
             display: none;
@@ -90,10 +88,6 @@
             text-align: left;
             position: relative;
         }
-        .modal-header {
-            font-size: 20px;
-            font-weight: bold;
-        }
         .modal-close {
             position: absolute;
             top: 10px;
@@ -106,7 +100,7 @@
 <body>
 
 <div class="container">
-    <h2 class="text-center">Material Receiver Information</h2>
+    <h2 class="text-center">Material Receiver Viewer</h2>
 
     <!-- Material Category Links -->
     <div class="nav-tabs">
@@ -123,12 +117,15 @@
                 {% for material in materials_list %}
                 <div class="col">
                     <div class="card">
-                        <img src="{{ url_for('static', filename='uploads/station_image/' + (material.img or 'placeholder.jpg')) }}" alt="Material Image">
-                        <div class="card-body">
-                            <h5 class="card-title">{{ material.material_name }}</h5>
-                            <p class="card-text">Received From: {{ material.received_from }}</p>
-                            <p class="card-text">PO Number: {{ material.po_number }}</p>
-                            <button class="btn btn-primary btn-view" 
+                        <div class="image-gallery">
+                            {% for img_url in material.images %}
+                                <img src="{{ img_url }}" alt="Material Image">
+                            {% endfor %}
+                        </div>
+                        <h5 class="card-title">{{ material.material_name }}</h5>
+                        <p class="card-text">Received From: {{ material.received_from }}</p>
+                        <p class="card-text">PO Number: {{ material.po_number }}</p>
+                        <button class="btn btn-primary btn-view" 
                                 data-id="{{ material.id }}"
                                 data-name="{{ material.material_name }}" 
                                 data-received="{{ material.received_from }}"
@@ -140,9 +137,8 @@
                                 data-record_insertion_datetime="{{ material.record_insertion_datetime }}"
                                 data-tempid="{{ material.temp_humi_dew_id }}"
                                 data-station="{{ material.station_id }}">
-                                View Details
-                            </button>
-                        </div>
+                            View Details
+                        </button>
                     </div>
                 </div>
                 {% endfor %}
