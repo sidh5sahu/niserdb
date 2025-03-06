@@ -15,12 +15,13 @@
             background-color: rgb(18, 62, 193);
         }
         .container {
-            max-width: 1200px;
+            max-width: 90%;
             margin: 0 auto;
             background-color: #fff;
             border-radius: 8px;
             padding: 20px;
             box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            overflow-x: auto;
         }
         h3 {
             color: #333;
@@ -29,14 +30,97 @@
             width: 100%;
             border-collapse: collapse;
             margin-top: 20px;
+            table-layout: auto;
         }
         th, td {
             border: 1px solid #ddd;
             padding: 8px;
             text-align: left;
+            word-wrap: break-word;
         }
         th {
             background-color: #f2f2f2;
+            text-align: center;
+        }
+        .csv-column {
+            width: 10%; 
+            text-align: center;
+            word-break: break-word; 
+        }
+        .image-column {
+            width: 30%;
+            text-align: center;
+        }
+        .text-column {
+            width: auto;
+        }
+        .button-column {
+            width: 15%;
+            text-align: center;
+        }
+        .download-link {
+            text-decoration: none;
+            color: #007bff;
+            font-weight: bold;
+            font-size: 12px;
+        }
+        .download-link:hover {
+            text-decoration: underline;
+        }
+        .image-preview {
+            max-width: 300px; /* Small images take less space */
+            height: auto;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .image-preview:hover {
+            transform: scale(1.1);
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+        }
+        .modal-content {
+            margin: 10% auto;
+            display: block;
+            max-width: 80%;
+            max-height: 80%;
+        }
+        .close {
+            position: absolute;
+            top: 20px;
+            right: 35px;
+            color: white;
+            font-size: 40px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .button-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        .btn {
+            padding: 6px 12px;
+            border: none;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        .btn-action1 {
+            background-color: #28a745;
+            color: white;
+        }
+        .btn-action2 {
+            background-color: #007bff;
+            color: white;
         }
     </style>
 </head>
@@ -44,42 +128,87 @@
 
     <div class="container">
         <h3>Sensor IV Test Information</h3>
-        <table class="table table-bordered table-striped">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Inspection Date</th>
-                    <th>User ID</th>
-                    <th>Material ID</th>
-                    <th>Station ID</th>
-                    <th>Temp/Humidity/Dew ID</th>
-                    <th>Comments</th>
-                    <th>Image</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for iv in iv_forms %}
-                <tr>
-                    <td>{{ iv.id }}</td>
-                    <td>{{ iv.inspection_date }}</td>
-                    <td>{{ iv.user_id }}</td>
-                    <td>{{ iv.material_id }}</td>
-                    <td>{{ iv.station_id }}</td>
-                    <td>{{ iv.temp_humidity_dew_id }}</td>
-                    <td>{{ iv.comments }}</td>
-                    <td>
-                        {% if iv.image %}
-                            <img src="{{ url_for('static', filename='uploads/station_image/' + iv.image) }}" 
-                                 alt="IV Form Image" width="100">
-                        {% else %}
-                            No Image
-                        {% endif %}
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+
+        {% if iv_tests %}
+            <table class="table table-bordered table-striped">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th class="csv-column">IV CSV</th>
+                        <th class="image-column">Files</th>
+                        <th class="text-column">Comment</th>
+                        <th class="text-column">Inspection Date</th>
+                        <th class="text-column">User ID</th>
+                        <th class="text-column">Sensor ID</th>
+                        <th class="text-column">Station ID</th>
+                        <th class="button-column">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for iv in iv_tests %}
+                    <tr>
+                        <td>{{ iv.id }}</td>
+
+                        <!-- Show CSV Filename Instead of "Download CSV" -->
+                        <td class="csv-column">
+                            {% if iv.iv_csv %}
+                                <a href="{{ iv.iv_csv }}" class="download-link" download>
+                                    {{ iv.iv_csv.split('/')[-1] }}
+                                </a>
+                            {% else %}
+                                ❌ No CSV
+                            {% endif %}
+                        </td>
+
+                        <!-- Show Image as a Clickable Popup -->
+                        <td class="image-column">
+                            {% if iv.files %}
+                                <img src="{{ iv.files }}" alt="IV Test Image" class="image-preview" onclick="openModal('{{ iv.files }}')">
+                            {% else %}
+                                ❌ No Image
+                            {% endif %}
+                        </td>
+
+                        <td class="text-column">{{ iv.comment if iv.comment else "No Comment" }}</td>
+                        <td class="text-column">{{ iv.working_datetime }}</td>
+                        <td class="text-column">{{ iv.user_id }}</td>
+                        <td class="text-column">{{ iv.sensor_id }}</td>
+                        <td class="text-column">{{ iv.station_id }}</td>
+
+                        <!-- Action Buttons -->
+                        <td class="button-column">
+                            <div class="button-group">
+                                <button class="btn btn-action1">Action1</button>
+                                <button class="btn btn-action2">Action2</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>⚠️ No IV Test records found.</p>
+        {% endif %}
     </div>
+
+    <!-- Modal for Image Popup -->
+    <div id="imageModal" class="modal" onclick="closeModal()">
+        <span class="close">&times;</span>
+        <img class="modal-content" id="fullImage">
+    </div>
+
+    <script>
+        function openModal(imageSrc) {
+            var modal = document.getElementById("imageModal");
+            var fullImage = document.getElementById("fullImage");
+            fullImage.src = imageSrc;
+            modal.style.display = "block";
+        }
+
+        function closeModal() {
+            document.getElementById("imageModal").style.display = "none";
+        }
+    </script>
 
 </body>
 </html>
