@@ -1,4 +1,5 @@
 from flask import Flask, session ,render_template, request,jsonify, url_for, redirect, flash, send_from_directory
+from flask_migrate import Migrate
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -108,6 +109,7 @@ Bootstrap5(app)
 db_dir = os.path.join(os.path.abspath(os.path.dirname(__file__)), 'DATABASE/DB')
 app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{os.path.join(db_dir, "nisers.db")}'
 db.init_app(app)
+migrate = Migrate(app, db)
 
 TABLES = {
     "DateTime Table"                      : DateTimeTable,
