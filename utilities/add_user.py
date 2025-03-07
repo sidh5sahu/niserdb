@@ -24,7 +24,7 @@ def add_user(username, plain_password, name):
                 db.session.add(UserTable(**user_data))
         print(f"User '{username}' added successfully.")
     except IntegrityError as e:
-           print(f"Integrity error: {str(e)} - This could be a duplicate username or some constraint violation.")
+        print(f"Integrity error: {str(e)} - This could be a duplicate username or some constraint violation.")
     except Exception as e:
         print(f"An unexpected error occurred: {str(e)}")
 
