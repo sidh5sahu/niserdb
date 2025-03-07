@@ -250,7 +250,7 @@ class SkeletonForm(FlaskForm):
     vtrx_id = SelectField("VTRx+ ID", validators=[DataRequired()])
     ground_balancer_id = SelectField("Ground Balancer ID", validators=[DataRequired()])
     carrier_id = SelectField("Skeleton Carrier Fixture ID", validators=[DataRequired()])
-    bending_tool_SEH_id = SelectField("Bending Tool ID", validators=[DataRequired()])
+    bending_tool_seh_id = SelectField("Bending Tool ID", validators=[DataRequired()])
     files = MultipleFileField("Upload File (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
