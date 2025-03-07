@@ -2,7 +2,7 @@ from flask import Flask, render_template, request, url_for, redirect, flash, sen
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-from sqlalchemy import ForeignKey
+from sqlalchemy import ForeignKey, MetaData
 from sqlalchemy.orm import relationship
 from sqlalchemy import Integer, String, Boolean, DateTime , Text , Float ,Date , Enum
 from flask_login import UserMixin, login_user, LoginManager, current_user, logout_user
@@ -12,7 +12,11 @@ import datetime
 class Base(DeclarativeBase):
     pass
 
-db = SQLAlchemy(model_class=Base)
+conventions = {
+        "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+}
+metadata = MetaData(naming_convention=conventions)
+db = SQLAlchemy(model_class=Base, metadata=metadata)
 # for each table add one extra field (for foreign key )
 # --------------------- Authentication part -----------------------------------
 # There are some unique field requirements in some database tables so later add something
