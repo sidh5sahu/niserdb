@@ -10,9 +10,8 @@
     <style>
         body {
             font-family: Arial, sans-serif;
-            margin: 0;
-            padding: 20px;
             background-color: rgb(18, 62, 193);
+            padding: 20px;
         }
         .container {
             max-width: 90%;
@@ -21,96 +20,58 @@
             border-radius: 8px;
             padding: 20px;
             box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-            overflow-x: auto;
         }
         h3 {
             color: #333;
+            text-align: center;
         }
-        table {
+        .tile-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .tile {
+            background-color: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
+            padding: 20px;
             width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-            table-layout: auto;
+            box-sizing: border-box;
         }
-        th, td {
-            border: 1px solid #ddd;
-            padding: 8px;
-            text-align: left;
-            word-wrap: break-word;
+        .tile h4 {
+            margin: 0;
+            color: #007bff;
         }
-        th {
-            background-color: #f2f2f2;
-            text-align: center;
+        .file-list, .image-container {
+            margin-top: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
         }
-        .csv-column {
-            width: 20%; 
-            text-align: center;
-            word-break: break-word; 
-        }
-        .image-column {
-            width: 10px;
-            text-align: center;
-        }
-        .text-column {
-            width: auto;
-        }
-        .button-column {
-            width: 15%;
-            text-align: center;
-        }
-        .download-link {
+        .file-list a, .image-container img {
             text-decoration: none;
             color: #007bff;
             font-weight: bold;
-            font-size: 12px;
+            display: inline-block;
         }
-        .download-link:hover {
-            text-decoration: underline;
-        }
-        .image-preview {
-            max-width: 100px; /* Small images take less space */
+        .image-container img {
+            width: 120px;
             height: auto;
             border-radius: 5px;
             border: 1px solid #ccc;
             cursor: pointer;
             transition: transform 0.2s;
         }
-        .image-preview:hover {
+        .image-container img:hover {
             transform: scale(1.1);
-        }
-        .modal {
-            display: none;
-            position: fixed;
-            z-index: 1000;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(0, 0, 0, 0.8);
-        }
-        .modal-content {
-            margin: 10% auto;
-            display: block;
-            max-width: 80%;
-            max-height: 80%;
-        }
-        .close {
-            position: absolute;
-            top: 20px;
-            right: 35px;
-            color: white;
-            font-size: 40px;
-            font-weight: bold;
-            cursor: pointer;
         }
         .button-group {
             display: flex;
-            flex-direction: column;
             gap: 10px;
-            justify-content: center;
+            margin-top: 10px;
         }
         .btn {
-            padding: 6px 12px;
+            padding: 8px 12px;
             border: none;
             cursor: pointer;
             border-radius: 4px;
@@ -123,6 +84,35 @@
             background-color: #007bff;
             color: white;
         }
+        /* Modal Styling */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            max-width: 80%;
+            max-height: 80%;
+            display: block;
+            margin: auto;
+            border-radius: 5px;
+        }
+        .close {
+            position: absolute;
+            top: 20px;
+            right: 35px;
+            color: white;
+            font-size: 40px;
+            font-weight: bold;
+            cursor: pointer;
+        }
     </style>
 </head>
 <body>
@@ -130,92 +120,72 @@
     <div class="container">
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb">
-              <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
-              <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
-              <li class="breadcrumb-item">
-                <a href="{{ url_for('workflow_viewer_route', workflow_name='Needle Metrology') }}">Needle Metrology Information</a>
-              </li>
+                <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Needle Metrology Information</li>
             </ol>
-          </nav>
-        <h3>Needle Metrology Information Information</h3>
+        </nav>
+
+        <h3>Needle Metrology Information</h3>
 
         {% if needle_metrology %}
-            <table class="table table-bordered table-striped">
-                <thead>
-                    <tr>
-                    <th class="text-column">ID</th>
-                    <th class="text-column"> User ID</th>
-                    <th class="text-column">Delta X</th>
-                    <th class="text-column">Delta Y</th>
-                    <th class="text-column">Rotation</th>
-                    <th class="csv-column">Top CSV</th>
-                    <th class="csv-column">Bottom CSV</th>
-                    <th class="image-column">Image</th>
-                    <th class="text-column">Sensor Gluing ID</th>
-                    <th class="text-column">Jig ID</th>
-                    <th class="text-column">Comments</th>
-                    <th class="text-column">Working DateTime</th>
-                    <th class="button-column">Station ID</th>
-                    <th>Actions</th>
-                </tr>
-                </thead>
-                <tbody>
-                    {% for metrology in needle_metrology %}
-                    <tr>
-                        <td>{{ metrology.id }}</td>
-                    <td>{{ metrology.user_id }}</td>
-                    <td>{{ metrology.delta_x }}</td>
-                    <td>{{ metrology.delta_y }}</td>
-                    <td>{{ metrology.rotation }}</td>
+            <div class="tile-container">
+                {% for metrology in needle_metrology %}
+                <div class="tile">
+                    <h4>ID: {{ metrology.id }}</h4>
+                    
+                    <p><strong>User:</strong> {{ metrology.username }}</p>
+                    <p><strong>Delta X:</strong> {{ metrology.delta_x }}</p>
+                    <p><strong>Delta Y:</strong> {{ metrology.delta_y }}</p>
+                    <p><strong>Rotation:</strong> {{ metrology.rotation }}</p>
+                    <p><strong>Sensor Gluing ID:</strong> {{ metrology.sensor_gluing_id }}</p>
+                    <p><strong>Jig:</strong> {{ metrology.jig_name }}</p>
+                    <p><strong>Station:</strong> {{ metrology.station_name }}</p>
+                    <p><strong>Comments:</strong> {{ metrology.comment if metrology.comment else "No Comment" }}</p>
+                    <p><strong>Working DateTime:</strong> {{ metrology.working_datetime }}</p>
 
-                        <!-- Show CSV Filename Instead of "Download CSV" -->
-                        <td class="csv-column">
-                            {% if metrology.top_csv_file %}
-                                <a href="{{ url_for('static', filename=metrology.top_csv_file) }}" class="download-link" download>
-                                    📄 CSV
-                                </a>
-                            {% else %}
-                                No CSV
-                            {% endif %}
-                        </td>
+                    <!-- CSV File Links -->
+                    <div class="file-list">
+                        <strong>Top CSV:</strong>
+                        {% if metrology.top_csv_file %}
+                            <a href="{{ url_for('static', filename=metrology.top_csv_file) }}" download>
+                                📄 {{ metrology.top_csv_file.split('/')[-1] }}
+                            </a>
+                        {% else %}
+                            ❌ No CSV
+                        {% endif %}
+                    </div>
+                    <div class="file-list">
+                        <strong>Bottom CSV:</strong>
+                        {% if metrology.bottom_csv_file %}
+                            <a href="{{ url_for('static', filename=metrology.bottom_csv_file) }}" download>
+                                📄 {{ metrology.bottom_csv_file.split('/')[-1] }}
+                            </a>
+                        {% else %}
+                            ❌ No CSV
+                        {% endif %}
+                    </div>
 
-                        <td class="csv-column">
-                            {% if metrology.bottom_csv_file %}
-                                <a href="{{ url_for('static', filename=metrology.bottom_csv_file) }}" class="download-link" download>
-                                    📄 CSV
-                                </a>
-                            {% else %}
-                                No CSV
-                            {% endif %}
-                        </td>
-
-                        <!-- Image Column -->
-                    <td class="image-column">
+                    <!-- Images & File Attachments -->
+                    <div class="image-container">
+                        <strong>Files:</strong>
                         {% if metrology.files %}
                             <img src="{{ metrology.files }}" alt="Metrology Files" class="image-preview" onclick="openModal('{{ metrology.files }}')">
                         {% else %}
                             <span style="color: gray;">No Image</span>
                         {% endif %}
-                    </td>
-                    <td>{{ metrology.sensor_gluing_id }}</td>
-                    <td>{{ metrology.jig_id }}</td>
-                    <td>{{ metrology.comment }}</td>
-                    <td>{{ metrology.working_datetime }}</td>
-                    <td>{{ metrology.station_id }}</td> 
+                    </div>
 
-                        <!-- Action Buttons -->
-                        <td class="button-column">
-                            <div class="button-group">
-                                <button class="btn btn-action1">Action1</button>
-                                <button class="btn btn-action2">Action2</button>
-                            </div>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+                    <!-- Action Buttons -->
+                    <div class="button-group">
+                        <button class="btn btn-action1">Action1</button>
+                        <button class="btn btn-action2">Action2</button>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
         {% else %}
-            <p>⚠️ No IV Test records found.</p>
+            <p>⚠️ No Needle Metrology records found.</p>
         {% endif %}
     </div>
 
@@ -230,7 +200,7 @@
             var modal = document.getElementById("imageModal");
             var fullImage = document.getElementById("fullImage");
             fullImage.src = imageSrc;
-            modal.style.display = "block";
+            modal.style.display = "flex";
         }
 
         function closeModal() {
