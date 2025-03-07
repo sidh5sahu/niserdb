@@ -3,6 +3,7 @@ Bootstrap_Flask
 click
 Flask
 flask_bootstrap
+flask_migrate
 flask_ckeditor
 flask_login
 flask_sqlalchemy
