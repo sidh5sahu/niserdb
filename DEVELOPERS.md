@@ -104,13 +104,11 @@ Simply enable **EditorConfig** support in your editor, and it will automatically
 ## Troubleshooting
 | Issue | Solution |
 | --- | --- |
-| Migration File Missing | Make sure you committed the migrations/ folder |
 | DB Locked Error | Restart the app |
 | Flask CLI Not Found | Activate the virtual environment |
-| Column Missing After Upgrade | Check if you applied migrations with flask db upgrade |
+| Column Missing After Upgrade | Check if fetched latest copy of DB from server |
 
 ## Best Practices
-- Always **commit** the `migrations/` files.
 - Test DB changes doesn't break forms and visualization before pusing.
 - Use **feature_name** branch  for new changes.
 - Never **edit migration files manually** .
