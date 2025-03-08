@@ -579,7 +579,7 @@ def add_data():
     elif workflow_name == "Hybrid Gluing":
         form = HybridGluingForm()
         form.bare_module_id.choices = get_field_values_with_id(SensorGluingTable,"bare_module_id")
-        form.skeleton_id.choices = get_field_values_with_id(SkeletonTestTable,"skeleton_id")
+        form.skeleton_id.choices = get_field_values_with_id(SkeletonTable,"skeleton_id")
         form.part_A_batch_no.choices = get_field_values_with_id(GlueTable, "glue_batch_id")
         form.part_B_batch_no.choices = get_field_values_with_id(GlueTable, "glue_batch_id")
         form.station_id.choices = get_station_info()
@@ -618,12 +618,12 @@ def add_data():
 
     elif workflow_name == "Wire Bonding":
         form = WireBondingForm()
-        form.module_id.choices = get_field_values_with_id(HybridGluingTable, "module_id")
-        form.station.choices = get_station_info()
-        form.top_jig.choices = get_field_values_with_id(JigTable,"name")
-        form.bottom_jig.choices = get_field_values_with_id(JigTable,"name")
-        form.bond_wire_id.choices = get_field_values_with_id(BondWireTable,"spool_no")
-        form.wedge_tool_id.choices = get_field_values_with_id(WireBonderWedgeToolTable,"wedge_no")
+        form.hybrid_gluing_id.choices = get_field_values_with_id(HybridGluingTable, "module_id")
+        form.station_id.choices = get_station_info()
+        form.top_jig_id.choices = get_field_values_with_id(JigTable,"name")
+        form.bottom_jig_id.choices = get_field_values_with_id(JigTable,"name")
+        form.bond_wire_id.choices = get_field_values_with_id(BondWireTable,"spool_id")
+        form.wire_bonder_wedge_tool_id.choices = get_field_values_with_id(WireBonderWedgeToolTable,"wedge_tool_id")
         if form.validate_on_submit():
             data_dict = wire_bonding_form_dict(form)
             save_wire_bonding_data(data_dict)
@@ -1154,14 +1154,18 @@ def get_noise_test_GIPHT_form_data(form):
 
 def wire_bonding_form_dict(form):
     return {
-            "module_id":form.get('module_id'),
-            "station_name":form.get("station_id"),
-            "temparature":form.get('temperature'),
-            "dewpoint":form.get('dewpoint'),
-            "humidity":form.get('humidity'),
-            "working_datetime":form.get('date'),
-            "comment":form.get('comment'),
-            "img_url":save_multi_files(form.image.data, sub_directory = "wire_bonding_resources")
+            "hybrid_gluing_id": form.hybrid_gluing_id.data,
+            "station_id": form.station_id.data,
+            "temperature": form.temperature.data,
+            "dewpoint": calculate_dew_point(form.temperature.data, form.humidity.data),
+            "humidity": form.humidity.data,
+            "working_datetime": form.working_datetime.data.strftime('%Y-%m-%dT%H:%M') if form.working_datetime.data else None,
+            "files":  save_multi_files(form.files.data, sub_directory = "wire_bonding_resources"),
+            "top_jig_id": form.top_jig_id.data,
+            "bottom_jig_id": form.bottom_jig_id.data,
+            "wire_bonder_wedge_tool_id": form.wire_bonder_wedge_tool_id.data,
+            "bond_wire_id": form.bond_wire_id.data,
+            "comment": form.comment.data,
      }
 
 def burnin_form_dict(form):
@@ -1521,7 +1525,7 @@ def save_hybrid_gluing_data(data_dict):
         comment=data_dict.get("comment", ""),
         module_id=data_dict.get("module_id"),  # If module_id should be bare_module_id
         sensor_gluing_id=data_dict.get("bare_module_id"),
-        skeleton_test_id=data_dict.get("skeleton_id"),
+        skeleton_id=data_dict.get("skeleton_id"),
         glue_part_A_id=int(data_dict.get("part_A_batch_no", 0)),  # Convert to int
         glue_part_B_id=int(data_dict.get("part_B_batch_no", 0)),  # Convert to int
         glue_prepared_at=data_dict.get("glue_prepared_at"),
@@ -1617,7 +1621,7 @@ def save_sensor_hv_tail_pull_test_data(data_dict):
 def save_wire_bonding_data(data_dict):
     # Save temperature, humidity, and dewpoint data
     temp_humi_dew_id = save_temp_humi_dew_to_db({
-        "temperature": data_dict.get("temparature", 0.0),
+        "temperature": data_dict.get("temperature", 0.0),
         "dew_point": data_dict.get("dewpoint", 0.0),
         "humidity": data_dict.get("humidity", 0.0)
     })
@@ -1625,12 +1629,16 @@ def save_wire_bonding_data(data_dict):
     date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
 
     wire_bonding_record = WireBondingTable(
-            module_id=data_dict.get("module_id"),
+            hybrid_gluing_id=data_dict.get("hybrid_gluing_id"),
             station_id=data_dict.get("station_id"),
             temp_humi_dew_id=temp_humi_dew_id,
             date_time_id=date_time_id,
             comment=data_dict.get("comment"),
-            image=data_dict.get("img_url"),
+            files=data_dict.get("files"),
+            top_jig_id=data_dict.get("top_jig_id"),
+            bottom_jig_id=data_dict.get("bottom_jig_id"),
+            bond_wire_id=data_dict.get("bond_wire_id"),
+            wire_bonder_wedge_tool_id=data_dict.get("wire_bonder_wedge_tool_id"),
             user_id=get_current_user_id()
     )
 

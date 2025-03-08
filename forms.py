@@ -300,16 +300,16 @@ class PullTestForm(FlaskForm):
     submit = SubmitField("Save")
 
 class WireBondingForm(FlaskForm):
-    temp = FloatField("Temperature (°C)", validators=[DataRequired()])
+    temperature = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField("Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()])
-    module_id = SelectField("Module ID", validators=[DataRequired()])
-    station = SelectField("Station", validators=[DataRequired()])
+    hybrid_gluing_id = SelectField("Module ID", validators=[DataRequired()])
+    station_id = SelectField("Station ID", validators=[DataRequired()])
     bond_wire_id = SelectField("Bond Wire ID", validators=[DataRequired()])
     wire_bonder_wedge_tool_id = SelectField("Wire Bonder Wedge Tool ID", validators=[DataRequired()])
-    top_jig = SelectField("Jig", validators=[DataRequired()])
-    bottom_jig = SelectField("Jig", validators=[DataRequired()])
-    image = FileField("Upload Image (optional)")
+    top_jig_id = SelectField("Top Jig ID", validators=[DataRequired()])
+    bottom_jig_id = SelectField("Bottom Jig ID", validators=[DataRequired()])
+    files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
 

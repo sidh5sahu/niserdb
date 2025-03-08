@@ -879,7 +879,7 @@ class WireBondingTable(db.Model):
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
-    upload_img: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
+    files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
     # ------------------ parent table --------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user  = relationship("UserTable", back_populates="wire_bonding")
