@@ -246,42 +246,55 @@ def download_needle_metrology_file(filename):
     
 
 def get_skeleton_tests():
-    """
-    Fetch Skeleton Test and Skeleton Table data.
-    - Retrieve file names from SkeletonTestTable and construct full paths for download.
-    - Retrieve metadata from SkeletonTable.
-    Returns a list of dictionaries for rendering in the frontend.
-    """
+   
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     skeleton_tests = []
     
     try:
         cursor.execute("""
-            SELECT 
-                st.id AS test_id, st.gipht_version, st.lv_yml_file, st.arduino_yml_file, 
-                st.root_file, st.files AS test_files, st.comment AS test_comment, 
-                st.user_id AS test_user_id, st.datetime_id AS test_datetime_id, 
-                st.temp_humi_id AS test_temp_humi_id, st.skeleton_id AS test_skeleton_id, 
-                st.station_id AS test_station_id,
+    SELECT 
+        st.id AS test_id, st.gipht_version, 
+        st.lv_yml_file, st.arduino_yml_file, st.root_file, 
+        st.files AS test_files, st.comment AS test_comment, 
+        st.user_id AS test_user_id, st.datetime_id AS test_datetime_id, 
+        st.temp_humi_id AS test_temp_humi_id, st.skeleton_id AS test_skeleton_id, 
+        st.station_id AS test_station_id,
 
-                s.id AS skeleton_id, s.skeleton_id AS skeleton_skeleton_id, 
-                s.comment AS skeleton_comment, s.user_id AS skeleton_user_id, 
-                s.datetime_id AS skeleton_datetime_id, s.temp_humi_id AS skeleton_temp_humi_id, 
-                s.vtrx_id, s.carrier_id, s.bending_tool_id, s.ground_balancer_id, 
-                s.feh_R_id, s.feh_L_id, s.seh_id,
-                
-                COALESCE(d1.working_datetime, 'N/A') AS test_working_datetime,  
-                COALESCE(d1.record_insertion_datetime, 'N/A') AS test_record_insertion_datetime,
-                COALESCE(d2.working_datetime, 'N/A') AS skeleton_working_datetime,  
-                COALESCE(d2.record_insertion_datetime, 'N/A') AS skeleton_record_insertion_datetime
+        s.id AS skeleton_id, s.skeleton_id AS skeleton_skeleton_id, 
+        s.comment AS skeleton_comment, s.user_id AS skeleton_user_id, 
+        s.datetime_id AS skeleton_datetime_id, s.temp_humi_id AS skeleton_temp_humi_id, 
+        s.vtrx_id, s.carrier_id, s.bending_tool_seh_id, s.bending_tool_gb_id,  
+        s.ground_balancer_id, s.feh_R_id, s.feh_L_id, s.seh_id,  
 
-            FROM SkeletonTestTable st
-            LEFT JOIN SkeletonTable s ON st.skeleton_id = s.id
-            LEFT JOIN DateTimeTable d1 ON st.datetime_id = d1.id
-            LEFT JOIN DateTimeTable d2 ON s.datetime_id = d2.id
-          
-        """)
+        COALESCE(fehL.feh_id, 'Unknown FEH Left') AS feh_left_name,
+        COALESCE(fehR.feh_id, 'Unknown FEH Right') AS feh_right_name,
+        COALESCE(seh.seh_id, 'Unknown SEH') AS seh_name,
+        COALESCE(vtrx.vtrx_id, 'Unknown VTRX') AS vtrx_name,
+        COALESCE(gb.ground_balancer_id, 'Unknown Ground Balancer') AS gb_name,
+
+        COALESCE(d1.working_datetime, 'N/A') AS test_working_datetime,  
+        COALESCE(d1.record_insertion_datetime, 'N/A') AS test_record_insertion_datetime,
+        COALESCE(d2.working_datetime, 'N/A') AS skeleton_working_datetime,  
+        COALESCE(d2.record_insertion_datetime, 'N/A') AS skeleton_record_insertion_datetime,
+
+        COALESCE(u.username, 'Unknown User') AS username,
+        COALESCE(station.station_name, 'Unknown Station') AS station_name
+
+    FROM SkeletonTestTable st
+    LEFT JOIN SkeletonTable s ON st.skeleton_id = s.id
+    LEFT JOIN DateTimeTable d1 ON st.datetime_id = d1.id
+    LEFT JOIN DateTimeTable d2 ON s.datetime_id = d2.id
+    LEFT JOIN UserTable u ON st.user_id = u.id
+    LEFT JOIN StationTable station ON st.station_id = station.id
+
+    LEFT JOIN FEHTable fehL ON s.feh_L_id = fehL.id
+    LEFT JOIN FEHTable fehR ON s.feh_R_id = fehR.id
+    LEFT JOIN SEHTable seh ON s.seh_id = seh.id
+    LEFT JOIN VTRXTable vtrx ON s.vtrx_id = vtrx.id
+    LEFT JOIN GroundBalancerTable gb ON s.ground_balancer_id = gb.id
+""")
+
 
         results = cursor.fetchall()
 
@@ -289,6 +302,8 @@ def get_skeleton_tests():
 
         for row in results:
             data = dict(zip(columns, row))
+            
+            print("Data Keys Available:", data.keys())  
 
             # Build file paths
             for file_key in ["lv_yml_file", "arduino_yml_file", "root_file"]:

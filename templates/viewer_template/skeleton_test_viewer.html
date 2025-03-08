@@ -1,4 +1,4 @@
-{% extends "postlogin_base.html" %}
+{% extends "postlogin_base.html" %} 
 
 {% block content %}
 <!DOCTYPE html>
@@ -9,77 +9,74 @@
   <style>
       body {
           font-family: Arial, sans-serif;
-          margin: 0;
-          padding: 20px;
           background-color: rgb(18, 62, 193);
+          padding: 20px;
       }
       .container {
-          max-width: 1200px;
+          max-width: 95%;
           margin: 0 auto;
           background-color: #fff;
-          padding: 20px;
           border-radius: 8px;
+          padding: 20px;
           box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
       }
       h3 {
           color: #333;
+          text-align: center;
+          font-size: 22px; /* Increased */
       }
-      .nav-tabs {
+      /* Tile Layout */
+      .tile {
+          background-color: #ffffff;
+          border-radius: 10px;
+          box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
+          padding: 20px;
+          display: grid;
+          grid-template-columns: 1fr 1fr; /* Two columns inside the tile */
+          gap: 10px;
+          width: 100%;
+          box-sizing: border-box;
+          margin-bottom: 15px; /* Reduced space between tiles */
+      }
+      .tile-content {
           display: flex;
-          margin-bottom: 20px;
-          border-bottom: 2px solid #ddd;
+          flex-direction: column;
       }
-      .nav-tabs a {
-          padding: 10px 20px;
+      .tile h4 {
+          color: #007bff;
+          font-size: 20px; /* Increased font size for ID */
+          font-weight: bold;
+        
+      }
+      .tile-content p {
+          margin: 3px 0; /* Reduce space between lines */
+          font-size: 16px; /* Increased general font size */
+      }
+      .file-list, .image-container {
+          margin-top: 5px;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 5px;
+      }
+      .file-list a, .image-container img {
           text-decoration: none;
           color: #007bff;
-          border: 1px solid #ddd;
-          margin-right: 5px;
-          border-bottom: none;
-          background-color: #f8f9fa;
-          cursor: pointer;
+          font-weight: bold;
+          display: inline-block;
+          font-size: 15px; /* Increased file label size */
       }
-      .nav-tabs a.active {
-          background-color: white;
-          border-top: 2px solid #007bff;
-      }
-      .tab-content {
-          padding: 20px;
-          border: 1px solid #ddd;
-          background-color: white;
-      }
-      .table-container {
-          overflow-x: auto;
-      }
-      table {
-          width: 100%;
-          border-collapse: collapse;
-          margin-top: 20px;
-      }
-      th, td {
-          border: 1px solid #ddd;
-          padding: 8px;
-          text-align: left;
-      }
-      th {
-          background-color: #f2f2f2;
-      }
-      img {
+      .image-container img {
           width: 100px;
           height: auto;
+          border-radius: 5px;
+          border: 1px solid #ccc;
           cursor: pointer;
+          transition: transform 0.2s;
       }
-
-      .image-preview {
-        max-width: 100px; /* Small images take less space */
-        height: auto;
-        border-radius: 5px;
-        border: 1px solid #ccc;
-        cursor: pointer;
-        transition: transform 0.2s;
-    }
-
-      /* Modal Styles */
+      .image-container img:hover {
+          transform: scale(1.1);
+      }
+      /* Modal Styling */
       .modal {
           display: none;
           position: fixed;
@@ -89,180 +86,129 @@
           width: 100%;
           height: 100%;
           background-color: rgba(0, 0, 0, 0.8);
-      }
-      .modal-content {
-          display: flex;
           justify-content: center;
           align-items: center;
-          height: 100%;
       }
-      .modal-content img {
+      .modal-content {
           max-width: 80%;
           max-height: 80%;
+          display: block;
+          margin: auto;
           border-radius: 5px;
       }
       .close {
           position: absolute;
           top: 20px;
           right: 35px;
-          font-size: 40px;
           color: white;
+          font-size: 40px;
+          font-weight: bold;
           cursor: pointer;
+      }
+      @media (max-width: 900px) {
+          .tile {
+              grid-template-columns: 1fr; /* Single column for smaller screens */
+          }
       }
   </style>
 </head>
 <body>
 
   <div class="container">
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-          <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
-          <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
-          <li class="breadcrumb-item">
-            <a href="{{ url_for('workflow_viewer_route', workflow_name='Skeleton Test') }}">Skeleton Test Information</a>
-          </li>
-        </ol>
+      <nav aria-label="breadcrumb">
+          <ol class="breadcrumb">
+              <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+              <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
+              <li class="breadcrumb-item active" aria-current="page">Skeleton Test Information</li>
+          </ol>
       </nav>
+
       <h3>Skeleton Test Information</h3>
 
-      <!-- Tab Navigation -->
-      <div class="nav-tabs">
-          <a href="#" class="tab-link active" data-tab="general-info">General Info</a>
-          <a href="#" class="tab-link" data-tab="skeleton-test-info">Skeleton Test Files</a>
-      </div>
+      {% if skeleton_tests %}
+          <div class="tile-container">
+              {% for test in skeleton_tests %}
+              <div class="tile">
+                  <!-- Left Column -->
+                  <div class="tile-content">
+                      <h4>ID: {{ test.test_id }}</h4>
+                      <p><strong>User:</strong> {{ test.username }}</p>
+                      <p><strong>FEH ID Left:</strong> {{ test.feh_left_name }}</p>
+                      <p><strong>FEH ID Right:</strong> {{ test.feh_right_name }}</p>
+                      <p><strong>SEH ID:</strong> {{ test.seh_name }}</p>
+                      <p><strong>VTRX ID:</strong> {{ test.vtrx_name }}</p>
+                      <p><strong>Carrier ID:</strong> {{ test.carrier_id }}</p>
+                      <p><strong>Bending Tool SEH ID:</strong> {{ test.bending_tool_seh_id }}</p>
+                      <p><strong>Bending Tool GB ID:</strong> {{ test.bending_tool_gb_id }}</p>
+                      <p><strong>Ground Balancer ID:</strong> {{ test.gb_name }}</p>
+                      <p><strong>Working DateTime:</strong> {{ test.skeleton_working_datetime }}</p>
+                  </div>
 
-      <div class="tab-content">
-        <!-- General Info Section -->
-        <div id="general-info" class="tab-section active">
-            <div class="table-container">
-                <table class="table table-bordered">
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>User ID</th>
-                            <th>FEH ID Left</th>
-                            <th>FEH ID Right</th>
-                            <th>SEH ID</th>
-                            <th>VTRX ID</th>
-                            <th>Carrier ID</th>
-                            <th>Bending Tool ID</th>
-                            <th>Ground Balancer ID</th>
-                            <th>Temp/Humidity/Dew ID</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for test in skeleton_tests %}
-                        <tr>
-                            <td>{{ test.test_id }}</td>
-                            <td>{{ test.test_user_id }}</td>
-                            <td>{{ test.feh_L_id }}</td>
-                            <td>{{ test.feh_R_id }}</td>
-                            <td>{{ test.seh_id }}</td>
-                            <td>{{ test.vtrx_id }}</td>
-                            <td>{{ test.carrier_id }}</td>
-                            <td>{{ test.bending_tool_id }}</td>
-                            <td>{{ test.ground_balancer_id }}</td>
-                            <td>{{ test.test_temp_humi_id }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
+                  <!-- Right Column -->
+                  <div class="tile-content">
+                      <p><strong>Station ID:</strong> {{ test.test_station_name }}</p>
+                      <p><strong>Temp/Humidity/Dew ID:</strong> {{ test.test_temp_humi_id }}</p>
 
-        <!-- Skeleton Test Files Section -->
-        <div id="skeleton-test-info" class="tab-section" style="display: none;">
-            <div class="table-container">
-                <table class="table table-bordered">
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Skeleton ID</th>
-                            <th>GIPHT Version</th>
-                            <th>LV YML File</th>
-                            <th>Arduino YML File</th>
-                            <th>Root File</th>
-                            <th>Test Images</th>
-                            <th>Comments</th>
-                            <th>Working DateTime</th>
-                            <th>Station ID</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for test in skeleton_tests %}
-                        <tr>
-                            <td>{{ test.test_id }}</td>
-                            <td>{{ test.skeleton_skeleton_id }}</td>
-                            <td>{{ test.gipht_version }}</td>
-                            <td>
-                                {% if test.lv_yml_file %}
-                                    <a href="{{ test.lv_yml_file }}" download>Download</a>
-                                {% else %}
-                                    No File
-                                {% endif %}
-                            </td>
-                            <td>
-                                {% if test.arduino_yml_file %}
-                                    <a href="{{ test.arduino_yml_file }}" download>Download</a>
-                                {% else %}
-                                    No File
-                                {% endif %}
-                            </td>
-                            <td>
-                                {% if test.root_file %}
-                                    <a href="{{ test.root_file }}" download>Download</a>
-                                {% else %}
-                                    No File
-                                {% endif %}
-                            </td>
-                            <td>
-                                {% if test.test_images %}
-                                    {% for img in test.test_images %}
-                                        <img src="{{ img }}" alt="Test Image" >
-                                    {% endfor %}
-                                {% else %}
-                                    No Images
-                                {% endif %}
-                            </td>
-                            <td>{{ test.test_comment }}</td>
-                            <td>{{ test.skeleton_working_datetime }}</td>
-                            <td>{{ test.test_station_id }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-      </div>
+                      <!-- Files -->
+                      <div class="file-list">
+                          <strong>LV YML File:</strong>
+                          {% if test.lv_yml_file %}
+                              <a href="{{ test.lv_yml_file }}" download>📄 Download</a>
+                          {% else %}
+                              ❌ No File
+                          {% endif %}
+                      </div>
+                      <div class="file-list">
+                          <strong>Arduino YML File:</strong>
+                          {% if test.arduino_yml_file %}
+                              <a href="{{ test.arduino_yml_file }}" download>📄 Download</a>
+                          {% else %}
+                              ❌ No File
+                          {% endif %}
+                      </div>
+                      <div class="file-list">
+                          <strong>Root File:</strong>
+                          {% if test.root_file %}
+                              <a href="{{ test.root_file }}" download>📄 Download</a>
+                          {% else %}
+                              ❌ No File
+                          {% endif %}
+                      </div>
+
+                      <!-- Images -->
+                      <div class="image-container">
+                          <strong>Test Images:</strong>
+                          {% if test.test_images and test.test_images|length > 0 %}
+                              {% for img in test.test_images %}
+                                  <img src="{{ img }}" alt="Test Image" onclick="openModal('{{ img }}')">
+                              {% endfor %}
+                          {% else %}
+                              ❌ No Images
+                          {% endif %}
+                      </div>
+
+                      <p><strong>Comments:</strong> {{ test.test_comment if test.test_comment else "No Comment" }}</p>
+                  </div>
+              </div>
+              {% endfor %}
+          </div>
+      {% else %}
+          <p>⚠️ No Skeleton Test records found.</p>
+      {% endif %}
   </div>
 
-  <!-- Image Modal -->
-  <div id="imageModal" class="modal">
-      <span class="close" onclick="closeModal()">&times;</span>
-      <div class="modal-content">
-          <img id="fullImage" src="" alt="Full Size Image">
-      </div>
+  <!-- Modal for Image Popup -->
+  <div id="imageModal" class="modal" onclick="closeModal()">
+      <span class="close">&times;</span>
+      <img class="modal-content" id="fullImage">
   </div>
 
   <script>
-      // Tab functionality
-      document.querySelectorAll('.tab-link').forEach(tab => {
-          tab.addEventListener('click', function(e) {
-              e.preventDefault();
-              document.querySelectorAll('.tab-link').forEach(t => t.classList.remove('active'));
-              document.querySelectorAll('.tab-section').forEach(section => section.style.display = 'none');
-
-              document.getElementById(this.dataset.tab).style.display = 'block';
-              this.classList.add('active');
-          });
-      });
-
-      // Modal functionality
       function openModal(imageSrc) {
           var modal = document.getElementById("imageModal");
           var fullImage = document.getElementById("fullImage");
           fullImage.src = imageSrc;
-          modal.style.display = "block";
+          modal.style.display = "flex";
       }
 
       function closeModal() {

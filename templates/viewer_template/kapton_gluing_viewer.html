@@ -13,7 +13,7 @@
           padding: 20px;
       }
       .container {
-          max-width: 90%;
+          max-width: 95%;
           margin: 0 auto;
           background-color: #fff;
           border-radius: 8px;
@@ -24,22 +24,25 @@
           color: #333;
           text-align: center;
       }
-      .tile-container {
-          display: flex;
-          flex-direction: column;
-          gap: 15px;
-      }
+      /* Tile Layout */
       .tile {
           background-color: #ffffff;
           border-radius: 10px;
           box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
           padding: 20px;
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); /* Flexible Columns */
+          gap: 20px;
           width: 100%;
           box-sizing: border-box;
+          margin-bottom: 20px; /* Space between tiles */
       }
       .tile h4 {
-          margin: 0;
-          color: #007bff;
+        margin: 0;
+        color: #007bff;
+    }
+      .tile-content p {
+          margin: 5px 0;
       }
       .file-list, .image-container {
           margin-top: 10px;
@@ -54,7 +57,7 @@
           display: inline-block;
       }
       .image-container img {
-          width: 120px;
+          width: 100px;
           height: auto;
           border-radius: 5px;
           border: 1px solid #ccc;
@@ -112,31 +115,37 @@
           <div class="tile-container">
               {% for test in kapton_gluing %}
               <div class="tile">
-                  <h4>ID: {{ test.test_id }}</h4>
-                  
-                  <p><strong>Glue Prepared At:</strong> {{ test.glue_prepared_at }}</p>
-                  <p><strong>Glue Part A Batch:</strong> {{ test.glue_part_A_batch }}</p>
-                  <p><strong>Glue Part B Batch:</strong> {{ test.glue_part_B_batch }}</p>
-                  <p><strong>Cooling Point:</strong> {{ test.cooling_point }}</p>
-                  <p><strong>Kapton Long Strips ID:</strong> {{ test.kapton_long_strips_id }}</p>
-                  <p><strong>Kapton Short Strips ID:</strong> {{ test.kapton_short_strips_id }}</p>
-                  <p><strong>Sensor Name:</strong> {{ test.sensor_name }}</p>
-                  <p><strong>Jig Name:</strong> {{ test.jig_name }}</p>
-                  <p><strong>User Name:</strong> {{ test.username }}</p>
-                  <p><strong>Station Name:</strong> {{ test.station_name }}</p>
-                  <p><strong>Comment:</strong> {{ test.comment if test.comment else "No Comment" }}</p>
+                  <!-- Left Side Content -->
+                  <div class="tile-content">
+                      <h4>ID: {{ test.test_id }}</h4>
+                      <p><strong>Glue Prepared At:</strong> {{ test.glue_prepared_at }}</p>
+                      <p><strong>Glue Part A Batch:</strong> {{ test.glue_part_A_batch }}</p>
+                      <p><strong>Glue Part B Batch:</strong> {{ test.glue_part_B_batch }}</p>
+                      <p><strong>Cooling Point:</strong> {{ test.cooling_point }}</p>
+                      <p><strong>Kapton Long Strips ID:</strong> {{ test.kapton_long_strips_id }}</p>
+                      <p><strong>Kapton Short Strips ID:</strong> {{ test.kapton_short_strips_id }}</p>
+                      <p><strong>Comment:</strong> {{ test.comment if test.comment else "No Comment" }}</p>
+                  </div>
 
-                  <!-- Image Attachments -->
-                  <div class="image-container">
-                      <strong>Files:</strong>
-                      {% if test.files and test.files|length > 0 %}
-                          {% for file in test.files %}
-                              <img src="{{ file }}" alt="Kapton Gluing Image" 
-                                   onclick="openModal('{{ file }}')">
-                          {% endfor %}
-                      {% else %}
-                          ❌ No Files Available
-                      {% endif %}
+                  <!-- Right Side Content -->
+                  <div class="tile-content">
+                      <p><strong>Sensor Name:</strong> {{ test.sensor_name }}</p>
+                      <p><strong>Jig Name:</strong> {{ test.jig_name }}</p>
+                      <p><strong>User Name:</strong> {{ test.username }}</p>
+                      <p><strong>Station Name:</strong> {{ test.station_name }}</p>
+
+                      <!-- Image Attachments -->
+                      <div class="image-container">
+                          <strong>Files:</strong>
+                          {% if test.files and test.files|length > 0 %}
+                              {% for file in test.files %}
+                                  <img src="{{ file }}" alt="Kapton Gluing Image" 
+                                       onclick="openModal('{{ file }}')">
+                              {% endfor %}
+                          {% else %}
+                              ❌ No Files Available
+                          {% endif %}
+                      </div>
                   </div>
               </div>
               {% endfor %}
