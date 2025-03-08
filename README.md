@@ -3,8 +3,9 @@
 # NISER Tracker Local Database
 
 ## Description
-This project is a database management system designed for CMS Outer Tracker Module Assembly for processing and visualization of data.
-It uses **Flask**, **SQLite3**, and several tools for workflow management, data processing, and visualization.
+This project is a database management system designed for CMS Outer Tracker Module
+Assembly for processing and visualization of data.  It uses **Flask**, **SQLite3**,
+and several tools for workflow management, data processing, and visualization.
 
 - Supported on **Chromium-based browsers**
 
@@ -49,7 +50,19 @@ Refer to the script:
 For development instructions, refer to **DEVELOPERS.md** .
 
 ## Contributors
-[<img src="https://gitlab.cern.ch/assets/no_avatar-849f9c04a3a0d0cea2424ae97b27447dc64a7dbfae83c036c45b403392f0e8ba.png" width="50" alt="sapradha" title="sapradha">](https://gitlab.cern.ch/sapradha/)
-[<img src="https://gitlab.cern.ch/assets/no_avatar-849f9c04a3a0d0cea2424ae97b27447dc64a7dbfae83c036c45b403392f0e8ba.png" width="50" alt="ssnehshu" title="ssnehshu">](https://gitlab.cern.ch/ssnehshu/)
-[<img src="https://gitlab.cern.ch/assets/no_avatar-849f9c04a3a0d0cea2424ae97b27447dc64a7dbfae83c036c45b403392f0e8ba.png" width="50" alt="dpandey" title="dpandey">](https://gitlab.cern.ch/dpandey/)
-[<img src="https://gitlab.cern.ch/uploads/-/system/user/avatar/23451/avatar.png" width="50" alt="kpal" title="kpal">](https://gitlab.cern.ch/kpal/)
+
+[<img src=
+"https://gitlab.cern.ch/assets/no_avatar-849f9c04a3a0d0cea2424ae97b27447dc64a7dbfae83c036c45b403392f0e8ba.png"
+width="50" alt="sapradha" title="sapradha">](https://gitlab.cern.ch/sapradha/)
+
+[<img src=
+"https://gitlab.cern.ch/assets/no_avatar-849f9c04a3a0d0cea2424ae97b27447dc64a7dbfae83c036c45b403392f0e8ba.png"
+width="50" alt="ssnehshu" title="ssnehshu">](https://gitlab.cern.ch/ssnehshu/)
+
+[<img src=
+"https://gitlab.cern.ch/assets/no_avatar-849f9c04a3a0d0cea2424ae97b27447dc64a7dbfae83c036c45b403392f0e8ba.png"
+width="50" alt="dpandey" title="dpandey">](https://gitlab.cern.ch/dpandey/)
+
+[<img src=
+"https://gitlab.cern.ch/uploads/-/system/user/avatar/23451/avatar.png"
+width="50" alt="kpal" title="kpal">](https://gitlab.cern.ch/kpal/)
