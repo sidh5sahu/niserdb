@@ -39,7 +39,8 @@ git checkout -b feature_name
 
 1. After changes are made, commit changes to the **feature_name** branch:
 ```bash
-flask db migrate -m "Added XYZ column" # if changing DB
+black file1 file2 ...   # auto-format code
+flake8 file1 file2 ...   # check code style, errors will be shown
 git add file1 file2 ... # if adding new files
 git commit -am "Describe your change here"
 git push origin feature_name
@@ -59,34 +60,6 @@ To use different snapshots, use the `--snapshot` flag and select the snapshot yo
 ./scripts/sync_DATABASE.sh --delete --snapshot
 ```
 If you are unsure about the change you are making, use the `--dry-run` flag, see the changes that will be made.
-
-
-## Database Migrations Guide
-All model changes must follow **Flask-Migrate**  version control.
-
-### Generate New Migration
-After making model changes:
-```bash
-flask db migrate -m "Describe your change here"
-git add migrations/
-git commit -m "Added column XYZ"
-```
-
-### Apply Migrations to Database
-
-#### Test Environment:
-
-```bash
-git pull origin feature_name
-flask db upgrade
-```
-### Rollback Changes (Downgrade)
-
-If a migration needs to be undone:
-
-```bash
-flask db downgrade
-```
 
 ## Code Style Guide
 All contributions must follow the same code style across editors.
