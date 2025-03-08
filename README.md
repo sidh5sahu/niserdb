@@ -38,7 +38,7 @@ pip install -r requirements.txt
 
 1. **Run the Application:**
 ```bash
-python3 main.py
+python3 app.py
 ```
 
 ## Database Synchronization

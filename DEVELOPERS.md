@@ -9,7 +9,7 @@ module-production-db/
 │  ├─ DB/niser.db # SQLite Database
 │  └─ UPLOADS/ # files uploaded by users
 ├─ config.py # Configuration
-├─ main.py # Main app
+├─ app.py # Main app
 ├─ database_table_workflow_form.py # SQLAlchemy Models
 ├─ migrations/ # Auto-generated DB migrations (Track in Git)
 ├─ scripts/ # commanly used scripts
