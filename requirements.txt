@@ -1,8 +1,11 @@
+black
 bleach
 Bootstrap_Flask
 click
+flake8
 Flask
 flask_bootstrap
+flask_migrate
 flask_ckeditor
 flask_login
 flask_sqlalchemy
