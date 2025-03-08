@@ -2,7 +2,7 @@ from flask import Flask, render_template, request, url_for, redirect, flash, sen
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-from sqlalchemy import ForeignKey
+from sqlalchemy import ForeignKey, MetaData
 from sqlalchemy.orm import relationship
 from sqlalchemy import Integer, String, Boolean, DateTime , Text , Float ,Date , Enum
 from flask_login import UserMixin, login_user, LoginManager, current_user, logout_user
@@ -12,7 +12,11 @@ import datetime
 class Base(DeclarativeBase):
     pass
 
-db = SQLAlchemy(model_class=Base)
+conventions = {
+        "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+}
+metadata = MetaData(naming_convention=conventions)
+db = SQLAlchemy(model_class=Base, metadata=metadata)
 # for each table add one extra field (for foreign key )
 # --------------------- Authentication part -----------------------------------
 # There are some unique field requirements in some database tables so later add something
@@ -206,7 +210,8 @@ class JigTable(db.Model):
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="jig")
     skeleton_carrier = relationship("SkeletonTable", foreign_keys="[SkeletonTable.carrier_id]", back_populates="carrier")
-    skeleton_bending_tool = relationship("SkeletonTable", foreign_keys="[SkeletonTable.bending_tool_id]", back_populates="bending_tool")
+    skeleton_bending_tool_seh = relationship("SkeletonTable", foreign_keys="[SkeletonTable.bending_tool_seh_id]", back_populates="bending_tool_seh")
+    skeleton_bending_tool_gb = relationship("SkeletonTable", foreign_keys="[SkeletonTable.bending_tool_gb_id]", back_populates="bending_tool_gb")
     hybrid_gluing = relationship("HybridGluingTable", back_populates="jig")
     pull_test = relationship("PullTestTable", back_populates="jig")
     wire_bonding_top = relationship("WireBondingTable", foreign_keys="[WireBondingTable.top_jig_id]", back_populates="top_jig")
@@ -734,8 +739,10 @@ class SkeletonTable(db.Model):
 
     carrier_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
     carrier = relationship("JigTable", foreign_keys=[carrier_id], back_populates="skeleton_carrier")
-    bending_tool_id : Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
-    bending_tool = relationship("JigTable", foreign_keys=[bending_tool_id], back_populates="skeleton_bending_tool")
+    bending_tool_seh_id : Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
+    bending_tool_seh = relationship("JigTable", foreign_keys=[bending_tool_seh_id], back_populates="skeleton_bending_tool_seh")
+    bending_tool_gb_id : Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
+    bending_tool_gb = relationship("JigTable", foreign_keys=[bending_tool_gb_id], back_populates="skeleton_bending_tool_gb")
 
     ground_balancer_id: Mapped[int] = mapped_column(ForeignKey("GroundBalancerTable.id"), nullable=False)
     ground_balancer = relationship("GroundBalancerTable", back_populates="skeleton")
@@ -872,7 +879,7 @@ class WireBondingTable(db.Model):
     id: Mapped[int] = mapped_column(Integer, primary_key=True )
     # fields
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
-    upload_img: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
+    files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
     # ------------------ parent table --------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user  = relationship("UserTable", back_populates="wire_bonding")

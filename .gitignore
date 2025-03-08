@@ -10,7 +10,11 @@ __pycache__
 __init.py__
 __pycache__
 TEST_DATABASE
-static/
+*.sqlite3
+*.db
+.env
+instance/
+migrations/alembic.ini
 
 instance/your_database.db
 instance/niser.db
