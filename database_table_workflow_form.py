@@ -211,6 +211,7 @@ class JigTable(db.Model):
     user = relationship("UserTable", back_populates="jig")
     skeleton_carrier = relationship("SkeletonTable", foreign_keys="[SkeletonTable.carrier_id]", back_populates="carrier")
     skeleton_bending_tool_seh = relationship("SkeletonTable", foreign_keys="[SkeletonTable.bending_tool_seh_id]", back_populates="bending_tool_seh")
+    skeleton_bending_tool_gb = relationship("SkeletonTable", foreign_keys="[SkeletonTable.bending_tool_gb_id]", back_populates="bending_tool_gb")
     hybrid_gluing = relationship("HybridGluingTable", back_populates="jig")
     pull_test = relationship("PullTestTable", back_populates="jig")
     wire_bonding_top = relationship("WireBondingTable", foreign_keys="[WireBondingTable.top_jig_id]", back_populates="top_jig")
@@ -740,7 +741,8 @@ class SkeletonTable(db.Model):
     carrier = relationship("JigTable", foreign_keys=[carrier_id], back_populates="skeleton_carrier")
     bending_tool_seh_id : Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
     bending_tool_seh = relationship("JigTable", foreign_keys=[bending_tool_seh_id], back_populates="skeleton_bending_tool_seh")
-
+    bending_tool_gb_id : Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
+    bending_tool_gb = relationship("JigTable", foreign_keys=[bending_tool_gb_id], back_populates="skeleton_bending_tool_gb")
 
     ground_balancer_id: Mapped[int] = mapped_column(ForeignKey("GroundBalancerTable.id"), nullable=False)
     ground_balancer = relationship("GroundBalancerTable", back_populates="skeleton")

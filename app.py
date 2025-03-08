@@ -557,6 +557,7 @@ def add_data():
         form.ground_balancer_id.choices = get_field_values_with_id(GroundBalancerTable, "ground_balancer_id")
         form.carrier_id.choices = get_field_values_with_id(JigTable, "name")
         form.bending_tool_seh_id.choices = get_field_values_with_id(JigTable, "name")
+        form.bending_tool_gb_id.choices = get_field_values_with_id(JigTable, "name")
         if form.validate_on_submit():
             skeleton_dict = get_skeleton_form_data(form)
             print(skeleton_dict)
@@ -1046,6 +1047,7 @@ def get_skeleton_form_data(form):
         "ground_balancer_id": form.ground_balancer_id.data,
         "carrier_id": form.carrier_id.data,
         "bending_tool_seh_id": form.bending_tool_seh_id.data,
+        "bending_tool_gb_id": form.bending_tool_gb_id.data,
         "files": save_multi_files(form.files.data, sub_directory = "skeleton_test_resources"),
         "comment": form.comment.data
     }
@@ -1477,6 +1479,7 @@ def save_skeleton_data(data_dict):
         ground_balancer_id = int(data_dict.get("ground_balancer_id")),
         carrier_id = int(data_dict.get("carrier_id")),
         bending_tool_seh_id = int(data_dict.get("bending_tool_seh_id")),
+        bending_tool_gb_id = int(data_dict.get("bending_tool_gb_id")),
         files = data_dict.get("files"),
         datetime_id = save_datetime_to_db(data_dict.get("working_datetime")),  # Ensure this is correctly set
         temp_humi_id = temp_humi_dew_id,  # Ensure this is correctly set
