@@ -1,5 +1,3 @@
-# NISER tracker local database
-
 # NISER Tracker Local Database
 
 ## Description
