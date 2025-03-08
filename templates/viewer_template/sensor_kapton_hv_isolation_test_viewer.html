@@ -1,4 +1,4 @@
-{% extends "postlogin_base.html" %} 
+{% extends "postlogin_base.html" %}
 
 {% block content %}
 <!DOCTYPE html>
@@ -133,7 +133,7 @@
                 {% for hv in hv_tests %}
                 <div class="tile">
                     <h4>ID: {{ hv.id }}</h4>
-                    
+
                     <p><strong>Inspection Date:</strong> {{ hv.working_datetime }}</p>
                     <p><strong>User:</strong> {{ hv.username }}</p>
                     <p><strong>Sensor:</strong> {{ hv.sensor_name }}</p>
