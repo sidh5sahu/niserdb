@@ -1444,7 +1444,7 @@ class ModuleEncapsulationTable(db.Model):
     files: Mapped[str] = mapped_column(
         String, nullable=True
     )  # Optional image (path or URL)
-
+    encapsulation_side: Mapped[str] = mapped_column(String, nullable=False)
     # foreigntables ---------------------- parent tables ----------------------------
     date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
