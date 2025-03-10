@@ -1,6 +1,6 @@
 import os
 import sqlite3
-from flask import url_for,send_from_directory
+from flask import url_for, send_from_directory
 
 MATERIAL_UPLOAD_FOLDER = "DATABASE/UPLOADS/material_receiver_resources/"
 IV_UPLOAD_FOLDER = "DATABASE/UPLOADS/iv_form_resources/"
@@ -11,9 +11,16 @@ HYBRID_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/hybrid_gluing_resources/"
 MODULE_ENCAPSULATION_UPLOAD_FOLDER = "DATABASE/UPLOADS/module_encapsulation_resources/"
 SENSOR_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/sensor_gluing_resources/"
 KAPTON_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/kapton_gluing_resources/"
+SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER = (
+    "DATABASE/UPLOADS/sensor_hv_tail_bonding_resources/"
+)
+SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER = (
+    "DATABASE/UPLOADS/sensor_hv_tail_encapsulation_resources/"
+)
 
 
-DB_PATH = "DATABASE/DB/nisers.db"  
+DB_PATH = "DATABASE/DB/nisers.db"
+
 
 def get_material_images(material_id):
     """
@@ -26,11 +33,14 @@ def get_material_images(material_id):
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     try:
-        cursor.execute("SELECT files FROM MaterialReceivingCommonTable WHERE id = ?", (material_id,))
+        cursor.execute(
+            "SELECT files FROM MaterialReceivingCommonTable WHERE id = ?",
+            (material_id,),
+        )
         result = cursor.fetchone()
-        
-        if result and result[0]: 
-            filenames = result[0].split(",")  
+
+        if result and result[0]:
+            filenames = result[0].split(",")
         else:
             filenames = []
     except sqlite3.Error as e:
@@ -41,22 +51,32 @@ def get_material_images(material_id):
         conn.close()
 
     for filename in filenames:
-        filepath = os.path.join(MATERIAL_UPLOAD_FOLDER, filename.strip())  
-        if os.path.exists(filepath) and filename.split('.')[-1] in valid_extensions:
+        filepath = os.path.join(MATERIAL_UPLOAD_FOLDER, filename.strip())
+        if os.path.exists(filepath) and filename.split(".")[-1] in valid_extensions:
             image_list.append(f"/get_image/{filename.strip()}")  # URL to serve file
 
-    return image_list if image_list else [url_for("static", filename="uploads/material_receiver_resources/placeholder.jpg")]
+    return (
+        image_list
+        if image_list
+        else [
+            url_for(
+                "static", filename="uploads/material_receiver_resources/placeholder.jpg"
+            )
+        ]
+    )
+
 
 def get_sensor_iv_tests():
-   
+
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     iv_tests = []
-    
+
     try:
-        cursor.execute("""
+        cursor.execute(
+            """
             SELECT i.id, i.iv_csv, i.files, i.comment, i.datetime_id, i.user_id, i.sensor_id, i.station_id,
-                   COALESCE(d.working_datetime, 'N/A') AS working_datetime,  
+                   COALESCE(d.working_datetime, 'N/A') AS working_datetime,
                    COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
                    COALESCE(s.sensor_id, 'Unknown Sensor') AS sensor_name,
                    COALESCE(u.username, 'Unknown User') AS username,
@@ -66,32 +86,48 @@ def get_sensor_iv_tests():
             LEFT JOIN SensorTable s ON i.sensor_id = s.id
             LEFT JOIN UserTable u ON i.user_id = u.id
             LEFT JOIN StationTable st ON i.station_id = st.id
-        """)
-        
+        """
+        )
+
         results = cursor.fetchall()
 
         for row in results:
-            (test_id, iv_csv, files, comment, datetime_id, user_id, sensor_id, station_id, 
-             working_datetime, record_insertion_datetime, sensor_name, username, station_name) = row
+            (
+                test_id,
+                iv_csv,
+                files,
+                comment,
+                datetime_id,
+                user_id,
+                sensor_id,
+                station_id,
+                working_datetime,
+                record_insertion_datetime,
+                sensor_name,
+                username,
+                station_name,
+            ) = row
 
             iv_csv_path = f"/download_sensor_iv_file/{iv_csv}" if iv_csv else None
             image_path = f"/download_sensor_iv_file/{files}" if files else None
 
-            iv_tests.append({
-                "id": test_id,
-                "iv_csv": iv_csv_path,
-                "files": image_path,
-                "comment": comment,
-                "datetime_id": datetime_id,
-                "working_datetime": working_datetime,
-                "record_insertion_datetime": record_insertion_datetime,
-                "user_id": user_id,
-                "username": username, 
-                "sensor_id": sensor_id,
-                "sensor_name": sensor_name, 
-                "station_id": station_id,
-                "station_name": station_name  
-            })
+            iv_tests.append(
+                {
+                    "id": test_id,
+                    "iv_csv": iv_csv_path,
+                    "files": image_path,
+                    "comment": comment,
+                    "datetime_id": datetime_id,
+                    "working_datetime": working_datetime,
+                    "record_insertion_datetime": record_insertion_datetime,
+                    "user_id": user_id,
+                    "username": username,
+                    "sensor_id": sensor_id,
+                    "sensor_name": sensor_name,
+                    "station_id": station_id,
+                    "station_name": station_name,
+                }
+            )
     except sqlite3.Error as e:
         print(f"Database Error: {e}")
     finally:
@@ -99,6 +135,7 @@ def get_sensor_iv_tests():
         conn.close()
 
     return iv_tests
+
 
 def download_sensor_iv_file(filename):
     """
@@ -109,17 +146,19 @@ def download_sensor_iv_file(filename):
         return send_from_directory(IV_UPLOAD_FOLDER, filename, as_attachment=True)
     else:
         return "File Not Found", 404
-    
+
+
 def get_sensor_hv_isolation_tests():
-   
+
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     hv_tests = []
-    
+
     try:
-        cursor.execute("""
+        cursor.execute(
+            """
             SELECT i.id, i.hv_csv, i.files, i.comment, i.datetime_id, i.user_id, i.sensor_id, i.station_id,
-                   COALESCE(d.working_datetime, 'N/A') AS working_datetime,  
+                   COALESCE(d.working_datetime, 'N/A') AS working_datetime,
                    COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
                    COALESCE(s.sensor_id, 'Unknown Sensor') AS sensor_name,
                    COALESCE(u.username, 'Unknown User') AS username,
@@ -129,32 +168,52 @@ def get_sensor_hv_isolation_tests():
             LEFT JOIN SensorTable s ON i.sensor_id = s.id
             LEFT JOIN UserTable u ON i.user_id = u.id
             LEFT JOIN StationTable st ON i.station_id = st.id
-        """)
+        """
+        )
 
         results = cursor.fetchall()
 
         for row in results:
-            (test_id, hv_csv, files, comment, datetime_id, user_id, sensor_id, station_id, 
-             working_datetime, record_insertion_datetime, sensor_name, username, station_name) = row
+            (
+                test_id,
+                hv_csv,
+                files,
+                comment,
+                datetime_id,
+                user_id,
+                sensor_id,
+                station_id,
+                working_datetime,
+                record_insertion_datetime,
+                sensor_name,
+                username,
+                station_name,
+            ) = row
 
-            hv_csv_path = f"/download_sensor_hv_isolation_file/{hv_csv}" if hv_csv else None
-            image_path = f"/download_sensor_hv_isolation_file/{files}" if files else None
+            hv_csv_path = (
+                f"/download_sensor_hv_isolation_file/{hv_csv}" if hv_csv else None
+            )
+            image_path = (
+                f"/download_sensor_hv_isolation_file/{files}" if files else None
+            )
 
-            hv_tests.append({
-                "id": test_id,
-                "hv_csv": hv_csv_path,
-                "files": image_path,
-                "comment": comment,
-                "datetime_id": datetime_id,
-                "working_datetime": working_datetime,
-                "record_insertion_datetime": record_insertion_datetime,
-                "user_id": user_id,
-                "username": username,  
-                "sensor_id": sensor_id,
-                "sensor_name": sensor_name,  
-                "station_id": station_id,
-                "station_name": station_name  
-            })
+            hv_tests.append(
+                {
+                    "id": test_id,
+                    "hv_csv": hv_csv_path,
+                    "files": image_path,
+                    "comment": comment,
+                    "datetime_id": datetime_id,
+                    "working_datetime": working_datetime,
+                    "record_insertion_datetime": record_insertion_datetime,
+                    "user_id": user_id,
+                    "username": username,
+                    "sensor_id": sensor_id,
+                    "sensor_name": sensor_name,
+                    "station_id": station_id,
+                    "station_name": station_name,
+                }
+            )
     except sqlite3.Error as e:
         print(f"Database Error: {e}")
     finally:
@@ -162,6 +221,8 @@ def get_sensor_hv_isolation_tests():
         conn.close()
 
     return hv_tests
+
+
 def download_sensor_hv_isolation_file(filename):
     """
     Route to download files from the IV test upload folder.
@@ -171,18 +232,20 @@ def download_sensor_hv_isolation_file(filename):
         return send_from_directory(HV_UPLOAD_FOLDER, filename, as_attachment=True)
     else:
         return "File Not Found", 404
-       
+
+
 def get_needle_metrology():
-    
+
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     needle_metrology_tests = []
-    
+
     try:
-        cursor.execute("""
-            SELECT n.id, n.user_id, n.delta_x, n.delta_y, n.rotation, n.top_csv_file, n.bottom_csv_file, n.files, n.comment, 
+        cursor.execute(
+            """
+            SELECT n.id, n.user_id, n.delta_x, n.delta_y, n.rotation, n.top_csv_file, n.bottom_csv_file, n.files, n.comment,
                    n.datetime_id, n.temp_humi_dew_id, n.sensor_gluing_id, n.jig_id, n.station_id,
-                   COALESCE(d.working_datetime, 'N/A') AS working_datetime,  
+                   COALESCE(d.working_datetime, 'N/A') AS working_datetime,
                    COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
                    COALESCE(j.name, 'Unknown Jig') AS jig_name,
                    COALESCE(st.station_name, 'Unknown Station') AS station_name,
@@ -192,40 +255,69 @@ def get_needle_metrology():
             LEFT JOIN JigTable j ON n.jig_id = j.id
             LEFT JOIN StationTable st ON n.station_id = st.id
             LEFT JOIN UserTable u ON n.user_id = u.id
-        """)
+        """
+        )
 
         results = cursor.fetchall()
 
         for row in results:
-            (test_id, user_id, delta_x, delta_y, rotation, top_csv_file, bottom_csv_file, files, comment, 
-             datetime_id, temp_humi_dew_id, sensor_gluing_id, jig_id, station_id, 
-             working_datetime, record_insertion_datetime, jig_name, station_name, username) = row
+            (
+                test_id,
+                user_id,
+                delta_x,
+                delta_y,
+                rotation,
+                top_csv_file,
+                bottom_csv_file,
+                files,
+                comment,
+                datetime_id,
+                temp_humi_dew_id,
+                sensor_gluing_id,
+                jig_id,
+                station_id,
+                working_datetime,
+                record_insertion_datetime,
+                jig_name,
+                station_name,
+                username,
+            ) = row
 
-            top_csv_path = f"/download_needle_metrology_file/{top_csv_file}" if top_csv_file else None
-            bottom_csv_path = f"/download_needle_metrology_file/{bottom_csv_file}" if bottom_csv_file else None
+            top_csv_path = (
+                f"/download_needle_metrology_file/{top_csv_file}"
+                if top_csv_file
+                else None
+            )
+            bottom_csv_path = (
+                f"/download_needle_metrology_file/{bottom_csv_file}"
+                if bottom_csv_file
+                else None
+            )
             image_path = f"/download_needle_metrology_file/{files}" if files else None
 
-            needle_metrology_tests.append({
-                "id": test_id,
-                "user_id": user_id,
-                "username": username, 
-                "delta_x": delta_x,
-                "delta_y": delta_y,
-                "rotation": rotation,
-                "top_csv_file": top_csv_path,
-                "bottom_csv_file": bottom_csv_path,
-                "files": image_path,
-                "comment": comment,
-                "datetime_id": datetime_id,
-                "working_datetime": working_datetime,
-                "record_insertion_datetime": record_insertion_datetime,
-                "temp_humi_dew_id": temp_humi_dew_id,
-                "sensor_gluing_id": sensor_gluing_id,
-                "jig_id": jig_id,
-                "jig_name": jig_name, 
-                "station_id": station_id,
-                "station_name": station_name 
-            })
+            needle_metrology_tests.append(
+                {
+                    "id": test_id,
+                    "user_id": user_id,
+                    "username": username,
+                    "delta_x": delta_x,
+                    "delta_y": delta_y,
+                    "rotation": rotation,
+                    "top_csv_file": top_csv_path,
+                    "bottom_csv_file": bottom_csv_path,
+                    "files": image_path,
+                    "comment": comment,
+                    "datetime_id": datetime_id,
+                    "working_datetime": working_datetime,
+                    "record_insertion_datetime": record_insertion_datetime,
+                    "temp_humi_dew_id": temp_humi_dew_id,
+                    "sensor_gluing_id": sensor_gluing_id,
+                    "jig_id": jig_id,
+                    "jig_name": jig_name,
+                    "station_id": station_id,
+                    "station_name": station_name,
+                }
+            )
     except sqlite3.Error as e:
         print(f"Database Error: {e}")
     finally:
@@ -234,38 +326,42 @@ def get_needle_metrology():
 
     return needle_metrology_tests
 
+
 def download_needle_metrology_file(filename):
     """
     Route to download files from the Needle Metrology upload folder.
     """
     file_path = os.path.join(NEEDLE_METROLOGY_UPLOAD_FOLDER, filename)
     if os.path.exists(file_path):
-        return send_from_directory(NEEDLE_METROLOGY_UPLOAD_FOLDER, filename, as_attachment=True)
+        return send_from_directory(
+            NEEDLE_METROLOGY_UPLOAD_FOLDER, filename, as_attachment=True
+        )
     else:
         return "File Not Found", 404
-    
+
 
 def get_skeleton_tests():
-   
+
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     skeleton_tests = []
-    
+
     try:
-        cursor.execute("""
-    SELECT 
-        st.id AS test_id, st.gipht_version, 
-        st.lv_yml_file, st.arduino_yml_file, st.root_file, 
-        st.files AS test_files, st.comment AS test_comment, 
-        st.user_id AS test_user_id, st.datetime_id AS test_datetime_id, 
-        st.temp_humi_id AS test_temp_humi_id, st.skeleton_id AS test_skeleton_id, 
+        cursor.execute(
+            """
+    SELECT
+        st.id AS test_id, st.gipht_version,
+        st.lv_yml_file, st.arduino_yml_file, st.root_file,
+        st.files AS test_files, st.comment AS test_comment,
+        st.user_id AS test_user_id, st.datetime_id AS test_datetime_id,
+        st.temp_humi_id AS test_temp_humi_id, st.skeleton_id AS test_skeleton_id,
         st.station_id AS test_station_id,
 
-        s.id AS skeleton_id, s.skeleton_id AS skeleton_skeleton_id, 
-        s.comment AS skeleton_comment, s.user_id AS skeleton_user_id, 
-        s.datetime_id AS skeleton_datetime_id, s.temp_humi_id AS skeleton_temp_humi_id, 
-        s.vtrx_id, s.carrier_id, s.bending_tool_seh_id, s.bending_tool_gb_id,  
-        s.ground_balancer_id, s.feh_R_id, s.feh_L_id, s.seh_id,  
+        s.id AS skeleton_id, s.skeleton_id AS skeleton_skeleton_id,
+        s.comment AS skeleton_comment, s.user_id AS skeleton_user_id,
+        s.datetime_id AS skeleton_datetime_id, s.temp_humi_id AS skeleton_temp_humi_id,
+        s.vtrx_id, s.carrier_id, s.bending_tool_seh_id, s.bending_tool_gb_id,
+        s.ground_balancer_id, s.feh_R_id, s.feh_L_id, s.seh_id,
 
         COALESCE(fehL.feh_id, 'Unknown FEH Left') AS feh_left_name,
         COALESCE(fehR.feh_id, 'Unknown FEH Right') AS feh_right_name,
@@ -273,9 +369,9 @@ def get_skeleton_tests():
         COALESCE(vtrx.vtrx_id, 'Unknown VTRX') AS vtrx_name,
         COALESCE(gb.ground_balancer_id, 'Unknown Ground Balancer') AS gb_name,
 
-        COALESCE(d1.working_datetime, 'N/A') AS test_working_datetime,  
+        COALESCE(d1.working_datetime, 'N/A') AS test_working_datetime,
         COALESCE(d1.record_insertion_datetime, 'N/A') AS test_record_insertion_datetime,
-        COALESCE(d2.working_datetime, 'N/A') AS skeleton_working_datetime,  
+        COALESCE(d2.working_datetime, 'N/A') AS skeleton_working_datetime,
         COALESCE(d2.record_insertion_datetime, 'N/A') AS skeleton_record_insertion_datetime,
 
         COALESCE(u.username, 'Unknown User') AS username,
@@ -293,8 +389,8 @@ def get_skeleton_tests():
     LEFT JOIN SEHTable seh ON s.seh_id = seh.id
     LEFT JOIN VTRXTable vtrx ON s.vtrx_id = vtrx.id
     LEFT JOIN GroundBalancerTable gb ON s.ground_balancer_id = gb.id
-""")
-
+"""
+        )
 
         results = cursor.fetchall()
 
@@ -302,8 +398,8 @@ def get_skeleton_tests():
 
         for row in results:
             data = dict(zip(columns, row))
-            
-            print("Data Keys Available:", data.keys())  
+
+            print("Data Keys Available:", data.keys())
 
             # Build file paths
             for file_key in ["lv_yml_file", "arduino_yml_file", "root_file"]:
@@ -312,8 +408,9 @@ def get_skeleton_tests():
 
             # Handle multiple test files (images)
             if data["test_files"]:
-                image_files = data["test_files"].split(",")  # Convert CSV filenames into a list
-                data["test_images"] = [f"/download_skeleton_test_file/{img.strip()}" for img in image_files]
+                image_files = data["test_files"].split(",")
+                data["test_images"] = [f"/download_skeleton_test_file{img.strip()}" for img in image_files
+                ]
             else:
                 data["test_images"] = []
 
@@ -332,22 +429,26 @@ def download_skeleton_test_file(filename):
 
     file_path = os.path.join(SKELETON_TEST_UPLOAD_FOLDER, filename)
     if os.path.exists(file_path):
-        return send_from_directory(SKELETON_TEST_UPLOAD_FOLDER, filename, as_attachment=True)
+        return send_from_directory(
+            SKELETON_TEST_UPLOAD_FOLDER, filename, as_attachment=True
+        )
     else:
         return "File Not Found", 404
+
 
 def get_kapton_gluing_data():
 
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     kapton_gluing_tests = []
-    
+
     try:
-        cursor.execute("""
-            SELECT kg.id, kg.glue_prepared_at, kg.cooling_point, kg.files, kg.comment, 
-                   kg.date_time_id, kg.user_id, kg.temp_humi_dew_id, 
-                   kg.sensor_id, kg.glue_part_A_id, kg.glue_part_B_id, 
-                   kg.kapton_long_strips_id, kg.kapton_short_strips_id, 
+        cursor.execute(
+            """
+            SELECT kg.id, kg.glue_prepared_at, kg.cooling_point, kg.files, kg.comment,
+                   kg.date_time_id, kg.user_id, kg.temp_humi_dew_id,
+                   kg.sensor_id, kg.glue_part_A_id, kg.glue_part_B_id,
+                   kg.kapton_long_strips_id, kg.kapton_short_strips_id,
                    kg.jig_id, kg.station_id,
 
                    COALESCE(u.username, 'Unknown User') AS username,
@@ -364,52 +465,78 @@ def get_kapton_gluing_data():
             LEFT JOIN GlueTable gA ON kg.glue_part_A_id = gA.id
             LEFT JOIN GlueTable gB ON kg.glue_part_B_id = gB.id
             LEFT JOIN StationTable st ON kg.station_id = st.id
-        """)
+        """
+        )
 
         results = cursor.fetchall()
 
         for row in results:
-            (test_id, glue_prepared_at, cooling_point, files, comment, date_time_id, user_id, temp_humi_dew_id, 
-             sensor_id, glue_part_A_id, glue_part_B_id, kapton_long_strips_id, kapton_short_strips_id, 
-             jig_id, station_id, username, sensor_name, jig_name, glue_part_A_batch, glue_part_B_batch, station_name) = row
+            (
+                test_id,
+                glue_prepared_at,
+                cooling_point,
+                files,
+                comment,
+                date_time_id,
+                user_id,
+                temp_humi_dew_id,
+                sensor_id,
+                glue_part_A_id,
+                glue_part_B_id,
+                kapton_long_strips_id,
+                kapton_short_strips_id,
+                jig_id,
+                station_id,
+                username,
+                sensor_name,
+                jig_name,
+                glue_part_A_batch,
+                glue_part_B_batch,
+                station_name,
+            ) = row
 
             # Process file paths
             file_paths = []
             if files:
-                file_names = files.split(',')
-                file_paths = [f"/download_kapton_gluing_file/{file}" for file in file_names]
+                file_names = files.split(",")
+                file_paths = [
+                    f"/download_kapton_gluing_file/{file}" for file in file_names
+                ]
 
-            kapton_gluing_tests.append({
-                "test_id": test_id,
-                "glue_prepared_at": glue_prepared_at,
-                "cooling_point": cooling_point,
-                "files": file_paths,
-                "comment": comment,
-                "date_time_id": date_time_id,
-                "user_id": user_id,
-                "username": username, 
-                "temp_humi_dew_id": temp_humi_dew_id,
-                "sensor_id": sensor_id,
-                "sensor_name": sensor_name, 
-                "glue_part_A_id": glue_part_A_id,
-                "glue_part_A_batch": glue_part_A_batch, 
-                "glue_part_B_id": glue_part_B_id,
-                "glue_part_B_batch": glue_part_B_batch, 
-                "kapton_long_strips_id": kapton_long_strips_id,
-                "kapton_short_strips_id": kapton_short_strips_id,
-                "jig_id": jig_id,
-                "jig_name": jig_name, 
-                "station_id": station_id,
-                "station_name": station_name 
-            })
-    
+            kapton_gluing_tests.append(
+                {
+                    "test_id": test_id,
+                    "glue_prepared_at": glue_prepared_at,
+                    "cooling_point": cooling_point,
+                    "files": file_paths,
+                    "comment": comment,
+                    "date_time_id": date_time_id,
+                    "user_id": user_id,
+                    "username": username,
+                    "temp_humi_dew_id": temp_humi_dew_id,
+                    "sensor_id": sensor_id,
+                    "sensor_name": sensor_name,
+                    "glue_part_A_id": glue_part_A_id,
+                    "glue_part_A_batch": glue_part_A_batch,
+                    "glue_part_B_id": glue_part_B_id,
+                    "glue_part_B_batch": glue_part_B_batch,
+                    "kapton_long_strips_id": kapton_long_strips_id,
+                    "kapton_short_strips_id": kapton_short_strips_id,
+                    "jig_id": jig_id,
+                    "jig_name": jig_name,
+                    "station_id": station_id,
+                    "station_name": station_name,
+                }
+            )
+
     except sqlite3.Error as e:
         print(f"Database Error: {e}")
     finally:
         cursor.close()
         conn.close()
-    
+
     return kapton_gluing_tests
+
 
 def download_kapton_gluing_file(filename):
     """
@@ -417,6 +544,92 @@ def download_kapton_gluing_file(filename):
     """
     file_path = os.path.join(KAPTON_GLUING_UPLOAD_FOLDER, filename)
     if os.path.exists(file_path):
-        return send_from_directory(KAPTON_GLUING_UPLOAD_FOLDER, filename, as_attachment=True)
+        return send_from_directory(
+            KAPTON_GLUING_UPLOAD_FOLDER, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404
+
+
+def get_sensor_hv_tail_bonding():
+    """
+    Fetch Sensor HV Tail Bonding data from SensorHVTailBondingTable and return it as a list of dictionaries.
+    """
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    sensor_hv_tail_bonding = []
+
+    try:
+        cursor.execute("""
+            SELECT
+                sb.id AS test_id, sb.comment AS test_comment, sb.files AS test_files,
+                sb.user_id AS test_user_id, sb.date_time_id AS test_datetime_id,
+                sb.temp_humi_dew_id AS test_temp_humi_dew_id, sb.sensor_id AS test_sensor_id,
+                sb.jig_id AS test_jig_id, sb.bond_wire_id AS test_bond_wire_id,
+                sb.wire_bonder_wedge_tool_id AS test_wire_bonder_wedge_tool_id, sb.station_id AS test_station_id,
+
+                s.sensor_id,
+                j.name AS jig_name, bw.spool_id AS bond_wire_spool,
+                wbt.wedge_tool_id AS wire_bonder_wedge_tool,
+                st.station_name, u.username,
+                COALESCE(d.working_datetime, 'N/A') AS working_datetime,
+                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
+
+            FROM SensorHVTailBondingTable sb
+            LEFT JOIN DateTimeTable d ON sb.date_time_id = d.id
+            LEFT JOIN SensorTable s ON sb.sensor_id = s.id
+            LEFT JOIN JigTable j ON sb.jig_id = j.id
+            LEFT JOIN BondWireTable bw ON sb.bond_wire_id = bw.id
+            LEFT JOIN WireBonderWedgeToolTable wbt ON sb.wire_bonder_wedge_tool_id = wbt.id
+            LEFT JOIN StationTable st ON sb.station_id = st.id
+            LEFT JOIN UserTable u ON sb.user_id = u.id
+        """)
+
+        results = cursor.fetchall()
+        columns = [desc[0] for desc in cursor.description]
+
+        for row in results:
+            data = dict(zip(columns, row))
+            print("\nRetrieved Data Keys:", list(data.keys()))  # Debugging statement
+
+            # Process files (Split into images and downloadable files)
+            if data["test_files"]:
+                file_names = data["test_files"].split(",")
+                data["test_images"] = [
+                    f"/download_sensor_hv_tail_bonding_file/{img.strip()}"
+                    for img in file_names if img.strip().lower().endswith(('.png', '.jpg', '.jpeg'))
+                ]
+                data["downloadable_files"] = [
+                    f"/download_sensor_hv_tail_bonding_file/{file.strip()}"
+                    for file in file_names if file.strip().lower().endswith(('.csv', '.yml', '.yaml'))
+                ]
+            else:
+                data["test_images"] = []
+                data["downloadable_files"] = []
+
+            print("Image Files Processed:", data["test_images"])  # Debugging statement
+            print("Downloadable Files Processed:", data["downloadable_files"])  # Debugging statement
+
+            sensor_hv_tail_bonding.append(data)
+
+    except sqlite3.Error as e:
+        print(f"Database Error: {e}")  # Print error message
+    finally:
+        cursor.close()
+        conn.close()
+
+    print(f"Total Sensor HV Tail Bonding Records Retrieved: {len(sensor_hv_tail_bonding)}")  # Debugging statement
+    return sensor_hv_tail_bonding
+
+
+def download_sensor_hv_tail_bonding_file(filename):
+    """
+    Route to download files from the Sensor HV Tail Bonding upload folder.
+    """
+    file_path = os.path.join(SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER, filename, as_attachment=True
+        )
     else:
         return "File Not Found", 404
