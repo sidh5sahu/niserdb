@@ -1,6 +1,6 @@
 import sqlite3
 from flask import render_template, request
-from utilities.tools import get_material_images, get_sensor_iv_tests , get_sensor_hv_isolation_tests , get_needle_metrology , get_skeleton_tests , get_kapton_gluing_data , get_sensor_hv_tail_bonding
+from utilities.tools import get_material_images, get_sensor_iv_tests , get_sensor_hv_isolation_tests , get_needle_metrology , get_skeleton_tests , get_kapton_gluing_data , get_sensor_hv_tail_bonding , get_noise_test_gipht , get_sensor_hv_tail_encapsulation
 
 MATERIAL_ID_MAPPING = {
         "VSensorTable": "sensor_id",
@@ -170,14 +170,10 @@ def workflow_viewer():
         return render_template('viewer_template/sensor_hv_tail_pull_test_viewer.html', workflow_name=workflow_name, sensor_hv_tail_pull_test=sensor_hv_tail_pull_test)
 
     elif workflow_name == "Sensor HV Tail Encapsulation":
-        sensor_hv_tail_encapsulation = query_db("""
-            SELECT k.*,
-                COALESCE(d.working_datetime, 'N/A') AS working_datetime,
-                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
-            FROM KaptonGluingTable k
-            LEFT JOIN DateTimeTable d ON k.datetime_id = d.id;
-        """)
-        return render_template('viewer_template/sensor_hv_tail_encapsulation_viewer.html', workflow_name=workflow_name, sensor_hv_tail_encapsulation=sensor_hv_tail_encapsulation)
+        sensor_hv_tail_encapsulation = get_sensor_hv_tail_encapsulation()
+        return render_template(
+            'viewer_template/sensor_hv_tail_encapsulation_viewer.html', workflow_name=workflow_name,
+            sensor_hv_tail_encapsulation=sensor_hv_tail_encapsulation)
 
     elif workflow_name == "Sensor-Kapton HV Isolation Test":
         hv_tests = []
@@ -258,13 +254,7 @@ def workflow_viewer():
         return render_template('viewer_template/wire_bonding_viewer.html', workflow_name=workflow_name, wire_bonding=wire_bonding)
 
     elif workflow_name == "Noise Test GIPHT":
-        noise_test_gipht = query_db("""
-            SELECT n.*,
-                COALESCE(d.working_datetime, 'N/A') AS working_datetime,
-                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
-            FROM NoiseTestGIPHTTable n
-            LEFT JOIN DateTimeTable d ON n.datetime_id = d.id;
-        """)
+        noise_test_gipht = get_noise_test_gipht()
         return render_template('viewer_template/noise_test_gipht_viewer.html', workflow_name=workflow_name, noise_test_gipht=noise_test_gipht)
 
     elif workflow_name == "Burnin Test":
