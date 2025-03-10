@@ -1402,7 +1402,8 @@ def get_module_encapsulation_glue_height_test_form_data(form):
         "test_result": form.test_result.data,
         "jig_id": form.jig_id.data,
         "files": save_multi_files(
-            form.files.data, sub_directory="module_encapsulation_glue_height_test_resources"
+            form.files.data,
+            sub_directory="module_encapsulation_glue_height_test_resources",
         ),
         "comment": form.comment.data,
     }
@@ -2000,16 +2001,18 @@ def save_module_encapsulation_glue_height_test_data(data_dict):
     date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
 
     # Create a new database entry for Module Encapsulation
-    module_encapsulation_glue_height_test_record = ModuleEncapsulationGlueHeightTestTable(
-        temp_humi_dew_id=temp_humi_dew_id,
-        date_time_id=date_time_id,
-        user_id=get_current_user_id(),
-        module_encapsulation_id=int(data_dict.get("module_encapsulation_id")),
-        test_side=data_dict.get("test_side"),
-        test_passed=int(data_dict.get("test_passed")),
-        jig_id=int(data_dict.get("jig_id")),
-        files=data_dict.get("files"),
-        comment=data_dict.get("comment"),
+    module_encapsulation_glue_height_test_record = (
+        ModuleEncapsulationGlueHeightTestTable(
+            temp_humi_dew_id=temp_humi_dew_id,
+            date_time_id=date_time_id,
+            user_id=get_current_user_id(),
+            module_encapsulation_id=int(data_dict.get("module_encapsulation_id")),
+            test_side=data_dict.get("test_side"),
+            test_passed=int(data_dict.get("test_passed")),
+            jig_id=int(data_dict.get("jig_id")),
+            files=data_dict.get("files"),
+            comment=data_dict.get("comment"),
+        )
     )
 
     # Add to session and commit

@@ -465,7 +465,9 @@ class ModuleEncapsulationGlueHeightTestForm(FlaskForm):
     working_datetime = DateTimeLocalField(
         "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
-    module_encapsulation_id = SelectField("Encapsulated Module ID", validators=[DataRequired()])
+    module_encapsulation_id = SelectField(
+        "Encapsulated Module ID", validators=[DataRequired()]
+    )
     test_side = SelectField("Test Side", validators=[DataRequired()])
     jig_id = SelectField("Height tester fixture ID", validators=[DataRequired()])
     test_result = SelectField("Test Result", validators=[DataRequired()])

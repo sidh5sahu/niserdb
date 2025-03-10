@@ -1516,9 +1516,13 @@ class ModuleEncapsulationGlueHeightTestTable(db.Model):
     date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
     )
-    date_time = relationship("DateTimeTable", back_populates="module_encapsulation_glue_height_test")
+    date_time = relationship(
+        "DateTimeTable", back_populates="module_encapsulation_glue_height_test"
+    )
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
-    user = relationship("UserTable", back_populates="module_encapsulation_glue_height_test")
+    user = relationship(
+        "UserTable", back_populates="module_encapsulation_glue_height_test"
+    )
     temp_humi_dew_id: Mapped[int] = mapped_column(
         ForeignKey("TempHumiDewTable.id"), nullable=False
     )
@@ -1529,10 +1533,13 @@ class ModuleEncapsulationGlueHeightTestTable(db.Model):
         ForeignKey("ModuleEncapsulationTable.id"), nullable=False
     )
     module_encapsulation_glue_height_test = relationship(
-        "ModuleEncapsulationTable", back_populates="module_encapsulation_glue_height_test"
+        "ModuleEncapsulationTable",
+        back_populates="module_encapsulation_glue_height_test",
     )
     jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
-    jig = relationship("JigTable", back_populates="module_encapsulation_glue_height_test")
+    jig = relationship(
+        "JigTable", back_populates="module_encapsulation_glue_height_test"
+    )
 
 
 class PullTestTable(db.Model):
