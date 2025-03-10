@@ -61,9 +61,10 @@ from forms import (
     SkeletonTestForm,
     HybridGluingForm,
     ModuleEncapsulationForm,
+    ModuleEncapsulationGlueHeightTestForm,
     PullTestForm,
     WireBondingForm,
-    NoiseTestForm_GIPHT,
+    NoiseTestForm_Gipht,
 )
 
 # from database_table import User , Station , db
@@ -103,9 +104,10 @@ from database_table_workflow_form import (
     SensorHVTailPullTestTable,
     HybridGluingTable,
     ModuleEncapsulationTable,
+    ModuleEncapsulationGlueHeightTestTable,
     PullTestTable,
     WireBondingTable,
-    NoiseTestGIPHTTable,
+    NoiseTestGiphtTable,
     BurninTestTable,
     SensorHVTailBondingTable,
     SensorHVTailEncapsulationTable,
@@ -129,44 +131,45 @@ db.init_app(app)
 migrate = Migrate(app, db)
 
 TABLES = {
-    "DateTime Table": DateTimeTable,
-    "Temperature and Humidity Dew Table": TempHumiDewTable,
-    "Station Table": StationTable,
-    "Jig Table": JigTable,
-    "Sensor Table": SensorTable,
-    "FEH Table": FEHTable,
-    "SEH Table": SEHTable,
-    "Main Bridge Table": MainBridgeTable,
-    "Stump Bridge Table": StumpBridgeTable,
-    "Kapton Strips Table": KaptonStripsTable,
-    "Other Table": OtherTable,
-    "VTRx Table": VTRxTable,
-    "Ground Balancer Table": GroundBalancerTable,
-    "Glue Table": GlueTable,
-    "VSensor Table": VSensorTable,
-    "VFEH Table": VFEHTable,
-    "VSEH Table": VSEHTable,
-    "VMain Bridge Table": VMainBridgeTable,
-    "VStump Bridge Table": VStumpBridgeTable,
-    "HV Table": HVTable,
-    "IV Table": IVTable,
-    "Skeleton Table": SkeletonTable,
-    "Skeleton Test Table": SkeletonTestTable,
-    "Needle Metrology Table": NeedleMetrologyTable,
-    "Noise Test GIPHT Table": NoiseTestGIPHTTable,
-    "Burn-in Test Table": BurninTestTable,
-    "Material Receiving Common Table": MaterialReceivingCommonTable,
-    "Wire Bonding Table": WireBondingTable,
-    "Sensor HV Tail Bonding Table": SensorHVTailBondingTable,
-    "Sensor HV Tail Pull Test Table": SensorHVTailPullTestTable,
-    "Pull Test Table": PullTestTable,
-    "Kapton Gluing Table": KaptonGluingTable,
-    "Sensor HV Tail Encapsulation Table": SensorHVTailEncapsulationTable,
-    "Sensor Gluing Table": SensorGluingTable,
-    "Hybrid Gluing Table": HybridGluingTable,
-    "Module Encapsulation Table": ModuleEncapsulationTable,
-    "Bond Wire Table": BondWireTable,
-    "Wire Bonder Wedge Tool Table": WireBonderWedgeToolTable,
+    "DateTimeTable": DateTimeTable,
+    "TempHumiDewTable": TempHumiDewTable,
+    "StationTable": StationTable,
+    "JigTable": JigTable,
+    "SensorTable": SensorTable,
+    "FEHTable": FEHTable,
+    "SEHTable": SEHTable,
+    "MainBridgeTable": MainBridgeTable,
+    "StumpBridgeTable": StumpBridgeTable,
+    "KaptonStripsTable": KaptonStripsTable,
+    "OtherTable": OtherTable,
+    "VTRxTable": VTRxTable,
+    "GroundBalancerTable": GroundBalancerTable,
+    "GlueTable": GlueTable,
+    "VSensorTable": VSensorTable,
+    "VFEHTable": VFEHTable,
+    "VSEHTable": VSEHTable,
+    "VMainBridgeTable": VMainBridgeTable,
+    "VStumpBridgeTable": VStumpBridgeTable,
+    "HVTable": HVTable,
+    "IVTable": IVTable,
+    "SkeletonTable": SkeletonTable,
+    "SkeletonTestTable": SkeletonTestTable,
+    "NeedleMetrologyTable": NeedleMetrologyTable,
+    "NoiseTestGiphtTable": NoiseTestGiphtTable,
+    "BurninTestTable": BurninTestTable,
+    "MaterialReceivingCommonTable": MaterialReceivingCommonTable,
+    "WireBondingTable": WireBondingTable,
+    "SensorHVTailBondingTable": SensorHVTailBondingTable,
+    "SensorHVTailPullTestTable": SensorHVTailPullTestTable,
+    "PullTestTable": PullTestTable,
+    "KaptonGluingTable": KaptonGluingTable,
+    "SensorHVTailEncapsulationTable": SensorHVTailEncapsulationTable,
+    "SensorGluingTable": SensorGluingTable,
+    "HybridGluingTable": HybridGluingTable,
+    "ModuleEncapsulationTable": ModuleEncapsulationTable,
+    "ModuleEncapsulationGlueHeightTestTable": ModuleEncapsulationGlueHeightTestTable,
+    "BondWireTable": BondWireTable,
+    "WireBonderWedgeToolTable": WireBonderWedgeToolTable,
 }
 
 FORM_MAPPING_VISUAL_INSPECTION = {
@@ -741,6 +744,24 @@ def add_data():
             print(module_encapsulation_data_dict)
             return redirect(url_for("work_flow"))
 
+    elif workflow_name == "Module Encapsulation Glue Height Test":
+        form = ModuleEncapsulationForm()
+        form.module_encapsulation_id.choices = get_field_values_with_id(
+            ModuleEncapsulationTable, "hybrid_gluing_id"
+        )
+        form.jig_id.choices = get_field_values_with_id(JigTable, "name")
+        form.test_side.choices = ["Bottom"]
+        form.test_result.choices = [(0, "Fail"), (1, "Pass")]
+        if form.validate_on_submit():
+            module_encapsulation_glue_height_test_data_dict = (
+                get_module_encapsulation_glue_height_test_form_data(form)
+            )
+            save_module_encapsulation_glue_height_test_data(
+                module_encapsulation_glue_height_test_data_dict
+            )
+            print(module_encapsulation_glue_height_test_data_dict)
+            return redirect(url_for("work_flow"))
+
     elif workflow_name == "Pull Test":
         form = PullTestForm()
         form.hybrid_gluing_id.choices = get_field_values_with_id(
@@ -772,16 +793,16 @@ def add_data():
             save_wire_bonding_data(data_dict)
             return redirect(url_for("work_flow"))
 
-    elif workflow_name == "Noise Test GIPHT":
-        form = NoiseTestForm_GIPHT()
+    elif workflow_name == "Noise Test Gipht":
+        form = NoiseTestForm_Gipht()
         form.hybrid_gluing_id.choices = get_field_values_with_id(
             HybridGluingTable, "module_id"
         )
         form.station_id.choices = get_station_info()
         form.run_type.choices = ["mod_bonded", "mod_final"]
         if form.validate_on_submit():
-            data_dict = get_noise_test_GIPHT_form_data(form)
-            save_noise_GIPHT_data(data_dict)
+            data_dict = get_noise_test_Gipht_form_data(form)
+            save_noise_Gipht_data(data_dict)
             print(data_dict)
             return redirect(url_for("work_flow"))
 
@@ -930,7 +951,7 @@ def is_choice_empty(workflow_name: str, form: object) -> bool:
         ],
         "Module Encapsulation": ["module_id", "glue_a", "glue_b", "jig", "station"],
         "Wire Bonding": ["module_ids", "station_names"],
-        "Noise Test GIPHT": ["module_id", "station"],
+        "Noise Test Gipht": ["module_id", "station"],
         "Burnin Test": ["module_ids", "station_names"],
     }
     required_fields = workflows_choices.get(workflow_name)
@@ -1366,6 +1387,27 @@ def get_module_encapsulation_form_data(form):
     }
 
 
+def get_module_encapsulation_glue_height_test_form_data(form):
+    return {
+        "temp": form.temp.data,
+        "humidity": form.humidity.data,
+        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
+        "working_datetime": (
+            form.working_datetime.data.strftime("%Y-%m-%dT%H:%M")
+            if form.working_datetime.data
+            else None
+        ),
+        "module_encapsulation_id": form.module_encapsulation_id.data,
+        "test_side": form.test_side.data,
+        "test_result": form.test_result.data,
+        "jig_id": form.jig_id.data,
+        "files": save_multi_files(
+            form.files.data, sub_directory="module_encapsulation_glue_height_test_resources"
+        ),
+        "comment": form.comment.data,
+    }
+
+
 def get_pull_test_form_data(form):
     return {
         "temp": form.temp.data,
@@ -1414,7 +1456,7 @@ def get_sensor_hv_tail_pull_test_form_data(form):
     }
 
 
-def get_noise_test_GIPHT_form_data(form):
+def get_noise_test_Gipht_form_data(form):
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
@@ -1946,6 +1988,35 @@ def save_module_encapsulation_data(data_dict):
     db.session.commit()  # Commit transaction
 
 
+def save_module_encapsulation_glue_height_test_data(data_dict):
+    temp_humi_dew_id = save_temp_humi_dew_to_db(
+        {
+            "temperature": data_dict.get("temp", -999),
+            "dew_point": data_dict.get("dew_point", -999),
+            "humidity": data_dict.get("humidity", -999),
+        }
+    )
+
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+
+    # Create a new database entry for Module Encapsulation
+    module_encapsulation_glue_height_test_record = ModuleEncapsulationGlueHeightTestTable(
+        temp_humi_dew_id=temp_humi_dew_id,
+        date_time_id=date_time_id,
+        user_id=get_current_user_id(),
+        module_encapsulation_id=int(data_dict.get("module_encapsulation_id")),
+        test_side=data_dict.get("test_side"),
+        test_passed=int(data_dict.get("test_passed")),
+        jig_id=int(data_dict.get("jig_id")),
+        files=data_dict.get("files"),
+        comment=data_dict.get("comment"),
+    )
+
+    # Add to session and commit
+    db.session.add(module_encapsulation_glue_height_test_record)
+    db.session.commit()  # Commit transaction
+
+
 def save_pull_test_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
@@ -2033,7 +2104,7 @@ def save_wire_bonding_data(data_dict):
     db.session.commit()
 
 
-def save_noise_GIPHT_data(data_dict):
+def save_noise_Gipht_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temp", -999),
@@ -2041,7 +2112,7 @@ def save_noise_GIPHT_data(data_dict):
             "humidity": data_dict.get("humidity", -999),
         }
     )
-    noise_test_GIPHIT_record = NoiseTestGIPHTTable(
+    noise_test_GIPHIT_record = NoiseTestGiphtTable(
         datetimeid=save_datetime_to_db(data_dict.get("working_datetime")),
         user_id=get_current_user_id(),
         temp_humi_dew_id=temp_humi_dew_id,
