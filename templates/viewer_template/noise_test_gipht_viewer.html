@@ -26,30 +26,6 @@
         h3 {
             color: #333;
         }
-        .material-selection {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            margin-bottom: 20px;
-        }
-        .material-option {
-            padding: 10px 20px;
-            background-color: #f8f9fa;
-            border-radius: 8px;
-            cursor: pointer;
-            text-align: center;
-            font-weight: bold;
-            color: #007bff;
-            border: 1px solid #ddd;
-            transition: all 0.3s ease-in-out;
-        }
-        .material-option.active {
-            background-color: #007bff;
-            color: white;
-        }
-        .material-option:hover {
-            font-weight: bold;
-        }
         table {
             width: 100%;
             border-collapse: collapse;
@@ -63,23 +39,56 @@
         th {
             background-color: #f2f2f2;
         }
-    </style>
-    <script>
-        function filterTable(material) {
-            let rows = document.querySelectorAll("#inspectionTable tbody tr");
-            document.querySelectorAll('.material-option').forEach(el => el.classList.remove('active'));
-            document.getElementById(material).classList.add('active');
-            
-            rows.forEach(row => {
-                let materialCell = row.querySelector("td:nth-child(4)"); // Material ID column
-                if (material === "all" || materialCell.textContent.trim() === material) {
-                    row.style.display = "";
-                } else {
-                    row.style.display = "none";
-                }
-            });
+        .file-list a {
+            text-decoration: none;
+            color: #007bff;
+            font-weight: bold;
         }
-    </script>
+        .file-list a:hover {
+            text-decoration: underline;
+        }
+        .image-container img {
+            width: 100px;
+            height: auto;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .image-container img:hover {
+            transform: scale(1.1);
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.2);
+            max-width: 80%;
+            text-align: center;
+            position: relative;
+        }
+        .close {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            color: #000;
+            font-size: 25px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+    </style>
 </head>
 <body>
 
@@ -88,13 +97,12 @@
             <ol class="breadcrumb">
               <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
               <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
-              <li class="breadcrumb-item">
-                <a href="{{ url_for('workflow_viewer_route', workflow_name='Noise Test GIPHT') }}">Noise Test GIPHT Information</a>
-              </li>
+              <li class="breadcrumb-item active" aria-current="page">Noise Test GIPHT Information</li>
             </ol>
           </nav>
         <h3>Noise Test GIPHT Information</h3>
-    
+
+        {% if noise_test_gipht %}
         <table id="inspectionTable" class="table table-bordered table-striped">
             <thead>
                 <tr>
@@ -104,65 +112,99 @@
                     <th>LV File</th>
                     <th>IV File</th>
                     <th>Root File</th>
+                    <th>Images</th>
                     <th>Comment</th>
-                    <th>User ID</th>
-                    <th>Datetime ID</th>
-                    <th>Temp/Humidity/Dew ID</th>
-                    <th>Hybrid Gluing ID</th>
-                    <th>Station ID</th>
+                    <th>User</th>
+                    <th>Working Datetime</th>
+                    <th>Record Insertion Datetime</th>
+                    <th>Station</th>
                 </tr>
             </thead>
             <tbody>
-                {% for inspection in inspections %}
+                {% for test in noise_test_gipht %}
                 <tr>
-                    <td>{{ inspection.id }}</td>
+                    <td>{{ test.test_id }}</td>
                     <td>
-                        {% if inspection.aldrino_file %}
-                            <a href="{{ url_for('static', filename='uploads/noise_test_gipht/' + inspection.aldrino_file) }}" target="_blank">Download</a>
+                        {% if test.aldrino_file %}
+                            <a href="{{ test.aldrino_file }}" target="_blank">Download</a>
                         {% else %}
                             No File
                         {% endif %}
                     </td>
                     <td>
-                        {% if inspection.hv_file %}
-                            <a href="{{ url_for('static', filename='uploads/noise_test_gipht/' + inspection.hv_file) }}" target="_blank">Download</a>
+                        {% if test.hv_file %}
+                            <a href="{{ test.hv_file }}" target="_blank">Download</a>
                         {% else %}
                             No File
                         {% endif %}
                     </td>
                     <td>
-                        {% if inspection.lv_file %}
-                            <a href="{{ url_for('static', filename='uploads/noise_test_gipht/' + inspection.lv_file) }}" target="_blank">Download</a>
+                        {% if test.lv_file %}
+                            <a href="{{ test.lv_file }}" target="_blank">Download</a>
                         {% else %}
                             No File
                         {% endif %}
                     </td>
                     <td>
-                        {% if inspection.iv_file %}
-                            <a href="{{ url_for('static', filename='uploads/noise_test_gipht/' + inspection.iv_file) }}" target="_blank">Download</a>
+                        {% if test.iv_file %}
+                            <a href="{{ test.iv_file }}" target="_blank">Download</a>
                         {% else %}
                             No File
                         {% endif %}
                     </td>
                     <td>
-                        {% if inspection.root_file %}
-                            <a href="{{ url_for('static', filename='uploads/noise_test_gipht/' + inspection.root_file) }}" target="_blank">Download</a>
+                        {% if test.root_file %}
+                            <a href="{{ test.root_file }}" target="_blank">Download</a>
                         {% else %}
                             No File
                         {% endif %}
                     </td>
-                    <td>{{ inspection.comment }}</td>
-                    <td>{{ inspection.user_id }}</td>
-                    <td>{{ inspection.datetimeid }}</td>
-                    <td>{{ inspection.temp_humi_dew_id }}</td>
-                    <td>{{ inspection.hybrid_gluing_id }}</td>
-                    <td>{{ inspection.station_id }}</td>
+
+                    <!-- Image Preview -->
+                    <td class="image-container">
+                        {% if test.test_images and test.test_images|length > 0 %}
+                            {% for img in test.test_images %}
+                                <img src="{{ img }}" onclick="openImageModal('{{ img }}')">
+                            {% endfor %}
+                        {% else %}
+                            ❌ No Images
+                        {% endif %}
+                    </td>
+
+                    <td>{{ test.test_comment }}</td>
+                    <td>{{ test.username }}</td>
+                    <td>{{ test.working_datetime }}</td>
+                    <td>{{ test.record_insertion_datetime }}</td>
+                    <td>{{ test.station_name }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
+        {% else %}
+        <p>⚠️ No Noise Test GIPHT records found.</p>
+        {% endif %}
     </div>
-    
+
+    <!-- Image Preview Modal -->
+    <div id="imageModal" class="modal">
+        <div class="modal-overlay" onclick="closeImageModal()"></div>
+        <div class="modal-content">
+            <span class="close" onclick="closeImageModal()">&times;</span>
+            <img id="fullImage" src="">
+        </div>
+    </div>
+
+    <script>
+        function openImageModal(src) {
+            document.getElementById("fullImage").src = src;
+            document.getElementById("imageModal").style.display = "flex";
+        }
+
+        function closeImageModal() {
+            document.getElementById("imageModal").style.display = "none";
+        }
+    </script>
+
 </body>
 </html>
 

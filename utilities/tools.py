@@ -1,6 +1,19 @@
 import os
 import sqlite3
+import logging
 from flask import url_for, send_from_directory
+
+# Configure Logger
+LOG_FILE = "app.log"
+logging.basicConfig(
+    level=logging.DEBUG,  # Change to INFO for less verbosity
+    format="%(asctime)s - %(levelname)s - %(message)s",
+    handlers=[
+        logging.FileHandler(LOG_FILE),  # Save logs to file
+        logging.StreamHandler()  # Display logs in console
+    ]
+)
+logger = logging.getLogger(__name__)
 
 MATERIAL_UPLOAD_FOLDER = "DATABASE/UPLOADS/material_receiver_resources/"
 IV_UPLOAD_FOLDER = "DATABASE/UPLOADS/iv_form_resources/"
@@ -11,13 +24,9 @@ HYBRID_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/hybrid_gluing_resources/"
 MODULE_ENCAPSULATION_UPLOAD_FOLDER = "DATABASE/UPLOADS/module_encapsulation_resources/"
 SENSOR_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/sensor_gluing_resources/"
 KAPTON_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/kapton_gluing_resources/"
-SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER = (
-    "DATABASE/UPLOADS/sensor_hv_tail_bonding_resources/"
-)
-SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER = (
-    "DATABASE/UPLOADS/sensor_hv_tail_encapsulation_resources/"
-)
-
+SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER = "DATABASE/UPLOADS/sensor_hv_tail_bonding_resources/"
+SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER = "DATABASE/UPLOADS/sensor_hv_tail_encapsulation_resources/"
+NOISE_TEST_GIPHT_UPLOAD_FOLDER = "DATABASE/UPLOADS/noise_test_gipht_resources/"
 
 DB_PATH = "DATABASE/DB/nisers.db"
 
@@ -27,6 +36,7 @@ def get_material_images(material_id):
     Get image filenames for a given material_id from the database
     and check if they exist in the folder.
     """
+    logger.info(f"Fetching material images for material_id: {material_id}")
     image_list = []
     valid_extensions = ["jpg", "png", "jpeg", "gif"]
 
@@ -401,18 +411,20 @@ def get_skeleton_tests():
 
             print("Data Keys Available:", data.keys())
 
-            # Build file paths
             for file_key in ["lv_yml_file", "arduino_yml_file", "root_file"]:
                 if data[file_key]:
                     data[file_key] = f"/download_skeleton_test_file/{data[file_key]}"
+                print(f"Processed {file_key}:", data[file_key])
 
             # Handle multiple test files (images)
             if data["test_files"]:
                 image_files = data["test_files"].split(",")
-                data["test_images"] = [f"/download_skeleton_test_file{img.strip()}" for img in image_files
+                data["test_images"] = [f"/download_skeleton_test_file/{img.strip()}" for img in image_files
                 ]
             else:
                 data["test_images"] = []
+
+            print("Processed Test Images:", data["test_images"])
 
             skeleton_tests.append(data)
 
@@ -630,6 +642,164 @@ def download_sensor_hv_tail_bonding_file(filename):
     if os.path.exists(file_path):
         return send_from_directory(
             SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404
+
+
+def get_sensor_hv_tail_encapsulation():
+    """
+    Fetch Sensor HV Tail Encapsulation data from SensorHVTailEncapsulationTable and return it as a list of dictionaries.
+    """
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    sensor_hv_tail_encapsulation = []
+
+    try:
+        cursor.execute("""
+            SELECT
+                se."primary" AS test_id, se.glue_prepared_at, se.comment AS test_comment, se.files AS test_files,
+                se.date_time_id AS test_datetime_id, se.user_id AS test_user_id, se.temp_humi_dew_id AS test_temp_humi_dew_id,
+                se.sensor_id AS test_sensor_id, se.jig_id AS test_jig_id, se.glue_part_A_id AS test_glue_part_A_id,
+                se.glue_part_B_id AS test_glue_part_B_id, se.station_id AS test_station_id,
+
+                s.sensor_id AS sensor_name, j.name AS jig_name, gA.glue_batch_id AS glue_part_A_batch, gB.glue_batch_id AS glue_part_B_batch,
+                st.station_name, u.username,
+                COALESCE(d.working_datetime, 'N/A') AS working_datetime,
+                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
+
+            FROM SensorHVTailEncapsulationTable se
+            LEFT JOIN DateTimeTable d ON se.date_time_id = d.id
+            LEFT JOIN SensorTable s ON se.sensor_id = s.id
+            LEFT JOIN JigTable j ON se.jig_id = j.id
+            LEFT JOIN GlueTable gA ON se.glue_part_A_id = gA.id
+            LEFT JOIN GlueTable gB ON se.glue_part_B_id = gB.id
+            LEFT JOIN StationTable st ON se.station_id = st.id
+            LEFT JOIN UserTable u ON se.user_id = u.id
+        """)
+
+        results = cursor.fetchall()
+        print("Results Retrieved:", results)  # Debugging statement
+        columns = [desc[0] for desc in cursor.description]
+        # print("Columns Retrieved:", columns)  # Debugging statement
+        # print("Total Records Retrieved:", len(results))  # Debugging statement
+
+        for row in results:
+            data = dict(zip(columns, row))
+            # print("\nRetrieved Data Keys:", list(data.keys()))  # Debugging statement
+
+            # Process files (Split into images and downloadable files)
+            if data["test_files"]:
+                file_names = data["test_files"].split(",")
+                data["test_images"] = [
+                    f"/download_sensor_hv_tail_encapsulation_file/{img.strip()}"
+                    for img in file_names
+                ]
+                data["downloadable_files"] = [
+                    f"/download_sensor_hv_tail_encapsulation_file/{file.strip()}"
+                    for file in file_names
+                ]
+            else:
+                data["test_images"] = []
+                data["downloadable_files"] = []
+
+            # print("Image Files Processed:", data["test_images"])  # Debugging statement
+            # print("Downloadable Files Processed:", data["downloadable_files"])  # Debugging statement
+
+            sensor_hv_tail_encapsulation.append(data)
+
+    except sqlite3.Error as e:
+        print(f"Database Error: {e}")  # Print error message
+    finally:
+        cursor.close()
+        conn.close()
+
+    print(f"Total Sensor HV Tail Encapsulation Records Retrieved: {len(sensor_hv_tail_encapsulation)}")  # Debugging statement
+    return sensor_hv_tail_encapsulation
+
+
+def download_sensor_hv_tail_encapsulation_file(filename):
+    """
+    Route to download files from the Sensor HV Tail Encapsulation upload folder.
+    """
+    file_path = os.path.join(SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404
+
+
+def get_noise_test_gipht():
+    """
+    Fetch Noise Test GIPHT data from NoiseTestGIPHTTable and return it as a list of dictionaries.
+    """
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    noise_test_gipht = []
+
+    try:
+        cursor.execute("""
+            SELECT
+                nt.id AS test_id, nt.comment AS test_comment, nt.files AS test_files,
+                nt.user_id AS test_user_id, nt.datetimeid AS test_datetime_id,
+                nt.temp_humi_dew_id AS test_temp_humi_dew_id,
+                nt.station_id AS test_station_id,
+
+                st.station_name, u.username,
+                COALESCE(d.working_datetime, 'N/A') AS working_datetime,
+                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
+
+            FROM NoiseTestGIPHTTable nt
+            LEFT JOIN DateTimeTable d ON nt.datetimeid = d.id
+            LEFT JOIN StationTable st ON nt.station_id = st.id
+            LEFT JOIN UserTable u ON nt.user_id = u.id
+        """)
+
+        results = cursor.fetchall()
+        columns = [desc[0] for desc in cursor.description]
+        print("Columns Retrieved:", columns)
+        print("Total Records Retrieved:", len(results))
+
+        for row in results:
+            data = dict(zip(columns, row))
+            print("\nRetrieved Data Keys:", list(data.keys()))
+
+            if data["test_files"]:
+                file_names = data["test_files"].split(",")
+                data["test_images"] = [
+                    f"/download_noise_test_gipht_file/{img.strip()}"
+                    for img in file_names
+                ]
+                data["downloadable_files"] = [
+                    f"/download_noise_test_gipht_file/{file.strip()}"
+                    for file in file_names
+                ]
+            else:
+                data["test_images"] = []
+                data["downloadable_files"] = []
+
+            print("Image Files Processed:", data["test_images"])
+            print("Downloadable Files Processed:", data["downloadable_files"])
+
+            noise_test_gipht.append(data)
+
+    except sqlite3.Error as e:
+        print(f"Database Error: {e}")
+    finally:
+        cursor.close()
+        conn.close()
+
+
+def download_noise_test_gipht_file(filename):
+    """
+    Route to download files from the Noise Test GIPHT upload folder.
+    """
+    file_path = os.path.join(NOISE_TEST_GIPHT_UPLOAD_FOLDER, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            NOISE_TEST_GIPHT_UPLOAD_FOLDER, filename, as_attachment=True
         )
     else:
         return "File Not Found", 404
