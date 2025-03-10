@@ -374,7 +374,7 @@ class SkeletonTestForm(FlaskForm):
     )
     skeleton_id = SelectField("Skeleton ID", validators=[DataRequired()])
     station_id = SelectField("Station ID", validators=[DataRequired()])
-    gipht_version = FloatField("GIPHT Version", validators=[DataRequired()])
+    gipht_version = FloatField("Gipht Version", validators=[DataRequired()])
     arduino_yml_file = FileField("Upload Arduino YML File", validators=[DataRequired()])
     lv_yml_file = FileField("Upload LV YML File", validators=[DataRequired()])
     root_file = FileField("Upload Root File", validators=[DataRequired()])
@@ -459,7 +459,24 @@ class ModuleEncapsulationForm(FlaskForm):
     submit = SubmitField("Save")
 
 
-class NoiseTestForm_GIPHT(FlaskForm):
+class ModuleEncapsulationGlueHeightTestForm(FlaskForm):
+    temp = FloatField("Temperature (°C)", validators=[DataRequired()])
+    humidity = FloatField("Humidity (%)", validators=[DataRequired()])
+    working_datetime = DateTimeLocalField(
+        "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
+    )
+    module_encapsulation_id = SelectField(
+        "Encapsulated Module ID", validators=[DataRequired()]
+    )
+    test_side = SelectField("Test Side", validators=[DataRequired()])
+    jig_id = SelectField("Height tester fixture ID", validators=[DataRequired()])
+    test_result = SelectField("Test Result", validators=[DataRequired()])
+    files = MultipleFileField("Upload Files (Optional)")
+    comment = TextAreaField("Comments", validators=[Optional()])
+    submit = SubmitField("Save")
+
+
+class NoiseTestForm_Gipht(FlaskForm):
     temp = FloatField("Temperature (°C) Inside KIRA Box", validators=[DataRequired()])
     humidity = FloatField("Humidity (%) Inside KIRA Box", validators=[DataRequired()])
     working_datetime = DateTimeLocalField(
@@ -467,7 +484,7 @@ class NoiseTestForm_GIPHT(FlaskForm):
     )
     hybrid_gluing_id = SelectField("Module ID", validators=[DataRequired()])
     station_id = SelectField("Station ID", validators=[DataRequired()])
-    gipht_version = FloatField("GIPHT Version", validators=[DataRequired()])
+    gipht_version = FloatField("Gipht Version", validators=[DataRequired()])
     run_type = SelectField("Run Type", validators=[DataRequired()])
     arduino_yml_file = FileField("Upload Arduino YML File", validators=[DataRequired()])
     lv_yml_file = FileField("Upload LV YML File", validators=[DataRequired()])

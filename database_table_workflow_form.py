@@ -80,9 +80,12 @@ class UserTable(UserMixin, db.Model):
     module_encapsulation = relationship(
         "ModuleEncapsulationTable", back_populates="user"
     )
+    module_encapsulation_glue_height_test = relationship(
+        "ModuleEncapsulationGlueHeightTestTable", back_populates="user"
+    )
     pull_test = relationship("PullTestTable", back_populates="user")
     wire_bonding = relationship("WireBondingTable", back_populates="user")
-    noise_test = relationship("NoiseTestGIPHTTable", back_populates="user")
+    noise_test = relationship("NoiseTestGiphtTable", back_populates="user")
     burnin_test = relationship("BurninTestTable", back_populates="user")
 
 
@@ -125,9 +128,12 @@ class DateTimeTable(db.Model):
     module_encapsulation = relationship(
         "ModuleEncapsulationTable", back_populates="date_time"
     )
+    module_encapsulation_glue_height_test = relationship(
+        "ModuleEncapsulationGlueHeightTestTable", back_populates="date_time"
+    )
     pull_test = relationship("PullTestTable", back_populates="date_time")
     wire_bonding = relationship("WireBondingTable", back_populates="date_time")
-    noise_test = relationship("NoiseTestGIPHTTable", back_populates="date_time")
+    noise_test = relationship("NoiseTestGiphtTable", back_populates="date_time")
     burnin_test = relationship("BurninTestTable", back_populates="date_time")
 
 
@@ -179,7 +185,7 @@ class StationTable(db.Model):
     )
     pull_test = relationship("PullTestTable", back_populates="station")
     wire_bonding = relationship("WireBondingTable", back_populates="station")
-    noise_test = relationship("NoiseTestGIPHTTable", back_populates="station")
+    noise_test = relationship("NoiseTestGiphtTable", back_populates="station")
     burnin_test = relationship("BurninTestTable", back_populates="station")
 
 
@@ -203,9 +209,12 @@ class TempHumiDewTable(db.Model):
     module_encapsulation = relationship(
         "ModuleEncapsulationTable", back_populates="temp_humi_dew"
     )
+    module_encapsulation_glue_height_test = relationship(
+        "ModuleEncapsulationGlueHeightTestTable", back_populates="temp_humi_dew"
+    )
     pull_test = relationship("PullTestTable", back_populates="temp_humi_dew")
     wire_bonding = relationship("WireBondingTable", back_populates="temp_humi_dew")
-    noise_test = relationship("NoiseTestGIPHTTable", back_populates="temp_humi_dew")
+    noise_test = relationship("NoiseTestGiphtTable", back_populates="temp_humi_dew")
     burnin_test = relationship("BurninTestTable", back_populates="temp_humi_dew")
     needle_metrology = relationship(
         "NeedleMetrologyTable", back_populates="temp_humi_dew"
@@ -357,6 +366,9 @@ class JigTable(db.Model):
     )
     module_encapsulation = relationship(
         "ModuleEncapsulationTable", back_populates="jig"
+    )
+    module_encapsulation_glue_height_test = relationship(
+        "ModuleEncapsulationGlueHeightTestTable", back_populates="jig"
     )
 
 
@@ -1429,13 +1441,13 @@ class HybridGluingTable(db.Model):
     )
     pull_test = relationship("PullTestTable", back_populates="hybrid_gluing")
     wire_bonding = relationship("WireBondingTable", back_populates="hybrid_gluing")
-    noise_test = relationship("NoiseTestGIPHTTable", back_populates="hybrid_gluing")
+    noise_test = relationship("NoiseTestGiphtTable", back_populates="hybrid_gluing")
     burnin_test = relationship("BurninTestTable", back_populates="hybrid_gluing")
 
 
 class ModuleEncapsulationTable(db.Model):
     __tablename__ = "ModuleEncapsulationTable"
-    primary: Mapped[int] = mapped_column(Integer, primary_key=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     glue_prepared_at: Mapped[datetime.datetime] = mapped_column(
         DateTime, nullable=False
@@ -1486,6 +1498,48 @@ class ModuleEncapsulationTable(db.Model):
         ForeignKey("StationTable.id"), nullable=False
     )
     station = relationship("StationTable", back_populates="module_encapsulation")
+    # foreigntables ---------------------- child tables ----------------------------
+    module_encapsulation_glue_height_test = relationship(
+        "ModuleEncapsulationGlueHeightTestTable",
+        back_populates="module_encapsulation",
+    )
+
+
+class ModuleEncapsulationGlueHeightTestTable(db.Model):
+    __tablename__ = "ModuleEncapsulationGlueHeightTestTable"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
+    files: Mapped[str] = mapped_column(String, nullable=True)
+    test_side: Mapped[str] = mapped_column(String, nullable=False)
+    test_passed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    # foreigntables ---------------------- parent tables ----------------------------
+    date_time_id: Mapped[int] = mapped_column(
+        ForeignKey("DateTimeTable.id"), nullable=False
+    )
+    date_time = relationship(
+        "DateTimeTable", back_populates="module_encapsulation_glue_height_test"
+    )
+    user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
+    user = relationship(
+        "UserTable", back_populates="module_encapsulation_glue_height_test"
+    )
+    temp_humi_dew_id: Mapped[int] = mapped_column(
+        ForeignKey("TempHumiDewTable.id"), nullable=False
+    )
+    temp_humi_dew = relationship(
+        "TempHumiDewTable", back_populates="module_encapsulation_glue_height_test"
+    )
+    module_encapsulation_id: Mapped[int] = mapped_column(
+        ForeignKey("ModuleEncapsulationTable.id"), nullable=False
+    )
+    module_encapsulation = relationship(
+        "ModuleEncapsulationTable",
+        back_populates="module_encapsulation_glue_height_test",
+    )
+    jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
+    jig = relationship(
+        "JigTable", back_populates="module_encapsulation_glue_height_test"
+    )
 
 
 class PullTestTable(db.Model):
@@ -1568,8 +1622,8 @@ class WireBondingTable(db.Model):
     station = relationship("StationTable", back_populates="wire_bonding")
 
 
-class NoiseTestGIPHTTable(db.Model):
-    __tablename__ = "NoiseTestGIPHTTable"
+class NoiseTestGiphtTable(db.Model):
+    __tablename__ = "NoiseTestGiphtTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     arduino_yml_file: Mapped[str] = mapped_column(String, nullable=True)
