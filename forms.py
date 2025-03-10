@@ -445,16 +445,17 @@ class ModuleEncapsulationForm(FlaskForm):
     working_datetime = DateTimeLocalField(
         "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
-    module_id = SelectField("Module ID (Select)", validators=[DataRequired()])
-    glue_a = SelectField("Glue A", validators=[DataRequired()])
-    glue_b = SelectField("Glue B", validators=[DataRequired()])
+    hybrid_gluing_id = SelectField("Module ID", validators=[DataRequired()])
+    glue_part_A_id = SelectField("Glue Part A ID", validators=[DataRequired()])
+    glue_part_B_id = SelectField("Glue Part B ID", validators=[DataRequired()])
     glue_prepared_at = DateTimeLocalField(
         "Glue Prepared At", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
-    jig = SelectField("Jig", validators=[DataRequired()])
-    station = SelectField("Station", validators=[DataRequired()])
+    encapsulation_side = SelectField("Encapsulation Side", validators=[DataRequired()])
+    jig_id = SelectField("Jig ID", validators=[DataRequired()])
+    station_id = SelectField("Station", validators=[DataRequired()])
+    files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
-    multi_file = MultipleFileField("Upload Files (optional)")
     submit = SubmitField("Save")
 
 
