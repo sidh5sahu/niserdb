@@ -723,13 +723,18 @@ def add_data():
 
     elif workflow_name == "Module Encapsulation":
         form = ModuleEncapsulationForm()
-        form.module_id.choices = get_field_values_with_id(
+        form.hybrid_gluing_id.choices = get_field_values_with_id(
             HybridGluingTable, "module_id"
         )
-        form.glue_a.choices = get_field_values_with_id(GlueTable, "glue_batch_id")
-        form.glue_b.choices = get_field_values_with_id(GlueTable, "glue_batch_id")
-        form.jig.choices = get_field_values_with_id(JigTable, "name")
-        form.station.choices = get_station_info()
+        form.glue_part_A_id.choices = get_field_values_with_id(
+            GlueTable, "glue_batch_id"
+        )
+        form.glue_part_B_id.choices = get_field_values_with_id(
+            GlueTable, "glue_batch_id"
+        )
+        form.jig_id.choices = get_field_values_with_id(JigTable, "name")
+        form.station_id.choices = get_station_info()
+        form.encapsulation_side.choices = ["Top", "Bottom"]
         if form.validate_on_submit():
             module_encapsulation_data_dict = get_module_encapsulation_form_data(form)
             save_module_encapsulation_data(module_encapsulation_data_dict)
@@ -1338,9 +1343,6 @@ def get_hybrid_gluing_form_data(form):
 
 
 def get_module_encapsulation_form_data(form):
-    filenames_cs = save_multi_files(
-        form.multi_file.data, sub_directory="module_encapsulation_resources"
-    )
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
@@ -1350,14 +1352,17 @@ def get_module_encapsulation_form_data(form):
             if form.working_datetime.data
             else None
         ),
-        "module_id": form.module_id.data,
-        "glue_a": form.glue_a.data,
-        "glue_b": form.glue_b.data,
+        "hybrid_gluing_id": form.hybrid_gluing_id.data,
+        "glue_part_A_id": form.glue_part_A_id.data,
+        "glue_part_B_id": form.glue_part_B_id.data,
         "glue_prepared_at": form.glue_prepared_at.data,
-        "jig": form.jig.data,
-        "station": form.station.data,
+        "encapsulation_side": form.encapsulation_side.data,
+        "jig_id": form.jig_id.data,
+        "station_id": form.station_id.data,
+        "files": save_multi_files(
+            form.files.data, sub_directory="module_encapsulation_resources"
+        ),
         "comment": form.comment.data,
-        "files": filenames_cs,
     }
 
 
@@ -1912,9 +1917,9 @@ def save_hybrid_gluing_data(data_dict):
 def save_module_encapsulation_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
-            "temperature": data_dict.get("temp", 0.0),
-            "dew_point": data_dict.get("dew_point", 0.0),
-            "humidity": data_dict.get("humidity", 0.0),
+            "temperature": data_dict.get("temp", -999),
+            "dew_point": data_dict.get("dew_point", -999),
+            "humidity": data_dict.get("humidity", -999),
         }
     )
 
@@ -1922,18 +1927,18 @@ def save_module_encapsulation_data(data_dict):
 
     # Create a new database entry for Module Encapsulation
     module_encapsulation_record = ModuleEncapsulationTable(
-        glue_part_A_id=int(data_dict.get("glue_a")),
-        glue_part_B_id=int(data_dict.get("glue_b")),
-        glue_prepared_at=data_dict.get("glue_prepared_at"),
-        preparation_time=float(data_dict.get("glue_preparation_time", 0)),
-        comment=data_dict.get("comment", ""),
-        files=data_dict.get("files", None),
-        date_time_id=save_datetime_to_db(data_dict.get("working_datetime")),
-        user_id=get_current_user_id(),
-        temp_humi_dew_id=temp_humi_dew_id,
-        hybrid_gluing_id=int(data_dict["module_id"]),
-        jig_id=int(data_dict.get("jig", 0)),
-        station_id=int(data_dict.get("station", 0)),
+            temp_humi_dew_id=temp_humi_dew_id,
+            date_time_id=date_time_id,
+            user_id=get_current_user_id(),
+            hybrid_gluing_id=int(data_dict.get("hybrid_gluing_id")),
+            glue_part_A_id=int(data_dict.get("glue_part_A_id")),
+            glue_part_B_id=int(data_dict.get("glue_part_B_id")),
+            glue_prepared_at=data_dict.get("glue_prepared_at"),
+            encapsulation_side=data_dict.get("encapsulation_side"),
+            jig_id=int(data_dict.get("jig_id")),
+            station_id=int(data_dict.get("station_id")),
+            files=data_dict.get("files"),
+            comment=data_dict.get("comment"),
     )
 
     # Add to session and commit
