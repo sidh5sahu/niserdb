@@ -5,104 +5,96 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sensor HV Tail Encapsulation Information</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            padding: 20px;
-            background-color: rgb(240, 240, 240);
-        }
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            background-color: #fff;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-        }
-        h2 {
-            color: #333;
-            text-align: center;
-        }
-        .data-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-        }
-        .data-table th, .data-table td {
-            border: 1px solid #ddd;
-            padding: 8px;
-            text-align: left;
-        }
-        .data-table th {
-            background-color: #f2f2f2;
-        }
-        .file-list a {
-            text-decoration: none;
-            color: #007bff;
-            font-weight: bold;
-        }
-        .file-list a:hover {
-            text-decoration: underline;
-        }
-    </style>
+    {% include "common_styles.html" %}
 </head>
 <body>
 
-    <div class="container">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb">
+  <div class="container">
+      <nav aria-label="breadcrumb">
+          <ol class="breadcrumb">
               <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
               <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
-              <li class="breadcrumb-item active" aria-current="page">Sensor HV Tail Encapsulation Information</li>
-            </ol>
-          </nav>
-        <h2>Sensor HV Tail Encapsulation Information</h2>
+              <li class="breadcrumb-item active" aria-current="page">Sensor HV Tail Encapsulation</li>
+          </ol>
+      </nav>
 
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Glue Prepared At</th>
-                    <th>Sensor Name</th>
-                    <th>Jig Name</th>
-                    <th>Glue Part A Batch</th>
-                    <th>Glue Part B Batch</th>
-                    <th>Station Name</th>
-                    <th>Temperature (°C)</th>
-                    <th>Working Datetime</th>
-                    <th>Record Insertion Datetime</th>
-                    <th>Files</th>
-                    <th>Comments</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for encap in sensor_hv_tail_encapsulations %}
-                <tr>
-                    <td>{{ encap.test_id }}</td>
-                    <td>{{ encap.glue_prepared_at }}</td>
-                    <td>{{ encap.sensor_name }}</td>
-                    <td>{{ encap.jig_name }}</td>
-                    <td>{{ encap.glue_part_A_batch }}</td>
-                    <td>{{ encap.glue_part_B_batch }}</td>
-                    <td>{{ encap.station_name }}</td>
-                    <td>{{ encap.temp }}</td>
-                    <td>{{ encap.working_datetime }}</td>
-                    <td>{{ encap.record_insertion_datetime }}</td>
-                    <td class="file-list">
-                        {% for file in encap.files %}
-                        <a href="{{ file }}" target="_blank">{{ file.split('/')[-1] }}</a><br>
-                        {% endfor %}
-                    </td>
-                    <td>{{ encap.test_comment }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+      <h3>Sensor HV Tail Encapsulation Information</h3>
 
-    </div>
+      {% if sensor_hv_tail_encapsulation %}
+          <div class="tile-container">
+              {% for encap in sensor_hv_tail_encapsulation %}
+              <div class="tile">
+                  <!-- Left Side Content -->
+                  <div class="tile-content">
+                      <h4>ID: {{ encap.test_id }}</h4>
+                      <p><strong>Glue Prepared At:</strong> {{ encap.glue_prepared_at }}</p>
+                      <p><strong>Glue Part A Batch:</strong> {{ encap.glue_part_A_batch }}</p>
+                      <p><strong>Glue Part B Batch:</strong> {{ encap.glue_part_B_batch }}</p>
+                      <p><strong>Station Name:</strong> {{ encap.station_name }}</p>
+                      <p><strong>Temperature (°C):</strong> {{ encap.temp if encap.temp else "N/A" }}</p>
+                      <p><strong>Working Datetime:</strong> {{ encap.working_datetime }}</p>
+                      <p><strong>Record Insertion Datetime:</strong> {{ encap.record_insertion_datetime }}</p>
+                      <p><strong>Comment:</strong> {{ encap.test_comment if encap.test_comment else "No Comment" }}</p>
+                  </div>
+
+                  <!-- Right Side Content -->
+                  <div class="tile-content">
+                      <p><strong>Sensor Name:</strong> {{ encap.sensor_name }}</p>
+                      <p><strong>Jig Name:</strong> {{ encap.jig_name }}</p>
+                      <p><strong>User Name:</strong> {{ encap.username }}</p>
+
+                      <!-- Image Attachments -->
+                      <div class="image-container">
+                          <strong>Files:</strong>
+                          {% if encap.test_images and encap.test_images|length > 0 %}
+                              {% for file in encap.test_images %}
+                                  <img src="{{ file }}" alt="Encapsulation Image"
+                                       onclick="openModal('{{ file }}')">
+                              {% endfor %}
+                          {% else %}
+                              ❌ No Images Available
+                          {% endif %}
+                      </div>
+
+                      <!-- Downloadable Files -->
+                      <div class="file-list">
+                          {% if encap.downloadable_files and encap.downloadable_files|length > 0 %}
+                              <strong>Downloadable Files:</strong><br>
+                              {% for file in encap.downloadable_files %}
+                                  <a href="{{ file }}" target="_blank">{{ file.split('/')[-1] }}</a><br>
+                              {% endfor %}
+                          {% else %}
+                              ❌ No Files Available
+                          {% endif %}
+                      </div>
+                  </div>
+              </div>
+              {% endfor %}
+          </div>
+      {% else %}
+          <p>⚠️ No Sensor HV Tail Encapsulation records found.</p>
+      {% endif %}
+  </div>
+
+  <!-- Modal for Image Popup -->
+  <div id="imageModal" class="modal" onclick="closeModal()">
+      <span class="close">&times;</span>
+      <img class="modal-content" id="fullImage">
+  </div>
+
+  <script>
+      function openModal(imageSrc) {
+          var modal = document.getElementById("imageModal");
+          var fullImage = document.getElementById("fullImage");
+          fullImage.src = imageSrc;
+          modal.style.display = "flex";
+      }
+
+      function closeModal() {
+          document.getElementById("imageModal").style.display = "none";
+      }
+  </script>
 
 </body>
 </html>
