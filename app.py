@@ -427,7 +427,7 @@ def module_report():
 
 
 """
- this portion is the activated when stations is clicked basically it shows all the stations that are available in the database and gives a options to add more stations 
+ this portion is the activated when stations is clicked basically it shows all the stations that are available in the database and gives a options to add more stations
 """
 
 
@@ -445,7 +445,7 @@ def stations():
 
 
 """
-This show_form functions adds the new station to the database and redirect to the the method stations page after successfull completion 
+This show_form functions adds the new station to the database and redirect to the the method stations page after successfull completion
 
 """
 
@@ -487,7 +487,7 @@ def download_module_report():
 
 
 """
- here the main thing comes , in the workflow page when you select a process , the num gets it's value which is defined in the workflow.html have a look , that number will tell(see the logic below)  which form to show and after we have to save the data entered in the form to the database once the form is validated 
+ here the main thing comes , in the workflow page when you select a process , the num gets it's value which is defined in the workflow.html have a look , that number will tell(see the logic below)  which form to show and after we have to save the data entered in the form to the database once the form is validated
   Also the visual_inspection.html renders the form
 """
 
