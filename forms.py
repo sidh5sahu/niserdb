@@ -22,9 +22,7 @@ from flask_ckeditor import CKEditorField
 
 
 """
-This is the py file for making forms , it is based on wtforms module so visit the website to learn more about this module like fields , FileField etc 
-
-
+This is the py file for making forms , it is based on wtforms module so visit the website to learn more about this module like fields , FileField etc
 """
 
 
@@ -466,13 +464,16 @@ class NoiseTestForm_GIPHT(FlaskForm):
     working_datetime = DateTimeLocalField(
         "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
-    module_id = SelectField("Module ID", validators=[DataRequired()])
-    station = SelectField("Station", validators=[DataRequired()])
-    upload_folder1 = FileField("Aldrino File:", validators=[DataRequired()])
-    upload_folder2 = FileField("HV File:", validators=[DataRequired()])
-    upload_folder3 = FileField("LV File:", validators=[DataRequired()])
-    upload_folder4 = FileField("IV File:", validators=[DataRequired()])
-    upload_folder5 = FileField("ROOT File:", validators=[DataRequired()])
+    hybrid_gluing_id = SelectField("Module ID", validators=[DataRequired()])
+    station_id = SelectField("Station ID", validators=[DataRequired()])
+    gipht_version = FloatField("GIPHT Version", validators=[DataRequired()])
+    run_type = SelectField("Run Type", validators=[DataRequired()])
+    arduino_yml_file = FileField("Upload Arduino YML File", validators=[DataRequired()])
+    lv_yml_file = FileField("Upload LV YML File", validators=[DataRequired()])
+    hv_yml_file = FileField("Upload HV YML File", validators=[DataRequired()])
+    iv_yml_file = FileField("Upload IV YML File", validators=[DataRequired()])
+    root_file = FileField("Upload Root File", validators=[DataRequired()])
+    files = MultipleFileField("Upload File (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
 
