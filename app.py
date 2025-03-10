@@ -769,10 +769,11 @@ def add_data():
 
     elif workflow_name == "Noise Test GIPHT":
         form = NoiseTestForm_GIPHT()
-        form.module_id.choices = get_field_values_with_id(
+        form.hybrid_gluing_id.choices = get_field_values_with_id(
             HybridGluingTable, "module_id"
         )
-        form.station.choices = get_station_info()
+        form.station_id.choices = get_station_info()
+        form.run_type.choices = ["mod_bonded", "mod_final"]
         if form.validate_on_submit():
             data_dict = get_noise_test_GIPHT_form_data(form)
             save_noise_GIPHT_data(data_dict)
@@ -1418,23 +1419,25 @@ def get_noise_test_GIPHT_form_data(form):
             if form.working_datetime.data
             else None
         ),
-        "module_id": form.module_id.data,
-        "station_id": int(form.station.data),
-        "aldrino_file": save_multi_files(
-            form.upload_folder1.data, sub_directory="noise_test_resources"
-        ),  # Aldrino File
-        "hv_file": save_multi_files(
-            form.upload_folder2.data, sub_directory="noise_test_resources"
-        ),  # HV File
-        "lv_file": save_multi_files(
-            form.upload_folder3.data, sub_directory="noise_test_resources"
+        "hybrid_gluing_id": form.hybrid_gluing_id.data,
+        "station_id": int(form.station_id.data),
+        "gipht_version": form.gipht_version.data,
+        "run_type": form.run_type.data,
+        "arduino_yml_file": save_single_file(
+            form.arduino_yml_file.data, sub_directory="noise_test_resources"
         ),
-        "iv_file": save_multi_files(
-            form.upload_folder4.data, sub_directory="noise_test_resources"
-        ),  # IV File
-        "root_file": save_multi_files(
-            form.upload_folder5.data, sub_directory="noise_test_resources"
-        ),  # ROOT File
+        "lv_yml_file": save_single_file(
+            form.lv_yml_file.data, sub_directory="noise_test_resources"
+        ),
+        "hv_yml_file": save_single_file(
+            form.hv_yml_file.data, sub_directory="noise_test_resources"
+        ),
+        "root_file": save_single_file(
+            form.root_file.data, sub_directory="noise_test_resources"
+        ),
+        "files": save_multi_files(
+            form.files.data, sub_directory="noise_test_resources"
+        ),
         "comment": form.comment.data,
     }
 
@@ -2028,23 +2031,26 @@ def save_wire_bonding_data(data_dict):
 def save_noise_GIPHT_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
-            "temperature": data_dict.get("temp", 0.0),
-            "dew_point": data_dict.get("dew_point", 0.0),
-            "humidity": data_dict.get("humidity", 0.0),
+            "temperature": data_dict.get("temp", -999),
+            "dew_point": data_dict.get("dew_point", -999),
+            "humidity": data_dict.get("humidity", -999),
         }
     )
     noise_test_GIPHIT_record = NoiseTestGIPHTTable(
-        aldrino_file=data_dict.get("aldrino_file", None),
-        hv_file=data_dict.get("hv_file", None),
-        lv_file=data_dict.get("lv_file", None),
-        iv_file=data_dict.get("iv_file", None),
-        root_file=data_dict.get("root_file", None),
-        comment=data_dict.get("comment", ""),
         datetimeid=save_datetime_to_db(data_dict.get("working_datetime")),
         user_id=get_current_user_id(),
         temp_humi_dew_id=temp_humi_dew_id,
-        hybrid_gluing_id=int(data_dict.get("module_id", 0)),
-        station_id=int(data_dict.get("station_id", 0)),
+        hybrid_gluing_id=data_dict.get("hybrid_gluing_id"),
+        station_id=data_dict.get("station_id"),
+        gipht_version=data_dict.get("gipht_version"),
+        run_type=data_dict.get("run_type"),
+        comment=data_dict.get("comment"),
+        files=data_dict.get("files"),
+        root_file=data_dict.get("root_file"),
+        arduino_yml_file=data_dict.get("arduino_yml_file"),
+        hv_yml_file=data_dict.get("hv_yml_file"),
+        lv_yml_file=data_dict.get("lv_yml_file"),
+        iv_yml_file=data_dict.get("iv_yml_file"),
     )
     db.session.add(noise_test_GIPHIT_record)
     db.session.commit()
