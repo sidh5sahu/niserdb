@@ -171,6 +171,7 @@ def workflow_viewer():
 
     elif workflow_name == "Sensor HV Tail Encapsulation":
         sensor_hv_tail_encapsulation = get_sensor_hv_tail_encapsulation()
+        # print(sensor_hv_tail_encapsulation)
         return render_template(
             'viewer_template/sensor_hv_tail_encapsulation_viewer.html', workflow_name=workflow_name,
             sensor_hv_tail_encapsulation=sensor_hv_tail_encapsulation)

@@ -649,22 +649,30 @@ def download_sensor_hv_tail_bonding_file(filename):
 
 def get_sensor_hv_tail_encapsulation():
     """
-    Fetch Sensor HV Tail Encapsulation data from SensorHVTailEncapsulationTable and return it as a list of dictionaries.
+    Fetch Sensor HV Tail Encapsulation data and return it as a list of dictionaries.
     """
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
-    sensor_hv_tail_encapsulation = []
+    sensor_hv_tail_encapsulations = []
 
     try:
         cursor.execute("""
             SELECT
-                se."primary" AS test_id, se.glue_prepared_at, se.comment AS test_comment, se.files AS test_files,
-                se.date_time_id AS test_datetime_id, se.user_id AS test_user_id, se.temp_humi_dew_id AS test_temp_humi_dew_id,
-                se.sensor_id AS test_sensor_id, se.jig_id AS test_jig_id, se.glue_part_A_id AS test_glue_part_A_id,
+                se."primary" AS test_id, se.glue_prepared_at,
+                COALESCE(se.comment, 'No Comment') AS test_comment,
+                COALESCE(se.files, '') AS test_files,
+                se.date_time_id AS test_datetime_id, se.user_id AS test_user_id,
+                se.temp_humi_dew_id AS test_temp_humi_dew_id,
+                se.sensor_id AS test_sensor_id, se.jig_id AS test_jig_id,
+                se.glue_part_A_id AS test_glue_part_A_id,
                 se.glue_part_B_id AS test_glue_part_B_id, se.station_id AS test_station_id,
 
-                s.sensor_id AS sensor_name, j.name AS jig_name, gA.glue_batch_id AS glue_part_A_batch, gB.glue_batch_id AS glue_part_B_batch,
-                st.station_name, u.username,
+                COALESCE(s.sensor_id, 'Unknown Sensor') AS sensor_name,
+                COALESCE(j.name, 'Unknown Jig') AS jig_name,
+                COALESCE(gA.glue_batch_id, 'Unknown Glue A') AS glue_part_A_batch,
+                COALESCE(gB.glue_batch_id, 'Unknown Glue B') AS glue_part_B_batch,
+                COALESCE(st.station_name, 'Unknown Station') AS station_name,
+                COALESCE(u.username, 'Unknown User') AS username,
                 COALESCE(d.working_datetime, 'N/A') AS working_datetime,
                 COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
 
@@ -679,43 +687,37 @@ def get_sensor_hv_tail_encapsulation():
         """)
 
         results = cursor.fetchall()
-        print("Results Retrieved:", results)  # Debugging statement
         columns = [desc[0] for desc in cursor.description]
-        # print("Columns Retrieved:", columns)  # Debugging statement
-        # print("Total Records Retrieved:", len(results))  # Debugging statement
 
         for row in results:
             data = dict(zip(columns, row))
-            # print("\nRetrieved Data Keys:", list(data.keys()))  # Debugging statement
+            # print("\nRetrieved Data:", data)
 
-            # Process files (Split into images and downloadable files)
+            # Process files
             if data["test_files"]:
                 file_names = data["test_files"].split(",")
                 data["test_images"] = [
                     f"/download_sensor_hv_tail_encapsulation_file/{img.strip()}"
-                    for img in file_names
+                    for img in file_names if img.strip().lower().endswith(('.png', '.jpg', '.jpeg'))
                 ]
                 data["downloadable_files"] = [
                     f"/download_sensor_hv_tail_encapsulation_file/{file.strip()}"
-                    for file in file_names
+                    for file in file_names if file.strip().lower().endswith(('.csv', '.yml', '.yaml'))
                 ]
             else:
                 data["test_images"] = []
                 data["downloadable_files"] = []
 
-            # print("Image Files Processed:", data["test_images"])  # Debugging statement
-            # print("Downloadable Files Processed:", data["downloadable_files"])  # Debugging statement
-
-            sensor_hv_tail_encapsulation.append(data)
+            sensor_hv_tail_encapsulations.append(data)
 
     except sqlite3.Error as e:
-        print(f"Database Error: {e}")  # Print error message
+        print(f"Database Error: {e}")
     finally:
         cursor.close()
         conn.close()
 
-    print(f"Total Sensor HV Tail Encapsulation Records Retrieved: {len(sensor_hv_tail_encapsulation)}")  # Debugging statement
-    return sensor_hv_tail_encapsulation
+    print(f"Total Records Retrieved: {len(sensor_hv_tail_encapsulations)}")
+    return sensor_hv_tail_encapsulations
 
 
 def download_sensor_hv_tail_encapsulation_file(filename):
@@ -726,7 +728,9 @@ def download_sensor_hv_tail_encapsulation_file(filename):
     if os.path.exists(file_path):
         return send_from_directory(
             SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER, filename, as_attachment=True
+
         )
+
     else:
         return "File Not Found", 404
 
