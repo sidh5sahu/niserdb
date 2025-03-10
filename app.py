@@ -1927,18 +1927,18 @@ def save_module_encapsulation_data(data_dict):
 
     # Create a new database entry for Module Encapsulation
     module_encapsulation_record = ModuleEncapsulationTable(
-            temp_humi_dew_id=temp_humi_dew_id,
-            date_time_id=date_time_id,
-            user_id=get_current_user_id(),
-            hybrid_gluing_id=int(data_dict.get("hybrid_gluing_id")),
-            glue_part_A_id=int(data_dict.get("glue_part_A_id")),
-            glue_part_B_id=int(data_dict.get("glue_part_B_id")),
-            glue_prepared_at=data_dict.get("glue_prepared_at"),
-            encapsulation_side=data_dict.get("encapsulation_side"),
-            jig_id=int(data_dict.get("jig_id")),
-            station_id=int(data_dict.get("station_id")),
-            files=data_dict.get("files"),
-            comment=data_dict.get("comment"),
+        temp_humi_dew_id=temp_humi_dew_id,
+        date_time_id=date_time_id,
+        user_id=get_current_user_id(),
+        hybrid_gluing_id=int(data_dict.get("hybrid_gluing_id")),
+        glue_part_A_id=int(data_dict.get("glue_part_A_id")),
+        glue_part_B_id=int(data_dict.get("glue_part_B_id")),
+        glue_prepared_at=data_dict.get("glue_prepared_at"),
+        encapsulation_side=data_dict.get("encapsulation_side"),
+        jig_id=int(data_dict.get("jig_id")),
+        station_id=int(data_dict.get("station_id")),
+        files=data_dict.get("files"),
+        comment=data_dict.get("comment"),
     )
 
     # Add to session and commit
