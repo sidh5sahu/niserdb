@@ -1,4 +1,4 @@
-{% extends "postlogin_base.html" %} 
+{% extends "postlogin_base.html" %}
 
 {% block content %}
 <!DOCTYPE html>
@@ -6,111 +6,7 @@
 <head>
   <meta charset="UTF-8">
   <title>Skeleton Test Information</title>
-  <style>
-      body {
-          font-family: Arial, sans-serif;
-          background-color: rgb(18, 62, 193);
-          padding: 20px;
-      }
-      .container {
-          max-width: 95%;
-          margin: 0 auto;
-          background-color: #fff;
-          border-radius: 8px;
-          padding: 20px;
-          box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-      }
-      h3 {
-          color: #333;
-          text-align: center;
-          font-size: 22px; /* Increased */
-      }
-      /* Tile Layout */
-      .tile {
-          background-color: #ffffff;
-          border-radius: 10px;
-          box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
-          padding: 20px;
-          display: grid;
-          grid-template-columns: 1fr 1fr; /* Two columns inside the tile */
-          gap: 10px;
-          width: 100%;
-          box-sizing: border-box;
-          margin-bottom: 15px; /* Reduced space between tiles */
-      }
-      .tile-content {
-          display: flex;
-          flex-direction: column;
-      }
-      .tile h4 {
-          color: #007bff;
-          font-size: 20px; /* Increased font size for ID */
-          font-weight: bold;
-        
-      }
-      .tile-content p {
-          margin: 3px 0; /* Reduce space between lines */
-          font-size: 16px; /* Increased general font size */
-      }
-      .file-list, .image-container {
-          margin-top: 5px;
-          display: flex;
-          flex-wrap: wrap;
-          gap: 5px;
-      }
-      .file-list a, .image-container img {
-          text-decoration: none;
-          color: #007bff;
-          font-weight: bold;
-          display: inline-block;
-          font-size: 15px; /* Increased file label size */
-      }
-      .image-container img {
-          width: 100px;
-          height: auto;
-          border-radius: 5px;
-          border: 1px solid #ccc;
-          cursor: pointer;
-          transition: transform 0.2s;
-      }
-      .image-container img:hover {
-          transform: scale(1.1);
-      }
-      /* Modal Styling */
-      .modal {
-          display: none;
-          position: fixed;
-          z-index: 1000;
-          left: 0;
-          top: 0;
-          width: 100%;
-          height: 100%;
-          background-color: rgba(0, 0, 0, 0.8);
-          justify-content: center;
-          align-items: center;
-      }
-      .modal-content {
-          max-width: 80%;
-          max-height: 80%;
-          display: block;
-          margin: auto;
-          border-radius: 5px;
-      }
-      .close {
-          position: absolute;
-          top: 20px;
-          right: 35px;
-          color: white;
-          font-size: 40px;
-          font-weight: bold;
-          cursor: pointer;
-      }
-      @media (max-width: 900px) {
-          .tile {
-              grid-template-columns: 1fr; /* Single column for smaller screens */
-          }
-      }
-  </style>
+  {% include "common_styles.html" %}
 </head>
 <body>
 
@@ -133,6 +29,7 @@
                   <div class="tile-content">
                       <h4>ID: {{ test.test_id }}</h4>
                       <p><strong>User:</strong> {{ test.username }}</p>
+                      <p><strong>GIPHT Version:</strong> {{ test.gipht_version }}</p>
                       <p><strong>FEH ID Left:</strong> {{ test.feh_left_name }}</p>
                       <p><strong>FEH ID Right:</strong> {{ test.feh_right_name }}</p>
                       <p><strong>SEH ID:</strong> {{ test.seh_name }}</p>

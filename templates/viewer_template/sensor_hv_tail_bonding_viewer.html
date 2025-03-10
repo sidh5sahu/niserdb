@@ -4,99 +4,69 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sensor HV Tail Pull Bond Information</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            padding: 20px;
-            background-color: rgb(240, 240, 240);
-        }
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            background-color: #fff;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-        }
-        h2 {
-            color: #333;
-            text-align: center;
-        }
-        .data-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-        }
-        .data-table th, .data-table td {
-            border: 1px solid #ddd;
-            padding: 8px;
-            text-align: left;
-        }
-        .data-table th {
-            background-color: #f2f2f2;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <title>Sensor HV Tail Bonding Information</title>
+  {% include "common_styles.html" %}
 </head>
 <body>
 
-    <div class="container">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb">
-              <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
-              <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
-              <li class="breadcrumb-item">
-                <a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor HV Tail Bonding') }}">Sensor HV Tail Bonding Information</a>
-              </li>
-            </ol>
-          </nav>
-        <h2>Sensor HV Tail Bonding Information</h2>
-       
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Temperature (°C)</th>
-                    <th>Humidity</th>
-                    <th>Dew Point</th>
-                    <th>Working Datetime</th>
-                    <th>Sensor ID</th>
-                    <th>Jig ID</th>
-                    <th>Bond Wire ID</th>
-                    <th>Wire Bonder Wedge Tool ID</th>
-                    <th>Station ID</th>
-                    <th>Files</th>
-                    <th>Comments</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for bond in hv_tail_bonding %}
-                <tr>
-                    <td>{{ bond.id }}</td>
-                    <td>{{ bond.temp }}</td>
-                    <td>{{ bond.humidity }}</td>
-                    <td>{{ bond.dew_point }}</td>
-                    <td>{{ bond.working_datetime }}</td>
-                    <td>{{ bond.sensor_id }}</td>
-                    <td>{{ bond.jig_id }}</td>
-                    <td>{{ bond.bond_wire_id }}</td>
-                    <td>{{ bond.wire_bonder_wedge_tool_id }}</td>
-                    <td>{{ bond.station_id }}</td>
-                    <td>
-                        {% for file in bond.files %}
-                        <a href="{{ url_for('static', filename=file) }}" target="_blank">{{ file }}</a><br>
-                        {% endfor %}
-                    </td>
-                    <td>{{ bond.comment }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        
-    </div>
+  <div class="container">
+      <h3>Sensor HV Tail Bonding Information</h3>
+
+      {% if sensor_hv_tail_bonding %}
+          <div class="tile-container">
+              {% for bonding in sensor_hv_tail_bonding %}
+              <div class="tile">
+                  <div class="tile-content">
+                      <h4>ID: {{ bonding.test_id }}</h4>
+                      <p><strong>User:</strong> {{ bonding.username }}</p>
+                      <p><strong>Sensor:</strong> {{ bonding.sensor_id }}</p>
+                      <p><strong>Jig:</strong> {{ bonding.jig_name }}</p>
+                      <p><strong>Bond Wire:</strong> {{ bonding.bond_wire_spool }}</p>
+                      <p><strong>Wire Bonder Wedge Tool:</strong> {{ bonding.wire_bonder_wedge_tool }}</p>
+                  </div>
+
+                  <div class="tile-content">
+                      <p><strong>Station:</strong> {{ bonding.station_name }}</p>
+
+                      <div class="image-container">
+                          <strong>Test Images:</strong>
+                          {% if bonding.test_images and bonding.test_images|length > 0 %}
+                              {% for img in bonding.test_images %}
+                                  <img src="{{ img }}" onclick="openImageModal('{{ img }}')">
+                              {% endfor %}
+                          {% else %}
+                              ❌ No Images
+                          {% endif %}
+                      </div>
+                  </div>
+              </div>
+              {% endfor %}
+          </div>
+      {% else %}
+          <p>⚠️ No Sensor HV Tail Bonding records found.</p>
+      {% endif %}
+  </div>
+
+  <!-- Image Preview Modal -->
+  <div id="imageModal" class="modal">
+      <div class="modal-overlay" onclick="closeImageModal()"></div>
+      <div class="modal-content">
+          <span class="close" onclick="closeImageModal()">&times;</span>
+          <img id="fullImage" src="">
+      </div>
+  </div>
+
+  <script>
+      function openImageModal(src) {
+          document.getElementById("fullImage").src = src;
+          document.getElementById("imageModal").style.display = "flex";
+      }
+
+      function closeImageModal() {
+          document.getElementById("imageModal").style.display = "none";
+      }
+  </script>
 
 </body>
 </html>
