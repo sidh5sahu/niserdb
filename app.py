@@ -317,6 +317,12 @@ HYBRID_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/hybrid_gluing_resources/"
 MODULE_ENCAPSULATION_UPLOAD_FOLDER = "DATABASE/UPLOADS/module_encapsulation_resources/"
 SENSOR_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/sensor_gluing_resources/"
 KAPTON_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/kapton_gluing_resources/"
+SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER = (
+    "DATABASE/UPLOADS/sensor_hv_tail_bonding_resources/"
+)
+SENSOR_HV_TAIL_ENCAPSULATION_FOLDER = (
+    "DATABASE/UPLOADS/sensor_hv_tail_encapsulation_resources/"
+)
 
 
 @app.route("/get_image/<filename>")
@@ -370,6 +376,16 @@ def download_kapton_gluing_file(filename):
     """
     return send_from_directory(
         KAPTON_GLUING_UPLOAD_FOLDER, filename, as_attachment=True
+    )
+
+
+@app.route("/download_sensor_hv_tail_bonding_file/<filename>")
+def download_sensor_hv_tail_bonding_file(filename):
+    """
+    Route to download Sensor HV Tail Bonding files.
+    """
+    return send_from_directory(
+        SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER, filename, as_attachment=True
     )
 
 
