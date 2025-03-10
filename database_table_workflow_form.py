@@ -80,8 +80,8 @@ class UserTable(UserMixin, db.Model):
     module_encapsulation = relationship(
         "ModuleEncapsulationTable", back_populates="user"
     )
-    moduel_encapsulation_glue_height_test = relationship(
-        "ModuelEncapsulationGlueHeightTestTable", back_populates="user"
+    module_encapsulation_glue_height_test = relationship(
+        "ModuleEncapsulationGlueHeightTestTable", back_populates="user"
     )
     pull_test = relationship("PullTestTable", back_populates="user")
     wire_bonding = relationship("WireBondingTable", back_populates="user")
@@ -128,8 +128,8 @@ class DateTimeTable(db.Model):
     module_encapsulation = relationship(
         "ModuleEncapsulationTable", back_populates="date_time"
     )
-    moduel_encapsulation_glue_height_test = relationship(
-        "ModuelEncapsulationGlueHeightTestTable", back_populates="date_time"
+    module_encapsulation_glue_height_test = relationship(
+        "ModuleEncapsulationGlueHeightTestTable", back_populates="date_time"
     )
     pull_test = relationship("PullTestTable", back_populates="date_time")
     wire_bonding = relationship("WireBondingTable", back_populates="date_time")
@@ -210,7 +210,7 @@ class TempHumiDewTable(db.Model):
         "ModuleEncapsulationTable", back_populates="temp_humi_dew"
     )
     module_encapsulation_glue_height_test = relationship(
-        "ModuelEncapsulationGlueHeightTestTable", back_populates="temp_humi_dew"
+        "ModuleEncapsulationGlueHeightTestTable", back_populates="temp_humi_dew"
     )
     pull_test = relationship("PullTestTable", back_populates="temp_humi_dew")
     wire_bonding = relationship("WireBondingTable", back_populates="temp_humi_dew")
@@ -368,7 +368,7 @@ class JigTable(db.Model):
         "ModuleEncapsulationTable", back_populates="jig"
     )
     module_encapsulation_glue_height_test = relationship(
-        "ModuelEncapsulationGlueHeightTestTable", back_populates="jig"
+        "ModuleEncapsulationGlueHeightTestTable", back_populates="jig"
     )
 
 
@@ -1507,11 +1507,11 @@ class ModuleEncapsulationTable(db.Model):
 
 class ModuleEncapsulationGlueHeightTestTable(db.Model):
     __tablename__ = "ModuleEncapsulationGlueHeightTestTable"
-    primary: Mapped[int] = mapped_column(Integer, primary_key=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
     files: Mapped[str] = mapped_column(String, nullable=True)
     test_side: Mapped[str] = mapped_column(String, nullable=False)
-    test_passed: Mapped[str] = mapped_column(Boolean, nullable=False)
+    test_passed: Mapped[bool] = mapped_column(Boolean, nullable=False)
     # foreigntables ---------------------- parent tables ----------------------------
     date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
@@ -1529,10 +1529,10 @@ class ModuleEncapsulationGlueHeightTestTable(db.Model):
     temp_humi_dew = relationship(
         "TempHumiDewTable", back_populates="module_encapsulation_glue_height_test"
     )
-    module_encapsulation_glue_height_test_id: Mapped[int] = mapped_column(
+    module_encapsulation_id: Mapped[int] = mapped_column(
         ForeignKey("ModuleEncapsulationTable.id"), nullable=False
     )
-    module_encapsulation_glue_height_test = relationship(
+    module_encapsulation = relationship(
         "ModuleEncapsulationTable",
         back_populates="module_encapsulation_glue_height_test",
     )

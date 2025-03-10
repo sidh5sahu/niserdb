@@ -14,7 +14,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy import ForeignKey
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import aliased, relationship
 from sqlalchemy import Integer, String, Boolean, DateTime
 from flask_login import UserMixin, login_user, LoginManager, current_user, logout_user
 import os
@@ -745,21 +745,30 @@ def add_data():
             return redirect(url_for("work_flow"))
 
     elif workflow_name == "Module Encapsulation Glue Height Test":
-        form = ModuleEncapsulationForm()
-        form.module_encapsulation_id.choices = get_field_values_with_id(
-            ModuleEncapsulationTable, "hybrid_gluing_id"
+        form = ModuleEncapsulationGlueHeightTestForm()
+        module_encapsulation_id = get_field_values_with_foreign_id(
+            ModuleEncapsulationTable, "hybrid_gluing_id", "module_id"
         )
+        module_encapsulation_side = get_field_values_with_id(
+            ModuleEncapsulationTable, "encapsulation_side"
+        )
+        form.module_encapsulation_id.choices = [
+            x
+            for x, y in zip(module_encapsulation_id, module_encapsulation_side)
+            if y[1] == "Bottom"
+        ]
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
         form.test_side.choices = ["Bottom"]
         form.test_result.choices = [(0, "Fail"), (1, "Pass")]
         if form.validate_on_submit():
+            print(form.test_result.data)
             module_encapsulation_glue_height_test_data_dict = (
                 get_module_encapsulation_glue_height_test_form_data(form)
             )
+            print(module_encapsulation_glue_height_test_data_dict)
             save_module_encapsulation_glue_height_test_data(
                 module_encapsulation_glue_height_test_data_dict
             )
-            print(module_encapsulation_glue_height_test_data_dict)
             return redirect(url_for("work_flow"))
 
     elif workflow_name == "Pull Test":
@@ -888,6 +897,56 @@ def get_field_values_with_id(model, *field_names):
 
     except AttributeError as e:
         raise ValueError(f"One or more fields do not exist in {model.__name__}: {e}")
+
+
+def get_field_values_with_foreign_id(model, field_name, foreign_table_field_name):
+    try:
+        # Get the foreign key column from the model
+        foreign_key_column = getattr(model, field_name)
+        if not foreign_key_column:
+            raise ValueError(f"Field '{field_name}' does not exist in {model.__name__}")
+        # print(f"foreign key column: {foreign_key_column}")
+
+        # Inspect relationships to find the referenced model
+        mapper = inspect(model)
+        relationships = {rel.key: rel for rel in mapper.relationships}
+
+        # Find the relationship that matches the given foreign key field
+        related_model = None
+        for rel in relationships.values():
+            if rel.local_columns and any(
+                col.name == field_name for col in rel.local_columns
+            ):
+                related_model = rel.mapper.class_
+                break
+
+        if not related_model:
+            raise ValueError(
+                f"Field '{field_name}' is not a foreign key in {model.__name__}"
+            )
+
+        # Ensure the requested column exists in the related model
+        if not hasattr(related_model, foreign_table_field_name):
+            raise ValueError(
+                f"Column '{foreign_table_field_name}' does not exist in {related_model.__name__}"
+            )
+
+        # Create an alias for the related table
+        related_alias = aliased(related_model)
+
+        # Query both the foreign key field from model and the requested field from the foreign table
+        query_results = (
+            db.session.query(
+                foreign_key_column, getattr(related_alias, foreign_table_field_name)
+            )
+            .join(related_alias, foreign_key_column == related_alias.id)
+            .all()
+        )
+
+        return [tuple(record) for record in query_results]
+
+    except AttributeError as e:
+        raise ValueError(f"Error accessing attributes: {e}")
 
 
 def is_choice_empty(workflow_name: str, form: object) -> bool:
@@ -1399,7 +1458,7 @@ def get_module_encapsulation_glue_height_test_form_data(form):
         ),
         "module_encapsulation_id": form.module_encapsulation_id.data,
         "test_side": form.test_side.data,
-        "test_result": form.test_result.data,
+        "test_result": bool(form.test_result.data),
         "jig_id": form.jig_id.data,
         "files": save_multi_files(
             form.files.data,
@@ -2008,7 +2067,7 @@ def save_module_encapsulation_glue_height_test_data(data_dict):
             user_id=get_current_user_id(),
             module_encapsulation_id=int(data_dict.get("module_encapsulation_id")),
             test_side=data_dict.get("test_side"),
-            test_passed=int(data_dict.get("test_passed")),
+            test_passed=bool(data_dict.get("test_passed")),
             jig_id=int(data_dict.get("jig_id")),
             files=data_dict.get("files"),
             comment=data_dict.get("comment"),
