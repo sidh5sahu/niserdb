@@ -1572,21 +1572,14 @@ class NoiseTestGIPHTTable(db.Model):
     __tablename__ = "NoiseTestGIPHTTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
-    aldrino_file: Mapped[str] = mapped_column(
-        String, nullable=True
-    )  # Optional file upload 1
-    hv_file: Mapped[str] = mapped_column(
-        String, nullable=True
-    )  # Optional file upload 2
-    lv_file: Mapped[str] = mapped_column(
-        String, nullable=True
-    )  # Optional file upload 3
-    iv_file: Mapped[str] = mapped_column(
-        String, nullable=True
-    )  # Optional file upload 4
-    root_file: Mapped[str] = mapped_column(
-        String, nullable=True
-    )  # Optional file upload 5
+    arduino_yml_file: Mapped[str] = mapped_column(String, nullable=True)
+    hv_yml_file: Mapped[str] = mapped_column(String, nullable=True)
+    lv_yml_file: Mapped[str] = mapped_column(String, nullable=True)
+    iv_yml_file: Mapped[str] = mapped_column(String, nullable=True)
+    root_file: Mapped[str] = mapped_column(String, nullable=True)
+    files: Mapped[str] = mapped_column(String, nullable=True)
+    gipht_version: Mapped[str] = mapped_column(String, nullable=False)
+    run_type: Mapped[str] = mapped_column(String, nullable=False)
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
     # Relationship with othertables
     # ------------------- parents ------------------------------------
