@@ -575,6 +575,9 @@ def add_data():
         form.part_B_batch_no.choices = get_field_values_with_id(
             GlueTable, "glue_batch_id"
         )
+        form.sensor_position.choices = ["Top", "Bottom"]
+        form.sensor_orientation.choices = ["Non Rotated", "Rotated"]
+        form.cooling_point.choices = [5, 6]
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
         form.station.choices = get_station_info()
         if is_choice_empty(workflow_name, form):
@@ -1216,7 +1219,7 @@ def material_receiver_form_dict(form, filenames_cs):
 
 def get_dict_kapton_gluing_form(form):
     filenames_cs = save_multi_files(
-        form.multi_file.data, sub_directory="kapton_gluing_resources"
+        form.files.data, sub_directory="kapton_gluing_resources"
     )
     return {
         "temp": form.temp.data,
@@ -1224,18 +1227,19 @@ def get_dict_kapton_gluing_form(form):
         "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
         "working_datetime": form.working_datetime.data.strftime("%Y-%m-%dT%H:%M"),
         "sensor_id": form.sensor_id.data,
-        "jig_id": form.jig_id.data,
+        "sensor_position": form.sensor_position.data,
+        "sensor_orientation": form.sensor_orientation.data,
         "cooling_point": int(form.cooling_point.data),
         "part_A_batch_no": form.part_A_batch_no.data,
         "part_B_batch_no": form.part_B_batch_no.data,
         "glue_prepared_at": form.glue_prepared_at.data,
         "kapton_long_strips": form.kapton_long_strips.data,
         "kapton_short_strips": form.kapton_short_strips.data,
+        "jig_id": form.jig_id.data,
         "station_id": int(form.station.data),
         "files": filenames_cs,
         "comment": form.comment.data,
     }
-    # print(data_dict["station_id"])
 
 
 def get_dict_sensor_hv_tail_bonding_form(form):
@@ -1792,8 +1796,14 @@ def save_kapton_data(data_dict):
         update_record(
             SensorTable,
             kapton_record.sensor_id,
-            "sensor_type",
-            data_dict.get("sensor_type"),
+            "sensor_position",
+            data_dict.get("sensor_position"),
+        )
+        update_record(
+            SensorTable,
+            kapton_record.sensor_id,
+            "sensor_orientation",
+            data_dict.get("sensor_orientation"),
         )
         return kapton_record
     except Exception as e:

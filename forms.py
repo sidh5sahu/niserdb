@@ -157,16 +157,9 @@ class KaptonGluing(FlaskForm):
         "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
     sensor_id = SelectField("Sensor ID", validators=[DataRequired()])
-    sensor_type = SelectField(
-        "Sensor Type",
-        choices=[("Top Sensor", "Top Sensor"), ("Bottom Sensor", "Bottom Sensor")],
-        validators=[DataRequired()],
-    )
-    station = SelectField("Station", validators=[DataRequired()])
-
-    cooling_point = SelectField(
-        "Cooling Point", choices=[(5, 5), (6, 6)], validators=[DataRequired()]
-    )
+    sensor_position = SelectField("Sensor Type", validators=[DataRequired()])
+    sensor_orientation = SelectField("Sensor Orientation", validators=[DataRequired()])
+    cooling_point = SelectField("Cooling Point", validators=[DataRequired()])
     part_A_batch_no = SelectField("Polytec 601 partA / Batch No :")
     part_B_batch_no = SelectField("Polytec 601 partB / Batch No :")
     glue_prepared_at = DateTimeLocalField(
@@ -178,7 +171,7 @@ class KaptonGluing(FlaskForm):
     )
     jig_id = SelectField("Select Jig No.", validators=[DataRequired()])
     station = SelectField("Station", validators=[DataRequired()])
-    multi_file = MultipleFileField("Upload Files (optional)")
+    files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
 
