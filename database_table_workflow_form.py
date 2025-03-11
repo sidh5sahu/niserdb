@@ -1663,6 +1663,7 @@ class ModuleFinalTable(db.Model):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     module_name: Mapped[str] = mapped_column(String, nullable=False)
     production_date: Mapped[str] = mapped_column(String, nullable=False)
+    comment: Mapped[str] = mapped_column(String, nullable=True)
     # Relationship with othertables
     # ------------------- parents ------------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
