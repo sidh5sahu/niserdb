@@ -64,7 +64,7 @@ from forms import (
     ModuleEncapsulationGlueHeightTestForm,
     PullTestForm,
     WireBondingForm,
-    NoiseTestForm_Gipht,
+    NoiseTestGiphtForm,
 )
 
 # from database_table import User , Station , db
@@ -170,6 +170,8 @@ TABLES = {
     "ModuleEncapsulationGlueHeightTestTable": ModuleEncapsulationGlueHeightTestTable,
     "BondWireTable": BondWireTable,
     "WireBonderWedgeToolTable": WireBonderWedgeToolTable,
+#    "ModuleFinalTable": ModuleFinalTable,
+    "UserTable": UserTable,
 }
 
 FORM_MAPPING_VISUAL_INSPECTION = {
@@ -843,7 +845,7 @@ def add_data():
             return redirect(url_for("work_flow"))
 
     elif workflow_name == "Noise Test Gipht":
-        form = NoiseTestForm_Gipht()
+        form = NoiseTestGiphtForm()
         form.hybrid_gluing_id.choices = get_field_values_with_id(
             HybridGluingTable, "module_id"
         )
@@ -2225,7 +2227,7 @@ def save_noise_Gipht_data(data_dict):
         }
     )
     noise_test_GIPHIT_record = NoiseTestGiphtTable(
-        datetimeid=save_datetime_to_db(data_dict.get("working_datetime")),
+        date_time_id=save_datetime_to_db(data_dict.get("working_datetime")),
         user_id=get_current_user_id(),
         temp_humi_dew_id=temp_humi_dew_id,
         hybrid_gluing_id=data_dict.get("hybrid_gluing_id"),

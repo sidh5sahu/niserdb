@@ -1640,7 +1640,7 @@ class NoiseTestGiphtTable(db.Model):
     # ------------------- parents ------------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="noise_test")
-    datetimeid: Mapped[int] = mapped_column(
+    date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
     )
     date_time = relationship("DateTimeTable", back_populates="noise_test")
