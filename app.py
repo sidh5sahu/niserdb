@@ -1570,6 +1570,9 @@ def get_noise_test_Gipht_form_data(form):
         "hv_yml_file": save_single_file(
             form.hv_yml_file.data, sub_directory="noise_test_resources"
         ),
+        "iv_yml_file": save_single_file(
+            form.iv_yml_file.data, sub_directory="noise_test_resources"
+        ),
         "root_file": save_single_file(
             form.root_file.data, sub_directory="noise_test_resources"
         ),
