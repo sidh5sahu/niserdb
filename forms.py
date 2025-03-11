@@ -469,7 +469,7 @@ class ModuleEncapsulationGlueHeightTestForm(FlaskForm):
     submit = SubmitField("Save")
 
 
-class NoiseTestForm_Gipht(FlaskForm):
+class NoiseTestGiphtForm(FlaskForm):
     temp = FloatField("Temperature (°C) Inside KIRA Box", validators=[DataRequired()])
     humidity = FloatField("Humidity (%) Inside KIRA Box", validators=[DataRequired()])
     working_datetime = DateTimeLocalField(
