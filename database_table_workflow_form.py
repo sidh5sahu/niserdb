@@ -86,6 +86,7 @@ class UserTable(UserMixin, db.Model):
     pull_test = relationship("PullTestTable", back_populates="user")
     wire_bonding = relationship("WireBondingTable", back_populates="user")
     noise_test = relationship("NoiseTestGiphtTable", back_populates="user")
+    module_final = relationship("ModuleFinalTable", back_populates="user")
     burnin_test = relationship("BurninTestTable", back_populates="user")
 
 
@@ -134,6 +135,7 @@ class DateTimeTable(db.Model):
     pull_test = relationship("PullTestTable", back_populates="date_time")
     wire_bonding = relationship("WireBondingTable", back_populates="date_time")
     noise_test = relationship("NoiseTestGiphtTable", back_populates="date_time")
+    module_final = relationship("ModuleFinalTable", back_populates="date_time")
     burnin_test = relationship("BurninTestTable", back_populates="date_time")
 
 
@@ -189,9 +191,6 @@ class StationTable(db.Model):
     burnin_test = relationship("BurninTestTable", back_populates="station")
 
 
-# --------------------------- Basic Form ---------------------------------------------!
-
-
 class TempHumiDewTable(db.Model):
     __tablename__ = "TempHumiDewTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -215,6 +214,7 @@ class TempHumiDewTable(db.Model):
     pull_test = relationship("PullTestTable", back_populates="temp_humi_dew")
     wire_bonding = relationship("WireBondingTable", back_populates="temp_humi_dew")
     noise_test = relationship("NoiseTestGiphtTable", back_populates="temp_humi_dew")
+    module_final = relationship("ModuleFinalTable", back_populates="temp_humi_dew")
     burnin_test = relationship("BurninTestTable", back_populates="temp_humi_dew")
     needle_metrology = relationship(
         "NeedleMetrologyTable", back_populates="temp_humi_dew"
@@ -1443,6 +1443,7 @@ class HybridGluingTable(db.Model):
     pull_test = relationship("PullTestTable", back_populates="hybrid_gluing")
     wire_bonding = relationship("WireBondingTable", back_populates="hybrid_gluing")
     noise_test = relationship("NoiseTestGiphtTable", back_populates="hybrid_gluing")
+    module_final = relationship("ModuleFinalTable", back_populates="hybrid_gluing")
     burnin_test = relationship("BurninTestTable", back_populates="hybrid_gluing")
 
 
@@ -1656,6 +1657,23 @@ class NoiseTestGiphtTable(db.Model):
         ForeignKey("StationTable.id"), nullable=False
     )
     station = relationship("StationTable", back_populates="noise_test")
+
+
+class ModuleFinalTable(db.Model):
+    __tablename__ = "ModuleFinalTable"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    module_name: Mapped[str] = mapped_column(String, nullable=False)
+    production_date: Mapped[str] = mapped_column(String, nullable=False)
+    # Relationship with othertables
+    # ------------------- parents ------------------------------------
+    user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
+    user = relationship("UserTable", back_populates="module_final")
+    date_time_id = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
+    date_time = relationship("DateTimeTable", back_populates="module_final")
+    temp_humi_dew_id = mapped_column(ForeignKey("TempHumiDewTable.id"), nullable=False)
+    temp_humi_dew = relationship("TempHumiDewTable", back_populates="module_final")
+    hybrid_gluing_id = mapped_column(ForeignKey("HybridGluingTable.id"), nullable=False)
+    hybrid_gluing = relationship("HybridGluingTable", back_populates="module_final")
 
 
 class BurninTestTable(db.Model):

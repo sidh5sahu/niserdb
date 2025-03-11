@@ -95,6 +95,8 @@ from database_table_workflow_form import (
     VMainBridgeTable,
     VStumpBridgeTable,
     KaptonGluingTable,
+    SensorHVTailBondingTable,
+    SensorHVTailEncapsulationTable,
     HVTable,
     IVTable,
     SensorGluingTable,
@@ -108,9 +110,8 @@ from database_table_workflow_form import (
     PullTestTable,
     WireBondingTable,
     NoiseTestGiphtTable,
+    ModuleFinalTable,
     BurninTestTable,
-    SensorHVTailBondingTable,
-    SensorHVTailEncapsulationTable,
 )
 
 #  create the flask object and follow some rules
@@ -170,7 +171,7 @@ TABLES = {
     "ModuleEncapsulationGlueHeightTestTable": ModuleEncapsulationGlueHeightTestTable,
     "BondWireTable": BondWireTable,
     "WireBonderWedgeToolTable": WireBonderWedgeToolTable,
-#    "ModuleFinalTable": ModuleFinalTable,
+    "ModuleFinalTable": ModuleFinalTable,
     "UserTable": UserTable,
 }
 
