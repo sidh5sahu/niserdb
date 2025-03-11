@@ -379,7 +379,8 @@ class SensorTable(db.Model):
     sensor_id: Mapped[str] = mapped_column(
         String(255), nullable=False
     )  # Type of the sensor
-    sensor_type: Mapped[str] = mapped_column(String(255), nullable=True)
+    sensor_position: Mapped[str] = mapped_column(String(255), nullable=True)
+    sensor_orientation: Mapped[str] = mapped_column(String(255), nullable=True)
     # -------------------------- Child Tables --------------------------------
     kapton_gluing = relationship("KaptonGluingTable", back_populates="sensor")
     sensor_hv_tail_bonding = relationship(
