@@ -1106,7 +1106,7 @@ def is_choice_empty(workflow_name: str, form: object) -> bool:
 
 def save_single_file(file, sub_directory):
     if file.filename == "":
-        return ""
+        return None
     time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
     filename_parts = file.filename.rsplit(".", 1)
     if len(filename_parts) == 2:
@@ -1121,7 +1121,7 @@ def save_single_file(file, sub_directory):
         return filename
     except:
         print("Failed to save the file")
-        return ""
+        return None
 
 
 def save_multi_files(files, sub_directory):
@@ -1142,17 +1142,17 @@ def save_multi_files(files, sub_directory):
                 file.save(file_path)
                 filenames.append(filename)
 
-        filename_cs = ",".join(filenames) if filenames else ""
+        filename_cs = ",".join(filenames) if filenames else None
         # print(f"comma separated filenames: {filename_cs}")
         return filename_cs
 
     except Exception as e:
         print(f"Failed to save files: {e}")
-        return ""
+        return None
 
     except Exception as e:
         print(f"Failed to save files: {e}")
-        return ""
+        return None
 
 
 def save_multi_request_files(request_files, sub_directory):
@@ -1180,11 +1180,11 @@ def save_multi_request_files(request_files, sub_directory):
                     file.save(file_path)
                     filenames.append(filename)
 
-        return ",".join(filenames) if filenames else ""
+        return ",".join(filenames) if filenames else None
 
     except Exception as e:
         print(f"Failed to save files: {e}")
-        return ""
+        return None
 
 
 def get_add_station_form_data(form):
