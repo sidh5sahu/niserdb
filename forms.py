@@ -462,14 +462,14 @@ class ModuleEncapsulationGlueHeightTestForm(FlaskForm):
         "Encapsulated Module ID", validators=[DataRequired()]
     )
     test_side = SelectField("Test Side", validators=[DataRequired()])
-    jig_id = SelectField("Height tester fixture ID", validators=[DataRequired()])
+    jig_id = SelectField("Height Tester Fixture ID", validators=[DataRequired()])
     test_result = SelectField("Test Result", validators=[DataRequired()])
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
 
 
-class NoiseTestForm_Gipht(FlaskForm):
+class NoiseTestGiphtForm(FlaskForm):
     temp = FloatField("Temperature (°C) Inside KIRA Box", validators=[DataRequired()])
     humidity = FloatField("Humidity (%) Inside KIRA Box", validators=[DataRequired()])
     working_datetime = DateTimeLocalField(
@@ -479,11 +479,21 @@ class NoiseTestForm_Gipht(FlaskForm):
     station_id = SelectField("Station ID", validators=[DataRequired()])
     gipht_version = FloatField("Gipht Version", validators=[DataRequired()])
     run_type = SelectField("Run Type", validators=[DataRequired()])
-    arduino_yml_file = FileField("Upload Arduino YML File", validators=[DataRequired()])
-    lv_yml_file = FileField("Upload LV YML File", validators=[DataRequired()])
-    hv_yml_file = FileField("Upload HV YML File", validators=[DataRequired()])
-    iv_yml_file = FileField("Upload IV YML File", validators=[DataRequired()])
-    root_file = FileField("Upload Root File", validators=[DataRequired()])
+    arduino_yml_file = FileField("Upload Arduino YML File")
+    lv_yml_file = FileField("Upload LV YML File (Optional)")
+    hv_yml_file = FileField("Upload HV YML File (Optional)")
+    iv_yml_file = FileField("Upload IV YML File (Optional)")
+    root_file = FileField("Upload Root File (Optional)")
+    files = MultipleFileField("Upload File (Optional)")
+    comment = TextAreaField("Comments", validators=[Optional()])
+    submit = SubmitField("Save")
+
+
+class ModuleFinalForm(FlaskForm):
+    working_datetime = DateTimeLocalField(
+        "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
+    )
+    hybrid_gluing_id = SelectField("Module ID", validators=[DataRequired()])
     files = MultipleFileField("Upload File (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
