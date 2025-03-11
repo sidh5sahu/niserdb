@@ -317,8 +317,12 @@ HYBRID_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/hybrid_gluing_resources/"
 MODULE_ENCAPSULATION_UPLOAD_FOLDER = "DATABASE/UPLOADS/module_encapsulation_resources/"
 SENSOR_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/sensor_gluing_resources/"
 KAPTON_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/kapton_gluing_resources/"
-SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER = "DATABASE/UPLOADS/sensor_hv_tail_bonding_resources/"
-SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER = "DATABASE/UPLOADS/sensor_hv_tail_encapsulation_resources/"
+SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER = (
+    "DATABASE/UPLOADS/sensor_hv_tail_bonding_resources/"
+)
+SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER = (
+    "DATABASE/UPLOADS/sensor_hv_tail_encapsulation_resources/"
+)
 NOISE_TEST_GIPHT_UPLOAD_FOLDER = "DATABASE/UPLOADS/noise_test_gipht_resources/"
 
 
@@ -385,6 +389,7 @@ def download_sensor_hv_tail_bonding_file(filename):
         SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER, filename, as_attachment=True
     )
 
+
 @app.route("/download_sensor_hv_tail_encapsulation_file/<filename>")
 def download_sensor_hv_tail_encapsulation_file(filename):
     """
@@ -403,6 +408,7 @@ def download_noise_test_gipht_file(filename):
     return send_from_directory(
         NOISE_TEST_GIPHT_UPLOAD_FOLDER, filename, as_attachment=True
     )
+
 
 @app.route("/modules")
 @login_required
@@ -2306,7 +2312,8 @@ def save_material_receiving_data_to_db(form_data_dict):
             materials = [
                 SensorTable(
                     sensor_id=sensor_id,
-                    sensor_type=None,
+                    sensor_position=None,
+                    sensor_orientation=None,
                     material_receiver_common_id=material_common_id,
                 )
                 for sensor_id in form_data_dict["material_data"]["material_ids"]
