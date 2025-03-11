@@ -65,6 +65,7 @@ from forms import (
     PullTestForm,
     WireBondingForm,
     NoiseTestGiphtForm,
+    ModuleFinalForm,
 )
 
 # from database_table import User , Station , db
@@ -858,6 +859,17 @@ def add_data():
             print(data_dict)
             return redirect(url_for("work_flow"))
 
+    elif workflow_name == "Module Final":
+        form = ModuleFinalForm()
+        form.hybrid_gluing_id.choices = get_field_values_with_id(
+            HybridGluingTable, "module_id"
+        ) # this give module_id, module_name
+        if form.validate_on_submit():
+            data_dict = get_module_final_form_data(form)
+            print(data_dict)
+            save_module_final_data(data_dict)
+            return redirect(url_for("work_flow"))
+
     elif workflow_name == "Burnin Test":
         if request.method == "POST":
             data_dict = burnin_form_dict(request.form)
@@ -923,6 +935,24 @@ def get_station_info():
         (station_id, station_name) for station_id, station_name in stations
     ]
     return formatted_stations
+
+
+def get_field_values_with_constraint(model, field_name, constraint):
+    try:
+        # Get the primary key field name dynamically
+        primary_key = inspect(model).primary_key[0].name
+
+        # Ensure the requested field exists in the model
+        if not hasattr(model, field_name):
+            raise ValueError(f"Field '{field_name}' does not exist in {model.__name__}")
+
+        # Query the database with the constraint
+        query_results = db.session.query(getattr(model, primary_key), getattr(model, field_name)).filter(constraint).all()
+
+        return [tuple(record) for record in query_results]
+
+    except Exception as e:
+        raise ValueError(f"Error retrieving data: {e}")
 
 
 def get_field_values_with_id(model, *field_names):
@@ -1596,6 +1626,26 @@ def get_noise_test_Gipht_form_data(form):
     }
 
 
+def get_module_final_form_data(form):
+    module_name_tuple = get_field_values_with_constraint(
+        HybridGluingTable, "module_id", HybridGluingTable.id == form.hybrid_gluing_id.data
+    )
+    module_name = module_name_tuple[0][1]
+    return {
+        "working_datetime": (
+            form.working_datetime.data.strftime("%Y-%m-%dT%H:%M")
+            if form.working_datetime.data
+            else None
+        ),
+        "module_name": module_name,
+        "hybrid_gluing_id": form.hybrid_gluing_id.data,
+        "files": save_multi_files(
+            form.files.data, sub_directory="noise_test_resources"
+        ),
+        "comment": form.comment.data,
+    }
+
+
 def wire_bonding_form_dict(form):
     return {
         "hybrid_gluing_id": form.hybrid_gluing_id.data,
@@ -2227,7 +2277,7 @@ def save_noise_Gipht_data(data_dict):
             "humidity": data_dict.get("humidity", -999),
         }
     )
-    noise_test_GIPHIT_record = NoiseTestGiphtTable(
+    noise_test_Gipht_record = NoiseTestGiphtTable(
         date_time_id=save_datetime_to_db(data_dict.get("working_datetime")),
         user_id=get_current_user_id(),
         temp_humi_dew_id=temp_humi_dew_id,
@@ -2243,7 +2293,24 @@ def save_noise_Gipht_data(data_dict):
         lv_yml_file=data_dict.get("lv_yml_file"),
         iv_yml_file=data_dict.get("iv_yml_file"),
     )
-    db.session.add(noise_test_GIPHIT_record)
+    db.session.add(noise_test_Gipht_record)
+    db.session.commit()
+
+
+def save_module_final_data(data_dict):
+    module_final_record = ModuleFinalTable(
+        module_name=data_dict.get("module_name"),
+        # "working_datetime" is string convert to datetime and get date
+        production_date=datetime.datetime.strptime(
+            data_dict.get("working_datetime"), "%Y-%m-%dT%H:%M"
+        ).date(),
+        files=data_dict.get("files"),
+        comment=data_dict.get("comment"),
+        user_id=get_current_user_id(),
+        date_time_id=save_datetime_to_db(data_dict.get("working_datetime")),
+        hybrid_gluing_id=data_dict.get("hybrid_gluing_id"),
+    )
+    db.session.add(module_final_record)
     db.session.commit()
 
 
