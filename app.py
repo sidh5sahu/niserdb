@@ -1640,7 +1640,7 @@ def get_module_final_form_data(form):
         "module_name": module_name,
         "hybrid_gluing_id": form.hybrid_gluing_id.data,
         "files": save_multi_files(
-            form.files.data, sub_directory="noise_test_resources"
+            form.files.data, sub_directory="module_final_resources"
         ),
         "comment": form.comment.data,
     }
