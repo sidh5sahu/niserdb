@@ -462,7 +462,7 @@ class ModuleEncapsulationGlueHeightTestForm(FlaskForm):
         "Encapsulated Module ID", validators=[DataRequired()]
     )
     test_side = SelectField("Test Side", validators=[DataRequired()])
-    jig_id = SelectField("Height tester fixture ID", validators=[DataRequired()])
+    jig_id = SelectField("Height Tester Fixture ID", validators=[DataRequired()])
     test_result = SelectField("Test Result", validators=[DataRequired()])
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
