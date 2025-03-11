@@ -214,7 +214,6 @@ class TempHumiDewTable(db.Model):
     pull_test = relationship("PullTestTable", back_populates="temp_humi_dew")
     wire_bonding = relationship("WireBondingTable", back_populates="temp_humi_dew")
     noise_test = relationship("NoiseTestGiphtTable", back_populates="temp_humi_dew")
-    module_final = relationship("ModuleFinalTable", back_populates="temp_humi_dew")
     burnin_test = relationship("BurninTestTable", back_populates="temp_humi_dew")
     needle_metrology = relationship(
         "NeedleMetrologyTable", back_populates="temp_humi_dew"
@@ -1670,8 +1669,6 @@ class ModuleFinalTable(db.Model):
     user = relationship("UserTable", back_populates="module_final")
     date_time_id = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
     date_time = relationship("DateTimeTable", back_populates="module_final")
-    temp_humi_dew_id = mapped_column(ForeignKey("TempHumiDewTable.id"), nullable=False)
-    temp_humi_dew = relationship("TempHumiDewTable", back_populates="module_final")
     hybrid_gluing_id = mapped_column(ForeignKey("HybridGluingTable.id"), nullable=False)
     hybrid_gluing = relationship("HybridGluingTable", back_populates="module_final")
 
