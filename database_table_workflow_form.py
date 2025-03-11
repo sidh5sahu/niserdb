@@ -1662,7 +1662,7 @@ class ModuleFinalTable(db.Model):
     __tablename__ = "ModuleFinalTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     module_name: Mapped[str] = mapped_column(String, nullable=False)
-    production_date: Mapped[str] = mapped_column(String, nullable=False)
+    production_date: Mapped[Date] = mapped_column(Date, nullable=False)
     files: Mapped[str] = mapped_column(String, nullable=True)
     comment: Mapped[str] = mapped_column(String, nullable=True)
     # Relationship with othertables
