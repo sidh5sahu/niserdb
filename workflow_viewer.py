@@ -196,14 +196,9 @@ def workflow_viewer():
         )
 
     elif workflow_name == "Sensor Gluing":
-        sensor_gluing = query_db("""
-            SELECT s.*,
-                COALESCE(d.working_datetime, 'N/A') AS working_datetime,
-                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
-            FROM SensorGluingTable s
-            LEFT JOIN DateTimeTable d ON s.datetime_id = d.id;
-        """)
-        return render_template('viewer_template/sensor_gluing_viewer.html', workflow_name=workflow_name, sensor_gluing=sensor_gluing)
+        sensor_gluing = get_sensor_gluing_data()
+        return render_template('viewer_template/sensor_gluing_viewer.html', sensor_gluing=sensor_gluing)
+
 
     elif workflow_name == "Needle Metrology":
         needle_metrology = []
