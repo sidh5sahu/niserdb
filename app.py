@@ -413,7 +413,7 @@ def download_sensor_hv_tail_encapsulation_file(filename):
     )
 
 
-@app.route("/download_noise_test_file(<filename>")
+@app.route("/download_noise_test_file/<filename>")
 def download_noise_test_file(filename):
     """
     Route to download Noise Test Gipht files.
