@@ -1,6 +1,6 @@
 import sqlite3
 from flask import render_template, request
-from utilities.tools import get_material_images, get_sensor_iv_tests , get_sensor_hv_isolation_tests , get_needle_metrology , get_skeleton_tests , get_kapton_gluing_data , get_sensor_hv_tail_bonding , get_noise_test_gipht , get_sensor_hv_tail_encapsulation
+from utilities.tools import get_material_images, get_sensor_iv_tests , get_sensor_hv_isolation_tests , get_needle_metrology , get_skeleton_tests , get_kapton_gluing_data , get_sensor_hv_tail_bonding , get_noise_test , get_sensor_hv_tail_encapsulation , get_hybrid_gluing
 
 MATERIAL_ID_MAPPING = {
         "VSensorTable": "sensor_id",
@@ -215,13 +215,8 @@ def workflow_viewer():
         return render_template('viewer_template/skeleton_test_viewer.html', workflow_name=workflow_name, skeleton_tests=skeleton_test)
 
     elif workflow_name == "Hybrid Gluing":
-        hybrid_gluing = query_db("""
-            SELECT h.*,
-                COALESCE(d.working_datetime, 'N/A') AS working_datetime,
-                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
-            FROM HybridGluingTable h
-            LEFT JOIN DateTimeTable d ON h.datetime_id = d.id;
-        """)
+        hybrid_gluing = get_hybrid_gluing()
+        print("Hybrid Gluing Info :", hybrid_gluing)
         return render_template('viewer_template/hybrid_gluing_viewer.html', workflow_name=workflow_name, hybrid_gluing=hybrid_gluing)
 
     elif workflow_name == "Pull Test":
@@ -255,7 +250,8 @@ def workflow_viewer():
         return render_template('viewer_template/wire_bonding_viewer.html', workflow_name=workflow_name, wire_bonding=wire_bonding)
 
     elif workflow_name == "Noise Test GIPHT":
-        noise_test_gipht = get_noise_test_gipht()
+        noise_test_gipht = get_noise_test()
+        print("Noise test", noise_test_gipht)
         return render_template('viewer_template/noise_test_gipht_viewer.html', workflow_name=workflow_name, noise_test_gipht=noise_test_gipht)
 
     elif workflow_name == "Burnin Test":

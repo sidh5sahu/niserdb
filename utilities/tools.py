@@ -26,7 +26,7 @@ SENSOR_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/sensor_gluing_resources/"
 KAPTON_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/kapton_gluing_resources/"
 SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER = "DATABASE/UPLOADS/sensor_hv_tail_bonding_resources/"
 SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER = "DATABASE/UPLOADS/sensor_hv_tail_encapsulation_resources/"
-NOISE_TEST_GIPHT_UPLOAD_FOLDER = "DATABASE/UPLOADS/noise_test_gipht_resources/"
+NOISE_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/noise_test_resources/"
 
 DB_PATH = "DATABASE/DB/nisers.db"
 
@@ -481,6 +481,9 @@ def get_kapton_gluing_data():
         )
 
         results = cursor.fetchall()
+        columns = [desc[0] for desc in cursor.description]
+        print("Columns Retrieved:", columns)
+        print("Total Records Retrieved:", len(results))
 
         for row in results:
             (
@@ -735,7 +738,7 @@ def download_sensor_hv_tail_encapsulation_file(filename):
         return "File Not Found", 404
 
 
-def get_noise_test_gipht():
+def get_noise_test():
     """
     Fetch Noise Test GIPHT data from NoiseTestGIPHTTable and return it as a list of dictionaries.
     """
@@ -746,19 +749,21 @@ def get_noise_test_gipht():
     try:
         cursor.execute("""
             SELECT
-                nt.id AS test_id, nt.comment AS test_comment, nt.files AS test_files,
-                nt.user_id AS test_user_id, nt.datetimeid AS test_datetime_id,
-                nt.temp_humi_dew_id AS test_temp_humi_dew_id,
+                nt.id AS test_id, nt.arduino_yml_file, nt.hv_yml_file, nt.lv_yml_file, nt.iv_yml_file, nt.root_file,
+                nt.comment AS test_comment, nt.files AS test_files,
+                nt.user_id AS test_user_id, nt.date_time_id AS test_datetime_id,
+                nt.temp_humi_dew_id AS test_temp_humi_dew_id, nt.hybrid_gluing_id AS test_hybrid_gluing_id,
                 nt.station_id AS test_station_id,
 
-                st.station_name, u.username,
+                st.station_name, u.username,th.temperature, th.dew_point, th.humidity,
                 COALESCE(d.working_datetime, 'N/A') AS working_datetime,
                 COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
 
             FROM NoiseTestGIPHTTable nt
-            LEFT JOIN DateTimeTable d ON nt.datetimeid = d.id
+            LEFT JOIN DateTimeTable d ON nt.date_time_id = d.id
             LEFT JOIN StationTable st ON nt.station_id = st.id
             LEFT JOIN UserTable u ON nt.user_id = u.id
+            LEFT JOIN TempHumiDewTable th ON nt.temp_humi_dew_id = th.id
         """)
 
         results = cursor.fetchall()
@@ -770,22 +775,20 @@ def get_noise_test_gipht():
             data = dict(zip(columns, row))
             print("\nRetrieved Data Keys:", list(data.keys()))
 
+            for file_key in ["arduino_yml_file" , "hv_yml_file" , "lv_yml_file", "iv_yml_file", "root_file"]:
+                if data[file_key]:
+                    data[file_key] = f"/download_noise_test_file/{data[file_key]}"
+                print(f"Processed {file_key}:", data[file_key])
+
+            # Handle multiple test files (images)
             if data["test_files"]:
-                file_names = data["test_files"].split(",")
-                data["test_images"] = [
-                    f"/download_noise_test_gipht_file/{img.strip()}"
-                    for img in file_names
-                ]
-                data["downloadable_files"] = [
-                    f"/download_noise_test_gipht_file/{file.strip()}"
-                    for file in file_names
+                image_files = data["test_files"].split(",")
+                data["test_images"] = [f"/download_noise_test_file/{img.strip()}" for img in image_files
                 ]
             else:
                 data["test_images"] = []
-                data["downloadable_files"] = []
 
-            print("Image Files Processed:", data["test_images"])
-            print("Downloadable Files Processed:", data["downloadable_files"])
+            print("Processed Test Images:", data["test_images"])
 
             noise_test_gipht.append(data)
 
@@ -795,15 +798,102 @@ def get_noise_test_gipht():
         cursor.close()
         conn.close()
 
+    return noise_test_gipht
 
-def download_noise_test_gipht_file(filename):
+
+def download_noise_test_file(filename):
     """
     Route to download files from the Noise Test GIPHT upload folder.
     """
-    file_path = os.path.join(NOISE_TEST_GIPHT_UPLOAD_FOLDER, filename)
+    file_path = os.path.join(NOISE_TEST_UPLOAD_FOLDER, filename)
     if os.path.exists(file_path):
         return send_from_directory(
-            NOISE_TEST_GIPHT_UPLOAD_FOLDER, filename, as_attachment=True
+            NOISE_TEST_UPLOAD_FOLDER, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404
+
+
+def get_hybrid_gluing():
+
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    hybrid_gluing = []
+
+    try:
+        cursor.execute("""
+            SELECT
+                hg.id AS test_id, hg.module_id, hg.glue_prepared_at, hg.files AS test_files,
+                hg.comment AS test_comment, hg.user_id, hg.datetime_id,
+                hg.temp_humi_dew_id, hg.glue_part_A_id, hg.glue_part_B_id,
+                hg.sensor_gluing_id, hg.skeleton_id, hg.jig_id, hg.station_id,
+
+                st.station_name, u.username,
+                sk.skeleton_id, j.name,
+
+                COALESCE(d.working_datetime, 'N/A') AS working_datetime,
+                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
+                COALESCE(gA.glue_batch_id, 'Unknown Glue Batch A') AS glue_part_A_batch,
+                COALESCE(gB.glue_batch_id, 'Unknown Glue Batch B') AS glue_part_B_batch
+
+            FROM HybridGluingTable hg
+            LEFT JOIN DateTimeTable d ON hg.datetime_id = d.id
+            LEFT JOIN StationTable st ON hg.station_id = st.id
+            LEFT JOIN UserTable u ON hg.user_id = u.id
+            LEFT JOIN SensorGluingTable sg ON hg.sensor_gluing_id = sg.id
+            LEFT JOIN SkeletonTable sk ON hg.skeleton_id = sk.id
+            LEFT JOIN JigTable j ON hg.jig_id = j.id
+            LEFT JOIN GlueTable gA ON hg.glue_part_A_id = gA.id
+            LEFT JOIN GlueTable gB ON hg.glue_part_B_id = gB.id
+        """)
+
+        results = cursor.fetchall()
+        columns = [desc[0] for desc in cursor.description]
+        print("Columns Retrieved:", columns)
+        print("Total Records Retrieved:", len(results))
+
+        for row in results:
+            data = dict(zip(columns, row))
+            print("\nRetrieved Data Keys:", list(data.keys()))
+
+            # Process individual file paths
+            if data["test_files"]:
+                file_names = data["test_files"].split(",")
+                data["test_images"] = [
+                    f"/download_hybrid_gluing_file/{img.strip()}"
+                    for img in file_names
+                ]
+                data["downloadable_files"] = [
+                    f"/download_hybrid_gluing_file/{file.strip()}"
+                    for file in file_names
+                ]
+            else:
+                data["test_images"] = []
+                data["downloadable_files"] = []
+
+            print("Image Files Processed:", data["test_images"])
+            print("Downloadable Files Processed:", data["downloadable_files"])
+
+            hybrid_gluing.append(data)
+
+    except sqlite3.Error as e:
+        print(f"Database Error: {e}")
+    finally:
+        cursor.close()
+        conn.close()
+
+    print(f"Total Hybrid Gluing Records Retrieved: {len(hybrid_gluing)}")  # Debugging statement
+    return hybrid_gluing
+
+
+def download_hybrid_gluing_file(filename):
+    """
+    Route to download files from the Hybrid Gluing upload folder.
+    """
+    file_path = os.path.join(HYBRID_GLUING_UPLOAD_FOLDER, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            HYBRID_GLUING_UPLOAD_FOLDER, filename, as_attachment=True
         )
     else:
         return "File Not Found", 404

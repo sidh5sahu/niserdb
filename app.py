@@ -327,7 +327,7 @@ SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER = (
 SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER = (
     "DATABASE/UPLOADS/sensor_hv_tail_encapsulation_resources/"
 )
-NOISE_TEST_GIPHT_UPLOAD_FOLDER = "DATABASE/UPLOADS/noise_test_gipht_resources/"
+NOISE_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/noise_test_resources/"
 
 
 @app.route("/get_image/<filename>")
@@ -384,6 +384,15 @@ def download_kapton_gluing_file(filename):
     )
 
 
+@app.route("/download_hybrid_gluing_file/<filename>")
+def download_hybrid_gluing_file(filename):
+    """
+    Route to download Hybrid Gluing files.
+    """
+    return send_from_directory(
+        HYBRID_GLUING_UPLOAD_FOLDER, filename, as_attachment=True
+    )
+
 @app.route("/download_sensor_hv_tail_bonding_file/<filename>")
 def download_sensor_hv_tail_bonding_file(filename):
     """
@@ -404,13 +413,13 @@ def download_sensor_hv_tail_encapsulation_file(filename):
     )
 
 
-@app.route("/download_noise_test_gipht_file(<filename>")
-def download_noise_test_gipht_file(filename):
+@app.route("/download_noise_test_file(<filename>")
+def download_noise_test_file(filename):
     """
     Route to download Noise Test Gipht files.
     """
     return send_from_directory(
-        NOISE_TEST_GIPHT_UPLOAD_FOLDER, filename, as_attachment=True
+        NOISE_TEST_UPLOAD_FOLDER, filename, as_attachment=True
     )
 
 
