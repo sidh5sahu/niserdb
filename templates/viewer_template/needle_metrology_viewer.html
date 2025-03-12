@@ -26,19 +26,17 @@
             <div class="tile-container">
                 {% for metrology in needle_metrology %}
                 <div class="tile">
-                    <!-- Left Column -->
-                    <div class="tile-content">
-                        <h4>ID: {{ metrology.id }}</h4>
-                        <p><strong>User:</strong> {{ metrology.username }}</p>
-                        <p><strong>Delta X:</strong> {{ metrology.delta_x }}</p>
-                        <p><strong>Delta Y:</strong> {{ metrology.delta_y }}</p>
-                        <p><strong>Rotation:</strong> {{ metrology.rotation }}</p>
-                        <p><strong>Sensor Gluing ID:</strong> {{ metrology.sensor_gluing_id }}</p>
-                        <p><strong>Jig:</strong> {{ metrology.jig_name }}</p>
-                        <p><strong>Station:</strong> {{ metrology.station_name }}</p>
-                        <p><strong>Comments:</strong> {{ metrology.comment if metrology.comment else "No Comment" }}</p>
-                        <p><strong>Working DateTime:</strong> {{ metrology.working_datetime }}</p>
-                    </div>
+                    <h4>ID: {{ metrology.id }}</h4>
+
+                    <p><strong>User:</strong> {{ metrology.username }}</p>
+                    <p><strong>Delta X:</strong> {{ metrology.delta_x }}</p>
+                    <p><strong>Delta Y:</strong> {{ metrology.delta_y }}</p>
+                    <p><strong>Rotation:</strong> {{ metrology.rotation }}</p>
+                    <p><strong>Sensor Gluing ID:</strong> {{ metrology.sensor_gluing_id }}</p>
+                    <p><strong>Jig:</strong> {{ metrology.jig_name }}</p>
+                    <p><strong>Station:</strong> {{ metrology.station_name }}</p>
+                    <p><strong>Comments:</strong> {{ metrology.comment if metrology.comment else "No Comment" }}</p>
+                    <p><strong>Working DateTime:</strong> {{ metrology.working_datetime }}</p>
 
                     <!-- Right Column -->
                     <div class="tile-content">

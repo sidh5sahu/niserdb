@@ -255,7 +255,6 @@ def get_needle_metrology():
             """
             SELECT n.id, n.user_id, n.delta_x, n.delta_y, n.rotation, n.top_csv_file, n.bottom_csv_file, n.files, n.comment,
                    n.datetime_id, n.temp_humi_dew_id, n.sensor_gluing_id, n.jig_id, n.station_id,
-                   th.temperature, th.dew_point, th.humidity,
                    COALESCE(d.working_datetime, 'N/A') AS working_datetime,
                    COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
                    COALESCE(j.name, 'Unknown Jig') AS jig_name,
@@ -275,28 +274,35 @@ def get_needle_metrology():
         print("Columns Retrieved:", columns)
         print("Total Records Retrieved:", len(results))
         for row in results:
-            data = dict(zip(columns, row))
-            print("\nRetrieved Data Keys:", list(data.keys()))
+            (test_id, user_id, delta_x, delta_y, rotation, top_csv_file, bottom_csv_file, files, comment,
+             datetime_id, temp_humi_dew_id, sensor_gluing_id, jig_id, station_id,
+             working_datetime, record_insertion_datetime, jig_name, station_name, username) = row
 
-            for file_key in ["top_csv_file", "bottom_csv_file"]:
-                if data[file_key]:
-                    data[file_key] = f"/download_needle_metrology_file/{data[file_key]}"
-                print(f"Processed {file_key}:", data[file_key])
+            top_csv_path = f"/download_needle_metrology_file/{top_csv_file}" if top_csv_file else None
+            bottom_csv_path = f"/download_needle_metrology_file/{bottom_csv_file}" if bottom_csv_file else None
+            image_path = f"/download_needle_metrology_file/{files}" if files else None
 
-            # Handle multiple test files (images)
-            if data["files"]:
-                file_entries = [f.strip() for f in data["files"].split(",") if f.strip()]
-
-                data["images"] = [f"/download_needle_metrology_file/{f}" for f in file_entries if f.endswith((".png", ".jpg", ".jpeg"))]
-                data["text_files"] = [f"/download_needle_metrology_file/{f}" for f in file_entries if f.endswith(".txt")]
-            else:
-                data["images"] = []
-                data["text_files"] = []
-
-
-
-            needle_metrology_tests.append(data)
-
+            needle_metrology_tests.append({
+                "id": test_id,
+                "user_id": user_id,
+                "username": username,
+                "delta_x": delta_x,
+                "delta_y": delta_y,
+                "rotation": rotation,
+                "top_csv_file": top_csv_path,
+                "bottom_csv_file": bottom_csv_path,
+                "files": image_path,
+                "comment": comment,
+                "datetime_id": datetime_id,
+                "working_datetime": working_datetime,
+                "record_insertion_datetime": record_insertion_datetime,
+                "temp_humi_dew_id": temp_humi_dew_id,
+                "sensor_gluing_id": sensor_gluing_id,
+                "jig_id": jig_id,
+                "jig_name": jig_name,
+                "station_id": station_id,
+                "station_name": station_name
+            })
     except sqlite3.Error as e:
         print(f"Database Error: {e}")
     finally:
@@ -336,42 +342,23 @@ def get_skeleton_tests():
         st.temp_humi_id AS test_temp_humi_id, st.skeleton_id AS test_skeleton_id,
         st.station_id AS test_station_id,
 
-        s.id AS skeleton_id, s.skeleton_id AS skeleton_skeleton_id,
-        s.comment AS skeleton_comment, s.user_id AS skeleton_user_id,
-        s.datetime_id AS skeleton_datetime_id, s.temp_humi_id AS skeleton_temp_humi_id,
-        s.vtrx_id, s.carrier_id, s.bending_tool_seh_id, s.bending_tool_gb_id,
-        s.ground_balancer_id, s.feh_R_id, s.feh_L_id, s.seh_id,
-        th.temperature, th.dew_point, th.humidity,
+                s.id AS skeleton_id, s.skeleton_id AS skeleton_skeleton_id,
+                s.comment AS skeleton_comment, s.user_id AS skeleton_user_id,
+                s.datetime_id AS skeleton_datetime_id, s.temp_humi_id AS skeleton_temp_humi_id,
+                s.vtrx_id, s.carrier_id, s.bending_tool_id, s.ground_balancer_id,
+                s.feh_R_id, s.feh_L_id, s.seh_id,
 
-        COALESCE(fehL.feh_id, 'Unknown FEH Left') AS feh_left_name,
-        COALESCE(fehR.feh_id, 'Unknown FEH Right') AS feh_right_name,
-        COALESCE(seh.seh_id, 'Unknown SEH') AS seh_name,
-        COALESCE(vtrx.vtrx_id, 'Unknown VTRX') AS vtrx_name,
-        COALESCE(gb.ground_balancer_id, 'Unknown Ground Balancer') AS gb_name,
+                COALESCE(d1.working_datetime, 'N/A') AS test_working_datetime,
+                COALESCE(d1.record_insertion_datetime, 'N/A') AS test_record_insertion_datetime,
+                COALESCE(d2.working_datetime, 'N/A') AS skeleton_working_datetime,
+                COALESCE(d2.record_insertion_datetime, 'N/A') AS skeleton_record_insertion_datetime
 
-        COALESCE(d1.working_datetime, 'N/A') AS test_working_datetime,
-        COALESCE(d1.record_insertion_datetime, 'N/A') AS test_record_insertion_datetime,
-        COALESCE(d2.working_datetime, 'N/A') AS skeleton_working_datetime,
-        COALESCE(d2.record_insertion_datetime, 'N/A') AS skeleton_record_insertion_datetime,
+            FROM SkeletonTestTable st
+            LEFT JOIN SkeletonTable s ON st.skeleton_id = s.id
+            LEFT JOIN DateTimeTable d1 ON st.datetime_id = d1.id
+            LEFT JOIN DateTimeTable d2 ON s.datetime_id = d2.id
 
-        COALESCE(u.username, 'Unknown User') AS username,
-        COALESCE(station.station_name, 'Unknown Station') AS station_name
-
-    FROM SkeletonTestTable st
-    LEFT JOIN SkeletonTable s ON st.skeleton_id = s.id
-    LEFT JOIN DateTimeTable d1 ON st.datetime_id = d1.id
-    LEFT JOIN DateTimeTable d2 ON s.datetime_id = d2.id
-    LEFT JOIN UserTable u ON st.user_id = u.id
-    LEFT JOIN StationTable station ON st.station_id = station.id
-
-    LEFT JOIN FEHTable fehL ON s.feh_L_id = fehL.id
-    LEFT JOIN FEHTable fehR ON s.feh_R_id = fehR.id
-    LEFT JOIN SEHTable seh ON s.seh_id = seh.id
-    LEFT JOIN VTRXTable vtrx ON s.vtrx_id = vtrx.id
-    LEFT JOIN GroundBalancerTable gb ON s.ground_balancer_id = gb.id
-    LEFT JOIN TempHumiDewTable th ON st.temp_humi_id = th.id
-"""
-        )
+        """)
 
         results = cursor.fetchall()
 
