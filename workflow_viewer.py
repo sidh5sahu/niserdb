@@ -1,6 +1,6 @@
 import sqlite3
 from flask import render_template, request
-from utilities.tools import get_material_images, get_sensor_iv_tests , get_sensor_hv_isolation_tests , get_needle_metrology , get_skeleton_tests , get_kapton_gluing_data , get_sensor_hv_tail_bonding , get_noise_test , get_sensor_hv_tail_encapsulation , get_hybrid_gluing
+from utilities.tools import get_material_images, get_sensor_iv_tests , get_sensor_hv_isolation_tests , get_needle_metrology , get_skeleton_tests , get_kapton_gluing_data , get_sensor_hv_tail_bonding , get_noise_test , get_sensor_hv_tail_encapsulation , get_hybrid_gluing , get_sensor_gluing_data
 
 MATERIAL_ID_MAPPING = {
         "VSensorTable": "sensor_id",
@@ -196,14 +196,9 @@ def workflow_viewer():
         )
 
     elif workflow_name == "Sensor Gluing":
-        sensor_gluing = query_db("""
-            SELECT s.*,
-                COALESCE(d.working_datetime, 'N/A') AS working_datetime,
-                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
-            FROM SensorGluingTable s
-            LEFT JOIN DateTimeTable d ON s.datetime_id = d.id;
-        """)
-        return render_template('viewer_template/sensor_gluing_viewer.html', workflow_name=workflow_name, sensor_gluing=sensor_gluing)
+        sensor_gluing = get_sensor_gluing_data()
+        return render_template('viewer_template/sensor_gluing_viewer.html', sensor_gluing=sensor_gluing)
+
 
     elif workflow_name == "Needle Metrology":
         needle_metrology = []

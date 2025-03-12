@@ -8,7 +8,7 @@
   <title>Hybrid Gluing Information</title>
   {% include "common_styles.html" %}
   <style>
-    
+
 </style>
 </head>
 <body>
@@ -31,10 +31,13 @@
                   <!-- Left Side Content -->
                   <div class="tile-content">
                       <h4>ID: {{ test.test_id }}</h4>
+                      <p><strong>Module ID:</strong> {{ test.module_id }}</p>
                       <p><strong>Glue Prepared At:</strong> {{ test.glue_prepared_at }}</p>
                       <p><strong>Glue Part A Batch:</strong> {{ test.glue_part_A_batch }}</p>
                       <p><strong>Glue Part B Batch:</strong> {{ test.glue_part_B_batch }}</p>
                       <p><strong>Skeleton Name:</strong> {{ test.skeleton_id }}</p>
+                      <p><strong>Sensor Gluing ID:</strong> {{ test.bare_module_id }}</p>
+                      <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
                       <p><strong>Comment:</strong> {{ test.test_comment if test.test_comment else "No Comment" }}</p>
                   </div>
 
@@ -44,7 +47,6 @@
                       <p><strong>User Name:</strong> {{ test.username }}</p>
                       <p><strong>Station Name:</strong> {{ test.station_name }}</p>
                       <p><strong>Working Date:</strong> {{ test.working_datetime }}</p>
-                      <p><strong>Record Inserted:</strong> {{ test.record_insertion_datetime }}</p>
 
                       <!-- Image Attachments -->
                       <div class="image-container">

@@ -33,8 +33,8 @@
                     <p><strong>Run Type:</strong> {{ test.run_type }}</p>
                     <p><strong>Station:</strong> {{ test.station_name }}</p>
                     <p><strong>Date:</strong> {{ test.working_datetime }}</p>
-                    <p><strong>Temp/Humidity/Dew ID:</strong> {{ test.temp_humi_dew_id }}</p>
-                    <p><strong>Hybrid Gluing ID:</strong> {{ test.hybrid_gluing_name }}</p>
+                    <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
+                    <p><strong>Hybrid Gluing ID:</strong> {{ test.test_hybrid_gluing_id }}</p>
                 </div>
 
                 <div class="tile-content">
@@ -43,6 +43,14 @@
                         <strong>LV YML File:</strong>
                         {% if test.lv_yml_file %}
                             <a href="{{ test.lv_yml_file }}" download>📄 Download</a>
+                        {% else %}
+                            ❌ No File
+                        {% endif %}
+                    </div>
+                    <div class="file-list">
+                        <strong>IV YML File:</strong>
+                        {% if test.iv_yml_file %}
+                            <a href="{{ test.iv_yml_file }}" download>📄 Download</a>
                         {% else %}
                             ❌ No File
                         {% endif %}

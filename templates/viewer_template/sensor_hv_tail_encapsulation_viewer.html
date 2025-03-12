@@ -32,7 +32,7 @@
                       <p><strong>Glue Part A Batch:</strong> {{ encap.glue_part_A_batch }}</p>
                       <p><strong>Glue Part B Batch:</strong> {{ encap.glue_part_B_batch }}</p>
                       <p><strong>Station Name:</strong> {{ encap.station_name }}</p>
-                      <p><strong>Temperature (°C):</strong> {{ encap.temp if encap.temp else "N/A" }}</p>
+                      <p><strong>Temperature (°C):</strong> {{ encap.temp_humi_dew_id if encap.temp else "N/A" }}</p>
                       <p><strong>Working Datetime:</strong> {{ encap.working_datetime }}</p>
                       <p><strong>Record Insertion Datetime:</strong> {{ encap.record_insertion_datetime }}</p>
                       <p><strong>Comment:</strong> {{ encap.test_comment if encap.test_comment else "No Comment" }}</p>
@@ -63,10 +63,10 @@
                               <strong>Downloadable Files:</strong><br>
                               {% for file in encap.downloadable_files %}
                                   <a href="{{ file }}" target="_blank">{{ file.split('/')[-1] }}</a><br>
-                              {% endfor %}
-                          {% else %}
-                              ❌ No Files Available
-                          {% endif %}
+                                {% endfor %}
+                            {% else %}
+
+                            {% endif %}
                       </div>
                   </div>
               </div>

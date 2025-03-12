@@ -393,6 +393,15 @@ def download_hybrid_gluing_file(filename):
         HYBRID_GLUING_UPLOAD_FOLDER, filename, as_attachment=True
     )
 
+@app.route("/download_sensor_gluing_file/<filename>")
+def download_sensor_gluing_file(filename):
+    """
+    Route to download Sensor Gluing files.
+    """
+    return send_from_directory(
+        SENSOR_GLUING_UPLOAD_FOLDER, filename, as_attachment=True
+    )
+
 @app.route("/download_sensor_hv_tail_bonding_file/<filename>")
 def download_sensor_hv_tail_bonding_file(filename):
     """
