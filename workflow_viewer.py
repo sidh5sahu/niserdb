@@ -1,6 +1,6 @@
 import sqlite3
 from flask import render_template, request
-from utilities.tools import get_material_images, get_sensor_iv_tests , get_sensor_hv_isolation_tests , get_needle_metrology , get_skeleton_tests , get_kapton_gluing_data , get_sensor_hv_tail_bonding , get_noise_test_gipht , get_sensor_hv_tail_encapsulation
+from utilities.tools import get_material_images, get_sensor_iv_tests , get_sensor_hv_isolation_tests , get_needle_metrology , get_skeleton_tests , get_kapton_gluing_data , get_sensor_hv_tail_bonding , get_noise_test , get_sensor_hv_tail_encapsulation
 
 MATERIAL_ID_MAPPING = {
         "VSensorTable": "sensor_id",
@@ -255,7 +255,8 @@ def workflow_viewer():
         return render_template('viewer_template/wire_bonding_viewer.html', workflow_name=workflow_name, wire_bonding=wire_bonding)
 
     elif workflow_name == "Noise Test GIPHT":
-        noise_test_gipht = get_noise_test_gipht()
+        noise_test_gipht = get_noise_test()
+        print("Noise test", noise_test_gipht)
         return render_template('viewer_template/noise_test_gipht_viewer.html', workflow_name=workflow_name, noise_test_gipht=noise_test_gipht)
 
     elif workflow_name == "Burnin Test":
