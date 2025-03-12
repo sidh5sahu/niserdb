@@ -15,73 +15,58 @@
           <ol class="breadcrumb">
               <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
               <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
-              <li class="breadcrumb-item active" aria-current="page">Sensor HV Tail Encapsulation</li>
-          </ol>
-      </nav>
+              <li class="breadcrumb-item">
+                <a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor HV Tail Encapsulation') }}">Sensor HV Tail Encapsulation Information</a>
+              </li>
+            </ol>
+          </nav>
+        <h2>Sensor HV Tail Encapsulation Information</h2>
 
-      <h3>Sensor HV Tail Encapsulation Information</h3>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Sensor ID</th>
+                    <th>Jig ID</th>
+                    <th>Glue Part A ID</th>
+                    <th>Glue Part B ID</th>
+                    <th>Station ID</th>
+                    <th>Temperature (°C)</th>
+                    <th>Humidity</th>
+                    <th>Dew Point</th>
+                    <th>Working Datetime</th>
+                    <th>Record Insertion Datetime</th>
+                    <th>Files</th>
+                    <th>Comments</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for encap in sensor_hv_tail_encapsulations %}
+                <tr>
+                    <td>{{ encap.id }}</td>
+                    <td>{{ encap.preparation_time }}</td>
+                    <td>{{ encap.sensor_id }}</td>
+                    <td>{{ encap.jig_id }}</td>
+                    <td>{{ encap.glue_part_a_id }}</td>
+                    <td>{{ encap.glue_part_b_id }}</td>
+                    <td>{{ encap.station_id }}</td>
+                    <td>{{ encap.temp }}</td>
+                    <td>{{ encap.humidity }}</td>
+                    <td>{{ encap.dew_point }}</td>
+                    <td>{{ encap.working_datetime }}</td>
+                    <td>{{ encap.record_insertion_datetime }}</td>
+                    <td>
+                        {% for file in encap.files %}
+                        <a href="{{ url_for('static', filename=file) }}" target="_blank">{{ file }}</a><br>
+                        {% endfor %}
+                    </td>
+                    <td>{{ encap.comment }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
 
-      {% if sensor_hv_tail_encapsulation %}
-          <div class="tile-container">
-              {% for encap in sensor_hv_tail_encapsulation %}
-              <div class="tile">
-                  <!-- Left Side Content -->
-                  <div class="tile-content">
-                      <h4>ID: {{ encap.test_id }}</h4>
-                      <p><strong>Glue Prepared At:</strong> {{ encap.glue_prepared_at }}</p>
-                      <p><strong>Glue Part A Batch:</strong> {{ encap.glue_part_A_batch }}</p>
-                      <p><strong>Glue Part B Batch:</strong> {{ encap.glue_part_B_batch }}</p>
-                      <p><strong>Station Name:</strong> {{ encap.station_name }}</p>
-                      <p><strong>Temperature (°C):</strong> {{ encap.temp if encap.temp else "N/A" }}</p>
-                      <p><strong>Working Datetime:</strong> {{ encap.working_datetime }}</p>
-                      <p><strong>Record Insertion Datetime:</strong> {{ encap.record_insertion_datetime }}</p>
-                      <p><strong>Comment:</strong> {{ encap.test_comment if encap.test_comment else "No Comment" }}</p>
-                  </div>
-
-                  <!-- Right Side Content -->
-                  <div class="tile-content">
-                      <p><strong>Sensor Name:</strong> {{ encap.sensor_name }}</p>
-                      <p><strong>Jig Name:</strong> {{ encap.jig_name }}</p>
-                      <p><strong>User Name:</strong> {{ encap.username }}</p>
-
-                      <!-- Image Attachments -->
-                      <div class="image-container">
-                          <strong>Files:</strong>
-                          {% if encap.test_images and encap.test_images|length > 0 %}
-                              {% for file in encap.test_images %}
-                                  <img src="{{ file }}" alt="Encapsulation Image"
-                                       onclick="openModal('{{ file }}')">
-                              {% endfor %}
-                          {% else %}
-                              ❌ No Images Available
-                          {% endif %}
-                      </div>
-
-                      <!-- Downloadable Files -->
-                      <div class="file-list">
-                          {% if encap.downloadable_files and encap.downloadable_files|length > 0 %}
-                              <strong>Downloadable Files:</strong><br>
-                              {% for file in encap.downloadable_files %}
-                                  <a href="{{ file }}" target="_blank">{{ file.split('/')[-1] }}</a><br>
-                              {% endfor %}
-                          {% else %}
-                              ❌ No Files Available
-                          {% endif %}
-                      </div>
-                  </div>
-              </div>
-              {% endfor %}
-          </div>
-      {% else %}
-          <p>⚠️ No Sensor HV Tail Encapsulation records found.</p>
-      {% endif %}
-  </div>
-
-  <!-- Modal for Image Popup -->
-  <div id="imageModal" class="modal" onclick="closeModal()">
-      <span class="close">&times;</span>
-      <img class="modal-content" id="fullImage">
-  </div>
+    </div>
 
   <script>
       function openModal(imageSrc) {

@@ -38,42 +38,59 @@
                     <p><strong>Comments:</strong> {{ metrology.comment if metrology.comment else "No Comment" }}</p>
                     <p><strong>Working DateTime:</strong> {{ metrology.working_datetime }}</p>
 
-                    <!-- CSV File Links -->
-                    <div class="file-list">
-                        <strong>Top CSV:</strong>
-                        {% if metrology.top_csv_file %}
-                            <a href="{{ url_for('static', filename=metrology.top_csv_file) }}" download>
-                                📄 {{ metrology.top_csv_file.split('/')[-1] }}
-                            </a>
-                        {% else %}
-                            ❌ No CSV
-                        {% endif %}
-                    </div>
-                    <div class="file-list">
-                        <strong>Bottom CSV:</strong>
-                        {% if metrology.bottom_csv_file %}
-                            <a href="{{ url_for('static', filename=metrology.bottom_csv_file) }}" download>
-                                📄 {{ metrology.bottom_csv_file.split('/')[-1] }}
-                            </a>
-                        {% else %}
-                            ❌ No CSV
-                        {% endif %}
-                    </div>
+                    <!-- Right Column -->
+                    <div class="tile-content">
+                        <p><strong>Temperature/Humidity/Dew Point:</strong> {{ metrology.temperature }} °C / {{ metrology.humidity }} % / {{ metrology.dew_point }} °C</p>
+                        <div class="file-list">
+                            <strong>Top CSV File:</strong>
+                            {% if metrology.top_csv_file %}
+                                <a href="{{ metrology.top_csv_file }}" download>📄 Download</a>
+                            {% else %}
+                                ❌ No File
+                            {% endif %}
+                        </div>
+                        <div class="file-list">
+                            <strong>Bottom CSV File:</strong>
+                            {% if metrology.bottom_csv_file %}
+                                <a href="{{ metrology.bottom_csv_file }}" download>📄 Download</a>
+                            {% else %}
+                                ❌ No File
+                            {% endif %}
+                        </div>
 
-                    <!-- Images & File Attachments -->
-                    <div class="image-container">
-                        <strong>Files:</strong>
-                        {% if metrology.files %}
-                            <img src="{{ metrology.files }}" alt="Metrology Files" class="image-preview" onclick="openModal('{{ metrology.files }}')">
-                        {% else %}
-                            <span style="color: gray;">No Image</span>
-                        {% endif %}
-                    </div>
+                        <!-- Images -->
+                        <div class="image-container">
+                            <strong>Test Images:</strong>
+                            {% if metrology.images and metrology.images|length > 0 %}
+                                {% for img in metrology.images %}
+                                    <img src="{{ img }}" alt="Test Image" onclick="openModal('{{ img }}')">
+                                {% endfor %}
+                            {% else %}
+                                ❌ No Images
+                            {% endif %}
+                        </div>
 
-                    <!-- Action Buttons -->
-                    <div class="button-group">
+                        <!-- Display Text Files -->
+                        <div class="text-container">
+                            <strong>Test Logs:</strong>
+                            {% if metrology.text_files and metrology.text_files|length > 0 %}
+                                {% for txt in metrology.text_files %}
+                                    <div class="text-box">
+                                        <p><strong>File: {{ txt.split('/')[-1] }}</strong></p>
+                                        <button onclick="fetchText('{{ txt }}', '{{ txt.split('/')[-1] }}')">View Log</button>
+                                    </div>
+                                {% endfor %}
+                            {% else %}
+                                ❌ No Text Files
+                            {% endif %}
+                        </div>
+
+                        <!-- Action Buttons
+                     <div class="button-group">
                         <button class="btn btn-action1">Action1</button>
                         <button class="btn btn-action2">Action2</button>
+                    </div> -->
+
                     </div>
                 </div>
                 {% endfor %}
@@ -89,6 +106,15 @@
         <img class="modal-content" id="fullImage">
     </div>
 
+    <!-- Modal for Text File Popup -->
+    <div id="textModal" class="modal" onclick="closeTextModal(event)">
+        <div class="modal-overlay"></div>
+        <div class="modal-content" onclick="event.stopPropagation();">
+            <span class="close" onclick="closeTextModal()">&times;</span>
+            <pre id="textFileContent">Loading...</pre>
+        </div>
+    </div>
+
     <script>
         function openModal(imageSrc) {
             var modal = document.getElementById("imageModal");
@@ -99,6 +125,25 @@
 
         function closeModal() {
             document.getElementById("imageModal").style.display = "none";
+        }
+
+        function fetchText(fileUrl, fileName) {
+            fetch(fileUrl)
+                .then(response => response.text())
+                .then(text => {
+                    document.getElementById("textFileContent").textContent = text;
+                    document.getElementById("textModal").style.display = "flex";
+                })
+                .catch(error => {
+                    document.getElementById("textFileContent").textContent = "Error loading file: " + fileName;
+                });
+        }
+
+        function closeTextModal(event) {
+            var modal = document.getElementById("textModal");
+            if (event.target === modal || event.target.classList.contains("close")) {
+                modal.style.display = "none";
+            }
         }
     </script>
 

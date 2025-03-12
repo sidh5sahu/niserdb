@@ -1,6 +1,6 @@
 import sqlite3
 from flask import render_template, request
-from utilities.tools import get_material_images, get_sensor_iv_tests , get_sensor_hv_isolation_tests , get_needle_metrology , get_skeleton_tests , get_kapton_gluing_data , get_sensor_hv_tail_bonding , get_noise_test , get_sensor_hv_tail_encapsulation , get_hybrid_gluing
+from utilities.tools import get_material_images, get_sensor_iv_tests , get_sensor_hv_isolation_tests , get_needle_metrology , get_skeleton_tests , get_kapton_gluing_data , get_sensor_hv_tail_bonding , get_noise_test , get_sensor_hv_tail_encapsulation , get_hybrid_gluing , get_sensor_gluing_data
 
 MATERIAL_ID_MAPPING = {
         "VSensorTable": "sensor_id",
