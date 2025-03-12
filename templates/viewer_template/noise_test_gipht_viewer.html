@@ -9,6 +9,32 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Noise Test GIPHT Information</title>
     {% include "common_styles.html" %}
+    <style>
+        .info-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: space-between;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
+            background-color: #f8f9fa;
+        }
+        .info-box {
+            flex: 1;
+            min-width: 300px;
+        }
+        .info-box img {
+            max-width: 100px;
+            height: auto;
+            margin: 5px;
+            cursor: pointer;
+        }
+        .info-box a {
+            display: inline-block;
+            margin-right: 10px;
+        }
+    </style>
 </head>
 <body>
 
@@ -23,46 +49,43 @@
         <h3>Noise Test GIPHT Information</h3>
 
         {% if noise_test_gipht %}
-        <div class="tile-container">
             {% for test in noise_test_gipht %}
-            <div class="tile">
-                <h5>ID: {{ test.test_id }}</h5>
-                <p><strong>GIPHT Version:</strong> {{ test.gipht_version }}</p>
-                <p><strong>Run Type:</strong> {{ test.run_type }}</p>
-                <p><strong>Comment:</strong> {{ test.test_comment }}</p>
-                <p><strong>Station:</strong> {{ test.station_name }}</p>
-                <p><strong>User:</strong> {{ test.username }}</p>
-                <p><strong>Date:</strong> {{ test.working_datetime }}</p>
-                <p><strong>Temp/Humidity/Dew ID:</strong> {{ test.temp_humi_dew_id }}</p>
-                <p><strong>Hybrid Gluing ID:</strong> {{ test.hybrid_gluing_name }}</p>
+            <div class="info-container">
+                <div class="info-box">
+                    <h5><strong>ID:</strong> {{ test.test_id }}</h5>
+                    <p><strong>User:</strong> {{ test.username }}</p>
+                    <p><strong>GIPHT Version:</strong> {{ test.gipht_version }}</p>
+                    <p><strong>Run Type:</strong> {{ test.run_type }}</p>
+                    <p><strong>Station:</strong> {{ test.station_name }}</p>
+                    <p><strong>Date:</strong> {{ test.working_datetime }}</p>
+                    <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
+                    <p><strong>Hybrid Gluing ID:</strong> {{ test.hybrid_gluing_name }}</p>
+                </div>
 
-                <!-- Downloadable Files -->
-                {% if test.arduino_yml_file %}
-                    <a href="{{ test.arduino_yml_file }}" download="{{ test.arduino_yml_file.split('/')[-1] }}">Download Arduino File</a>
-                {% endif %}
-                {% if test.hv_yml_file %}
-                    <a href="{{ test.hv_yml_file }}" download="{{ test.hv_yml_file.split('/')[-1] }}">Download HV File</a>
-                {% endif %}
-                {% if test.lv_yml_file %}
-                    <a href="{{ test.lv_yml_file }}" download="{{ test.lv_yml_file.split('/')[-1] }}">Download LV File</a>
-                {% endif %}
-                {% if test.iv_yml_file %}
-                    <a href="{{ test.iv_yml_file }}" download="{{ test.iv_yml_file.split('/')[-1] }}">Download IV File</a>
-                {% endif %}
-                {% if test.root_file %}
-                    <a href="{{ test.root_file }}" download="{{ test.root_file.split('/')[-1] }}">Download Root File</a>
-                {% endif %}
+                <div class="info-box">
+                    <p><strong>Temp/Humidity/Dew ID:</strong> {{ test.temp_humi_dew_id }}</p>
+                    {% if test.arduino_yml_file %}
+                        <p><strong>Arduino YML File:</strong> <a href="{{ test.arduino_yml_file }}" download>Download</a></p>
+                    {% endif %}
+                    {% if test.hv_yml_file %}
+                        <p><strong>HV YML File:</strong> <a href="{{ test.hv_yml_file }}" download>Download</a></p>
+                    {% endif %}
+                    {% if test.lv_yml_file %}
+                        <p><strong>LV YML File:</strong> <a href="{{ test.lv_yml_file }}" download>Download</a></p>
+                    {% endif %}
+                    {% if test.iv_yml_file %}
+                        <p><strong>IV YML File:</strong> <a href="{{ test.iv_yml_file }}" download>Download</a></p>
+                    {% endif %}
+                    {% if test.root_file %}
+                        <p><strong>Root File:</strong> <a href="{{ test.root_file }}" download>Download</a></p>
+                    {% endif %}
+                </div>
+            </div>
 
-                <!-- Additional Test Files -->
-                {% if test.downloadable_files and test.downloadable_files|length > 0 %}
-                    {% for file in test.downloadable_files %}
-                        <a href="{{ file }}" download="{{ file.split('/')[-1] }}">Download {{ file.split('/')[-1] }}</a>
-                    {% endfor %}
-                {% endif %}
-
-                <!-- Image Display -->
-                <div class="image-container">
-                    <strong>Images:</strong>
+            <!-- Image Display -->
+            <div class="info-container">
+                <div class="info-box">
+                    <p><strong>Test Images:</strong></p>
                     {% if test.test_images and test.test_images|length > 0 %}
                         {% for img in test.test_images %}
                             <img src="{{ img }}" onclick="openImageModal('{{ img }}')">
@@ -72,8 +95,13 @@
                     {% endif %}
                 </div>
             </div>
+
+            <div class="info-container">
+                <div class="info-box">
+                    <p><strong>Comments:</strong> {{ test.test_comment }}</p>
+                </div>
+            </div>
             {% endfor %}
-        </div>
         {% else %}
         <p>⚠️ No Noise Test GIPHT records found.</p>
         {% endif %}

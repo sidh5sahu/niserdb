@@ -481,6 +481,9 @@ def get_kapton_gluing_data():
         )
 
         results = cursor.fetchall()
+        columns = [desc[0] for desc in cursor.description]
+        print("Columns Retrieved:", columns)
+        print("Total Records Retrieved:", len(results))
 
         for row in results:
             (
@@ -752,7 +755,7 @@ def get_noise_test():
                 nt.temp_humi_dew_id AS test_temp_humi_dew_id, nt.hybrid_gluing_id AS test_hybrid_gluing_id,
                 nt.station_id AS test_station_id,
 
-                st.station_name, u.username,
+                st.station_name, u.username,th.temperature, th.dew_point, th.humidity,
                 COALESCE(d.working_datetime, 'N/A') AS working_datetime,
                 COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
 
@@ -760,6 +763,7 @@ def get_noise_test():
             LEFT JOIN DateTimeTable d ON nt.date_time_id = d.id
             LEFT JOIN StationTable st ON nt.station_id = st.id
             LEFT JOIN UserTable u ON nt.user_id = u.id
+            LEFT JOIN TempHumiDewTable th ON nt.temp_humi_dew_id = th.id
         """)
 
         results = cursor.fetchall()
@@ -805,6 +809,91 @@ def download_noise_test_file(filename):
     if os.path.exists(file_path):
         return send_from_directory(
             NOISE_TEST_UPLOAD_FOLDER, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404
+
+
+def get_hybrid_gluing():
+
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    hybrid_gluing = []
+
+    try:
+        cursor.execute("""
+            SELECT
+                hg.id AS test_id, hg.module_id, hg.glue_prepared_at, hg.files AS test_files,
+                hg.comment AS test_comment, hg.user_id, hg.datetime_id,
+                hg.temp_humi_dew_id, hg.glue_part_A_id, hg.glue_part_B_id,
+                hg.sensor_gluing_id, hg.skeleton_id, hg.jig_id, hg.station_id,
+
+                st.station_name, u.username,
+                sk.skeleton_id, j.name,
+
+                COALESCE(d.working_datetime, 'N/A') AS working_datetime,
+                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
+                COALESCE(gA.glue_batch_id, 'Unknown Glue Batch A') AS glue_part_A_batch,
+                COALESCE(gB.glue_batch_id, 'Unknown Glue Batch B') AS glue_part_B_batch
+
+            FROM HybridGluingTable hg
+            LEFT JOIN DateTimeTable d ON hg.datetime_id = d.id
+            LEFT JOIN StationTable st ON hg.station_id = st.id
+            LEFT JOIN UserTable u ON hg.user_id = u.id
+            LEFT JOIN SensorGluingTable sg ON hg.sensor_gluing_id = sg.id
+            LEFT JOIN SkeletonTable sk ON hg.skeleton_id = sk.id
+            LEFT JOIN JigTable j ON hg.jig_id = j.id
+            LEFT JOIN GlueTable gA ON hg.glue_part_A_id = gA.id
+            LEFT JOIN GlueTable gB ON hg.glue_part_B_id = gB.id
+        """)
+
+        results = cursor.fetchall()
+        columns = [desc[0] for desc in cursor.description]
+        print("Columns Retrieved:", columns)
+        print("Total Records Retrieved:", len(results))
+
+        for row in results:
+            data = dict(zip(columns, row))
+            print("\nRetrieved Data Keys:", list(data.keys()))
+
+            # Process individual file paths
+            if data["test_files"]:
+                file_names = data["test_files"].split(",")
+                data["test_images"] = [
+                    f"/download_hybrid_gluing_file/{img.strip()}"
+                    for img in file_names
+                ]
+                data["downloadable_files"] = [
+                    f"/download_hybrid_gluing_file/{file.strip()}"
+                    for file in file_names
+                ]
+            else:
+                data["test_images"] = []
+                data["downloadable_files"] = []
+
+            print("Image Files Processed:", data["test_images"])
+            print("Downloadable Files Processed:", data["downloadable_files"])
+
+            hybrid_gluing.append(data)
+
+    except sqlite3.Error as e:
+        print(f"Database Error: {e}")
+    finally:
+        cursor.close()
+        conn.close()
+
+    print(f"Total Hybrid Gluing Records Retrieved: {len(hybrid_gluing)}")  # Debugging statement
+    return hybrid_gluing
+
+
+def download_hybrid_gluing_file(filename):
+    """
+    Route to download files from the Hybrid Gluing upload folder.
+    """
+    file_path = os.path.join(HYBRID_GLUING_UPLOAD_FOLDER, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            HYBRID_GLUING_UPLOAD_FOLDER, filename, as_attachment=True
         )
     else:
         return "File Not Found", 404
