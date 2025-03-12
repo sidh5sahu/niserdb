@@ -1,7 +1,7 @@
 import datetime
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash
-from main import app  # Import `app`, `db`, and `User` from `main.py`
+from app import app  # Import `app`, `db`, and `User` from `main.py`
 from database_table_workflow_form import db, UserTable
 
 def add_user(username, plain_password, name):
