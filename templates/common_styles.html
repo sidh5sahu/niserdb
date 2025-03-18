@@ -1,63 +1,157 @@
-
 <style>
+    /* General Styling */
     body {
         font-family: Arial, sans-serif;
-        background-color: rgb(18, 62, 193);
+        background-color: rgb(240, 240, 240);
         padding: 20px;
     }
+
+    /* Navbar Styling (Matching postlogin_base.html) */
+    .navbar {
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .navbar-brand {
+        font-size: 1.5rem;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+    }
+
+    .navbar-brand img {
+        width: auto;
+        height: 40px;
+        margin-right: 10px;
+    }
+
+    /* Breadcrumb Styling */
+    .breadcrumb {
+        background: none;
+        font-size: 16px;
+        font-weight: 500;
+    }
+
+    .breadcrumb a {
+        color: #007bff;
+        text-decoration: none;
+    }
+
+    .breadcrumb a:hover {
+        text-decoration: underline;
+    }
+
+    /* Container Styling */
     .container {
-        max-width: 95%;
+        max-width: 90%;
         margin: 0 auto;
         background-color: #fff;
-        border-radius: 8px;
-        padding: 20px;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        border-radius: 0px;
+
+
     }
-    h3 {
+    /* Page Headings */
+    h2, h3 {
         color: #333;
         text-align: center;
-        font-size: 22px; /* Increased */
+        font-size: 24px;
+        font-weight: bold;
+        margin-bottom: 20px;
     }
-    /* Tile Layout */
+
+    /* Custom Heading */
+    .custom-heading {
+        text-align: center;
+        color: white;
+        background-color: #007bff;
+        padding: 12px 20px;
+        border-radius: 5px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Workflow Box Styling */
+    .long-box {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+        max-width: 900px;
+        height: auto;
+        padding: 30px;
+        background-color: #f8f9fa;
+        border-radius: 10px;
+        box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
+        margin: auto;
+    }
+
+    .link-box {
+        width: 100%;
+        text-align: center;
+        padding: 12px;
+        font-size: 20px;
+        margin-bottom: 10px;
+        border-radius: 5px;
+        background: linear-gradient(to right, #ffffff, #f8f9fa);
+        color: #007bff;
+        text-decoration: none;
+        transition: all 0.3s ease-in-out;
+        font-weight: bold;
+        border: 1px solid #ddd;
+    }
+
+    /* Hover Effect: Changes background to black and text to white */
+    .link-box:hover {
+        background-color: black !important;
+        color: rgb(14, 14, 149) !important;
+        transform: scale(1.05);
+    }
+
+    /* Tile Layout for Data Display */
     .tile {
         background-color: #ffffff;
         border-radius: 10px;
         box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
         padding: 20px;
         display: grid;
-        grid-template-columns: 1fr 1fr; /* Two columns inside the tile */
+        grid-template-columns: 1fr 1fr;
         gap: 10px;
         width: 100%;
         box-sizing: border-box;
-        margin-bottom: 15px; /* Reduced space between tiles */
+        margin-bottom: 15px;
     }
+
     .tile-content {
         display: flex;
         flex-direction: column;
     }
+
     .tile h4 {
         color: #007bff;
-        font-size: 20px; /* Increased font size for ID */
+        font-size: 20px;
         font-weight: bold;
+    }
 
-    }
     .tile-content p {
-        margin: 3px 0; /* Reduce space between lines */
-        font-size: 16px; /* Increased general font size */
+        margin: 3px 0;
+        font-size: 16px;
     }
+
+    /* Styling for Lists & Tables */
     .file-list, .image-container, .text-container {
         margin-top: 5px;
         display: flex;
         flex-wrap: wrap;
         gap: 5px;
     }
-    .file-list a, .image-container img , .text-container button {
+
+    .file-list a, .image-container img, .text-container button {
         text-decoration: none;
         color: #007bff;
         font-weight: bold;
         display: inline-block;
-        font-size: 15px; /* Increased file label size */
+        font-size: 15px;
     }
+
+    /* Image Display and Hover Effect */
     .image-container img {
         width: 100px;
         height: auto;
@@ -66,9 +160,11 @@
         cursor: pointer;
         transition: transform 0.2s;
     }
+
     .image-container img:hover {
         transform: scale(1.1);
     }
+
     /* Modal Styling */
     .modal {
         display: none;
@@ -82,6 +178,7 @@
         justify-content: center;
         align-items: center;
     }
+
     .modal-content {
         max-width: 80%;
         max-height: 80%;
@@ -99,6 +196,8 @@
         max-height: 400px;
         overflow-y: auto;
     }
+
+    /* Close Button for Modal */
     .close {
         position: absolute;
         top: 20px;
@@ -108,41 +207,56 @@
         font-weight: bold;
         cursor: pointer;
     }
+
+    /* Responsive Adjustments */
     @media (max-width: 900px) {
         .tile {
-            grid-template-columns: 1fr; /* Single column for smaller screens */
+            grid-template-columns: 1fr;
         }
     }
 
     /* Adjust modal positioning to prevent overlap with header */
-    #imageModal  {
+    #imageModal {
         display: none;
         position: fixed;
         z-index: 1000;
         left: 0;
-        top: 10vh; /* Lowered modal to prevent header overlap */
+        top: 10vh;
         width: 100%;
         height: 90vh;
-        background-color: rgba(0,0,0,0.8);
+        background-color: rgba(0, 0, 0, 0.8);
         align-items: center;
         justify-content: center;
     }
-    /*Adjust modal positioning to prevent overlap with header */
+
     #textModal {
         display: none;
         position: fixed;
         z-index: 1000;
         left: 0;
-        top: 10vh; /* Lowered modal to prevent header overlap */
+        top: 10vh;
         width: 100%;
         height: 90vh;
-        background-color: rgba(0,0,0,0.8);
+        background-color: rgba(0, 0, 0, 0.8);
         align-items: center;
         justify-content: center;
     }
+
     .modal-content {
         max-width: 80%;
         max-height: 80vh;
         border-radius: 8px;
+    }
+
+    /* Footer Styling */
+    .footer {
+        background: #007bff;
+        color: white;
+        text-align: center;
+        padding: 12px 0;
+        position: relative;
+        width: 100%;
+        bottom: 0;
+        margin-top: 50px;
     }
 </style>

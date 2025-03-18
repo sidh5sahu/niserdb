@@ -1,112 +1,52 @@
 {% extends "postlogin_base.html" %}
 
 {% block content %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Workflow Viewer</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif, bold;
-            margin: 10;
-            padding: 30px;
-            background-color: rgb(240, 240, 240);
-        }
-        .container {
-            max-width: 1000px;
-            margin: 10 auto;
-            background-color: #fff;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-        }
-        h2 {
-            color: #333;
-            text-align: center;
-        }
-        .workflow-list {
-            list-style-type: none;
-            padding: 0;
-        }
-        .workflow-item {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin: 15px 0;
-            padding: 20px;
-            background-color: #f8f9fa;
-            border: 2px solid #ddd;
-            border-radius: 10px;
-            transition: 0.3s;
-            cursor: pointer;
-            font-size: 18px;
-            font-weight: bold;
-        }
-        .workflow-item:hover {
-            background-color: #e9ecef;
-            border-color: #007bff;
-        }
-        .workflow-item a {
-            text-decoration: none;
-            color: #007bff;
-            width: 100%;
-            text-align: left;
-        }
-        .workflow-item span {
-            font-size: 20px;
-            color: #555;
-        }
-        .data-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-        }
-        .data-table th, .data-table td {
-            border: 1px solid #ddd;
-            padding: 8px;
-            text-align: left;
-        }
-        .data-table th {
-            background-color: #f2f2f2;
-        }
-    </style>
-</head>
-<body>
+<main class="mb-4">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
 
-    <div class="container">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb">
-              <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
-              <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
-            </ol>
-          </nav>
-        <h2>Workflow Viewer</h2>
-        <ul class="workflow-list">
-            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Material Receiver') }}">Material Receiver</a> </li>
-            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Visual Inspection') }}">Visual Inspection</a></li>
-            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Kapton Gluing') }}">Kapton Gluing</a></li>
-            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor HV Tail Bonding') }}">Sensor HV Tail Bonding</a></li>
-            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor HV Tail Pull Test') }}">Sensor HV Tail Pull Test</a></li>
-            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor HV Tail Encapsulation') }}">Sensor HV Tail Encapsulation</a></li>
-            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor-Kapton HV Isolation Test') }}">Sensor-Kapton HV Isolation Test</a></li>
-            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor IV Test') }}">Sensor IV Test</a></li>
-            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor Gluing') }}">Sensor Gluing</a></li>
-            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Needle Metrology') }}">Needle Metrology</a></li>
-            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Skeleton Preparation') }}">Skeleton Preparation</a></li>
-            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Skeleton Test') }}">Skeleton Test</a></li>
-            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Hybrid Gluing') }}">Hybrid Gluing</a> </li>
-            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Pull Test') }}">Pull Test</a> </li>
-            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Wire Bonding') }}">Wire Bonding</a> </li>
-            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Module Encapsulation') }}">Module Encapsulation</a></li>
-            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Module Encapsulation Glue Height Test') }}">Module Encapsulation Glue Height Test</a></li>
-            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Noise Test GIPHT') }}">Noise Test GIPHT</a></li>
-            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Module Final') }}">Module Final</a></span></li>
-            <li class="workflow-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Burnin Test') }}">Burnin Test</a></span></li>
-        </ul>
+    </ol>
+  </nav>
+
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-8 col-md-10 mx-auto">
+        <h2 class="custom-heading">Workflow Viewer</h2>
+
+        <div class="container text-center my-5">
+          <div class="long-box">
+            <!-- Links to Workflows -->
+            <a href="{{ url_for('workflow_viewer_route', workflow_name='Material Receiver') }}" class="link-box">Material Receiver</a>
+            <a href="{{ url_for('workflow_viewer_route', workflow_name='Visual Inspection') }}" class="link-box">Visual Inspection</a>
+            <a href="{{ url_for('workflow_viewer_route', workflow_name='Kapton Gluing') }}" class="link-box">Kapton Gluing</a>
+            <a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor HV Tail Bonding') }}" class="link-box">Sensor HV Tail Bonding</a>
+            <a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor HV Tail Pull Test') }}" class="link-box">Sensor HV Tail Pull Test</a>
+            <a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor HV Tail Encapsulation') }}" class="link-box">Sensor HV Tail Encapsulation</a>
+            <a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor-Kapton HV Isolation Test') }}" class="link-box">Sensor-Kapton HV Isolation Test</a>
+            <a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor IV Test') }}" class="link-box">Sensor IV Test</a>
+            <a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor Gluing') }}" class="link-box">Sensor Gluing</a>
+            <a href="{{ url_for('workflow_viewer_route', workflow_name='Needle Metrology') }}" class="link-box">Needle Metrology</a>
+            <a href="{{ url_for('workflow_viewer_route', workflow_name='Skeleton Preparation') }}" class="link-box">Skeleton Preparation</a>
+            <a href="{{ url_for('workflow_viewer_route', workflow_name='Skeleton Test') }}" class="link-box">Skeleton Test</a>
+            <a href="{{ url_for('workflow_viewer_route', workflow_name='Hybrid Gluing') }}" class="link-box">Hybrid Gluing</a>
+            <a href="{{ url_for('workflow_viewer_route', workflow_name='Pull Test') }}" class="link-box">Pull Test</a>
+            <a href="{{ url_for('workflow_viewer_route', workflow_name='Wire Bonding') }}" class="link-box">Wire Bonding</a>
+            <a href="{{ url_for('workflow_viewer_route', workflow_name='Module Encapsulation') }}" class="link-box">Module Encapsulation</a>
+            <a href="{{ url_for('workflow_viewer_route', workflow_name='Module Encapsulation Glue Height Test') }}" class="link-box">Module Encapsulation Glue Height Test</a>
+            <a href="{{ url_for('workflow_viewer_route', workflow_name='Noise Test GIPHT') }}" class="link-box">Noise Test GIPHT</a>
+            <a href="{{ url_for('workflow_viewer_route', workflow_name='Module Final') }}" class="link-box">Module Final</a>
+            <a href="{{ url_for('workflow_viewer_route', workflow_name='Burnin Test') }}" class="link-box">Burnin Test</a>
+          </div>
+        </div>
+
+        <!-- Bootstrap JS (Optional, for interactive features like dropdowns) -->
+        <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.5.2/dist/js/bootstrap.bundle.min.js"></script>
+
+      </div>
     </div>
-
-</body>
-</html>
+  </div>
+</main>
 {% endblock %}

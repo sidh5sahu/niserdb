@@ -85,8 +85,8 @@ def get_sensor_iv_tests():
         cursor.execute(
             """
             SELECT i.id, i.iv_csv, i.files, i.comment, i.datetime_id, i.user_id, i.sensor_id, i.station_id, i.temp_humi_dewid,
-                   COALESCE(d.working_datetime, 'N/A') AS working_datetime,
-                   COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
+                   COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
+                   COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
                    COALESCE(s.sensor_id, 'Unknown Sensor') AS sensor_name,
                    COALESCE(u.username, 'Unknown User') AS username,
                    COALESCE(st.station_name, 'Unknown Station') AS station_name,
@@ -178,8 +178,8 @@ def get_sensor_hv_isolation_tests():
         cursor.execute(
             """
             SELECT i.id, i.hv_csv, i.files, i.comment, i.datetime_id, i.user_id, i.sensor_id, i.station_id, i.temp_humi_dewid,
-                   COALESCE(d.working_datetime, 'N/A') AS working_datetime,
-                   COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
+                   COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
+                   COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
                    COALESCE(s.sensor_id, 'Unknown Sensor') AS sensor_name,
                    COALESCE(u.username, 'Unknown User') AS username,
                    COALESCE(st.station_name, 'Unknown Station') AS station_name,
@@ -278,8 +278,8 @@ def get_needle_metrology():
             SELECT n.id, n.user_id, n.delta_x, n.delta_y, n.rotation, n.top_csv_file, n.bottom_csv_file, n.files, n.comment,
                    n.datetime_id, n.temp_humi_dew_id, n.sensor_gluing_id, n.jig_id, n.station_id,
                    th.temperature, th.dew_point, th.humidity,
-                   COALESCE(d.working_datetime, 'N/A') AS working_datetime,
-                   COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
+                   COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
+                   COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
                    COALESCE(j.name, 'Unknown Jig') AS jig_name,
                    COALESCE(st.station_name, 'Unknown Station') AS station_name,
                    COALESCE(u.username, 'Unknown User') AS username
@@ -289,6 +289,7 @@ def get_needle_metrology():
             LEFT JOIN StationTable st ON n.station_id = st.id
             LEFT JOIN UserTable u ON n.user_id = u.id
             LEFT JOIN TempHumiDewTable th ON n.temp_humi_dew_id = th.id
+            ORDER BY d.working_datetime DESC
         """
         )
 
@@ -363,8 +364,8 @@ def get_skeleton_tests(fetch_only_skeleton=False):
                     COALESCE(seh.seh_id, 'Unknown SEH') AS seh_name,
                     COALESCE(vtrx.vtrx_id, 'Unknown VTRX') AS vtrx_name,
                     COALESCE(gb.ground_balancer_id, 'Unknown Ground Balancer') AS gb_name,
-                    COALESCE(d2.working_datetime, 'N/A') AS skeleton_working_datetime,
-                    COALESCE(d2.record_insertion_datetime, 'N/A') AS skeleton_record_insertion_datetime,
+                    COALESCE(strftime('%Y-%m-%d %H:%M', d2.working_datetime), 'N/A') AS skeleton_working_datetime,
+                    COALESCE(strftime('%Y-%m-%d %H:%M',d2.record_insertion_datetime), 'N/A') AS skeleton_record_insertion_datetime,
                     COALESCE(u.username, 'Unknown User') AS username
 
 
@@ -377,6 +378,7 @@ def get_skeleton_tests(fetch_only_skeleton=False):
                 LEFT JOIN VTRXTable vtrx ON s.vtrx_id = vtrx.id
                 LEFT JOIN GroundBalancerTable gb ON s.ground_balancer_id = gb.id
                 LEFT JOIN TempHumiDewTable th ON s.temp_humi_id = th.id
+                ORDER BY d2.working_datetime DESC
             """
         else:
             # Fetch Skeleton Test + Preparation Records (Original Query)
@@ -402,10 +404,10 @@ def get_skeleton_tests(fetch_only_skeleton=False):
                     COALESCE(vtrx.vtrx_id, 'Unknown VTRX') AS vtrx_name,
                     COALESCE(gb.ground_balancer_id, 'Unknown Ground Balancer') AS gb_name,
 
-                    COALESCE(d1.working_datetime, 'N/A') AS test_working_datetime,
-                    COALESCE(d1.record_insertion_datetime, 'N/A') AS test_record_insertion_datetime,
-                    COALESCE(d2.working_datetime, 'N/A') AS skeleton_working_datetime,
-                    COALESCE(d2.record_insertion_datetime, 'N/A') AS skeleton_record_insertion_datetime,
+                    COALESCE(strftime('%Y-%m-%d %H:%M', d1.working_datetime), 'N/A') AS test_working_datetime,
+                    COALESCE(strftime('%Y-%m-%d %H:%M', d1.record_insertion_datetime), 'N/A') AS test_record_insertion_datetime,
+                    COALESCE(strftime('%Y-%m-%d %H:%M', d2.working_datetime), 'N/A') AS skeleton_working_datetime,
+                    COALESCE(strftime('%Y-%m-%d %H:%M', d2.record_insertion_datetime), 'N/A') AS skeleton_record_insertion_datetime,
 
                     COALESCE(u.username, 'Unknown User') AS username,
                     COALESCE(station.station_name, 'Unknown Station') AS station_name
@@ -422,6 +424,8 @@ def get_skeleton_tests(fetch_only_skeleton=False):
                 LEFT JOIN VTRXTable vtrx ON s.vtrx_id = vtrx.id
                 LEFT JOIN GroundBalancerTable gb ON s.ground_balancer_id = gb.id
                 LEFT JOIN TempHumiDewTable th ON st.temp_humi_id = th.id
+
+                ORDER BY d2.working_datetime DESC
             """
 
         cursor.execute(query)
@@ -462,7 +466,7 @@ def get_kapton_gluing_data():
         cursor.execute(
             """
             SELECT kg.id, kg.glue_prepared_at, kg.cooling_point, kg.files, kg.comment,
-                   kg.date_time_id, kg.user_id, kg.temp_humi_dew_id,
+                   kg.date_time_id AS test_datetime_id, kg.user_id, kg.temp_humi_dew_id,
                    kg.sensor_id, kg.glue_part_A_id, kg.glue_part_B_id,
                    kg.kapton_long_strips_id, kg.kapton_short_strips_id,
                    kg.jig_id, kg.station_id,
@@ -472,7 +476,10 @@ def get_kapton_gluing_data():
                    COALESCE(j.name, 'Unknown Jig') AS jig_name,
                    COALESCE(gA.glue_batch_id, 'Unknown Glue Batch A') AS glue_part_A_batch,
                    COALESCE(gB.glue_batch_id, 'Unknown Glue Batch B') AS glue_part_B_batch,
-                   COALESCE(st.station_name, 'Unknown Station') AS station_name
+                   COALESCE(st.station_name, 'Unknown Station') AS station_name,
+                   COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
+                   COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
+
 
             FROM KaptonGluingTable kg
             LEFT JOIN UserTable u ON kg.user_id = u.id
@@ -481,6 +488,8 @@ def get_kapton_gluing_data():
             LEFT JOIN GlueTable gA ON kg.glue_part_A_id = gA.id
             LEFT JOIN GlueTable gB ON kg.glue_part_B_id = gB.id
             LEFT JOIN StationTable st ON kg.station_id = st.id
+            LEFT JOIN TempHumiDewTable th ON kg.temp_humi_dew_id = th.id
+            LEFT JOIN DateTimeTable d ON kg.date_time_id = d.id
         """
         )
 
@@ -512,6 +521,8 @@ def get_kapton_gluing_data():
                 glue_part_A_batch,
                 glue_part_B_batch,
                 station_name,
+                working_datetime,
+                record_insertion_datetime,
             ) = row
 
             # Process file paths
@@ -545,6 +556,8 @@ def get_kapton_gluing_data():
                     "jig_name": jig_name,
                     "station_id": station_id,
                     "station_name": station_name,
+                    "working_datetime": working_datetime,
+                    "record_insertion_datetime": record_insertion_datetime
                 }
             )
 
@@ -591,8 +604,8 @@ def get_sensor_hv_tail_bonding():
                 j.name AS jig_name, bw.spool_id AS bond_wire_spool,
                 wbt.wedge_tool_id AS wire_bonder_wedge_tool,
                 st.station_name, u.username,
-                COALESCE(d.working_datetime, 'N/A') AS working_datetime,
-                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
+                COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
+                COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
 
             FROM SensorHVTailBondingTable sb
             LEFT JOIN DateTimeTable d ON sb.date_time_id = d.id
@@ -680,8 +693,8 @@ def get_sensor_hv_tail_encapsulation():
                 COALESCE(gB.glue_batch_id, 'Unknown Glue B') AS glue_part_B_batch,
                 COALESCE(st.station_name, 'Unknown Station') AS station_name,
                 COALESCE(u.username, 'Unknown User') AS username,
-                COALESCE(d.working_datetime, 'N/A') AS working_datetime,
-                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
+                COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
+                COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
 
             FROM SensorHVTailEncapsulationTable se
             LEFT JOIN DateTimeTable d ON se.date_time_id = d.id
@@ -760,8 +773,8 @@ def get_noise_test():
                 nt.station_id AS test_station_id,
 
                 st.station_name, u.username,th.temperature, th.dew_point, th.humidity,
-                COALESCE(d.working_datetime, 'N/A') AS working_datetime,
-                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
+                COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
+                COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
 
             FROM NoiseTestGIPHTTable nt
             LEFT JOIN DateTimeTable d ON nt.date_time_id = d.id
@@ -834,8 +847,8 @@ def get_hybrid_gluing():
             st.station_name, u.username, th.temperature, th.dew_point, th.humidity,
             sk.skeleton_id, j.name, sg.bare_module_id,
 
-            COALESCE(d.working_datetime, 'N/A') AS working_datetime,
-            COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
+            COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
+            COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
             COALESCE(gA.glue_batch_id, 'Unknown Glue Batch A') AS glue_part_A_batch,
             COALESCE(gB.glue_batch_id, 'Unknown Glue Batch B') AS glue_part_B_batch
 
@@ -918,8 +931,8 @@ def get_sensor_gluing_data():
             sg.jig_id, sg.glue_part_A_id, sg.glue_part_B_id, sg.station_id,
 
             st.station_name, u.username, s.sensor_id AS top_sensor_name, s2.sensor_id AS bottom_sensor_name,j.name AS jig_name, th.temperature, th.dew_point, th.humidity,
-            COALESCE(d.working_datetime, 'N/A') AS working_datetime,
-            COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
+            COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
+            COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
             COALESCE(gA.glue_batch_id, 'Unknown Glue Batch A') AS glue_part_A_batch,
             COALESCE(gB.glue_batch_id, 'Unknown Glue Batch B') AS glue_part_B_batch
 
