@@ -341,84 +341,95 @@ def download_needle_metrology_file(filename):
         return "File Not Found", 404
 
 
-def get_skeleton_tests():
-
+def get_skeleton_tests(fetch_only_skeleton=False):
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     skeleton_tests = []
 
     try:
-        cursor.execute(
+        if fetch_only_skeleton:
+            # Fetch ONLY Skeleton Preparation records (No Test Data)
+            query = """
+                SELECT
+                    s.id AS skeleton_id, s.skeleton_id AS skeleton_skeleton_id,
+                    s.comment AS skeleton_comment, s.user_id AS skeleton_user_id,
+                    s.datetime_id AS skeleton_datetime_id, s.temp_humi_id AS skeleton_temp_humi_id,
+                    s.vtrx_id, s.carrier_id, s.bending_tool_seh_id, s.bending_tool_gb_id,
+                    s.ground_balancer_id, s.feh_R_id, s.feh_L_id, s.seh_id,
+                    th.temperature, th.dew_point, th.humidity,
+
+                    COALESCE(fehL.feh_id, 'Unknown FEH Left') AS feh_left_name,
+                    COALESCE(fehR.feh_id, 'Unknown FEH Right') AS feh_right_name,
+                    COALESCE(seh.seh_id, 'Unknown SEH') AS seh_name,
+                    COALESCE(vtrx.vtrx_id, 'Unknown VTRX') AS vtrx_name,
+                    COALESCE(gb.ground_balancer_id, 'Unknown Ground Balancer') AS gb_name,
+                    COALESCE(d2.working_datetime, 'N/A') AS skeleton_working_datetime,
+                    COALESCE(d2.record_insertion_datetime, 'N/A') AS skeleton_record_insertion_datetime,
+                    COALESCE(u.username, 'Unknown User') AS username
+
+
+                FROM SkeletonTable s
+                LEFT JOIN DateTimeTable d2 ON s.datetime_id = d2.id
+                LEFT JOIN UserTable u ON s.user_id = u.id
+                LEFT JOIN FEHTable fehL ON s.feh_L_id = fehL.id
+                LEFT JOIN FEHTable fehR ON s.feh_R_id = fehR.id
+                LEFT JOIN SEHTable seh ON s.seh_id = seh.id
+                LEFT JOIN VTRXTable vtrx ON s.vtrx_id = vtrx.id
+                LEFT JOIN GroundBalancerTable gb ON s.ground_balancer_id = gb.id
+                LEFT JOIN TempHumiDewTable th ON s.temp_humi_id = th.id
             """
-    SELECT
-        st.id AS test_id, st.gipht_version,
-        st.lv_yml_file, st.arduino_yml_file, st.root_file,
-        st.files AS test_files, st.comment AS test_comment,
-        st.user_id AS test_user_id, st.datetime_id AS test_datetime_id,
-        st.temp_humi_id AS test_temp_humi_id, st.skeleton_id AS test_skeleton_id,
-        st.station_id AS test_station_id,
+        else:
+            # Fetch Skeleton Test + Preparation Records (Original Query)
+            query = """
+                SELECT
+                    st.id AS test_id, st.gipht_version,
+                    st.lv_yml_file, st.arduino_yml_file, st.root_file,
+                    st.files AS test_files, st.comment AS test_comment,
+                    st.user_id AS test_user_id, st.datetime_id AS test_datetime_id,
+                    st.temp_humi_id AS test_temp_humi_id, st.skeleton_id AS test_skeleton_id,
+                    st.station_id AS test_station_id,
 
-        s.id AS skeleton_id, s.skeleton_id AS skeleton_skeleton_id,
-        s.comment AS skeleton_comment, s.user_id AS skeleton_user_id,
-        s.datetime_id AS skeleton_datetime_id, s.temp_humi_id AS skeleton_temp_humi_id,
-        s.vtrx_id, s.carrier_id, s.bending_tool_seh_id, s.bending_tool_gb_id,
-        s.ground_balancer_id, s.feh_R_id, s.feh_L_id, s.seh_id,
-        th.temperature, th.dew_point, th.humidity,
+                    s.id AS skeleton_id, s.skeleton_id AS skeleton_skeleton_id,
+                    s.comment AS skeleton_comment, s.user_id AS skeleton_user_id,
+                    s.datetime_id AS skeleton_datetime_id, s.temp_humi_id AS skeleton_temp_humi_id,
+                    s.vtrx_id, s.carrier_id, s.bending_tool_seh_id, s.bending_tool_gb_id,
+                    s.ground_balancer_id, s.feh_R_id, s.feh_L_id, s.seh_id,
+                    th.temperature, th.dew_point, th.humidity,
 
-        COALESCE(fehL.feh_id, 'Unknown FEH Left') AS feh_left_name,
-        COALESCE(fehR.feh_id, 'Unknown FEH Right') AS feh_right_name,
-        COALESCE(seh.seh_id, 'Unknown SEH') AS seh_name,
-        COALESCE(vtrx.vtrx_id, 'Unknown VTRX') AS vtrx_name,
-        COALESCE(gb.ground_balancer_id, 'Unknown Ground Balancer') AS gb_name,
+                    COALESCE(fehL.feh_id, 'Unknown FEH Left') AS feh_left_name,
+                    COALESCE(fehR.feh_id, 'Unknown FEH Right') AS feh_right_name,
+                    COALESCE(seh.seh_id, 'Unknown SEH') AS seh_name,
+                    COALESCE(vtrx.vtrx_id, 'Unknown VTRX') AS vtrx_name,
+                    COALESCE(gb.ground_balancer_id, 'Unknown Ground Balancer') AS gb_name,
 
-        COALESCE(d1.working_datetime, 'N/A') AS test_working_datetime,
-        COALESCE(d1.record_insertion_datetime, 'N/A') AS test_record_insertion_datetime,
-        COALESCE(d2.working_datetime, 'N/A') AS skeleton_working_datetime,
-        COALESCE(d2.record_insertion_datetime, 'N/A') AS skeleton_record_insertion_datetime,
+                    COALESCE(d1.working_datetime, 'N/A') AS test_working_datetime,
+                    COALESCE(d1.record_insertion_datetime, 'N/A') AS test_record_insertion_datetime,
+                    COALESCE(d2.working_datetime, 'N/A') AS skeleton_working_datetime,
+                    COALESCE(d2.record_insertion_datetime, 'N/A') AS skeleton_record_insertion_datetime,
 
-        COALESCE(u.username, 'Unknown User') AS username,
-        COALESCE(station.station_name, 'Unknown Station') AS station_name
+                    COALESCE(u.username, 'Unknown User') AS username,
+                    COALESCE(station.station_name, 'Unknown Station') AS station_name
 
-    FROM SkeletonTestTable st
-    LEFT JOIN SkeletonTable s ON st.skeleton_id = s.id
-    LEFT JOIN DateTimeTable d1 ON st.datetime_id = d1.id
-    LEFT JOIN DateTimeTable d2 ON s.datetime_id = d2.id
-    LEFT JOIN UserTable u ON st.user_id = u.id
-    LEFT JOIN StationTable station ON st.station_id = station.id
+                FROM SkeletonTestTable st
+                LEFT JOIN SkeletonTable s ON st.skeleton_id = s.id
+                LEFT JOIN DateTimeTable d1 ON st.datetime_id = d1.id
+                LEFT JOIN DateTimeTable d2 ON s.datetime_id = d2.id
+                LEFT JOIN UserTable u ON st.user_id = u.id
+                LEFT JOIN StationTable station ON st.station_id = station.id
+                LEFT JOIN FEHTable fehL ON s.feh_L_id = fehL.id
+                LEFT JOIN FEHTable fehR ON s.feh_R_id = fehR.id
+                LEFT JOIN SEHTable seh ON s.seh_id = seh.id
+                LEFT JOIN VTRXTable vtrx ON s.vtrx_id = vtrx.id
+                LEFT JOIN GroundBalancerTable gb ON s.ground_balancer_id = gb.id
+                LEFT JOIN TempHumiDewTable th ON st.temp_humi_id = th.id
+            """
 
-    LEFT JOIN FEHTable fehL ON s.feh_L_id = fehL.id
-    LEFT JOIN FEHTable fehR ON s.feh_R_id = fehR.id
-    LEFT JOIN SEHTable seh ON s.seh_id = seh.id
-    LEFT JOIN VTRXTable vtrx ON s.vtrx_id = vtrx.id
-    LEFT JOIN GroundBalancerTable gb ON s.ground_balancer_id = gb.id
-    LEFT JOIN TempHumiDewTable th ON st.temp_humi_id = th.id
-"""
-        )
-
+        cursor.execute(query)
         results = cursor.fetchall()
-
         columns = [desc[0] for desc in cursor.description]
 
         for row in results:
             data = dict(zip(columns, row))
-
-            print("Data Keys Available:", data.keys())
-
-            for file_key in ["lv_yml_file", "arduino_yml_file", "root_file"]:
-                if data[file_key]:
-                    data[file_key] = f"/download_skeleton_test_file/{data[file_key]}"
-                print(f"Processed {file_key}:", data[file_key])
-
-            # Handle multiple test files (images)
-            if data["test_files"]:
-                image_files = data["test_files"].split(",")
-                data["test_images"] = [f"/download_skeleton_test_file/{img.strip()}" for img in image_files
-                ]
-            else:
-                data["test_images"] = []
-
-            print("Processed Test Images:", data["test_images"])
-
             skeleton_tests.append(data)
 
     except sqlite3.Error as e:

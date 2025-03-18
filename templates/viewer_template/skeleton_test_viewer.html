@@ -29,6 +29,7 @@
                   <div class="tile-content">
                       <h4>ID: {{ test.test_id }}</h4>
                       <p><strong>User:</strong> {{ test.username }}</p>
+                      <p><strong>Skeleton ID:</strong> {{ test.skeleton_skeleton_id }}</p>
                       <p><strong>GIPHT Version:</strong> {{ test.gipht_version }}</p>
                       <p><strong>FEH ID Left:</strong> {{ test.feh_left_name }}</p>
                       <p><strong>FEH ID Right:</strong> {{ test.feh_right_name }}</p>
@@ -37,12 +38,14 @@
                       <p><strong>Carrier ID:</strong> {{ test.carrier_id }}</p>
                       <p><strong>Bending Tool SEH ID:</strong> {{ test.bending_tool_seh_id }}</p>
                       <p><strong>Bending Tool GB ID:</strong> {{ test.bending_tool_gb_id }}</p>
-                      <p><strong>Ground Balancer ID:</strong> {{ test.gb_name }}</p>
-                      <p><strong>Working DateTime:</strong> {{ test.skeleton_working_datetime }}</p>
+
+
                   </div>
 
                   <!-- Right Column -->
                   <div class="tile-content">
+                      <p><strong>Ground Balancer ID:</strong> {{ test.gb_name }}</p>
+                      <p><strong>Working DateTime:</strong> {{ test.skeleton_working_datetime }}</p>
                       <p><strong>Station ID:</strong> {{ test.station_name }}</p>
                       <p><strong>Temp/Humidity/Dew ID:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
 

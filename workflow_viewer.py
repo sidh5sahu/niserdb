@@ -205,9 +205,14 @@ def workflow_viewer():
         needle_metrology = get_needle_metrology()
         return render_template('viewer_template/needle_metrology_viewer.html', workflow_name=workflow_name, needle_metrology=needle_metrology)
 
+    elif workflow_name == "Skeleton Preparation":
+        skeleton_preparation = get_skeleton_tests(fetch_only_skeleton=True)  # Fetch Only Skeleton Preparation
+        return render_template('viewer_template/skeleton_preparation_viewer.html', workflow_name=workflow_name, skeleton_preparation=skeleton_preparation)
+
     elif workflow_name == "Skeleton Test":
-        skeleton_test = get_skeleton_tests()
+        skeleton_test = get_skeleton_tests(fetch_only_skeleton=False)  # Fetch All (Skeleton + Test)
         return render_template('viewer_template/skeleton_test_viewer.html', workflow_name=workflow_name, skeleton_tests=skeleton_test)
+
 
     elif workflow_name == "Hybrid Gluing":
         hybrid_gluing = get_hybrid_gluing()
@@ -258,4 +263,6 @@ def workflow_viewer():
             LEFT JOIN DateTimeTable d ON b.datetime_id = d.id;
         """)
         return render_template('viewer_template/burnin_test_viewer.html', workflow_name=workflow_name, burnin_test=burnin_test)
+
+
     return render_template('viewer_template/workflow_viewer.html', workflow_name=workflow_name)
