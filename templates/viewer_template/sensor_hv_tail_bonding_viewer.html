@@ -11,7 +11,15 @@
 <body>
 
   <div class="container">
-      <h3>Sensor HV Tail Bonding Information</h3>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+                <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Sensor HV Tail Bonding Information</li>
+            </ol>
+        </nav>
+
+      <h2 class="custom-heading">Sensor HV Tail Bonding Information</h2>
 
       {% if sensor_hv_tail_bonding %}
           <div class="tile-container">
