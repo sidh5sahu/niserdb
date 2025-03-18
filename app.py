@@ -133,6 +133,7 @@ db.init_app(app)
 migrate = Migrate(app, db)
 
 TABLES = {
+    "ModuleFinalTable": ModuleFinalTable,
     "DateTimeTable": DateTimeTable,
     "TempHumiDewTable": TempHumiDewTable,
     "StationTable": StationTable,
@@ -172,7 +173,6 @@ TABLES = {
     "ModuleEncapsulationGlueHeightTestTable": ModuleEncapsulationGlueHeightTestTable,
     "BondWireTable": BondWireTable,
     "WireBonderWedgeToolTable": WireBonderWedgeToolTable,
-    "ModuleFinalTable": ModuleFinalTable,
     "UserTable": UserTable,
 }
 
@@ -446,7 +446,7 @@ def show_database_table():
     files = os.listdir(directory)
     files = [f for f in files if os.path.isfile(os.path.join(directory, f))]
     selected_table = request.form.get("table_name", "Users")
-    model = TABLES.get(selected_table, UserTable)
+    model = TABLES.get(selected_table, ModuleFinalTable)
     columns = [column.name for column in model.__table__.columns]
     rows = model.query.all()
     rows_data = [{column: getattr(row, column) for column in columns} for row in rows]

@@ -1,4 +1,4 @@
-{% extends "postlogin_base.html" %} 
+{% extends "postlogin_base.html" %}
 
 {% block content %}
 <!DOCTYPE html>
@@ -133,18 +133,19 @@
                 {% for iv in iv_tests %}
                 <div class="tile">
                     <h4>ID: {{ iv.id }}</h4>
-                    
+
                     <p><strong>Inspection Date:</strong> {{ iv.working_datetime }}</p>
                     <p><strong>User:</strong> {{ iv.username }}</p>
                     <p><strong>Sensor:</strong> {{ iv.sensor_name }}</p>
                     <p><strong>Station:</strong> {{ iv.station_name }}</p>
+                    <p><strong>Temperature/Humidity/Dew Point:</strong> {{ iv.temperature }} °C / {{ iv.humidity }} % / {{ iv.dew_point }} °C</p>
                     <p><strong>Comment:</strong> {{ iv.comment if iv.comment else "No Comment" }}</p>
 
                     <!-- CSV File Links -->
                     <div class="file-list">
                         <strong>IV CSV:</strong>
                         {% if iv.iv_csv %}
-                            <a href="{{ url_for('static', filename=iv.iv_csv) }}" download>
+                            <a href="{{iv.iv_csv}}" download>
                                 📄 {{ iv.iv_csv.split('/')[-1] }}
                             </a>
                         {% else %}
@@ -156,14 +157,14 @@
                     <div class="image-container">
                         <strong>Files:</strong>
                         {% if iv.files %}
-                       
+
                         <img src="{{ iv.files }}" alt="IV Test Image" class="image-preview" onclick="openModal('{{ iv.files }}')">
                     {% else %}
                         ❌ No Image
                     {% endif %}
                     </div>
 
-                    
+
                 </div>
                 {% endfor %}
             </div>

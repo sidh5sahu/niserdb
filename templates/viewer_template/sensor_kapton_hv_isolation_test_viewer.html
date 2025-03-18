@@ -134,17 +134,18 @@
                 <div class="tile">
                     <h4>ID: {{ hv.id }}</h4>
 
-                    <p><strong>Inspection Date:</strong> {{ hv.working_datetime }}</p>
+                    <p><strong>Inspection Date:</strong> {{ hv.record_insertion_datetime }}</p>
                     <p><strong>User:</strong> {{ hv.username }}</p>
                     <p><strong>Sensor:</strong> {{ hv.sensor_name }}</p>
                     <p><strong>Station:</strong> {{ hv.station_name }}</p>
+                    <p><strong>Temperature/Humidity/Dew Point:</strong> {{ hv.temperature }} °C / {{ hv.humidity }} % / {{ hv.dew_point }} °C</p>
                     <p><strong>Comment:</strong> {{ hv.comment if hv.comment else "No Comment" }}</p>
 
                     <!-- CSV File Links -->
                     <div class="file-list">
                         <strong>HV CSV:</strong>
                         {% if hv.hv_csv %}
-                            <a href="{{ url_for('static', filename=hv.hv_csv) }}" download>
+                            <a href="{{ hv.hv_csv}}" download>
                                 📄 {{ hv.hv_csv.split('/')[-1] }}
                             </a>
                         {% else %}
