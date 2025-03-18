@@ -77,7 +77,6 @@ def get_material_images(material_id):
 
 
 def get_sensor_iv_tests():
-
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     iv_tests = []
@@ -85,18 +84,22 @@ def get_sensor_iv_tests():
     try:
         cursor.execute(
             """
-            SELECT i.id, i.iv_csv, i.files, i.comment, i.datetime_id, i.user_id, i.sensor_id, i.station_id,
+            SELECT i.id, i.iv_csv, i.files, i.comment, i.datetime_id, i.user_id, i.sensor_id, i.station_id, i.temp_humi_dewid,
                    COALESCE(d.working_datetime, 'N/A') AS working_datetime,
                    COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
                    COALESCE(s.sensor_id, 'Unknown Sensor') AS sensor_name,
                    COALESCE(u.username, 'Unknown User') AS username,
-                   COALESCE(st.station_name, 'Unknown Station') AS station_name
+                   COALESCE(st.station_name, 'Unknown Station') AS station_name,
+                   COALESCE(th.temperature, 'N/A') AS temperature,
+                   COALESCE(th.humidity, 'N/A') AS humidity,
+                   COALESCE(th.dew_point, 'N/A') AS dew_point
             FROM IVTable i
             LEFT JOIN DateTimeTable d ON i.datetime_id = d.id
             LEFT JOIN SensorTable s ON i.sensor_id = s.id
             LEFT JOIN UserTable u ON i.user_id = u.id
             LEFT JOIN StationTable st ON i.station_id = st.id
-        """
+            LEFT JOIN TempHumiDewTable th ON i.temp_humi_dewid = th.id
+            """
         )
 
         results = cursor.fetchall()
@@ -111,11 +114,15 @@ def get_sensor_iv_tests():
                 user_id,
                 sensor_id,
                 station_id,
+                temp_humi_dewid,
                 working_datetime,
                 record_insertion_datetime,
                 sensor_name,
                 username,
                 station_name,
+                temperature,
+                humidity,
+                dew_point,
             ) = row
 
             iv_csv_path = f"/download_sensor_iv_file/{iv_csv}" if iv_csv else None
@@ -136,6 +143,9 @@ def get_sensor_iv_tests():
                     "sensor_name": sensor_name,
                     "station_id": station_id,
                     "station_name": station_name,
+                    "temperature": temperature,
+                    "humidity": humidity,
+                    "dew_point": dew_point,
                 }
             )
     except sqlite3.Error as e:
@@ -167,17 +177,22 @@ def get_sensor_hv_isolation_tests():
     try:
         cursor.execute(
             """
-            SELECT i.id, i.hv_csv, i.files, i.comment, i.datetime_id, i.user_id, i.sensor_id, i.station_id,
+            SELECT i.id, i.hv_csv, i.files, i.comment, i.datetime_id, i.user_id, i.sensor_id, i.station_id, i.temp_humi_dewid,
                    COALESCE(d.working_datetime, 'N/A') AS working_datetime,
                    COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
                    COALESCE(s.sensor_id, 'Unknown Sensor') AS sensor_name,
                    COALESCE(u.username, 'Unknown User') AS username,
-                   COALESCE(st.station_name, 'Unknown Station') AS station_name
+                   COALESCE(st.station_name, 'Unknown Station') AS station_name,
+                   COALESCE(th.temperature, 'N/A') AS temperature,
+                   COALESCE(th.humidity, 'N/A') AS humidity,
+                   COALESCE(th.dew_point, 'N/A') AS dew_point
+
             FROM HVTable i
             LEFT JOIN DateTimeTable d ON i.datetime_id = d.id
             LEFT JOIN SensorTable s ON i.sensor_id = s.id
             LEFT JOIN UserTable u ON i.user_id = u.id
             LEFT JOIN StationTable st ON i.station_id = st.id
+            LEFT JOIN TempHumiDewTable th ON i.temp_humi_dewid = th.id
         """
         )
 
@@ -198,6 +213,10 @@ def get_sensor_hv_isolation_tests():
                 sensor_name,
                 username,
                 station_name,
+                temp_humi_dewid,
+                temperature,
+                humidity,
+                dew_point,
             ) = row
 
             hv_csv_path = (
@@ -222,6 +241,9 @@ def get_sensor_hv_isolation_tests():
                     "sensor_name": sensor_name,
                     "station_id": station_id,
                     "station_name": station_name,
+                    "temperature": temperature,
+                    "humidity": humidity,
+                    "dew_point": dew_point,
                 }
             )
     except sqlite3.Error as e:
