@@ -97,7 +97,7 @@ Simply enable **EditorConfig** support in your editor, and it will automatically
 |-------|----------------------------------|
 | Vim    | `:PlugInstall editorconfig-vim` or `:packadd! editorconfig-vim` |
 | Emacs  | `M-x package-install RET editorconfig` |
-| VSCode | Built-in |
+| VSCode | `ext install EditorConfig.EditorConfig (or search for EditorConfig in the Extensions Marketplace)` |
 | PyCharm | Built-in |
 | Sublime | Built-in |
 
