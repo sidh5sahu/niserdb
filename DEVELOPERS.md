@@ -47,7 +47,7 @@ git push origin feature_name
 ```
 - Use one commit for smallest unit of change.
 
-1. Raise a **Merge Request**  to `testing-branch`.
+1. Raise a **Merge Request**  to `master`.
 
 ## How to Sync local DB with Production DB?
 
