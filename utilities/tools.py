@@ -99,6 +99,7 @@ def get_sensor_iv_tests():
             LEFT JOIN UserTable u ON i.user_id = u.id
             LEFT JOIN StationTable st ON i.station_id = st.id
             LEFT JOIN TempHumiDewTable th ON i.temp_humi_dewid = th.id
+            ORDER BY d.working_datetime DESC
             """
         )
 
@@ -193,6 +194,7 @@ def get_sensor_hv_isolation_tests():
             LEFT JOIN UserTable u ON i.user_id = u.id
             LEFT JOIN StationTable st ON i.station_id = st.id
             LEFT JOIN TempHumiDewTable th ON i.temp_humi_dewid = th.id
+            ORDER BY d.working_datetime DESC
         """
         )
 
@@ -490,6 +492,7 @@ def get_kapton_gluing_data():
             LEFT JOIN StationTable st ON kg.station_id = st.id
             LEFT JOIN TempHumiDewTable th ON kg.temp_humi_dew_id = th.id
             LEFT JOIN DateTimeTable d ON kg.date_time_id = d.id
+            ORDER BY d.working_datetime DESC 
         """
         )
 
@@ -615,6 +618,7 @@ def get_sensor_hv_tail_bonding():
             LEFT JOIN WireBonderWedgeToolTable wbt ON sb.wire_bonder_wedge_tool_id = wbt.id
             LEFT JOIN StationTable st ON sb.station_id = st.id
             LEFT JOIN UserTable u ON sb.user_id = u.id
+            ORDER BY d.working_datetime DESC
         """)
 
         results = cursor.fetchall()
@@ -704,6 +708,7 @@ def get_sensor_hv_tail_encapsulation():
             LEFT JOIN GlueTable gB ON se.glue_part_B_id = gB.id
             LEFT JOIN StationTable st ON se.station_id = st.id
             LEFT JOIN UserTable u ON se.user_id = u.id
+            ORDER BY d.working_datetime DESC
         """)
 
         results = cursor.fetchall()
@@ -781,6 +786,7 @@ def get_noise_test():
             LEFT JOIN StationTable st ON nt.station_id = st.id
             LEFT JOIN UserTable u ON nt.user_id = u.id
             LEFT JOIN TempHumiDewTable th ON nt.temp_humi_dew_id = th.id
+            ORDER BY d.working_datetime DESC
         """)
 
         results = cursor.fetchall()
@@ -862,6 +868,7 @@ def get_hybrid_gluing():
         LEFT JOIN GlueTable gA ON hg.glue_part_A_id = gA.id
         LEFT JOIN GlueTable gB ON hg.glue_part_B_id = gB.id
         LEFT JOIN TempHumiDewTable th ON hg.temp_humi_dew_id = th.id
+        ORDER BY d.working_datetime DESC
     """)
 
     results = cursor.fetchall()
@@ -946,6 +953,7 @@ def get_sensor_gluing_data():
         LEFT JOIN SensorTable s2 ON sg.bottom_sensor_id = s2.id
         LEFT JOIN JigTable j ON sg.jig_id = j.id
         LEFT JOIN TempHumiDewTable th ON sg.temp_humi_dewid = th.id
+        ORDER BY d.working_datetime DESC
     """)
 
     results = cursor.fetchall()
