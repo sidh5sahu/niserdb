@@ -18,53 +18,53 @@
               <li class="breadcrumb-item active" aria-current="page">Kapton Gluing Information</li>
           </ol>
       </nav>
+      <div class="container content-container">
+        <h2 class="custom-heading">Kapton Gluing Information</h2>
 
-      <h2 class="custom-heading">Kapton Gluing Information</h2>
+        {% if kapton_gluing %}
+            <div class="tile-container">
+                {% for test in kapton_gluing %}
+                <div class="tile">
+                    <!-- Left Side Content -->
+                    <div class="tile-content">
+                        <h4>Sensor Name: {{ test.sensor_name }}</h4>
+                        <p><strong>Glue Prepared At:</strong> {{ test.glue_prepared_at }}</p>
+                        <p><strong>Glue Part A Batch:</strong> {{ test.glue_part_A_batch }}</p>
+                        <p><strong>Glue Part B Batch:</strong> {{ test.glue_part_B_batch }}</p>
+                        <p><strong>Cooling Point:</strong> {{ test.cooling_point }}</p>
+                        <p><strong>Kapton Long Strips ID:</strong> {{ test.kapton_long_strips_id }}</p>
+                        <p><strong>Kapton Short Strips ID:</strong> {{ test.kapton_short_strips_id }}</p>
+                        <p><strong>Comment:</strong> {{ test.comment if test.comment else "No Comment" }}</p>
+                    </div>
 
-      {% if kapton_gluing %}
-          <div class="tile-container">
-              {% for test in kapton_gluing %}
-              <div class="tile">
-                  <!-- Left Side Content -->
-                  <div class="tile-content">
-                    <h4>Sensor Name: {{ test.sensor_name }}</h4>
-                      <p><strong>Glue Prepared At:</strong> {{ test.glue_prepared_at }}</p>
-                      <p><strong>Glue Part A Batch:</strong> {{ test.glue_part_A_batch }}</p>
-                      <p><strong>Glue Part B Batch:</strong> {{ test.glue_part_B_batch }}</p>
-                      <p><strong>Cooling Point:</strong> {{ test.cooling_point }}</p>
-                      <p><strong>Kapton Long Strips ID:</strong> {{ test.kapton_long_strips_id }}</p>
-                      <p><strong>Kapton Short Strips ID:</strong> {{ test.kapton_short_strips_id }}</p>
-                      <p><strong>Comment:</strong> {{ test.comment if test.comment else "No Comment" }}</p>
-                  </div>
+                    <!-- Right Side Content -->
+                    <div class="tile-content">
+                        <p><strong>Jig Name:</strong> {{ test.jig_name }}</p>
+                        <p><strong>User Name:</strong> {{ test.username }}</p>
+                        <p><strong>Station Name:</strong> {{ test.station_name }}</p>
+                        <p><strong>Working DateTime:</strong> {{ test.working_datetime }}</p>
+                        <p><strong>ID:</strong> {{ test.test_id }} </p>
 
-                  <!-- Right Side Content -->
-                  <div class="tile-content">
-                      <p><strong>Sensor Name:</strong> {{ test.sensor_name }}</p>
-                      <p><strong>Jig Name:</strong> {{ test.jig_name }}</p>
-                      <p><strong>User Name:</strong> {{ test.username }}</p>
-                      <p><strong>Station Name:</strong> {{ test.station_name }}</p>
-                      <p><strong>Working DateTime:</strong> {{ test.working_datetime }}</p>
-                      <p><strong>ID:</strong> {{ test.test_id }} </p>
-
-                      <!-- Image Attachments -->
-                      <div class="image-container">
-                          <strong>Files:</strong>
-                          {% if test.files and test.files|length > 0 %}
-                              {% for file in test.files %}
-                                  <img src="{{ file }}" alt="Kapton Gluing Image"
-                                       onclick="openModal('{{ file }}')">
-                              {% endfor %}
-                          {% else %}
-                              ❌ No Files Available
-                          {% endif %}
-                      </div>
-                  </div>
-              </div>
-              {% endfor %}
-          </div>
-      {% else %}
-          <p>⚠️ No Kapton Gluing records found.</p>
-      {% endif %}
+                        <!-- Image Attachments -->
+                        <div class="image-container">
+                            <strong>Files:</strong>
+                            {% if test.files and test.files|length > 0 %}
+                                {% for file in test.files %}
+                                    <img src="{{ file }}" alt="Kapton Gluing Image"
+                                        onclick="openModal('{{ file }}')">
+                                {% endfor %}
+                            {% else %}
+                                ❌ No Files Available
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p>⚠️ No Kapton Gluing records found.</p>
+        {% endif %}
+      </div>
   </div>
 
   <!-- Modal for Image Popup -->

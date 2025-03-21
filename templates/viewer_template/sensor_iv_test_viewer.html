@@ -1,71 +1,63 @@
 {% extends "postlogin_base.html" %}
 
 {% block content %}
-<!DOCTYPE html>
-<html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sensor IV Test Information</title>
     {% include "common_styles.html" %}
+
 </head>
+
 <body>
 
-    <div class="container">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
-                <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
-                <li class="breadcrumb-item active" aria-current="page">Sensor IV Test</li>
-            </ol>
-        </nav>
+    <nav aria-label="breadcrumb" class="breadcrumb-container">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Sensor IV Test</li>
+        </ol>
+    </nav>
 
-        <h2 class="custom-heading">Sensor IV Test Information</h2>
+
+    <!-- Main Content -->
+    <div class="container content-container">
+        <h2 class="custom-heading text-center">Sensor IV Test Information</h2>
 
         {% if iv_tests %}
             <div class="tile-container">
                 {% for iv in iv_tests %}
                 <div class="tile">
                     <div class="tile-content">
-                    <h4>Sensor: {{ iv.sensor_name }}</h4>
-                    <p><strong>Date:</strong> {{ iv.working_datetime }}</p>
-                    <p><strong>User:</strong> {{ iv.username }}</p>
-                    <p><strong>Sensor:</strong> {{ iv.sensor_name }}</p>
-                    <p><strong>Station:</strong> {{ iv.station_name }}</p>
-                    <!-- CSV File Links -->
-                    <div class="file-list">
-                        <strong>IV CSV:</strong>
-                        {% if iv.iv_csv %}
-                            <a href="{{iv.iv_csv}}" download>
-                                📄
-                            </a>
-                        {% else %}
-                            ❌ No CSV
-                        {% endif %}
-                    </div>
-
-
-
+                        <h4>Sensor: {{ iv.sensor_name }}</h4>
+                        <p><strong>Date:</strong> {{ iv.working_datetime }}</p>
+                        <p><strong>User:</strong> {{ iv.username }}</p>
+                        <p><strong>Sensor:</strong> {{ iv.sensor_name }}</p>
+                        <p><strong>Station:</strong> {{ iv.station_name }}</p>
+                        <div class="file-list">
+                            <strong>IV CSV:</strong>
+                            {% if iv.iv_csv %}
+                                <a href="{{ iv.iv_csv }}" download>📄</a>
+                            {% else %}
+                                ❌ No CSV
+                            {% endif %}
+                        </div>
                     </div>
 
                     <div class="tile-content">
                         <p><strong>ID:</strong> {{ iv.id }}</p>
-                        <p><strong>Temperature/Humidity/Dew Point:</strong> {{ iv.temperature }} °C / {{ iv.humidity }} % / {{ iv.dew_point }} °C</p>
+                        <p><strong>Temperature/Humidity/Dew Point:</strong> {{ iv.temperature }}°C / {{ iv.humidity }}% / {{ iv.dew_point }}°C</p>
                         <p><strong>Comment:</strong> {{ iv.comment if iv.comment else "No Comment" }}</p>
-
-                        <!-- Images & File Attachments -->
                         <div class="image-container">
                             <strong>Files:</strong>
                             {% if iv.files %}
-
-                            <img src="{{ iv.files }}" alt="IV Test Image" class="image-preview" onclick="openModal('{{ iv.files }}')">
-                        {% else %}
-                            ❌ No Image
-                        {% endif %}
+                                <img src="{{ iv.files }}" alt="IV Test Image" class="image-preview" onclick="openModal('{{ iv.files }}')">
+                            {% else %}
+                                ❌ No Image
+                            {% endif %}
                         </div>
                     </div>
-
-
                 </div>
                 {% endfor %}
             </div>
@@ -94,5 +86,5 @@
     </script>
 
 </body>
-</html>
+
 {% endblock %}

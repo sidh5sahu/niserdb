@@ -6,7 +6,7 @@
     <ol class="breadcrumb">
       <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
       <li class="breadcrumb-item"><a href="{{ url_for('work_flow') }}">Workflow Editor</a></li>
-      
+
       {% if request.args.get('workflow_name') %}
         <li class="breadcrumb-item">
           <a href="{{ url_for('add_data', workflow_name=request.args.get('workflow_name')) }}">
@@ -14,27 +14,28 @@
           </a>
         </li>
       {% endif %}
-      
+
       <!-- If material type exists, display under Visual Inspection -->
       {% if request.args.get('material_type') %}
         <li class="breadcrumb-item active" aria-current="page">
           {{ request.args.get('material_type')
-            .replace('_visual', '') 
-            .replace('_', ' ')       
-            | title                 
+            .replace('_visual', '')
+            .replace('_', ' ')
+            | title
           }}
         </li>
       {% endif %}
     </ol>
   </nav>
 
-    <div class="row justify-content-center">
-      <!-- Adding Flash message here for users trying to register twice -->
+
+        <div class="container content-container">
+
       <div class="col-lg-8 col-md-10 mx-auto text-center">
         <h2 class="custom-heading" id="dynamic-heading">{{ process_name }}</h2>
       </div>
       <div class="col-lg-8 col-md-10 mx-auto">
-        <!--Rendering login form here-->
+
         {{ ckeditor.load() }}
         {{ ckeditor.config(name='comment') }}
         {{ render_form(form, novalidate=True, button_map={"submit": "primary"}) }}
@@ -50,7 +51,7 @@
   document.addEventListener('DOMContentLoaded', function() {
       var materialNameField = document.querySelector('select[name="material_name"]');
       var otherMaterialNameField = document.querySelector('input[name="other_material_name"]').parentElement;
-  
+
       function toggleOtherMaterialField() {
           if (materialNameField.value === 'other') {
               otherMaterialNameField.style.display = 'block';
@@ -58,7 +59,7 @@
               otherMaterialNameField.style.display = 'none';
           }
       }
-  
+
       materialNameField.addEventListener('change', toggleOtherMaterialField);
       toggleOtherMaterialField(); // Initial call to set the correct state
   });
@@ -71,7 +72,7 @@
       var checkIdLabel = document.querySelector('label[for="check_id"]');
       var breadcrumb = document.getElementById('breadcrumb');
       var dynamicHeading = document.getElementById('dynamic-heading');
-  
+
       function updateCheckIdLabel() {
           var selectedItemType = itemTypeField.value;
           if (selectedItemType === 'sensor') {
@@ -105,11 +106,11 @@
               dynamicHeading.textContent = 'Visual Inspection';
           }
       }
-  
-  
+
+
       itemTypeField.addEventListener('change', updateCheckIdLabel);
       updateCheckIdLabel(); // Initial call to set the correct state
   });
   </script>
-  
+
 {% endblock %}
