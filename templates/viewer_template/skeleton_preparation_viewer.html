@@ -26,8 +26,7 @@
               {% for skeleton in skeleton_preparation %}
               <div class="tile">
                   <div class="tile-content">
-                      <h4>ID: {{ skeleton.skeleton_id }}</h4>
-                      <p><strong>Skeleton ID:</strong> {{ skeleton.skeleton_skeleton_id }}</p>
+                      <h4>Skeleton ID: {{ skeleton.skeleton_skeleton_id }}</h4>
                       <p><strong>User:</strong> {{ skeleton.username }}</p>
                       <p><strong>Working DateTime:</strong> {{ skeleton.skeleton_working_datetime }}</p>
                       <p><strong>Temp/Humidity/Dew ID:</strong> {{ skeleton.temperature }} °C / {{ skeleton.humidity }} % / {{ skeleton.dew_point }} °C</p>
@@ -37,7 +36,7 @@
                   </div>
 
                   <div class="tile-content">
-
+                    <p><strong>ID:</strong> {{ skeleton.skeleton_id }}</p>
                       <p><strong>VTRX ID:</strong> {{ skeleton.vtrx_name }}</p>
                       <p><strong>Carrier ID:</strong> {{ skeleton.carrier_id }}</p>
                       <p><strong>Bending Tool SEH:</strong> {{ skeleton.bending_tool_seh_id }}</p>
