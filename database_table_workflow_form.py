@@ -911,6 +911,8 @@ class KaptonGluingTable(db.Model):
     comment: Mapped[str] = mapped_column(Text, nullable=True)  # Comment field
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    dca_upload_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
     # ---------------------------- Parent Tables ---------------------------
     date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
@@ -1154,6 +1156,9 @@ class IVTable(db.Model):
     comment: Mapped[str] = mapped_column(Text, nullable=True)  # Comment field
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    dca_upload_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
+    dca_comment: Mapped[str] = mapped_column(Text, nullable=True)
     # ----------------------------------- Parent Tables ---------------------------
     datetime_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
@@ -1192,6 +1197,8 @@ class SensorGluingTable(db.Model):
     comment: Mapped[str] = mapped_column(Text, nullable=True)  # Comment field
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    dca_upload_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
     # ------------------------- Parent Tables ------------------------------
     datetimeid: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
@@ -1301,6 +1308,9 @@ class NeedleMetrologyTable(db.Model):
     comment: Mapped[str] = mapped_column(String, nullable=True)  # For storing comments
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    dca_upload_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
+    dca_comment: Mapped[str] = mapped_column(Text, nullable=True)
     # --------------------------- Parent tables -----------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="needle_metrology")
@@ -1446,6 +1456,8 @@ class HybridGluingTable(db.Model):
     comment: Mapped[str] = mapped_column(String, nullable=True)
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    dca_upload_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
     # ------------------------------- parent tables----------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="hybrid_gluing")
@@ -1566,6 +1578,9 @@ class PullTestTable(db.Model):
     )  # Optional CSV file upload
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    dca_upload_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
+    dca_comment: Mapped[str] = mapped_column(Text, nullable=True)
     # ------------------ parent table --------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="pull_test")
@@ -1705,6 +1720,9 @@ class NoiseTestGiphtTable(db.Model):
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    dca_upload_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
+    dca_comment: Mapped[str] = mapped_column(Text, nullable=True)
     # Relationship with othertables
     # ------------------- parents ------------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
@@ -1736,6 +1754,8 @@ class ModuleFinalTable(db.Model):
     comment: Mapped[str] = mapped_column(String, nullable=True)
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    dca_upload_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
     # Relationship with othertables
     # ------------------- parents ------------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
@@ -1768,6 +1788,9 @@ class BurninTestTable(db.Model):
     )  #  [module_id] later change it and build better relation
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    dca_upload_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
+    dca_comment: Mapped[str] = mapped_column(Text, nullable=True)
     # ------------------------ parent tables -------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="burnin_test")
