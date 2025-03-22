@@ -247,49 +247,20 @@ def login():
         count_result = db.session.execute(
             db.select(func.count()).select_from(UserTable)
         )
-        count = count_result.scalar()
-        if count == 0:
-            hashed_password = generate_password_hash("niser123@")
-            new_user_data = {
-                "username": "niser",
-                "password": hashed_password,
-                "name": "NISER",
-                "is_active": True,
-            }
-            new_user = save_user_to_db(new_user_data)
-            if not user:
-                print("no user")
+        if user:
+            if not user.is_active:
+                flash("Your account is inactive. Please contact support.")
                 return redirect(url_for("login"))
-        else:
-            print(f"There are {count} users in the database.")
 
-            if user:
-                if not user.is_active:
-                    flash("Your account is inactive. Please contact support.")
-                    return redirect(url_for("login"))
-
-                # Verify password
-                if check_password_hash(user.password, password):
-                    login_user(user)
-                    return redirect(url_for("secrets"))
-                else:
-                    flash("Incorrect password, please try again.")
+            # Verify password
+            if check_password_hash(user.password, password):
+                login_user(user)
+                return redirect(url_for("secrets"))
             else:
-                flash("User does not exist, please check your email.")
+                flash("Incorrect password, please try again.")
+        else:
+            flash("User does not exist, please check your email.")
 
-        # if user:
-        #     if not user.is_active:
-        #         flash("Your account is inactive. Please contact support.")
-        #         return redirect(url_for('login'))
-
-        #     # Verify password
-        #     if user.password == password:
-        #         login_user(user)
-        #         return redirect(url_for('secrets'))
-        #     else:
-        #         flash("Incorrect password, please try again.")
-        # else:
-        #     flash("User does not exist, please check your email.")
     return render_template("login.html")
 
 
@@ -609,8 +580,7 @@ def add_data():
         if form.validate_on_submit():
             data_dict = get_dict_kapton_gluing_form(form)
             print(data_dict)
-            save_kapton_data(data_dict)
-            # SaveToDataBase().save_kapton_gluing_form(form,db, app.config['UPLOADS'])
+            save_kapton_gluing_data(data_dict)
             return redirect(url_for("work_flow"))
 
     elif workflow_name == "Sensor HV Tail Bonding":
@@ -1735,21 +1705,6 @@ def burnin_form_dict(form):
     return data_dict
 
 
-def save_user_to_db(user_data: dict):
-    valid_fields = {column.name for column in UserTable.__table__.columns}
-    filtered_data = {k: v for k, v in user_data.items() if k in valid_fields}
-
-    user = UserTable(**filtered_data)
-
-    try:
-        db.session.add(user)
-        db.session.commit()
-        return user
-    except Exception as e:
-        db.session.rollback()
-        raise e
-
-
 def save_datetime_to_db(working_datetime):
     working_datetime_value = working_datetime
     if not working_datetime_value:
@@ -1812,6 +1767,7 @@ def save_visual_data_to_db(form_dict, material_list):
                 ),
             }
         ),
+        "valid": True,
     }
     print(visual_data["temp_humi_dewid"])
     print(save_datetime_to_db(form_dict.get("working_datetime")))
@@ -1833,7 +1789,7 @@ def save_visual_data_to_db(form_dict, material_list):
         raise e
 
 
-def save_kapton_data(data_dict):
+def save_kapton_gluing_data(data_dict):
     datetime_id = save_datetime_to_db(data_dict.get("working_datetime"))
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
@@ -1843,7 +1799,7 @@ def save_kapton_data(data_dict):
         }
     )
     user_id = get_current_user_id()
-    kapton_record = KaptonGluingTable(
+    kapton_gluing_record = KaptonGluingTable(
         cooling_point=data_dict.get("cooling_point"),
         files=data_dict.get("files"),
         comment=data_dict.get("comment", ""),
@@ -1862,9 +1818,10 @@ def save_kapton_data(data_dict):
         ),  # Convert to int
         jig_id=int(data_dict.get("jig_id")),  # Convert to int
         station_id=int(data_dict.get("station_id")),  # Ensure correct type
+        valid=True,
     )
     try:
-        db.session.add(kapton_record)
+        db.session.add(kapton_gluing_record)
         db.session.commit()
         update_record(
             SensorTable,
@@ -1906,6 +1863,7 @@ def save_sensor_hv_tail_bonding_data(data_dict):
         comment=data_dict.get("comment", ""),
         files=data_dict.get("files", None),
         user_id=get_current_user_id(),
+        valid=True,
     )
     db.session.add(sensor_hv_tail_bonding_record)
     db.session.commit()
@@ -1934,6 +1892,7 @@ def save_sensor_hv_tail_encapsulation_data(data_dict):
         date_time_id=date_time_id,
         temp_humi_dew_id=temp_humi_dew_id,
         user_id=get_current_user_id(),
+        valid=True,
     )
     db.session.add(sensor_hv_tail_encapsulation_record)
     db.session.commit()
@@ -1956,6 +1915,7 @@ def save_hv_data(data_dict):
         station_id=int(data_dict.get("station_id")),
         sensor_id=int(data_dict.get("sensor_id")),
         temp_humi_dewid=temp_humi_dew_id,
+        valid=True,
     )
 
     db.session.add(hv_record)
@@ -1979,6 +1939,7 @@ def save_iv_data(data_dict):
         sensor_id=int(data_dict.get("sensor_id")),
         station_id=int(data_dict.get("station_id")),
         temp_humi_dewid=temp_humi_dew_id,
+        valid=True,
     )
 
     db.session.add(iv_record)
@@ -2016,6 +1977,7 @@ def save_sens_gluing(data_dict):
         ),  # Ensure this is correctly set
         user_id=get_current_user_id(),  # Ensure this is correctly set
         temp_humi_dewid=temp_humi_dew_id,  # Ensure this is correctly set
+        valid=True,
     )
 
     db.session.add(sensor_gluing_record)  # Add record to session
@@ -2047,6 +2009,7 @@ def save_needle_data(data_dict):
         sensor_gluing_id=int(data_dict.get("bare_module_id")),  # Convert to int
         jig_id=int(data_dict.get("jig_id")),  # Convert to int
         station_id=int(data_dict.get("station_id")),  # Convert to int
+        valid=True,
     )
 
     db.session.add(needle_metrology_record)  # Add to session
@@ -2078,6 +2041,7 @@ def save_skeleton_data(data_dict):
         ),  # Ensure this is correctly set
         temp_humi_id=temp_humi_dew_id,  # Ensure this is correctly set
         user_id=get_current_user_id(),  # Ensure this is correctly set
+        valid=True,
     )
     db.session.add(skeleton_record)  # Add to session
     db.session.commit()
@@ -2105,6 +2069,7 @@ def save_skeleton_test_data(data_dict):
         ),  # Ensure this is correctly set
         temp_humi_id=temp_humi_dew_id,  # Ensure this is correctly set
         user_id=get_current_user_id(),  # Ensure this is correctly set
+        valid=True,
     )
     db.session.add(skeleton_test_record)  # Add to session
     db.session.commit()
@@ -2134,6 +2099,7 @@ def save_hybrid_gluing_data(data_dict):
         ),  # Ensure datetime_id is correctly set
         temp_humi_dew_id=temp_humi_dew_id,  # Ensure tempid is correctly set
         user_id=get_current_user_id(),  # Ensure user_id is correctly set
+        valid=True,
     )
     db.session.add(hybrid_gluing_record)  # Add to session
     db.session.commit()  # Commit transaction
@@ -2164,6 +2130,7 @@ def save_module_encapsulation_data(data_dict):
         station_id=int(data_dict.get("station_id")),
         files=data_dict.get("files"),
         comment=data_dict.get("comment"),
+        valid=True,
     )
 
     # Add to session and commit
@@ -2194,6 +2161,7 @@ def save_module_encapsulation_glue_height_test_data(data_dict):
             jig_id=int(data_dict.get("jig_id")),
             files=data_dict.get("files"),
             comment=data_dict.get("comment"),
+            valid=True,
         )
     )
 
@@ -2224,6 +2192,7 @@ def save_pull_test_data(data_dict):
         excel_file=data_dict.get("excel_file"),
         files=data_dict.get("files"),
         user_id=get_current_user_id(),
+        valid=True,
     )
 
     # Add to session and commit
@@ -2252,6 +2221,7 @@ def save_sensor_hv_tail_pull_test_data(data_dict):
         files=data_dict.get("files"),
         excel_file=data_dict.get("excel_file"),
         user_id=get_current_user_id(),
+        valid=True,
     )
 
     # Add to session and commit
@@ -2260,7 +2230,6 @@ def save_sensor_hv_tail_pull_test_data(data_dict):
 
 
 def save_wire_bonding_data(data_dict):
-    # Save temperature, humidity, and dewpoint data
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temperature", 0.0),
@@ -2283,6 +2252,7 @@ def save_wire_bonding_data(data_dict):
         bond_wire_id=data_dict.get("bond_wire_id"),
         wire_bonder_wedge_tool_id=data_dict.get("wire_bonder_wedge_tool_id"),
         user_id=get_current_user_id(),
+        valid=True,
     )
 
     db.session.add(wire_bonding_record)
@@ -2312,6 +2282,7 @@ def save_noise_Gipht_data(data_dict):
         hv_yml_file=data_dict.get("hv_yml_file"),
         lv_yml_file=data_dict.get("lv_yml_file"),
         iv_yml_file=data_dict.get("iv_yml_file"),
+        valid=True,
     )
     db.session.add(noise_test_Gipht_record)
     db.session.commit()
@@ -2329,6 +2300,7 @@ def save_module_final_data(data_dict):
         user_id=get_current_user_id(),
         date_time_id=save_datetime_to_db(data_dict.get("working_datetime")),
         hybrid_gluing_id=data_dict.get("hybrid_gluing_id"),
+        valid=True,
     )
     db.session.add(module_final_record)
     db.session.commit()
@@ -2342,6 +2314,7 @@ def save_station_to_db(form_dict):
         "img_path": form_dict["station_img"],
         "iteration_number": form_dict["station_iteration_number"],
         "operator_id": get_current_user_id(),  # Example user ID
+        "valid": True,
     }
     valid_fields = {column.name for column in StationTable.__table__.columns}
     filtered_data = {k: v for k, v in station_data.items() if k in valid_fields}
@@ -2396,6 +2369,7 @@ def save_material_receiving_data_to_db(form_data_dict):
             }
         ),
         "station_id": form_data_dict["common_data"]["station_id"],
+        "valid": True,
     }
     print(material_data)
     valid_fields = {
@@ -2415,19 +2389,28 @@ def save_material_receiving_data_to_db(form_data_dict):
                     sensor_position=None,
                     sensor_orientation=None,
                     material_receiver_common_id=material_common_id,
+                    valid=True,
                 )
                 for sensor_id in form_data_dict["material_data"]["material_ids"]
             ]
 
         elif form_data_dict["material_type"] == "FEH":
             materials = [
-                FEHTable(feh_id=feh_id, material_receiver_common_id=material_common_id)
+                FEHTable(
+                feh_id=feh_id,
+                material_receiver_common_id=material_common_id,
+                valid=True,
+            )
                 for feh_id in form_data_dict["material_data"]["material_ids"]
             ]
 
         elif form_data_dict["material_type"] == "SEH":
             materials = [
-                SEHTable(seh_id=seh_id, material_receiver_common_id=material_common_id)
+                SEHTable(
+                seh_id=seh_id,
+                material_receiver_common_id=material_common_id,
+                valid=True,
+            )
                 for seh_id in form_data_dict["material_data"]["material_ids"]
             ]
 
@@ -2436,6 +2419,7 @@ def save_material_receiving_data_to_db(form_data_dict):
                 MainBridgeTable(
                     main_bridge_id=bridge_id,
                     material_receiver_common_id=material_common_id,
+                    valid=True,
                 )
                 for bridge_id in form_data_dict["material_data"]["material_ids"]
             ]
@@ -2445,6 +2429,7 @@ def save_material_receiving_data_to_db(form_data_dict):
                 StumpBridgeTable(
                     stump_bridge_id=stump_id,
                     material_receiver_common_id=material_common_id,
+                    valid=True,
                 )
                 for stump_id in form_data_dict["material_data"]["material_ids"]
             ]
@@ -2452,7 +2437,9 @@ def save_material_receiving_data_to_db(form_data_dict):
         elif form_data_dict["material_type"] == "Kapton Strips":
             materials = [
                 KaptonStripsTable(
-                    kapton_id=kapton_id, material_receiver_common_id=material_common_id
+                    kapton_id=kapton_id,
+                    material_receiver_common_id=material_common_id,
+                    valid=True,
                 )
                 for kapton_id in form_data_dict["material_data"]["material_ids"]
             ]
@@ -2465,6 +2452,7 @@ def save_material_receiving_data_to_db(form_data_dict):
                         expiry_date, "%Y-%m-%d"
                     ).date(),
                     material_receiver_common_id=material_common_id,
+                    valid=True,
                 )
                 for glue_id, expiry_date in zip(
                     form_data_dict["material_data"]["material_ids"],
@@ -2480,6 +2468,7 @@ def save_material_receiving_data_to_db(form_data_dict):
                     ).date(),
                     spool_id=spool_id,
                     material_receiver_common_id=material_common_id,
+                    valid=True,
                 )
                 for spool_id, expiry_date in zip(
                     form_data_dict["material_data"]["material_ids"],
@@ -2492,6 +2481,7 @@ def save_material_receiving_data_to_db(form_data_dict):
                 WireBonderWedgeToolTable(
                     wedge_tool_id=wedge_tool_id,
                     material_receiver_common_id=material_common_id,
+                    valid=True,
                 )
                 for wedge_tool_id in form_data_dict["material_data"]["material_ids"]
             ]
@@ -2501,13 +2491,16 @@ def save_material_receiving_data_to_db(form_data_dict):
                     name=jig_name,
                     material_receiver_common_id=material_common_id,
                     user_id=get_current_user_id(),
+                    valid=True,
                 )
                 for jig_name in form_data_dict["material_data"]["material_ids"]
             ]
         elif form_data_dict["material_type"] == "VTRx":
             materials = [
                 VTRxTable(
-                    vtrx_id=vtrx_id, material_receiver_common_id=material_common_id
+                    vtrx_id=vtrx_id,
+                    material_receiver_common_id=material_common_id,
+                    valid=True,
                 )
                 for vtrx_id in form_data_dict["material_data"]["material_ids"]
             ]
@@ -2516,6 +2509,7 @@ def save_material_receiving_data_to_db(form_data_dict):
                 GroundBalancerTable(
                     ground_balancer_id=ground_balancer_id,
                     material_receiver_common_id=material_common_id,
+                    valid=True,
                 )
                 for ground_balancer_id in form_data_dict["material_data"][
                     "material_ids"
@@ -2524,7 +2518,9 @@ def save_material_receiving_data_to_db(form_data_dict):
         elif form_data_dict["material_type"] == "Other":
             materials = [
                 OtherTable(
-                    material_id=other_id, material_receiver_common_id=material_common_id
+                    material_id=other_id,
+                    material_receiver_common_id=material_common_id,
+                    valid=True,
                 )
                 for other_id in form_data_dict["material_data"]["material_ids"]
             ]
