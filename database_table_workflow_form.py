@@ -1505,6 +1505,139 @@ class HybridGluingTable(db.Model):
     burnin_test = relationship("BurninTestTable", back_populates="hybrid_gluing")
 
 
+class WireBondingTable(db.Model):
+    __tablename__ = "WireBondingTable"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # fields
+    comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
+    files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
+    status: Mapped[str] = mapped_column(String(255), nullable=True)
+    valid: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    # ------------------ parent table --------------------------------
+    user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
+    user = relationship("UserTable", back_populates="wire_bonding")
+    date_time_id: Mapped[int] = mapped_column(
+        ForeignKey("DateTimeTable.id"), nullable=False
+    )
+    date_time = relationship("DateTimeTable", back_populates="wire_bonding")
+    temp_humi_dew_id: Mapped[int] = mapped_column(
+        ForeignKey("TempHumiDewTable.id"), nullable=False
+    )
+    temp_humi_dew = relationship("TempHumiDewTable", back_populates="wire_bonding")
+    hybrid_gluing_id: Mapped[int] = mapped_column(
+        ForeignKey("HybridGluingTable.id"), nullable=False
+    )
+    hybrid_gluing = relationship("HybridGluingTable", back_populates="wire_bonding")
+    top_jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
+    top_jig = relationship(
+        "JigTable", foreign_keys=[top_jig_id], back_populates="wire_bonding_top"
+    )
+    bottom_jig_id: Mapped[int] = mapped_column(
+        ForeignKey("JigTable.id"), nullable=False
+    )
+    bottom_jig = relationship(
+        "JigTable", foreign_keys=[bottom_jig_id], back_populates="wire_bonding_bottom"
+    )
+    bond_wire_id: Mapped[int] = mapped_column(
+        ForeignKey("BondWireTable.id"), nullable=False
+    )
+    bond_wire = relationship("BondWireTable", back_populates="wire_bonding")
+    wire_bonder_wedge_tool_id: Mapped[int] = mapped_column(
+        ForeignKey("WireBonderWedgeToolTable.id"), nullable=False
+    )
+    wire_bonder_wedge_tool = relationship(
+        "WireBonderWedgeToolTable", back_populates="wire_bonding"
+    )
+    station_id: Mapped[int] = mapped_column(
+        ForeignKey("StationTable.id"), nullable=False
+    )
+    station = relationship("StationTable", back_populates="wire_bonding")
+
+
+class PullTestTable(db.Model):
+    __tablename__ = "PullTestTable"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # fields
+    quadrant: Mapped[str] = mapped_column(String, nullable=False)
+    comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
+    files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
+    excel_file: Mapped[str] = mapped_column(
+        String, nullable=True
+    )  # Optional CSV file upload
+    status: Mapped[str] = mapped_column(String(255), nullable=True)
+    valid: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    # ------------------ parent table --------------------------------
+    user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
+    user = relationship("UserTable", back_populates="pull_test")
+    date_time_id: Mapped[int] = mapped_column(
+        ForeignKey("DateTimeTable.id"), nullable=False
+    )
+    date_time = relationship("DateTimeTable", back_populates="pull_test")
+    temp_humi_dew_id: Mapped[int] = mapped_column(
+        ForeignKey("TempHumiDewTable.id"), nullable=False
+    )
+    temp_humi_dew = relationship("TempHumiDewTable", back_populates="pull_test")
+    hybrid_gluing_id: Mapped[int] = mapped_column(
+        ForeignKey("HybridGluingTable.id"), nullable=False
+    )
+    hybrid_gluing = relationship("HybridGluingTable", back_populates="pull_test")
+    station_id: Mapped[int] = mapped_column(
+        ForeignKey("StationTable.id"), nullable=False
+    )
+    station = relationship("StationTable", back_populates="pull_test")
+    jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
+    jig = relationship("JigTable", back_populates="pull_test")
+
+
+class WireBondingTable(db.Model):
+    __tablename__ = "WireBondingTable"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # fields
+    comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
+    files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
+    status: Mapped[str] = mapped_column(String(255), nullable=True)
+    valid: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    # ------------------ parent table --------------------------------
+    user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
+    user = relationship("UserTable", back_populates="wire_bonding")
+    date_time_id: Mapped[int] = mapped_column(
+        ForeignKey("DateTimeTable.id"), nullable=False
+    )
+    date_time = relationship("DateTimeTable", back_populates="wire_bonding")
+    temp_humi_dew_id: Mapped[int] = mapped_column(
+        ForeignKey("TempHumiDewTable.id"), nullable=False
+    )
+    temp_humi_dew = relationship("TempHumiDewTable", back_populates="wire_bonding")
+    hybrid_gluing_id: Mapped[int] = mapped_column(
+        ForeignKey("HybridGluingTable.id"), nullable=False
+    )
+    hybrid_gluing = relationship("HybridGluingTable", back_populates="wire_bonding")
+    top_jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
+    top_jig = relationship(
+        "JigTable", foreign_keys=[top_jig_id], back_populates="wire_bonding_top"
+    )
+    bottom_jig_id: Mapped[int] = mapped_column(
+        ForeignKey("JigTable.id"), nullable=False
+    )
+    bottom_jig = relationship(
+        "JigTable", foreign_keys=[bottom_jig_id], back_populates="wire_bonding_bottom"
+    )
+    bond_wire_id: Mapped[int] = mapped_column(
+        ForeignKey("BondWireTable.id"), nullable=False
+    )
+    bond_wire = relationship("BondWireTable", back_populates="wire_bonding")
+    wire_bonder_wedge_tool_id: Mapped[int] = mapped_column(
+        ForeignKey("WireBonderWedgeToolTable.id"), nullable=False
+    )
+    wire_bonder_wedge_tool = relationship(
+        "WireBonderWedgeToolTable", back_populates="wire_bonding"
+    )
+    station_id: Mapped[int] = mapped_column(
+        ForeignKey("StationTable.id"), nullable=False
+    )
+    station = relationship("StationTable", back_populates="wire_bonding")
+
+
 class ModuleEncapsulationTable(db.Model):
     __tablename__ = "ModuleEncapsulationTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -1604,90 +1737,6 @@ class ModuleEncapsulationGlueHeightTestTable(db.Model):
     jig = relationship(
         "JigTable", back_populates="module_encapsulation_glue_height_test"
     )
-
-
-class PullTestTable(db.Model):
-    __tablename__ = "PullTestTable"
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    # fields
-    quadrant: Mapped[str] = mapped_column(String, nullable=False)
-    comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
-    files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
-    excel_file: Mapped[str] = mapped_column(
-        String, nullable=True
-    )  # Optional CSV file upload
-    status: Mapped[str] = mapped_column(String(255), nullable=True)
-    valid: Mapped[bool] = mapped_column(Boolean, nullable=False)
-    # ------------------ parent table --------------------------------
-    user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
-    user = relationship("UserTable", back_populates="pull_test")
-    date_time_id: Mapped[int] = mapped_column(
-        ForeignKey("DateTimeTable.id"), nullable=False
-    )
-    date_time = relationship("DateTimeTable", back_populates="pull_test")
-    temp_humi_dew_id: Mapped[int] = mapped_column(
-        ForeignKey("TempHumiDewTable.id"), nullable=False
-    )
-    temp_humi_dew = relationship("TempHumiDewTable", back_populates="pull_test")
-    hybrid_gluing_id: Mapped[int] = mapped_column(
-        ForeignKey("HybridGluingTable.id"), nullable=False
-    )
-    hybrid_gluing = relationship("HybridGluingTable", back_populates="pull_test")
-    station_id: Mapped[int] = mapped_column(
-        ForeignKey("StationTable.id"), nullable=False
-    )
-    station = relationship("StationTable", back_populates="pull_test")
-    jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
-    jig = relationship("JigTable", back_populates="pull_test")
-
-
-class WireBondingTable(db.Model):
-    __tablename__ = "WireBondingTable"
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    # fields
-    comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
-    files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
-    status: Mapped[str] = mapped_column(String(255), nullable=True)
-    valid: Mapped[bool] = mapped_column(Boolean, nullable=False)
-    # ------------------ parent table --------------------------------
-    user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
-    user = relationship("UserTable", back_populates="wire_bonding")
-    date_time_id: Mapped[int] = mapped_column(
-        ForeignKey("DateTimeTable.id"), nullable=False
-    )
-    date_time = relationship("DateTimeTable", back_populates="wire_bonding")
-    temp_humi_dew_id: Mapped[int] = mapped_column(
-        ForeignKey("TempHumiDewTable.id"), nullable=False
-    )
-    temp_humi_dew = relationship("TempHumiDewTable", back_populates="wire_bonding")
-    hybrid_gluing_id: Mapped[int] = mapped_column(
-        ForeignKey("HybridGluingTable.id"), nullable=False
-    )
-    hybrid_gluing = relationship("HybridGluingTable", back_populates="wire_bonding")
-    top_jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
-    top_jig = relationship(
-        "JigTable", foreign_keys=[top_jig_id], back_populates="wire_bonding_top"
-    )
-    bottom_jig_id: Mapped[int] = mapped_column(
-        ForeignKey("JigTable.id"), nullable=False
-    )
-    bottom_jig = relationship(
-        "JigTable", foreign_keys=[bottom_jig_id], back_populates="wire_bonding_bottom"
-    )
-    bond_wire_id: Mapped[int] = mapped_column(
-        ForeignKey("BondWireTable.id"), nullable=False
-    )
-    bond_wire = relationship("BondWireTable", back_populates="wire_bonding")
-    wire_bonder_wedge_tool_id: Mapped[int] = mapped_column(
-        ForeignKey("WireBonderWedgeToolTable.id"), nullable=False
-    )
-    wire_bonder_wedge_tool = relationship(
-        "WireBonderWedgeToolTable", back_populates="wire_bonding"
-    )
-    station_id: Mapped[int] = mapped_column(
-        ForeignKey("StationTable.id"), nullable=False
-    )
-    station = relationship("StationTable", back_populates="wire_bonding")
 
 
 class NoiseTestGiphtTable(db.Model):
