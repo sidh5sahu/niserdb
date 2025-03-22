@@ -247,49 +247,20 @@ def login():
         count_result = db.session.execute(
             db.select(func.count()).select_from(UserTable)
         )
-        count = count_result.scalar()
-        if count == 0:
-            hashed_password = generate_password_hash("niser123@")
-            new_user_data = {
-                "username": "niser",
-                "password": hashed_password,
-                "name": "NISER",
-                "is_active": True,
-            }
-            new_user = save_user_to_db(new_user_data)
-            if not user:
-                print("no user")
+        if user:
+            if not user.is_active:
+                flash("Your account is inactive. Please contact support.")
                 return redirect(url_for("login"))
-        else:
-            print(f"There are {count} users in the database.")
 
-            if user:
-                if not user.is_active:
-                    flash("Your account is inactive. Please contact support.")
-                    return redirect(url_for("login"))
-
-                # Verify password
-                if check_password_hash(user.password, password):
-                    login_user(user)
-                    return redirect(url_for("secrets"))
-                else:
-                    flash("Incorrect password, please try again.")
+            # Verify password
+            if check_password_hash(user.password, password):
+                login_user(user)
+                return redirect(url_for("secrets"))
             else:
-                flash("User does not exist, please check your email.")
+                flash("Incorrect password, please try again.")
+        else:
+            flash("User does not exist, please check your email.")
 
-        # if user:
-        #     if not user.is_active:
-        #         flash("Your account is inactive. Please contact support.")
-        #         return redirect(url_for('login'))
-
-        #     # Verify password
-        #     if user.password == password:
-        #         login_user(user)
-        #         return redirect(url_for('secrets'))
-        #     else:
-        #         flash("Incorrect password, please try again.")
-        # else:
-        #     flash("User does not exist, please check your email.")
     return render_template("login.html")
 
 
@@ -1733,21 +1704,6 @@ def burnin_form_dict(form):
             )
 
     return data_dict
-
-
-def save_user_to_db(user_data: dict):
-    valid_fields = {column.name for column in UserTable.__table__.columns}
-    filtered_data = {k: v for k, v in user_data.items() if k in valid_fields}
-
-    user = UserTable(**filtered_data)
-
-    try:
-        db.session.add(user)
-        db.session.commit()
-        return user
-    except Exception as e:
-        db.session.rollback()
-        raise e
 
 
 def save_datetime_to_db(working_datetime):
