@@ -490,7 +490,7 @@ def show_form():
     if form.validate_on_submit():
         time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S%.%f")
         img_name = f"station_img_{time_stamp}.png"
-        form_data_dict = get_add_station_form_data(form, img_name)
+        form_data_dict = get_add_station_form_data(form)
         print(form_data_dict)
         save_station_to_db(form_data_dict)
         return redirect(url_for("stations"))
