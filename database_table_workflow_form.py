@@ -98,7 +98,7 @@ class DateTimeTable(db.Model):
         DateTime, nullable=False
     )
     record_insertion_datetime: Mapped[datetime.datetime] = mapped_column(
-        DateTime, default=datetime.datetime.utcnow
+        DateTime, default=datetime.datetime.now
     )
     # ------------------------- Child Tables ------------------------------------------
     material_receiver_common = relationship(
