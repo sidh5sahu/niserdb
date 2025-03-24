@@ -1,7 +1,7 @@
 import os
 import sqlite3
 import logging
-from flask import url_for, send_from_directory
+from flask import url_for, send_from_directory , jsonify
 
 # Configure Logger
 LOG_FILE = "app.log"
@@ -27,6 +27,7 @@ KAPTON_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/kapton_gluing_resources/"
 SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER = "DATABASE/UPLOADS/sensor_hv_tail_bonding_resources/"
 SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER = "DATABASE/UPLOADS/sensor_hv_tail_encapsulation_resources/"
 NOISE_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/noise_test_resources/"
+PULL_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/pull_test_resources/"
 
 DB_PATH = "DATABASE/DB/nisers.db"
 
@@ -170,6 +171,7 @@ def download_sensor_iv_file(filename):
 
 
 def get_sensor_hv_isolation_tests():
+    import sqlite3
 
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
@@ -187,7 +189,6 @@ def get_sensor_hv_isolation_tests():
                    COALESCE(th.temperature, 'N/A') AS temperature,
                    COALESCE(th.humidity, 'N/A') AS humidity,
                    COALESCE(th.dew_point, 'N/A') AS dew_point
-
             FROM HVTable i
             LEFT JOIN DateTimeTable d ON i.datetime_id = d.id
             LEFT JOIN SensorTable s ON i.sensor_id = s.id
@@ -199,55 +200,22 @@ def get_sensor_hv_isolation_tests():
         )
 
         results = cursor.fetchall()
+        columns = [desc[0] for desc in cursor.description]
+        print("Columns Retrieved:", columns)
+        print("Total Records Retrieved:", len(results))
 
         for row in results:
-            (
-                test_id,
-                hv_csv,
-                files,
-                comment,
-                datetime_id,
-                user_id,
-                sensor_id,
-                station_id,
-                working_datetime,
-                record_insertion_datetime,
-                sensor_name,
-                username,
-                station_name,
-                temp_humi_dewid,
-                temperature,
-                humidity,
-                dew_point,
-            ) = row
+            data = dict(zip(columns, row))
 
-            hv_csv_path = (
-                f"/download_sensor_hv_isolation_file/{hv_csv}" if hv_csv else None
-            )
-            image_path = (
-                f"/download_sensor_hv_isolation_file/{files}" if files else None
-            )
+            # Generate file paths for CSV and image files
+            hv_csv_path = f"/download_sensor_hv_isolation_file/{data['hv_csv']}" if data["hv_csv"] else None
+            image_path = f"/download_sensor_hv_isolation_file/{data['files']}" if data["files"] else None
 
-            hv_tests.append(
-                {
-                    "id": test_id,
-                    "hv_csv": hv_csv_path,
-                    "files": image_path,
-                    "comment": comment,
-                    "datetime_id": datetime_id,
-                    "working_datetime": working_datetime,
-                    "record_insertion_datetime": record_insertion_datetime,
-                    "user_id": user_id,
-                    "username": username,
-                    "sensor_id": sensor_id,
-                    "sensor_name": sensor_name,
-                    "station_id": station_id,
-                    "station_name": station_name,
-                    "temperature": temperature,
-                    "humidity": humidity,
-                    "dew_point": dew_point,
-                }
-            )
+            data["hv_csv"] = hv_csv_path
+            data["files"] = image_path
+
+            hv_tests.append(data)
+
     except sqlite3.Error as e:
         print(f"Database Error: {e}")
     finally:
@@ -492,7 +460,7 @@ def get_kapton_gluing_data():
             LEFT JOIN StationTable st ON kg.station_id = st.id
             LEFT JOIN TempHumiDewTable th ON kg.temp_humi_dew_id = th.id
             LEFT JOIN DateTimeTable d ON kg.date_time_id = d.id
-            ORDER BY d.working_datetime DESC 
+            ORDER BY d.working_datetime DESC
         """
         )
 
@@ -698,7 +666,11 @@ def get_sensor_hv_tail_encapsulation():
                 COALESCE(st.station_name, 'Unknown Station') AS station_name,
                 COALESCE(u.username, 'Unknown User') AS username,
                 COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
-                COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
+                COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
+                COALESCE(th.temperature, 'N/A') AS temperature,
+                COALESCE(th.humidity, 'N/A') AS humidity,
+                COALESCE(th.dew_point, 'N/A') AS dew_point
+
 
             FROM SensorHVTailEncapsulationTable se
             LEFT JOIN DateTimeTable d ON se.date_time_id = d.id
@@ -708,6 +680,7 @@ def get_sensor_hv_tail_encapsulation():
             LEFT JOIN GlueTable gB ON se.glue_part_B_id = gB.id
             LEFT JOIN StationTable st ON se.station_id = st.id
             LEFT JOIN UserTable u ON se.user_id = u.id
+            LEFT JOIN TempHumiDewTable th ON se.temp_humi_dew_id = th.id
             ORDER BY d.working_datetime DESC
         """)
 
@@ -777,7 +750,7 @@ def get_noise_test():
                 nt.temp_humi_dew_id AS test_temp_humi_dew_id, nt.hybrid_gluing_id AS test_hybrid_gluing_id,
                 nt.station_id AS test_station_id,
 
-                st.station_name, u.username,th.temperature, th.dew_point, th.humidity,
+                st.station_name, u.username,th.temperature, th.dew_point, th.humidity, hg.module_id,
                 COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
                 COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
 
@@ -786,6 +759,7 @@ def get_noise_test():
             LEFT JOIN StationTable st ON nt.station_id = st.id
             LEFT JOIN UserTable u ON nt.user_id = u.id
             LEFT JOIN TempHumiDewTable th ON nt.temp_humi_dew_id = th.id
+            LEFT JOIN HybridGluingTable hg ON nt.hybrid_gluing_id = hg.id
             ORDER BY d.working_datetime DESC
         """)
 
@@ -993,5 +967,211 @@ def download_sensor_gluing_file(filename):
         return "File Not Found", 404
 
 
+def get_pull_test_data():
+    """
+    Fetch Pull Test data from PullTestTable and return it as a list of dictionaries.
+    """
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    pull_test = []
+
+    cursor.execute("""
+        SELECT
+            pt.id AS test_id, 
+            pt.comment AS test_comment, pt.user_id, pt.date_time_id AS test_datetime_id, pt.quadrant AS quadrant, pt.excel_file AS excel_file,
+            pt.temp_humi_dew_id AS test_temp_humi_dew_id, pt.files, pt.hybrid_gluing_id AS hybrid_gluing_id, j.name AS jig_name,
+            pt.station_id, u.username, th.temperature, th.dew_point, th.humidity, 
+            COALESCE(st.station_name, 'Unknown Station') AS station_name, 
+            COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
+            COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
+
+        FROM PullTestTable pt 
+        LEFT JOIN DateTimeTable d ON pt.date_time_id = d.id
+        LEFT JOIN UserTable u ON pt.user_id = u.id
+        LEFT JOIN JigTable j ON pt.jig_id = j.id
+        LEFT JOIN StationTable st ON pt.station_id = st.id
+        LEFT JOIN TempHumiDewTable th ON pt.temp_humi_dew_id = th.id 
+        LEFT JOIN HybridGluingTable hg ON pt.hybrid_gluing_id = hg.id
+        
+        ORDER BY d.working_datetime DESC
+    """)
+
+    results = cursor.fetchall()
+    columns = [desc[0] for desc in cursor.description]
+
+    for row in results:
+        data = dict(zip(columns, row))
+
+        # Process file paths
+        file_paths = []
+        if data["files"]:
+            file_names = data["files"].split(",")
+            file_paths = [
+                f"/download_pull_test_file/{file.strip()}" for file in file_names
+            ]
+
+        data["files"] = file_paths
+
+        pull_test.append(data)
+
+    cursor.close()
+    conn.close()
+
+    return pull_test
 
 
+def download_pull_test_file(filename):
+    """
+    Route to download files from the Pull Test upload folder.
+    """
+    file_path = os.path.join(PULL_TEST_UPLOAD_FOLDER, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            PULL_TEST_UPLOAD_FOLDER, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404
+
+
+    
+
+def get_module_final_data():
+    """
+    Fetch Module Final Assembly data and join it with all relevant tables.
+    Returns a list of dictionaries with structured data.
+    """
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    module_final_data = []
+
+    cursor.execute("""
+        SELECT
+            mf.id AS module_final_id, mf.module_name, mf.production_date,
+            mf.files AS module_final_files, mf.comment AS module_final_comment,
+            mf.user_id AS module_final_user_id,
+            COALESCE(u.username, 'Unknown User') AS module_final_username,  -- Include username
+            COALESCE(strftime('%Y-%m-%d %H:%M', dt.working_datetime), 'N/A') AS module_final_working_datetime,
+            COALESCE(strftime('%Y-%m-%d %H:%M', dt.record_insertion_datetime), 'N/A') AS module_final_record_insertion_datetime,
+
+            -- Hybrid Gluing Details
+            hg.id AS hybrid_gluing_id, hg.glue_prepared_at, hg.files AS hybrid_gluing_files, hg.comment AS hybrid_gluing_comment,
+            hg.user_id AS hybrid_gluing_user_id, hg.temp_humi_dew_id, hg.glue_part_A_id, hg.glue_part_B_id,
+            hg.sensor_gluing_id, hg.skeleton_id, hg.jig_id, hg.station_id,
+
+            -- Sensor Gluing Details
+            sg.bare_module_id, sg.module_spacing, sg.cooling_point, sg.glue_prepared_at AS sensor_glue_prepared_at,
+            sg.files AS sensor_gluing_files, sg.comment AS sensor_gluing_comment,
+            sg.user_id AS sensor_gluing_user_id, sg.temp_humi_dewid AS sensor_temp_humi_dew_id,
+            sg.top_sensor_id, sg.bottom_sensor_id, sg.main_bridge_R_id, sg.main_bridge_L_id,
+            sg.stump_bridge_seh_id, sg.stump_bridge_gb_id, sg.jig_id AS sensor_jig_id,
+            sg.glue_part_A_id AS sensor_glue_part_A_id, sg.glue_part_B_id AS sensor_glue_part_B_id, sg.station_id AS sensor_station_id,
+            COALESCE(s_top.sensor_id, 'Unknown Top Sensor') AS top_sensor_name,  -- Top Sensor Name
+            COALESCE(s_bottom.sensor_id, 'Unknown Bottom Sensor') AS bottom_sensor_name,  -- Bottom Sensor Name
+
+            -- Skeleton Table
+            sk.skeleton_id, sk.files AS skeleton_files, sk.comment AS skeleton_comment, sk.user_id AS skeleton_user_id,
+            sk.datetime_id AS skeleton_datetime_id, sk.temp_humi_id AS skeleton_temp_humi_id, sk.vtrx_id, sk.carrier_id,
+            sk.bending_tool_seh_id, sk.bending_tool_gb_id, sk.ground_balancer_id, sk.feh_R_id, sk.feh_L_id, sk.seh_id,
+
+            -- FEH Table
+            feh.feh_id, feh.material_receiver_common_id AS feh_material_receiver_common_id,
+
+            -- SEH Table
+            seh.seh_id, seh.material_receiver_common_id AS seh_material_receiver_common_id,
+
+            -- VTRx Table
+            vtrx.vtrx_id, vtrx.material_receiver_common_id AS vtrx_material_receiver_common_id
+
+        FROM ModuleFinalTable mf
+        LEFT JOIN DateTimeTable dt ON mf.date_time_id = dt.id
+        LEFT JOIN HybridGluingTable hg ON mf.hybrid_gluing_id = hg.id
+        LEFT JOIN SensorGluingTable sg ON hg.sensor_gluing_id = sg.id
+        LEFT JOIN SensorTable s_top ON sg.top_sensor_id = s_top.id
+        LEFT JOIN SensorTable s_bottom ON sg.bottom_sensor_id = s_bottom.id
+        LEFT JOIN SkeletonTable sk ON hg.skeleton_id = sk.skeleton_id
+        LEFT JOIN FEHTable feh ON sk.feh_R_id = feh.id OR sk.feh_L_id = feh.id
+        LEFT JOIN SEHTable seh ON sk.seh_id = seh.id
+        LEFT JOIN VTRxTable vtrx ON sk.vtrx_id = vtrx.id
+        LEFT JOIN UserTable u ON mf.user_id = u.id
+
+    """)
+
+    results = cursor.fetchall()
+    print("DEBUG: Raw SQL Query Results -->", results)
+    columns = [desc[0] for desc in cursor.description]
+
+    # Define folder mappings
+    folder_mapping = {
+        "module_final_files": "MODULE_ENCAPSULATION_UPLOAD_FOLDER",
+        "hybrid_gluing_files": "HYBRID_GLUING_UPLOAD_FOLDER",
+        "sensor_gluing_files": "SENSOR_GLUING_UPLOAD_FOLDER",
+        "skeleton_files": "SKELETON_TEST_UPLOAD_FOLDER",
+    }
+
+    for row in results:
+        data = dict(zip(columns, row))
+
+        # Process file paths and associate them with their correct folder
+        for key, folder in folder_mapping.items():
+            if data[key]:
+                file_names = data[key].split(",")
+                data[key] = [
+                    f"/download_workflow_file/{folder}/{file.strip()}" for file in file_names
+                ]
+            else:
+                data[key] = []
+
+        module_final_data.append(data)
+    print("DEBUG: Processed Module Final Data -->", module_final_data)
+
+    cursor.close()
+    conn.close()
+
+    return module_final_data
+
+
+def get_module_preparation_status():
+    """
+    Fetch module preparation status including different steps.
+    Returns a list of dictionaries with module names and step completion status.
+    """
+    connection = sqlite3.connect("nisers.db")
+    cursor = connection.cursor()
+
+    # Fetch all modules
+    cursor.execute("SELECT module_name, hybrid_gluing_id FROM ModuleFinalTable")
+    modules = cursor.fetchall()
+
+    preparation_steps = [
+        "Hybrid Gluing",
+        "Sensor Gluing",
+        "Skeleton Assembly",
+        "FEH Integration",
+        "SEH Integration",
+        "VTRX Integration"
+    ]
+
+    module_status_list = []
+
+    for module_name, hybrid_gluing_id in modules:
+        module_status = {"module_name": module_name, "steps": {}}
+
+        # Queries to check step completion
+        step_queries = {
+            "Hybrid Gluing": "SELECT id FROM HybridGluingTable WHERE id = ?",
+            "Sensor Gluing": "SELECT id FROM SensorGluingTable WHERE id IN (SELECT sensor_gluing_id FROM HybridGluingTable WHERE id = ?)",
+            "Skeleton Assembly": "SELECT id FROM SkeletonTable WHERE skeleton_id IN (SELECT skeleton_id FROM HybridGluingTable WHERE id = ?)",
+            "FEH Integration": "SELECT id FROM FEHTable WHERE feh_id IN (SELECT feh_R_id FROM SensorGluingTable WHERE id IN (SELECT sensor_gluing_id FROM HybridGluingTable WHERE id = ?))",
+            "SEH Integration": "SELECT id FROM SEHTable WHERE seh_id IN (SELECT seh_id FROM SensorGluingTable WHERE id IN (SELECT sensor_gluing_id FROM HybridGluingTable WHERE id = ?))",
+            "VTRX Integration": "SELECT id FROM VTRxTable WHERE vtrx_id IN (SELECT vtrx_id FROM SkeletonTable WHERE skeleton_id IN (SELECT skeleton_id FROM HybridGluingTable WHERE id = ?))",
+        }
+
+        for step, query in step_queries.items():
+            cursor.execute(query, (hybrid_gluing_id,))
+            result = cursor.fetchone()
+            module_status["steps"][step] = bool(result)  # True if completed
+
+        module_status_list.append(module_status)
+
+    connection.close()
+    return module_status_list
