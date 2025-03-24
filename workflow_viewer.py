@@ -250,6 +250,7 @@ def workflow_viewer():
 
     elif workflow_name == "Sensor Gluing":
         sensor_id = request.args.get("sensor_id")
+        module_id = request.args.get("module_id")
         sensor_gluing = get_sensor_gluing_data()
         if sensor_id:
             sensor_gluing = [
@@ -258,19 +259,37 @@ def workflow_viewer():
                 if t["top_sensor_name"] == sensor_id
                 or t["bottom_sensor_name"] == sensor_id
             ]
+        if module_id:
+            sensor_gluing = [
+                t for t in sensor_gluing
+                if t.get("bare_module_id") == module_id
+            ]
 
         return render_template(
             "viewer_template/sensor_gluing_viewer.html", sensor_gluing=sensor_gluing
         )
 
     elif workflow_name == "Needle Metrology":
-        needle_metrology = []
+        module_id = request.args.get("module_id")
         needle_metrology = get_needle_metrology()
+
+        if module_id:
+            conn = sqlite3.connect("DATABASE/DB/nisers.db")
+            cursor = conn.cursor()
+            cursor.execute("SELECT id FROM SensorGluingTable WHERE bare_module_id = ?", (module_id,))
+            result = cursor.fetchone()
+            cursor.close()
+            conn.close()
+
+            if result:
+                sensor_gluing_id = result[0]
+                needle_metrology = [n for n in needle_metrology if n.get("sensor_gluing_id") == sensor_gluing_id]
+
         return render_template(
             "viewer_template/needle_metrology_viewer.html",
-            workflow_name=workflow_name,
-            needle_metrology=needle_metrology,
+            needle_metrology=needle_metrology
         )
+
 
     elif workflow_name == "Skeleton Preparation":
         skeleton_preparation = get_skeleton_tests(
@@ -354,15 +373,26 @@ def workflow_viewer():
 
     elif workflow_name == "Noise Test GIPHT":
         module_id = request.args.get("module_id")
+        record_id = request.args.get("record_id")
+
         noise_test_gipht = get_noise_test()
+
         if module_id:
-            noise_test_gipht = [nt for nt in noise_test_gipht if nt.get("module_id") == module_id]
-        print("Noise test", noise_test_gipht)
+            noise_test_gipht = [
+                n for n in noise_test_gipht if n["module_id"] == module_id
+            ]
+
+        if record_id:
+            noise_test_gipht = [
+                n for n in noise_test_gipht if str(n["id"]) == str(record_id)
+            ]
+
         return render_template(
             "viewer_template/noise_test_gipht_viewer.html",
             workflow_name=workflow_name,
             noise_test_gipht=noise_test_gipht,
         )
+
 
     elif workflow_name == "Burnin Test":
         burnin_test = query_db(

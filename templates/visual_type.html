@@ -1,7 +1,5 @@
 {% extends "postlogin_base.html" %} {% block content %}
 
-
-
 <style>
   .long-box {
     display: flex;
@@ -35,7 +33,7 @@
   .link-box:hover {
     background-color: #FFA500; /* Light blue on hover */
   }
-</style>  
+</style>
 
 
 <div class="container">
@@ -54,9 +52,9 @@
       {% if request.args.get('material_type') %}
         <li class="breadcrumb-item active" aria-current="page">
           {{ request.args.get('material_type')
-            .replace('_visual', '') 
-            .replace('_', ' ')       
-            | title                 
+            .replace('_visual', '')
+            .replace('_', ' ')
+            | title
           }}
         </li>
       {% endif %}
@@ -73,13 +71,13 @@
       <!-- Adding Flash message here for users trying to register twice -->
       <div class="col-lg-8 col-md-10 mx-auto">
         <!--Rendering login form here-->
-        
+
 <h2 class="text-center text-white bg-primary py-2 px-4 rounded shadow-sm">
   Visual Inspection Material
 </h2>
 <div class="container text-center my-5">
     <div class ="long-box">
-     
+
       <a href="{{ url_for('visual_inspection_data', workflow_name='Visual Inspection', material_type='sensor_visual') }}" class="link-box">Sensor</a>
       <a href="{{ url_for('visual_inspection_data', workflow_name='Visual Inspection', material_type='FEH_visual') }}" class="link-box">FEH</a>
       <a href="{{ url_for('visual_inspection_data', workflow_name='Visual Inspection', material_type='SEH_visual') }}" class="link-box">SEH</a>

@@ -43,6 +43,8 @@
                                     {% endfor %}
                                 </ul>
                                 <button type="button" id="submit" class="btn btn-primary">Submit</button>
+                                
+
                             </form>
                         </div>
                         <div id="status" class="container mt-4 mb-4"></div>
@@ -54,7 +56,7 @@
 
     <script type="text/javascript">
         $(document).ready(function () {
-           
+
             var url = "{{ url_for('add_material_ids') }}";
             // Submit POST request using AJAX
             $('button#submit').bind('click', function () {
