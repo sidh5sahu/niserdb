@@ -1129,7 +1129,6 @@ def get_module_final_data():
 
     return module_final_data
 
-
 def get_module_preparation_status():
     """
     Fetch module preparation status including different steps.

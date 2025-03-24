@@ -28,10 +28,8 @@ def query_db(query, args=(), one=False):
 
 def workflow_viewer():
     workflow_name = request.args.get("workflow_name", "")
-
     materials = []
     inspections = []
-
 
     if workflow_name == "Material Receiver":
         materials = query_db("""

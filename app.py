@@ -352,7 +352,6 @@ def download_sensor_hv_isolation_file(filename):
     """
     return send_from_directory(HV_UPLOAD_FOLDER, filename, as_attachment=True)
 
-
 @app.route("/download_needle_metrology_file/<filename>")
 def download_needle_metrology_file(filename):
     """
@@ -361,7 +360,6 @@ def download_needle_metrology_file(filename):
     return send_from_directory(
         NEEDLE_METROLOGY_UPLOAD_FOLDER, filename, as_attachment=True
     )
-
 
 @app.route("/download_skeleton_test_file/<filename>")
 @app.route("/download_skeleton_file/<filename>")
