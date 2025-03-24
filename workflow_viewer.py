@@ -1,18 +1,30 @@
 import sqlite3
 from flask import render_template, request
-from utilities.tools import get_material_images, get_sensor_iv_tests , get_sensor_hv_isolation_tests , get_needle_metrology , get_skeleton_tests , get_kapton_gluing_data , get_sensor_hv_tail_bonding , get_noise_test , get_sensor_hv_tail_encapsulation , get_hybrid_gluing , get_sensor_gluing_data
+from utilities.tools import (
+    get_material_images,
+    get_sensor_iv_tests,
+    get_sensor_hv_isolation_tests,
+    get_needle_metrology,
+    get_skeleton_tests,
+    get_kapton_gluing_data,
+    get_sensor_hv_tail_bonding,
+    get_noise_test,
+    get_sensor_hv_tail_encapsulation,
+    get_hybrid_gluing,
+    get_sensor_gluing_data,
+)
 
 MATERIAL_ID_MAPPING = {
-        "VSensorTable": "sensor_id",
-        "VFEHTable": "feh_id",
-        "VSEHTable": "seh_id",
-        "VMainBridgeTable": "main_bridge_id",
-        "VStumpBridgeTable": "stump_bridge_id"
-    }
+    "VSensorTable": "sensor_id",
+    "VFEHTable": "feh_id",
+    "VSEHTable": "seh_id",
+    "VMainBridgeTable": "main_bridge_id",
+    "VStumpBridgeTable": "stump_bridge_id",
+}
 
 
 def query_db(query, args=(), one=False):
-    conn = sqlite3.connect('DATABASE/DB/nisers.db')
+    conn = sqlite3.connect("DATABASE/DB/nisers.db")
     conn.row_factory = sqlite3.Row
     cur = conn.cursor()
     try:
@@ -20,11 +32,12 @@ def query_db(query, args=(), one=False):
         rv = cur.fetchall()
         return (rv[0] if rv else None) if one else rv
     except sqlite3.Error as e:
-        print(f"SQL Error: {e}")  #in case of some error check this message
+        print(f"SQL Error: {e}")  # in case of some error check this message
         return []
     finally:
         cur.close()
         conn.close()
+
 
 def workflow_viewer():
     workflow_name = request.args.get("workflow_name", "")
@@ -32,16 +45,17 @@ def workflow_viewer():
     materials = []
     inspections = []
 
-
     if workflow_name == "Material Receiver":
-        materials = query_db("""
+        materials = query_db(
+            """
             SELECT m.*,
                    COALESCE(d.working_datetime, 'N/A') AS working_datetime,
                    COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
                    m.temp_humi_dew_id, m.station_id
             FROM MaterialReceivingCommonTable m
             LEFT JOIN DateTimeTable d ON m.datetime_id = d.id;
-        """)
+        """
+        )
 
         categorized_materials = {
             "Sensor": [],
@@ -56,7 +70,7 @@ def workflow_viewer():
             "Add Jig Id": [],
             "Others": [],
             "VTRx": [],
-            "Ground Balancer": []
+            "Ground Balancer": [],
         }
 
         # Process and categorize materials with images
@@ -126,7 +140,9 @@ def workflow_viewer():
                     LEFT JOIN DateTimeTable d ON v.datetime_id = d.id
                     WHERE v.{id_column} = ?;  -- Filter by selected material ID
                 """
-                print(f"Executing query: {query} with parameter: {selected_material_id}")
+                print(
+                    f"Executing query: {query} with parameter: {selected_material_id}"
+                )
                 inspections.extend(query_db(query, (selected_material_id,)))
             else:
                 query = f"""
@@ -145,124 +161,225 @@ def workflow_viewer():
         print(f"Materials: {sorted(materials)}")
         print(f"Selected Material ID: {selected_material_id}")
 
-        return render_template('viewer_template/visual_inspection_viewer.html',
-                            workflow_name=workflow_name,
-                            inspections=inspections,
-                            materials=sorted(materials),
-                            selected_material_id=selected_material_id)
+        return render_template(
+            "viewer_template/visual_inspection_viewer.html",
+            workflow_name=workflow_name,
+            inspections=inspections,
+            materials=sorted(materials),
+            selected_material_id=selected_material_id,
+        )
 
     elif workflow_name == "Kapton Gluing":
+        sensor_id = request.args.get("sensor_id")
         kapton_gluing = get_kapton_gluing_data()
-        return render_template('viewer_template/kapton_gluing_viewer.html', workflow_name=workflow_name, kapton_gluing=kapton_gluing)
+        if sensor_id:
+            kapton_gluing = [t for t in kapton_gluing if t["sensor_name"] == sensor_id]
+        return render_template(
+            "viewer_template/kapton_gluing_viewer.html",
+            workflow_name=workflow_name,
+            kapton_gluing=kapton_gluing,
+        )
 
     elif workflow_name == "Sensor HV Tail Bonding":
-        sensor_hv_tail_bonding=get_sensor_hv_tail_bonding()
-        return render_template('viewer_template/sensor_hv_tail_bonding_viewer.html', workflow_name=workflow_name, sensor_hv_tail_bonding=sensor_hv_tail_bonding)
+        sensor_id = request.args.get("sensor_id")
+        sensor_hv_tail_bonding = get_sensor_hv_tail_bonding()
+        if sensor_id:
+            sensor_hv_tail_bonding = [
+                t for t in sensor_hv_tail_bonding if t["sensor_id"] == sensor_id
+            ]
+        return render_template(
+            "viewer_template/sensor_hv_tail_bonding_viewer.html",
+            workflow_name=workflow_name,
+            sensor_hv_tail_bonding=sensor_hv_tail_bonding,
+        )
 
     elif workflow_name == "Sensor HV Tail Pull Test":
-        sensor_hv_tail_pull_test = query_db("""
+        sensor_hv_tail_pull_test = query_db(
+            """
             SELECT k.*,
                 COALESCE(d.working_datetime, 'N/A') AS working_datetime,
                 COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
             FROM KaptonGluingTable k
             LEFT JOIN DateTimeTable d ON k.datetime_id = d.id;
-        """)
-        return render_template('viewer_template/sensor_hv_tail_pull_test_viewer.html', workflow_name=workflow_name, sensor_hv_tail_pull_test=sensor_hv_tail_pull_test)
+        """
+        )
+        return render_template(
+            "viewer_template/sensor_hv_tail_pull_test_viewer.html",
+            workflow_name=workflow_name,
+            sensor_hv_tail_pull_test=sensor_hv_tail_pull_test,
+        )
 
     elif workflow_name == "Sensor HV Tail Encapsulation":
+        sensor_id = request.args.get("sensor_id")
         sensor_hv_tail_encapsulation = get_sensor_hv_tail_encapsulation()
+        if sensor_id:
+            sensor_hv_tail_encapsulation = [
+                t for t in sensor_hv_tail_encapsulation if t["sensor_name"] == sensor_id
+            ]
         # print(sensor_hv_tail_encapsulation)
         return render_template(
-            'viewer_template/sensor_hv_tail_encapsulation_viewer.html', workflow_name=workflow_name,
-            sensor_hv_tail_encapsulation=sensor_hv_tail_encapsulation)
+            "viewer_template/sensor_hv_tail_encapsulation_viewer.html",
+            workflow_name=workflow_name,
+            sensor_hv_tail_encapsulation=sensor_hv_tail_encapsulation,
+        )
 
     elif workflow_name == "Sensor-Kapton HV Isolation Test":
         hv_tests = []
+        sensor_id = request.args.get("sensor_id")
         hv_tests = get_sensor_hv_isolation_tests()
+        if sensor_id:
+            hv_tests = [t for t in hv_tests if t["sensor_name"] == sensor_id]
         print(hv_tests)
         return render_template(
-            'viewer_template/sensor_kapton_hv_isolation_test_viewer.html',
+            "viewer_template/sensor_kapton_hv_isolation_test_viewer.html",
             workflow_name=workflow_name,
-            hv_tests=hv_tests
+            hv_tests=hv_tests,
         )
 
     elif workflow_name == "Sensor IV Test":
         iv_tests = []
+        sensor_id = request.args.get("sensor_id")
         iv_tests = get_sensor_iv_tests()
+        if sensor_id:
+            iv_tests = [t for t in iv_tests if t["sensor_name"] == sensor_id]
         return render_template(
-            'viewer_template/sensor_iv_test_viewer.html',
+            "viewer_template/sensor_iv_test_viewer.html",
             workflow_name=workflow_name,
-            iv_tests=iv_tests
+            iv_tests=iv_tests,
         )
 
     elif workflow_name == "Sensor Gluing":
+        sensor_id = request.args.get("sensor_id")
         sensor_gluing = get_sensor_gluing_data()
-        return render_template('viewer_template/sensor_gluing_viewer.html', sensor_gluing=sensor_gluing)
+        if sensor_id:
+            sensor_gluing = [
+                t
+                for t in sensor_gluing
+                if t["top_sensor_name"] == sensor_id
+                or t["bottom_sensor_name"] == sensor_id
+            ]
 
+        return render_template(
+            "viewer_template/sensor_gluing_viewer.html", sensor_gluing=sensor_gluing
+        )
 
     elif workflow_name == "Needle Metrology":
         needle_metrology = []
         needle_metrology = get_needle_metrology()
-        return render_template('viewer_template/needle_metrology_viewer.html', workflow_name=workflow_name, needle_metrology=needle_metrology)
+        return render_template(
+            "viewer_template/needle_metrology_viewer.html",
+            workflow_name=workflow_name,
+            needle_metrology=needle_metrology,
+        )
 
     elif workflow_name == "Skeleton Preparation":
-        skeleton_preparation = get_skeleton_tests(fetch_only_skeleton=True)  # Fetch Only Skeleton Preparation
-        return render_template('viewer_template/skeleton_preparation_viewer.html', workflow_name=workflow_name, skeleton_preparation=skeleton_preparation)
+        skeleton_preparation = get_skeleton_tests(
+            fetch_only_skeleton=True
+        )  # Fetch Only Skeleton Preparation
+        return render_template(
+            "viewer_template/skeleton_preparation_viewer.html",
+            workflow_name=workflow_name,
+            skeleton_preparation=skeleton_preparation,
+        )
 
     elif workflow_name == "Skeleton Test":
-        skeleton_test = get_skeleton_tests(fetch_only_skeleton=False)  # Fetch All (Skeleton + Test)
-        return render_template('viewer_template/skeleton_test_viewer.html', workflow_name=workflow_name, skeleton_tests=skeleton_test)
-
+        skeleton_test = get_skeleton_tests(
+            fetch_only_skeleton=False
+        )  # Fetch All (Skeleton + Test)
+        return render_template(
+            "viewer_template/skeleton_test_viewer.html",
+            workflow_name=workflow_name,
+            skeleton_tests=skeleton_test,
+        )
 
     elif workflow_name == "Hybrid Gluing":
+        module_id = request.args.get("module_id")
         hybrid_gluing = get_hybrid_gluing()
+        if module_id:
+            hybrid_gluing = [nt for nt in hybrid_gluing if nt.get("module_id") == module_id]
         print("Hybrid Gluing Info :", hybrid_gluing)
-        return render_template('viewer_template/hybrid_gluing_viewer.html', workflow_name=workflow_name, hybrid_gluing=hybrid_gluing)
+        return render_template(
+            "viewer_template/hybrid_gluing_viewer.html",
+            workflow_name=workflow_name,
+            hybrid_gluing=hybrid_gluing,
+        )
 
     elif workflow_name == "Pull Test":
-        pull_test = query_db("""
+        pull_test = query_db(
+            """
             SELECT k.*,
                 COALESCE(d.working_datetime, 'N/A') AS working_datetime,
                 COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
             FROM KaptonGluingTable k
             LEFT JOIN DateTimeTable d ON k.datetime_id = d.id;
-        """)
-        return render_template('viewer_template/pull_test_viewer.html', workflow_name=workflow_name, pull_test=pull_test)
+        """
+        )
+        return render_template(
+            "viewer_template/pull_test_viewer.html",
+            workflow_name=workflow_name,
+            pull_test=pull_test,
+        )
 
     elif workflow_name == "Module Encapsulation":
-        module_encapsulation = query_db("""
+        module_encapsulation = query_db(
+            """
             SELECT m.*,
                 COALESCE(d.working_datetime, 'N/A') AS working_datetime,
                 COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
             FROM ModuleEncapsulationTable m
             LEFT JOIN DateTimeTable d ON m.datetime_id = d.id;
-        """)
-        return render_template('viewer_template/module_encapsulation_viewer.html', workflow_name=workflow_name, module_encapsulation=module_encapsulation)
+        """
+        )
+        return render_template(
+            "viewer_template/module_encapsulation_viewer.html",
+            workflow_name=workflow_name,
+            module_encapsulation=module_encapsulation,
+        )
 
     elif workflow_name == "Wire Bonding":
-        wire_bonding = query_db("""
+        wire_bonding = query_db(
+            """
             SELECT w.*,
                 COALESCE(d.working_datetime, 'N/A') AS working_datetime,
                 COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
             FROM WireBondingTable w
             LEFT JOIN DateTimeTable d ON w.datetime_id = d.id;
-        """)
-        return render_template('viewer_template/wire_bonding_viewer.html', workflow_name=workflow_name, wire_bonding=wire_bonding)
+        """
+        )
+        return render_template(
+            "viewer_template/wire_bonding_viewer.html",
+            workflow_name=workflow_name,
+            wire_bonding=wire_bonding,
+        )
 
     elif workflow_name == "Noise Test GIPHT":
+        module_id = request.args.get("module_id")
         noise_test_gipht = get_noise_test()
+        if module_id:
+            noise_test_gipht = [nt for nt in noise_test_gipht if nt.get("module_id") == module_id]
         print("Noise test", noise_test_gipht)
-        return render_template('viewer_template/noise_test_gipht_viewer.html', workflow_name=workflow_name, noise_test_gipht=noise_test_gipht)
+        return render_template(
+            "viewer_template/noise_test_gipht_viewer.html",
+            workflow_name=workflow_name,
+            noise_test_gipht=noise_test_gipht,
+        )
 
     elif workflow_name == "Burnin Test":
-        burnin_test = query_db("""
+        burnin_test = query_db(
+            """
             SELECT b.*,
                 COALESCE(d.working_datetime, 'N/A') AS working_datetime,
                 COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
             FROM BurninTestTable b
             LEFT JOIN DateTimeTable d ON b.datetime_id = d.id;
-        """)
-        return render_template('viewer_template/burnin_test_viewer.html', workflow_name=workflow_name, burnin_test=burnin_test)
+        """
+        )
+        return render_template(
+            "viewer_template/burnin_test_viewer.html",
+            workflow_name=workflow_name,
+            burnin_test=burnin_test,
+        )
 
-
-    return render_template('viewer_template/workflow_viewer.html', workflow_name=workflow_name)
+    return render_template(
+        "viewer_template/workflow_viewer.html", workflow_name=workflow_name
+    )

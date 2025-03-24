@@ -16,7 +16,7 @@
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
             <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Sensor IV Test</li>
+            <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor IV Test') }}">Sensor IV Test</a></li>
         </ol>
     </nav>
 
@@ -30,7 +30,9 @@
                 {% for iv in iv_tests %}
                 <div class="tile">
                     <div class="tile-content">
-                        <h4>Sensor: {{ iv.sensor_name }}</h4>
+                        <h4>Sensor: <a href="{{ url_for('sensor_summary', sensor_name=iv.sensor_name) }}">
+                            {{ iv.sensor_name }}
+                        </a></h4>
                         <p><strong>Date:</strong> {{ iv.working_datetime }}</p>
                         <p><strong>User:</strong> {{ iv.username }}</p>
                         <p><strong>Sensor:</strong> {{ iv.sensor_name }}</p>

@@ -137,6 +137,29 @@
                     <li class="nav-item">
                         <a class="nav-link {% if request.endpoint == 'show_database_table' %}active{% endif %}" href="{{ url_for('show_database_table') }}">Database</a>
                     </li>
+                    <!-- Sensor Summary (All Sensors) -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle {% if request.endpoint in ['sensor_summary_all', 'module_summary_all'] %}active{% endif %}"
+                         
+                           id="summaryDropdown"
+                           role="button"
+                           data-bs-toggle="dropdown"
+                           aria-expanded="false">
+                            Summary
+                        </a>
+                        <ul class="dropdown-menu" aria-labelledby="summaryDropdown">
+                            <li>
+                                <a class="dropdown-item {% if request.endpoint == 'sensor_summary_all' %}active{% endif %}" href="{{ url_for('sensor_summary_all') }}">
+                                    Sensor Summary
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item {% if request.endpoint == 'module_summary_all' %}active{% endif %}" href="{{ url_for('module_summary_all') }}">
+                                    Module Summary
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
 
                     {% if not current_user.is_authenticated %}
                         <li class="nav-item">

@@ -32,6 +32,7 @@ from flask_login import (
 from sqlalchemy.exc import SQLAlchemyError
 import json
 import datetime
+import sqlite3
 from sqlalchemy import inspect
 import csv
 import json
@@ -364,6 +365,7 @@ def download_hybrid_gluing_file(filename):
         HYBRID_GLUING_UPLOAD_FOLDER, filename, as_attachment=True
     )
 
+
 @app.route("/download_sensor_gluing_file/<filename>")
 def download_sensor_gluing_file(filename):
     """
@@ -372,6 +374,7 @@ def download_sensor_gluing_file(filename):
     return send_from_directory(
         SENSOR_GLUING_UPLOAD_FOLDER, filename, as_attachment=True
     )
+
 
 @app.route("/download_sensor_hv_tail_bonding_file/<filename>")
 def download_sensor_hv_tail_bonding_file(filename):
@@ -398,15 +401,62 @@ def download_noise_test_file(filename):
     """
     Route to download Noise Test Gipht files.
     """
-    return send_from_directory(
-        NOISE_TEST_UPLOAD_FOLDER, filename, as_attachment=True
-    )
+    return send_from_directory(NOISE_TEST_UPLOAD_FOLDER, filename, as_attachment=True)
 
 
 @app.route("/modules")
 @login_required
 def show_module():
     return render_template("modules.html")
+
+
+@app.route("/sensor_summary/<sensor_name>")
+def sensor_summary(sensor_name):
+    from utilities.tools import get_sensor_process_summary
+
+    summary = get_sensor_process_summary(sensor_name)
+    return render_template(
+        "viewer_template/sensor_summary.html", summary=summary, sensor_name=sensor_name
+    )
+
+
+@app.route("/sensor_summary_all")
+def sensor_summary_all():
+    import sqlite3
+
+    conn = sqlite3.connect("DATABASE/DB/nisers.db")
+    cursor = conn.cursor()
+    cursor.execute("SELECT sensor_id FROM SensorTable")
+    sensors = [row[0] for row in cursor.fetchall()]
+    conn.close()
+    return render_template(
+        "viewer_template/sensor_summary_all.html", all_sensors=sensors
+    )
+
+
+@app.route("/api/sensor_summary/<sensor_name>")
+def get_sensor_summary_api(sensor_name):
+    from utilities.tools import get_sensor_process_summary
+
+    summary = get_sensor_process_summary(sensor_name)
+    return jsonify(summary)
+
+
+@app.route("/module_summary_all")
+def module_summary_all():
+    conn = sqlite3.connect("DATABASE/DB/nisers.db")
+    cursor = conn.cursor()
+    cursor.execute("SELECT DISTINCT bare_module_id FROM SensorGluingTable WHERE bare_module_id IS NOT NULL")
+    all_modules = [row[0] for row in cursor.fetchall()]
+    conn.close()
+    return render_template("viewer_template/module_summary_dynamic.html", all_modules=all_modules)
+
+@app.route("/api/module_summary/<module_id>")
+def api_module_summary(module_id):
+    from utilities.tools import get_module_process_summary
+    summary = get_module_process_summary(module_id)
+    return jsonify(summary)
+
 
 
 # TABLES = {'Users': UserTable, "material_receiver" : MaterialReceivingCommonTable}
@@ -851,7 +901,7 @@ def add_data():
         form = ModuleFinalForm()
         form.hybrid_gluing_id.choices = get_field_values_with_id(
             HybridGluingTable, "module_id"
-        ) # this give module_id, module_name
+        )  # this give module_id, module_name
         if form.validate_on_submit():
             data_dict = get_module_final_form_data(form)
             print(data_dict)
@@ -935,7 +985,11 @@ def get_field_values_with_constraint(model, field_name, constraint):
             raise ValueError(f"Field '{field_name}' does not exist in {model.__name__}")
 
         # Query the database with the constraint
-        query_results = db.session.query(getattr(model, primary_key), getattr(model, field_name)).filter(constraint).all()
+        query_results = (
+            db.session.query(getattr(model, primary_key), getattr(model, field_name))
+            .filter(constraint)
+            .all()
+        )
 
         return [tuple(record) for record in query_results]
 
@@ -1618,7 +1672,9 @@ def get_noise_test_Gipht_form_data(form):
 
 def get_module_final_form_data(form):
     module_name_tuple = get_field_values_with_constraint(
-        HybridGluingTable, "module_id", HybridGluingTable.id == form.hybrid_gluing_id.data
+        HybridGluingTable,
+        "module_id",
+        HybridGluingTable.id == form.hybrid_gluing_id.data,
     )
     module_name = module_name_tuple[0][1]
     return {
@@ -2379,18 +2435,18 @@ def save_material_receiving_data_to_db(form_data_dict):
         elif form_data_dict["material_type"] == "FEH":
             materials = [
                 FEHTable(
-                feh_id=feh_id,
-                material_receiver_common_id=material_common_id,
-            )
+                    feh_id=feh_id,
+                    material_receiver_common_id=material_common_id,
+                )
                 for feh_id in form_data_dict["material_data"]["material_ids"]
             ]
 
         elif form_data_dict["material_type"] == "SEH":
             materials = [
                 SEHTable(
-                seh_id=seh_id,
-                material_receiver_common_id=material_common_id,
-            )
+                    seh_id=seh_id,
+                    material_receiver_common_id=material_common_id,
+                )
                 for seh_id in form_data_dict["material_data"]["material_ids"]
             ]
 
