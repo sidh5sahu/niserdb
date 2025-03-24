@@ -18,7 +18,9 @@
           <ol class="breadcrumb">
               <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
               <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
-              <li class="breadcrumb-item active" aria-current="page">Sensor Gluing Information</li>
+              <li class="breadcrumb-item">
+                <a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor Gluing') }}">Sensor Gluing</a>
+            </li>
           </ol>
       </nav>
       <div class="container content-container">
@@ -38,8 +40,12 @@
                       <p><strong>Glue Prepared At:</strong> {{ test.glue_prepared_at }}</p>
                       <p><strong>Glue Part A Batch:</strong> {{ test.glue_part_A_batch }}</p>
                       <p><strong>Glue Part B Batch:</strong> {{ test.glue_part_B_batch }}</p>
-                      <p><strong>Top Sensor ID:</strong> {{ test.top_sensor_name }}</p>
-                      <p><strong>Bottom Sensor ID:</strong> {{ test.bottom_sensor_name }}</p>
+                      <p><strong>Top Sensor: <a href="{{ url_for('sensor_summary', sensor_name=test.top_sensor_name) }}">
+                        {{ test.top_sensor_name }}
+                    </a></strong></p>
+                        <p><strong>Bottom Sensor: <a href="{{ url_for('sensor_summary', sensor_name=test.bottom_sensor_name) }}">
+                            {{ test.bottom_sensor_name }}
+                        </a></strong></p>
                       <p><strong>Main Bridge R ID:</strong> {{ test.main_bridge_R_id }}</p>
                       <p><strong>Main Bridge L ID:</strong> {{ test.main_bridge_L_id }}</p>
 
