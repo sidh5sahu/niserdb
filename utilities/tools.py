@@ -979,16 +979,17 @@ def get_pull_test_data():
         SELECT
             pt.id AS test_id, 
             pt.comment AS test_comment, pt.user_id, pt.date_time_id AS test_datetime_id, pt.quadrant AS quadrant, pt.excel_file AS excel_file,
-            pt.temp_humi_dew_id AS test_temp_humi_dew_id, pt.files, pt.hybrid_gluing_id AS hybrid_gluing_id, j.name AS jig_name,
-            pt.station_id, u.username, th.temperature, th.dew_point, th.humidity, 
+            pt.temp_humi_dew_id AS test_temp_humi_dew_id, pt.files, j.name AS jig_name, hg.id AS hybrid_gluing,
+            pt.station_id, th.temperature, th.dew_point, th.humidity, 
             COALESCE(st.station_name, 'Unknown Station') AS station_name, 
+            COALESCE(u.username, 'Unknown User') AS username,
             COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
             COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
 
         FROM PullTestTable pt 
         LEFT JOIN DateTimeTable d ON pt.date_time_id = d.id
-        LEFT JOIN UserTable u ON pt.user_id = u.id
         LEFT JOIN JigTable j ON pt.jig_id = j.id
+        LEFT JOIN UserTable u ON pt.user_id = u.id
         LEFT JOIN StationTable st ON pt.station_id = st.id
         LEFT JOIN TempHumiDewTable th ON pt.temp_humi_dew_id = th.id 
         LEFT JOIN HybridGluingTable hg ON pt.hybrid_gluing_id = hg.id
