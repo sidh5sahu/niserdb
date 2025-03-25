@@ -191,13 +191,13 @@ class SensorHVTailBondingForm(FlaskForm):
     working_datetime = DateTimeLocalField(
         "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
-    sensor_id = SelectField("Sensor ID", coerce=int, validators=[DataRequired()])
-    jig_id = SelectField("Jig ID", coerce=int, validators=[DataRequired()])
-    bond_wire_id = SelectField("Bond Wire ID", coerce=int, validators=[DataRequired()])
+    sensor_id = SelectField("Sensor ID",  validators=[DataRequired()])
+    jig_id = SelectField("Jig ID",   validators=[DataRequired()])
+    bond_wire_id = SelectField("Bond Wire ID",   validators=[DataRequired()])
     wire_bonder_wedge_tool_id = SelectField(
-        "Wire Bonder Wedge Tool ID", coerce=int, validators=[DataRequired()]
+        "Wire Bonder Wedge Tool ID",   validators=[DataRequired()]
     )
-    station_id = SelectField("Station ID", coerce=int, validators=[DataRequired()])
+    station_id = SelectField("Station ID",   validators=[DataRequired()])
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
@@ -211,7 +211,7 @@ class SensorHVTailPullTestForm(FlaskForm):
         "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
     sensor_id = SelectField("Sensor ID", validators=[DataRequired()])
-    station_id = SelectField("Station ID", coerce=int, validators=[DataRequired()])
+    station_id = SelectField("Station ID",   validators=[DataRequired()])
     jig_id = SelectField("Jig", validators=[DataRequired()])
     excel_file = FileField("Upload CSV/excel", validators=[DataRequired()])
     multi_file = MultipleFileField("Upload Files (Optional)")
@@ -226,18 +226,18 @@ class SensorHVTailEncapsulationForm(FlaskForm):
     working_datetime = DateTimeLocalField(
         "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
-    sensor_id = SelectField("Sensor ID", coerce=int, validators=[DataRequired()])
-    jig_id = SelectField("Jig ID", coerce=int, validators=[DataRequired()])
+    sensor_id = SelectField("Sensor ID",   validators=[DataRequired()])
+    jig_id = SelectField("Jig ID",   validators=[DataRequired()])
     glue_part_A_id = SelectField(
-        "Glue Part A ID", coerce=int, validators=[DataRequired()]
+        "Glue Part A ID",   validators=[DataRequired()]
     )
     glue_part_B_id = SelectField(
-        "Glue Part B ID", coerce=int, validators=[DataRequired()]
+        "Glue Part B ID",   validators=[DataRequired()]
     )
     glue_prepared_at = DateTimeLocalField(
         "Glue Prepared At", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
-    station_id = SelectField("Station ID", coerce=int, validators=[DataRequired()])
+    station_id = SelectField("Station ID",   validators=[DataRequired()])
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
@@ -255,8 +255,8 @@ class SensorKaptonHVIsolationTest(FlaskForm):
     working_datetime = DateTimeLocalField(
         "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
-    sensor_id = SelectField("Sensor ID", coerce=int, validators=[DataRequired()])
-    station_id = SelectField("Station ID", coerce=int, validators=[DataRequired()])
+    sensor_id = SelectField("Sensor ID",   validators=[DataRequired()])
+    station_id = SelectField("Station ID",   validators=[DataRequired()])
     hv_csv = FileField("HV CSV", validators=[DataRequired()])
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
