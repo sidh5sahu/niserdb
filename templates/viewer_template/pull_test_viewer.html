@@ -31,11 +31,11 @@
                   <!-- Left Side Content -->
                   <div class="tile-content">
                       <h4>ID: {{ test.test_id }}</h4>
-                      <p><strong>User ID:</strong> {{ test.user_id }}</p>
+                      <p><strong>User:</strong> {{ test.username }}</p>
 		      <p><strong>Quadrant: </strong> {{test.quadrant}}</p>
 		      <p><strong>Jig Name:</strong> {{ test.jig_name }}</p>
-		      <p><strong>Hybrid Gluing ID: </strong> {{test.hybrid_gluing_id}} </p>
-		      <p><strong>Station ID:</strong> {{ test.station_id }}</p>
+		      <p><strong>Hybrid Gluing ID: </strong> {{test.hybrid_gluing}} </p>
+		      <p><strong>Station Name:</strong> {{ test.station_name }}</p>
                   </div>
 
                   <!-- Right Side Content -->
@@ -43,7 +43,18 @@
 		    <p><strong>Working Date:</strong> {{ test.working_datetime }}</p>
 		    <p><strong>Record Insertion Date and Time:</strong> {{ test.record_insertion_datetime }}</p>
                     <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
-		    <p><strong>Excel File:</strong> {{ test.excel_file }}</p>
+		    
+		    <!--Excel File link-->
+                    <div class="file-list">
+                        <strong>Excel File:</strong>
+                        {% if test.excel_file %}
+                            <a href="{{test.excel_file}}" download>
+                                📄 {{ test.excel_file.split('/')[-1] }}
+                            </a>
+                        {% else %}
+                            ❌ No Excel File
+                        {% endif %}
+                    </div>
 		    
                       <!-- Image Attachments -->
                       <div class="image-container">
