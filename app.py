@@ -1014,7 +1014,7 @@ def get_station_info():
     formatted_stations = [
         (station_id, station_name) for station_id, station_name in stations
     ]
-    return formatted_stations
+    return [("","")] + formatted_stations
 
 
 def get_field_values_with_constraint(model, field_name, constraint):
@@ -1033,7 +1033,7 @@ def get_field_values_with_constraint(model, field_name, constraint):
             .all()
         )
 
-        return [tuple(record) for record in query_results]
+        return [("","")]+[tuple(record) for record in query_results]
 
     except Exception as e:
         raise ValueError(f"Error retrieving data: {e}")
@@ -1050,7 +1050,7 @@ def get_field_values_with_id(model, *field_names):
         # Query the database for the primary key and requested fields
         query_results = db.session.query(getattr(model, primary_key), *fields).all()
 
-        return [tuple(record) for record in query_results]
+        return [("","")]+[tuple(record) for record in query_results]
 
     except AttributeError as e:
         raise ValueError(f"One or more fields do not exist in {model.__name__}: {e}")
@@ -1100,7 +1100,7 @@ def get_field_values_with_foreign_id(model, field_name, foreign_table_field_name
             .all()
         )
 
-        return [tuple(record) for record in query_results]
+        return [("","")] + [tuple(record) for record in query_results]
 
     except AttributeError as e:
         raise ValueError(f"Error accessing attributes: {e}")
