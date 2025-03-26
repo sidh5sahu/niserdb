@@ -284,6 +284,36 @@ def workflow_viewer_route():
 
 # when you click on the modules in the homepage this method is called and modules.html is rendered
 
+@app.route("/download_<folder_name>_file/<filename>")
+def download_file(folder_name, filename):
+    """
+    Generic route to download files from various upload folders.
+    """
+    # Map folder names to their corresponding upload folder paths
+    folder_mapping = {
+        "material": MATERIAL_UPLOAD_FOLDER,
+        "sensor_iv": IV_UPLOAD_FOLDER,
+        "sensor_hv_isolation": HV_UPLOAD_FOLDER,
+        "needle_metrology": NEEDLE_METROLOGY_UPLOAD_FOLDER,
+        "skeleton_test": SKELETON_TEST_UPLOAD_FOLDER,
+        "skeleton": SKELETON_TEST_UPLOAD_FOLDER,  
+        "kapton_gluing": KAPTON_GLUING_UPLOAD_FOLDER,
+        "hybrid_gluing": HYBRID_GLUING_UPLOAD_FOLDER,
+        "sensor_gluing": SENSOR_GLUING_UPLOAD_FOLDER,
+        "sensor_hv_tail_bonding": SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER,
+        "sensor_hv_tail_encapsulation": SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER,
+        "noise_test": NOISE_TEST_UPLOAD_FOLDER,
+        "pull_test": PULL_TEST_UPLOAD_FOLDER,
+    }
+
+    # Get the folder path from the mapping
+    folder_path = folder_mapping.get(folder_name)
+    if not folder_path:
+        return "Invalid folder name", 404
+
+    # Serve the file from the corresponding folder
+    return send_from_directory(folder_path, filename, as_attachment=True)
+
 MATERIAL_UPLOAD_FOLDER = "DATABASE/UPLOADS/material_receiver_resources/"
 IV_UPLOAD_FOLDER = "DATABASE/UPLOADS/iv_form_resources/"
 HV_UPLOAD_FOLDER = "DATABASE/UPLOADS/hv_form_resources/"
@@ -307,107 +337,6 @@ PULL_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/pull_test_resources/"
 def get_image(filename):
     """Serve images from the MATERIAL_UPLOAD_FOLDER."""
     return send_from_directory(MATERIAL_UPLOAD_FOLDER, filename)
-
-
-@app.route("/download_sensor_iv_file/<filename>")
-def download_sensor_iv_file(filename):
-    """
-    Route to download files from the IV test upload folder.
-    """
-    return send_from_directory(IV_UPLOAD_FOLDER, filename, as_attachment=True)
-
-
-@app.route("/download_sensor_hv_isolation_file/<filename>")
-def download_sensor_hv_isolation_file(filename):
-    """
-    Route to download files from the IV test upload folder.
-    """
-    return send_from_directory(HV_UPLOAD_FOLDER, filename, as_attachment=True)
-
-@app.route("/download_needle_metrology_file/<filename>")
-def download_needle_metrology_file(filename):
-    """
-    Route to download files from the IV test upload folder.
-    """
-    return send_from_directory(
-        NEEDLE_METROLOGY_UPLOAD_FOLDER, filename, as_attachment=True
-    )
-
-@app.route("/download_skeleton_test_file/<filename>")
-@app.route("/download_skeleton_file/<filename>")
-def download_skeleton_file(filename):
-    """
-    Route to serve both Skeleton Test files and Skeleton files from the same folder.
-    The calling route determines the type of file.
-    """
-    return send_from_directory(
-        SKELETON_TEST_UPLOAD_FOLDER, filename, as_attachment=True
-    )
-
-
-@app.route("/download_kapton_gluing_file/<filename>")
-def download_kapton_gluing_file(filename):
-    """
-    Route to download Kapton Gluing files.
-    """
-    return send_from_directory(
-        KAPTON_GLUING_UPLOAD_FOLDER, filename, as_attachment=True
-    )
-
-
-@app.route("/download_hybrid_gluing_file/<filename>")
-def download_hybrid_gluing_file(filename):
-    """
-    Route to download Hybrid Gluing files.
-    """
-    return send_from_directory(
-        HYBRID_GLUING_UPLOAD_FOLDER, filename, as_attachment=True
-    )
-
-
-@app.route("/download_sensor_gluing_file/<filename>")
-def download_sensor_gluing_file(filename):
-    """
-    Route to download Sensor Gluing files.
-    """
-    return send_from_directory(
-        SENSOR_GLUING_UPLOAD_FOLDER, filename, as_attachment=True
-    )
-
-
-@app.route("/download_sensor_hv_tail_bonding_file/<filename>")
-def download_sensor_hv_tail_bonding_file(filename):
-    """
-    Route to download Sensor HV Tail Bonding files.
-    """
-    return send_from_directory(
-        SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER, filename, as_attachment=True
-    )
-
-
-@app.route("/download_sensor_hv_tail_encapsulation_file/<filename>")
-def download_sensor_hv_tail_encapsulation_file(filename):
-    """
-    Route to download Sensor HV Tail Encapsulation files.
-    """
-    return send_from_directory(
-        SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER, filename, as_attachment=True
-    )
-
-
-@app.route("/download_noise_test_file/<filename>")
-def download_noise_test_file(filename):
-    """
-    Route to download Noise Test Gipht files.
-    """
-    return send_from_directory(NOISE_TEST_UPLOAD_FOLDER, filename, as_attachment=True)
-
-@app.route("/download_pull_test_file/<filename>")
-def download_pull_test_file(filename):
-    """
-    Route to download Pull Test files.
-    """
-    return send_from_directory(PULL_TEST_UPLOAD_FOLDER, filename, as_attachment=True)
 
 
 @app.route("/modules")
