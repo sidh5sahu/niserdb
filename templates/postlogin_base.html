@@ -100,6 +100,7 @@
             bottom: 0;
             margin-top: 50px; /* Ensures spacing between content and footer */
         }
+        
     </style>
 </head>
 
@@ -140,7 +141,7 @@
                     <!-- Sensor Summary (All Sensors) -->
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle {% if request.endpoint in ['sensor_summary_all', 'module_summary_all'] %}active{% endif %}"
-                         
+
                            id="summaryDropdown"
                            role="button"
                            data-bs-toggle="dropdown"

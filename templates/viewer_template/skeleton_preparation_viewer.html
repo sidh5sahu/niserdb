@@ -42,7 +42,11 @@
                       <p><strong>Bending Tool SEH:</strong> {{ skeleton.bending_tool_seh_id }}</p>
                       <p><strong>Bending Tool GB:</strong> {{ skeleton.bending_tool_gb_id }}</p>
                       <p><strong>Ground Balancer:</strong> {{ skeleton.gb_name }}</p>
-                      <p><strong>Comments:</strong> {{ skeleton.skeleton_comment if skeleton.skeleton_comment else "No Comment" }}</p>
+                      <p><strong>Comment:</strong>
+                        <span class="{% if not skeleton.comment %}text-light-gray{% endif %}">
+                            {{ skeleton.comment if skeleton.comment else "No Comment" }}
+                        </span>
+                    </p>
                   </div>
               </div>
               {% endfor %}

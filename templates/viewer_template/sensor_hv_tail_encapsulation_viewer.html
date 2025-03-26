@@ -48,7 +48,11 @@
                       <p><strong>User Name:</strong> {{ encap.username }}</p>
                       <p><strong>Working Datetime:</strong> {{ encap.working_datetime }}</p>
                       <p><strong>Record Insertion Datetime:</strong> {{ encap.record_insertion_datetime }}</p>
-                      <p><strong>Comment:</strong> {{ encap.test_comment if encap.test_comment else "No Comment" }}</p>
+                      <p><strong>Comment:</strong>
+                        <span class="{% if not encap.test_comment %}text-light-gray{% endif %}">
+                            {{ encap.test_comment if encap.test_comment else "No Comment" }}
+                        </span>
+                    </p>
 
                       <!-- Image Attachments -->
                       <div class="image-container">

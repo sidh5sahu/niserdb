@@ -407,9 +407,7 @@ def download_pull_test_file(filename):
     """
     Route to download Pull Test files.
     """
-    return send_from_directory(
-        PULL_TEST_UPLOAD_FOLDER, filename, as_attachment=True
-        )
+    return send_from_directory(PULL_TEST_UPLOAD_FOLDER, filename, as_attachment=True)
 
 
 @app.route("/modules")
@@ -639,7 +637,8 @@ def add_data():
             data_dict = get_dict_kapton_gluing_form(form)
             print(data_dict)
             save_kapton_gluing_data(data_dict)
-            return redirect(url_for("add_data", workflow_name="Kapton Gluing"))
+            flash("Details saved successfully! Do you want to go to the View page?")
+            return redirect(url_for("workflow_viewer_route", workflow_name="Kapton Gluing"))
         elif form.view.data:  # If "View" button is clicked
             return redirect(url_for("workflow_viewer_route", workflow_name="Kapton Gluing"))
 
