@@ -15,10 +15,12 @@
           <ol class="breadcrumb">
               <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
               <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
-              <li class="breadcrumb-item active" aria-current="page">Sensor HV Tail Encapsulation</li>
+              <li class="breadcrumb-item">
+                <a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor HV Tail Encapsulation') }}">Sensor HV Tail Encapsulation</a>
+            </li>
           </ol>
       </nav>
-
+      <div class="container content-container">
       <h2 class="custom-heading">Sensor HV Tail Encapsulation Information</h2>
 
       {% if sensor_hv_tail_encapsulation %}
@@ -27,22 +29,26 @@
               <div class="tile">
                   <!-- Left Side Content -->
                   <div class="tile-content">
-                      <h4>ID: {{ encap.test_id }}</h4>
+                    <h4>Sensor: <a href="{{ url_for('sensor_summary', sensor_name=encap.sensor_name) }}">
+                        {{ encap.sensor_name }}
+                    </a></h4>
                       <p><strong>Glue Prepared At:</strong> {{ encap.glue_prepared_at }}</p>
                       <p><strong>Glue Part A Batch:</strong> {{ encap.glue_part_A_batch }}</p>
                       <p><strong>Glue Part B Batch:</strong> {{ encap.glue_part_B_batch }}</p>
+                      <p><strong>Jig Name:</strong> {{ encap.jig_name }}</p>
                       <p><strong>Station Name:</strong> {{ encap.station_name }}</p>
-                      <p><strong>Temperature (°C):</strong> {{ encap.temp_humi_dew_id if encap.temp else "N/A" }}</p>
-                      <p><strong>Working Datetime:</strong> {{ encap.working_datetime }}</p>
-                      <p><strong>Record Insertion Datetime:</strong> {{ encap.record_insertion_datetime }}</p>
-                      <p><strong>Comment:</strong> {{ encap.test_comment if encap.test_comment else "No Comment" }}</p>
+                      <p><strong>Temperature/Humidity/Dew Point:</strong> {{ encap.temperature }} °C / {{ encap.humidity }} % / {{ encap.dew_point }} °C</p>
+
                   </div>
 
                   <!-- Right Side Content -->
                   <div class="tile-content">
-                      <p><strong>Sensor Name:</strong> {{ encap.sensor_name }}</p>
-                      <p><strong>Jig Name:</strong> {{ encap.jig_name }}</p>
+                      <p><strong>ID:</strong> {{ encap.test_id  }}</p>
+
                       <p><strong>User Name:</strong> {{ encap.username }}</p>
+                      <p><strong>Working Datetime:</strong> {{ encap.working_datetime }}</p>
+                      <p><strong>Record Insertion Datetime:</strong> {{ encap.record_insertion_datetime }}</p>
+                      <p><strong>Comment:</strong> {{ encap.test_comment if encap.test_comment else "No Comment" }}</p>
 
                       <!-- Image Attachments -->
                       <div class="image-container">
@@ -75,6 +81,7 @@
       {% else %}
           <p>⚠️ No Sensor HV Tail Encapsulation records found.</p>
       {% endif %}
+      </div>
   </div>
 
   <!-- Modal for Image Popup -->

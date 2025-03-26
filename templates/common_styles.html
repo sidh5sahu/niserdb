@@ -42,12 +42,10 @@
 
     /* Container Styling */
     .container {
-        max-width: 90%;
+        max-width: 91.56%;
         margin: 0 auto;
         background-color: #fff;
         border-radius: 0px;
-
-
     }
     /* Page Headings */
     h2, h3 {
@@ -243,10 +241,16 @@
     }
 
     .modal-content {
-        max-width: 80%;
-        max-height: 80vh;
-        border-radius: 8px;
-    }
+        max-width: 90%;
+        max-height: 90%;
+        width: auto;
+        height: auto;
+        display: block;
+        margin: auto;
+        border-radius: 5px;
+        box-shadow: 0 0 20px rgba(0,0,0,0.5);
+      }
+
 
     /* Footer Styling */
     .footer {
@@ -258,5 +262,25 @@
         width: 100%;
         bottom: 0;
         margin-top: 50px;
+    }
+
+
+    .breadcrumb {
+        background: white; /* Remove background box */
+        padding: 10; /* Remove padding */
+        margin-bottom: 10px; /* Adjust space between breadcrumb and title */
+
+        font-size: 1rem; /* Keep size consistent */
+        position: fixed; /* Keep it fixed on top */
+        width: 80%; /* Make it span full width */
+        top: 65px; /* Adjust based on header height */
+        z-index: 1000; /* Ensure it stays on top */
+        padding-left: 20px; /* Adjust left padding */
+
+
+    }
+
+    .content-container {
+        margin-top: 30px; /* Increased margin to fit breadcrumb */
     }
 </style>

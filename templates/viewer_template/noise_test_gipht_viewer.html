@@ -20,22 +20,26 @@
               <li class="breadcrumb-item active" aria-current="page">Noise Test GIPHT Information</li>
             </ol>
         </nav>
-        
+        <div class="container content-container">
         <h2 class="custom-heading">Noise Test GIPHT Information</h2>
+
 
         {% if noise_test_gipht %}
         <div class="tile-container">
             {% for test in noise_test_gipht %}
             <div class="tile">
                 <div class="tile-content">
-                    <h4>ID: {{ test.test_id }}</h4>
+                    <h4>Module ID: {{ test.module_id }}</h4>
                     <p><strong>User:</strong> {{ test.username }}</p>
                     <p><strong>GIPHT Version:</strong> {{ test.gipht_version }}</p>
                     <p><strong>Run Type:</strong> {{ test.run_type }}</p>
                     <p><strong>Station:</strong> {{ test.station_name }}</p>
                     <p><strong>Date:</strong> {{ test.working_datetime }}</p>
                     <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
-                    <p><strong>Hybrid Gluing ID:</strong> {{ test.test_hybrid_gluing_id }}</p>
+                    <p><strong>ID: </strong>{{ test.test_id }}</p>
+
+                    <p><strong>Comments:</strong> {{ test.test_comment if test.test_comment else "No Comment" }}</p>
+
                 </div>
 
                 <div class="tile-content">
@@ -85,7 +89,7 @@
                         {% endif %}
                     </div>
 
-                    <p><strong>Comments:</strong> {{ test.test_comment if test.test_comment else "No Comment" }}</p>
+
                 </div>
             </div>
             {% endfor %}
@@ -93,6 +97,7 @@
         {% else %}
         <p>⚠️ No Noise Test GIPHT records found.</p>
         {% endif %}
+        </div>
     </div>
 
     <!-- Modal for Image Popup -->

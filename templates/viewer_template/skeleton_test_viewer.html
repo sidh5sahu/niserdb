@@ -18,8 +18,8 @@
               <li class="breadcrumb-item active" aria-current="page">Skeleton Test Information</li>
           </ol>
       </nav>
-
-      <h3>Skeleton Test Information</h3>
+      <div class="container content-container">
+        <h2 class="custom-heading">Skeleton Test Information</h2>
 
       {% if skeleton_tests %}
           <div class="tile-container">
@@ -27,7 +27,7 @@
               <div class="tile">
                   <!-- Left Column -->
                   <div class="tile-content">
-                      <h4>ID: {{ test.test_id }}</h4>
+                      <h4>Skeleton ID: {{ test.skeleton_skeleton_id }}</h4>
                       <p><strong>User:</strong> {{ test.username }}</p>
                       <p><strong>Skeleton ID:</strong> {{ test.skeleton_skeleton_id }}</p>
                       <p><strong>GIPHT Version:</strong> {{ test.gipht_version }}</p>
@@ -44,6 +44,7 @@
 
                   <!-- Right Column -->
                   <div class="tile-content">
+                    <p><strong>ID:</strong> {{ test.skeleton_id }}</p>
                       <p><strong>Ground Balancer ID:</strong> {{ test.gb_name }}</p>
                       <p><strong>Working DateTime:</strong> {{ test.skeleton_working_datetime }}</p>
                       <p><strong>Station ID:</strong> {{ test.station_name }}</p>
@@ -95,6 +96,7 @@
       {% else %}
           <p>⚠️ No Skeleton Test records found.</p>
       {% endif %}
+      </div>
   </div>
 
   <!-- Modal for Image Popup -->

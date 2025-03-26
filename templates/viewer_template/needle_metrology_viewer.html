@@ -19,7 +19,7 @@
                 <li class="breadcrumb-item active" aria-current="page">Needle Metrology Information</li>
             </ol>
         </nav>
-
+        <div class="container content-container">
         <h2 class="custom-heading">Needle Metrology Information</h2>
 
         {% if needle_metrology %}
@@ -28,12 +28,11 @@
                 <div class="tile">
                     <!-- Left Column -->
                     <div class="tile-content">
-                        <h4>ID: {{ metrology.id }}</h4>
+                        <h4>Module ID: {{ metrology.bare_module_id}}</h4>
                         <p><strong>User:</strong> {{ metrology.username }}</p>
                         <p><strong>Delta X:</strong> {{ metrology.delta_x }}</p>
                         <p><strong>Delta Y:</strong> {{ metrology.delta_y }}</p>
                         <p><strong>Rotation:</strong> {{ metrology.rotation }}</p>
-                        <p><strong>Sensor Gluing ID:</strong> {{ metrology.sensor_gluing_id }}</p>
                         <p><strong>Jig:</strong> {{ metrology.jig_name }}</p>
                         <p><strong>Station:</strong> {{ metrology.station_name }}</p>
                         <p><strong>Comments:</strong> {{ metrology.comment if metrology.comment else "No Comment" }}</p>
@@ -43,6 +42,7 @@
                     <!-- Right Column -->
                     <div class="tile-content">
                         <p><strong>Temperature/Humidity/Dew Point:</strong> {{ metrology.temperature }} °C / {{ metrology.humidity }} % / {{ metrology.dew_point }} °C</p>
+                        <p><strong>ID:</strong> {{ metrology.id }}</p>
                         <div class="file-list">
                             <strong>Top CSV File:</strong>
                             {% if metrology.top_csv_file %}
@@ -100,6 +100,7 @@
         {% else %}
             <p>⚠️ No Needle Metrology records found.</p>
         {% endif %}
+        </div>
     </div>
 
     <!-- Modal for Image Popup -->

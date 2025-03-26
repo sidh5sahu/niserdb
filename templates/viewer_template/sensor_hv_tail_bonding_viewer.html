@@ -18,7 +18,7 @@
                 <li class="breadcrumb-item active" aria-current="page">Sensor HV Tail Bonding Information</li>
             </ol>
         </nav>
-
+        <div class="container content-container">
       <h2 class="custom-heading">Sensor HV Tail Bonding Information</h2>
 
       {% if sensor_hv_tail_bonding %}
@@ -26,9 +26,10 @@
               {% for bonding in sensor_hv_tail_bonding %}
               <div class="tile">
                   <div class="tile-content">
-                      <h4>ID: {{ bonding.test_id }}</h4>
+                    <h4>Sensor: <a href="{{ url_for('sensor_summary', sensor_name=bonding.sensor_id) }}">
+                        {{ bonding.sensor_id }}
+                    </a></h4>
                       <p><strong>User:</strong> {{ bonding.username }}</p>
-                      <p><strong>Sensor:</strong> {{ bonding.sensor_id }}</p>
                       <p><strong>Jig:</strong> {{ bonding.jig_name }}</p>
                       <p><strong>Bond Wire:</strong> {{ bonding.bond_wire_spool }}</p>
                       <p><strong>Wire Bonder Wedge Tool:</strong> {{ bonding.wire_bonder_wedge_tool }}</p>
@@ -36,6 +37,7 @@
 
                   <div class="tile-content">
                       <p><strong>Station:</strong> {{ bonding.station_name }}</p>
+                      <p><strong>ID:</strong> {{ bonding.test_id }}</p>
 
                       <div class="image-container">
                           <strong>Test Images:</strong>
@@ -54,6 +56,7 @@
       {% else %}
           <p>⚠️ No Sensor HV Tail Bonding records found.</p>
       {% endif %}
+      </div>
   </div>
 
   <!-- Image Preview Modal -->

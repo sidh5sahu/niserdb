@@ -1,7 +1,7 @@
 import os
 import sqlite3
 import logging
-from flask import url_for, send_from_directory , jsonify
+from flask import url_for, send_from_directory, jsonify
 
 # Configure Logger
 LOG_FILE = "app.log"
@@ -10,8 +10,8 @@ logging.basicConfig(
     format="%(asctime)s - %(levelname)s - %(message)s",
     handlers=[
         logging.FileHandler(LOG_FILE),  # Save logs to file
-        logging.StreamHandler()  # Display logs in console
-    ]
+        logging.StreamHandler(),  # Display logs in console
+    ],
 )
 logger = logging.getLogger(__name__)
 
@@ -24,8 +24,12 @@ HYBRID_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/hybrid_gluing_resources/"
 MODULE_ENCAPSULATION_UPLOAD_FOLDER = "DATABASE/UPLOADS/module_encapsulation_resources/"
 SENSOR_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/sensor_gluing_resources/"
 KAPTON_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/kapton_gluing_resources/"
-SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER = "DATABASE/UPLOADS/sensor_hv_tail_bonding_resources/"
-SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER = "DATABASE/UPLOADS/sensor_hv_tail_encapsulation_resources/"
+SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER = (
+    "DATABASE/UPLOADS/sensor_hv_tail_bonding_resources/"
+)
+SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER = (
+    "DATABASE/UPLOADS/sensor_hv_tail_encapsulation_resources/"
+)
 NOISE_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/noise_test_resources/"
 PULL_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/pull_test_resources/"
 
@@ -208,8 +212,16 @@ def get_sensor_hv_isolation_tests():
             data = dict(zip(columns, row))
 
             # Generate file paths for CSV and image files
-            hv_csv_path = f"/download_sensor_hv_isolation_file/{data['hv_csv']}" if data["hv_csv"] else None
-            image_path = f"/download_sensor_hv_isolation_file/{data['files']}" if data["files"] else None
+            hv_csv_path = (
+                f"/download_sensor_hv_isolation_file/{data['hv_csv']}"
+                if data["hv_csv"]
+                else None
+            )
+            image_path = (
+                f"/download_sensor_hv_isolation_file/{data['files']}"
+                if data["files"]
+                else None
+            )
 
             data["hv_csv"] = hv_csv_path
             data["files"] = image_path
@@ -247,7 +259,7 @@ def get_needle_metrology():
             """
             SELECT n.id, n.user_id, n.delta_x, n.delta_y, n.rotation, n.top_csv_file, n.bottom_csv_file, n.files, n.comment,
                    n.datetime_id, n.temp_humi_dew_id, n.sensor_gluing_id, n.jig_id, n.station_id,
-                   th.temperature, th.dew_point, th.humidity,
+                   th.temperature, th.dew_point, th.humidity, sg.bare_module_id,
                    COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
                    COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
                    COALESCE(j.name, 'Unknown Jig') AS jig_name,
@@ -259,6 +271,8 @@ def get_needle_metrology():
             LEFT JOIN StationTable st ON n.station_id = st.id
             LEFT JOIN UserTable u ON n.user_id = u.id
             LEFT JOIN TempHumiDewTable th ON n.temp_humi_dew_id = th.id
+            LEFT JOIN SensorGluingTable sg ON n.sensor_gluing_id = sg.id
+
             ORDER BY d.working_datetime DESC
         """
         )
@@ -278,15 +292,23 @@ def get_needle_metrology():
 
             # Handle multiple test files (images)
             if data["files"]:
-                file_entries = [f.strip() for f in data["files"].split(",") if f.strip()]
+                file_entries = [
+                    f.strip() for f in data["files"].split(",") if f.strip()
+                ]
 
-                data["images"] = [f"/download_needle_metrology_file/{f}" for f in file_entries if f.endswith((".png", ".jpg", ".jpeg"))]
-                data["text_files"] = [f"/download_needle_metrology_file/{f}" for f in file_entries if f.endswith(".txt")]
+                data["images"] = [
+                    f"/download_needle_metrology_file/{f}"
+                    for f in file_entries
+                    if f.endswith((".png", ".jpg", ".jpeg"))
+                ]
+                data["text_files"] = [
+                    f"/download_needle_metrology_file/{f}"
+                    for f in file_entries
+                    if f.endswith(".txt")
+                ]
             else:
                 data["images"] = []
                 data["text_files"] = []
-
-
 
             needle_metrology_tests.append(data)
 
@@ -528,7 +550,7 @@ def get_kapton_gluing_data():
                     "station_id": station_id,
                     "station_name": station_name,
                     "working_datetime": working_datetime,
-                    "record_insertion_datetime": record_insertion_datetime
+                    "record_insertion_datetime": record_insertion_datetime,
                 }
             )
 
@@ -563,7 +585,8 @@ def get_sensor_hv_tail_bonding():
     sensor_hv_tail_bonding = []
 
     try:
-        cursor.execute("""
+        cursor.execute(
+            """
             SELECT
                 sb.id AS test_id, sb.comment AS test_comment, sb.files AS test_files,
                 sb.user_id AS test_user_id, sb.date_time_id AS test_datetime_id,
@@ -587,7 +610,8 @@ def get_sensor_hv_tail_bonding():
             LEFT JOIN StationTable st ON sb.station_id = st.id
             LEFT JOIN UserTable u ON sb.user_id = u.id
             ORDER BY d.working_datetime DESC
-        """)
+        """
+        )
 
         results = cursor.fetchall()
         columns = [desc[0] for desc in cursor.description]
@@ -601,18 +625,22 @@ def get_sensor_hv_tail_bonding():
                 file_names = data["test_files"].split(",")
                 data["test_images"] = [
                     f"/download_sensor_hv_tail_bonding_file/{img.strip()}"
-                    for img in file_names if img.strip().lower().endswith(('.png', '.jpg', '.jpeg'))
+                    for img in file_names
+                    if img.strip().lower().endswith((".png", ".jpg", ".jpeg"))
                 ]
                 data["downloadable_files"] = [
                     f"/download_sensor_hv_tail_bonding_file/{file.strip()}"
-                    for file in file_names if file.strip().lower().endswith(('.csv', '.yml', '.yaml'))
+                    for file in file_names
+                    if file.strip().lower().endswith((".csv", ".yml", ".yaml"))
                 ]
             else:
                 data["test_images"] = []
                 data["downloadable_files"] = []
 
             print("Image Files Processed:", data["test_images"])  # Debugging statement
-            print("Downloadable Files Processed:", data["downloadable_files"])  # Debugging statement
+            print(
+                "Downloadable Files Processed:", data["downloadable_files"]
+            )  # Debugging statement
 
             sensor_hv_tail_bonding.append(data)
 
@@ -622,7 +650,9 @@ def get_sensor_hv_tail_bonding():
         cursor.close()
         conn.close()
 
-    print(f"Total Sensor HV Tail Bonding Records Retrieved: {len(sensor_hv_tail_bonding)}")  # Debugging statement
+    print(
+        f"Total Sensor HV Tail Bonding Records Retrieved: {len(sensor_hv_tail_bonding)}"
+    )  # Debugging statement
     return sensor_hv_tail_bonding
 
 
@@ -648,7 +678,8 @@ def get_sensor_hv_tail_encapsulation():
     sensor_hv_tail_encapsulations = []
 
     try:
-        cursor.execute("""
+        cursor.execute(
+            """
             SELECT
                 se."primary" AS test_id, se.glue_prepared_at,
                 COALESCE(se.comment, 'No Comment') AS test_comment,
@@ -682,7 +713,8 @@ def get_sensor_hv_tail_encapsulation():
             LEFT JOIN UserTable u ON se.user_id = u.id
             LEFT JOIN TempHumiDewTable th ON se.temp_humi_dew_id = th.id
             ORDER BY d.working_datetime DESC
-        """)
+        """
+        )
 
         results = cursor.fetchall()
         columns = [desc[0] for desc in cursor.description]
@@ -696,11 +728,13 @@ def get_sensor_hv_tail_encapsulation():
                 file_names = data["test_files"].split(",")
                 data["test_images"] = [
                     f"/download_sensor_hv_tail_encapsulation_file/{img.strip()}"
-                    for img in file_names if img.strip().lower().endswith(('.png', '.jpg', '.jpeg'))
+                    for img in file_names
+                    if img.strip().lower().endswith((".png", ".jpg", ".jpeg"))
                 ]
                 data["downloadable_files"] = [
                     f"/download_sensor_hv_tail_encapsulation_file/{file.strip()}"
-                    for file in file_names if file.strip().lower().endswith(('.csv', '.yml', '.yaml'))
+                    for file in file_names
+                    if file.strip().lower().endswith((".csv", ".yml", ".yaml"))
                 ]
             else:
                 data["test_images"] = []
@@ -726,7 +760,6 @@ def download_sensor_hv_tail_encapsulation_file(filename):
     if os.path.exists(file_path):
         return send_from_directory(
             SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER, filename, as_attachment=True
-
         )
 
     else:
@@ -742,7 +775,8 @@ def get_noise_test():
     noise_test_gipht = []
 
     try:
-        cursor.execute("""
+        cursor.execute(
+            """
             SELECT
                 nt.id AS test_id, nt.arduino_yml_file, nt.hv_yml_file, nt.lv_yml_file, nt.iv_yml_file, nt.root_file, nt.gipht_version, nt.run_type,
                 nt.comment AS test_comment, nt.files AS test_files,
@@ -761,7 +795,8 @@ def get_noise_test():
             LEFT JOIN TempHumiDewTable th ON nt.temp_humi_dew_id = th.id
             LEFT JOIN HybridGluingTable hg ON nt.hybrid_gluing_id = hg.id
             ORDER BY d.working_datetime DESC
-        """)
+        """
+        )
 
         results = cursor.fetchall()
         columns = [desc[0] for desc in cursor.description]
@@ -772,7 +807,13 @@ def get_noise_test():
             data = dict(zip(columns, row))
             print("\nRetrieved Data Keys:", list(data.keys()))
 
-            for file_key in ["arduino_yml_file" , "hv_yml_file" , "lv_yml_file", "iv_yml_file", "root_file"]:
+            for file_key in [
+                "arduino_yml_file",
+                "hv_yml_file",
+                "lv_yml_file",
+                "iv_yml_file",
+                "root_file",
+            ]:
                 if data[file_key]:
                     data[file_key] = f"/download_noise_test_file/{data[file_key]}"
                 print(f"Processed {file_key}:", data[file_key])
@@ -780,7 +821,8 @@ def get_noise_test():
             # Handle multiple test files (images)
             if data["test_files"]:
                 image_files = data["test_files"].split(",")
-                data["test_images"] = [f"/download_noise_test_file/{img.strip()}" for img in image_files
+                data["test_images"] = [
+                    f"/download_noise_test_file/{img.strip()}" for img in image_files
                 ]
             else:
                 data["test_images"] = []
@@ -817,7 +859,8 @@ def get_hybrid_gluing():
     cursor = conn.cursor()
     hybrid_gluing = []
 
-    cursor.execute("""
+    cursor.execute(
+        """
         SELECT
             hg.id AS test_id, hg.module_id, hg.glue_prepared_at, hg.files AS test_files,
             hg.comment AS test_comment, hg.user_id, hg.datetime_id,
@@ -843,7 +886,8 @@ def get_hybrid_gluing():
         LEFT JOIN GlueTable gB ON hg.glue_part_B_id = gB.id
         LEFT JOIN TempHumiDewTable th ON hg.temp_humi_dew_id = th.id
         ORDER BY d.working_datetime DESC
-    """)
+    """
+    )
 
     results = cursor.fetchall()
     columns = [desc[0] for desc in cursor.description]
@@ -858,12 +902,10 @@ def get_hybrid_gluing():
         if data["test_files"]:
             file_names = data["test_files"].split(",")
             data["test_images"] = [
-                f"/download_hybrid_gluing_file/{img.strip()}"
-                for img in file_names
+                f"/download_hybrid_gluing_file/{img.strip()}" for img in file_names
             ]
             data["downloadable_files"] = [
-                f"/download_hybrid_gluing_file/{file.strip()}"
-                for file in file_names
+                f"/download_hybrid_gluing_file/{file.strip()}" for file in file_names
             ]
         else:
             data["test_images"] = []
@@ -874,11 +916,12 @@ def get_hybrid_gluing():
 
         hybrid_gluing.append(data)
 
-
     cursor.close()
     conn.close()
 
-    print(f"Total Hybrid Gluing Records Retrieved: {len(hybrid_gluing)}")  # Debugging statement
+    print(
+        f"Total Hybrid Gluing Records Retrieved: {len(hybrid_gluing)}"
+    )  # Debugging statement
     return hybrid_gluing
 
 
@@ -903,7 +946,8 @@ def get_sensor_gluing_data():
     cursor = conn.cursor()
     sensor_gluing_tests = []
 
-    cursor.execute("""
+    cursor.execute(
+        """
         SELECT
             sg.id AS test_id, sg.bare_module_id, sg.module_spacing, sg.cooling_point, sg.glue_prepared_at, sg.files AS test_files,
             sg.comment AS test_comment, sg.user_id, sg.datetimeid AS test_datetime_id,
@@ -928,7 +972,8 @@ def get_sensor_gluing_data():
         LEFT JOIN JigTable j ON sg.jig_id = j.id
         LEFT JOIN TempHumiDewTable th ON sg.temp_humi_dewid = th.id
         ORDER BY d.working_datetime DESC
-    """)
+    """
+    )
 
     results = cursor.fetchall()
     columns = [desc[0] for desc in cursor.description]
@@ -1148,7 +1193,7 @@ def get_module_preparation_status():
         "Skeleton Assembly",
         "FEH Integration",
         "SEH Integration",
-        "VTRX Integration"
+        "VTRX Integration",
     ]
 
     module_status_list = []
@@ -1175,3 +1220,178 @@ def get_module_preparation_status():
 
     connection.close()
     return module_status_list
+
+
+def get_sensor_process_summary(sensor_name):
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    summary = []
+
+    try:
+        # Step 1: Get sensor_id from sensor_name
+        cursor.execute("SELECT id FROM SensorTable WHERE sensor_id = ?", (sensor_name,))
+        result = cursor.fetchone()
+        if not result:
+            print(f"No sensor found with name: {sensor_name}")
+            return []
+        sensor_id = result[0]
+
+        # Step 2: Get bare_module_id from SensorGluingTable
+        cursor.execute(
+            """
+            SELECT bare_module_id FROM SensorGluingTable
+            WHERE top_sensor_id = ? OR bottom_sensor_id = ?
+        """,
+            (sensor_id, sensor_id),
+        )
+        module_result = cursor.fetchone()
+        bare_module_id = module_result[0] if module_result else None
+
+        # Step 3: Get skeleton_id from HybridGluingTable → SensorGluingTable
+        cursor.execute(
+            """
+            SELECT sk.skeleton_id FROM SkeletonTable sk
+            JOIN HybridGluingTable hg ON hg.skeleton_id = sk.skeleton_id
+            JOIN SensorGluingTable sg ON hg.sensor_gluing_id = sg.id
+            WHERE sg.top_sensor_id = ? OR sg.bottom_sensor_id = ?
+        """,
+            (sensor_id, sensor_id),
+        )
+        skeleton_result = cursor.fetchone()
+        skeleton_id = skeleton_result[0] if skeleton_result else None
+
+        # Step 4: Queries per process
+        queries = {
+            "Kapton Gluing": (
+                """
+                SELECT k.id, d.working_datetime
+                FROM KaptonGluingTable k
+                LEFT JOIN DateTimeTable d ON k.date_time_id = d.id
+                WHERE k.sensor_id = ?
+            """,
+                sensor_id,
+            ),
+            "Sensor HV Tail Bonding": (
+                """
+                SELECT b.id, d.working_datetime
+                FROM SensorHVTailBondingTable b
+                LEFT JOIN DateTimeTable d ON b.date_time_id = d.id
+                WHERE b.sensor_id = ?
+            """,
+                sensor_id,
+            ),
+            "Sensor HV Tail Encapsulation": (
+                """
+                SELECT e."primary", d.working_datetime
+                FROM SensorHVTailEncapsulationTable e
+                LEFT JOIN DateTimeTable d ON e.date_time_id = d.id
+                WHERE e.sensor_id = ?
+            """,
+                sensor_id,
+            ),
+            "Sensor-Kapton HV Isolation Test": (
+                """
+                SELECT h.id, d.working_datetime
+                FROM HVTable h
+                LEFT JOIN DateTimeTable d ON h.datetime_id = d.id
+                WHERE h.sensor_id = ?
+            """,
+                sensor_id,
+            ),
+            "Sensor IV Test": (
+                """
+                SELECT i.id, d.working_datetime
+                FROM IVTable i
+                LEFT JOIN DateTimeTable d ON i.datetime_id = d.id
+                WHERE i.sensor_id = ?
+            """,
+                sensor_id,
+            ),
+            "Sensor Gluing": (
+                """
+                SELECT sg.id, d.working_datetime
+                FROM SensorGluingTable sg
+                LEFT JOIN DateTimeTable d ON sg.datetimeid = d.id
+                WHERE sg.bare_module_id = ?
+            """,
+                bare_module_id,
+            ),
+        }
+
+        # Step 5: Execute queries
+        seen_processes = set()
+        for process, (query, value) in queries.items():
+            if value is None or process in seen_processes:
+                continue  # skip if mapping not found
+            cursor.execute(query, (value,))
+            rows = cursor.fetchall()
+            for row in rows:
+                summary.append(
+                    {
+                        "process": process,
+                        "record_id": row[0],
+                        "datetime": row[1],
+                        "url": f"/workflow_viewer?workflow_name={process.replace(' ', '+')}&sensor_id={sensor_name}",
+                    }
+                )
+
+    finally:
+        cursor.close()
+        conn.close()
+
+    return summary
+
+def get_module_process_summary(module_id):
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    summary = []
+
+    try:
+        queries = {
+            "Sensor Gluing": """
+                SELECT sg.id, d.working_datetime
+                FROM SensorGluingTable sg
+                LEFT JOIN DateTimeTable d ON sg.datetimeid = d.id
+                WHERE sg.bare_module_id = ?
+            """,
+            "Needle Metrology": """
+                SELECT nm.id, d.working_datetime
+                FROM NeedleMetrologyTable nm
+                LEFT JOIN DateTimeTable d ON nm.datetime_id = d.id
+                WHERE nm.sensor_gluing_id = (
+                    SELECT id FROM SensorGluingTable WHERE bare_module_id = ?
+                )
+            """,
+            "Hybrid Gluing": """
+                SELECT hg.id, d.working_datetime
+                FROM HybridGluingTable hg
+                LEFT JOIN DateTimeTable d ON hg.datetime_id = d.id
+                WHERE hg.module_id = ?
+            """,
+            "Noise Test GIPHT": """
+                SELECT nt.id, d.working_datetime
+                FROM NoiseTestGIPHTTable nt
+                LEFT JOIN DateTimeTable d ON nt.date_time_id = d.id
+                WHERE nt.hybrid_gluing_id = (
+                    SELECT id FROM HybridGluingTable WHERE module_id = ?
+                )
+            """
+
+        }
+
+        for process, query in queries.items():
+            cursor.execute(query, (module_id,))
+            rows = cursor.fetchall()
+            for row in rows:
+                summary.append({
+                    "process": process,
+                    "record_id": row[0],
+                    "datetime": row[1],
+                    "url": f"/workflow_viewer?workflow_name={process.replace(' ', '+')}&module_id={module_id}"
+                })
+
+    finally:
+        cursor.close()
+        conn.close()
+
+    return summary

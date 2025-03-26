@@ -1,16 +1,37 @@
 {% extends "postlogin_base.html" %}
 
 {% block content %}
+<head>
+    <style>
+
+    .breadcrumb {
+        background: none; /* Remove background box */
+        padding: 0; /* Remove padding */
+        margin-bottom: 10px; /* Adjust space between breadcrumb and title */
+        font-size: 1rem; /* Keep size consistent */
+        position: fixed; /* Keep it fixed on top */
+        width: 100%; /* Make it span full width */
+        top: 72px; /* Adjust based on header height */
+        z-index: 1000; /* Ensure it stays on top */
+        padding-left: 0px; /* Adjust left padding */
+    }
+
+    .content-container {
+        margin-top: 30px; /* Increased margin to fit breadcrumb */
+    }
+    </style>
+</head>
+
 <main class="mb-4">
   <nav aria-label="breadcrumb">
     <ol class="breadcrumb">
       <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
       <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
-
     </ol>
   </nav>
 
-  <div class="container">
+
+    <div class="container content-container">
     <div class="row">
       <div class="col-lg-8 col-md-10 mx-auto">
         <h2 class="custom-heading">Workflow Viewer</h2>
