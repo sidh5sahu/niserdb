@@ -1200,7 +1200,36 @@ def get_module_process_summary(module_id):
                 LEFT JOIN DateTimeTable d ON hg.datetime_id = d.id
                 WHERE hg.module_id = ?
             """,
-            "Noise Test GIPHT": """
+            "Pull Test": """
+                SELECT pt.id, d.working_datetime
+                FROM PullTestTable pt
+                LEFT JOIN DateTimeTable d ON pt.date_time_id = d.id
+                WHERE pt.hybrid_gluing_id = (
+                    SELECT id FROM HybridGluingTable WHERE module_id = ?
+                )
+            """,
+            "Skeleton Test": """
+                SELECT st.id, d.working_datetime
+                FROM SkeletonTestTable st
+                LEFT JOIN DateTimeTable d ON st.datetime_id = d.id
+                WHERE st.skeleton_id = (
+                    SELECT id FROM SkeletonTable
+                    WHERE id = (
+                        SELECT id FROM HybridGluingTable
+                        WHERE module_id = ?
+                    )
+                )
+            """,
+            "Kapton Gluing": """
+                SELECT kg.id, d.working_datetime
+            FROM KaptonGluingTable kg
+            LEFT JOIN DateTimeTable d ON kg.date_time_id = d.id
+            WHERE kg.sensor_id IN (
+                SELECT id FROM SensorGluingTable WHERE bare_module_id = ?
+)
+
+            """,
+            "Noise Test GIPHT" : """
                 SELECT nt.id, d.working_datetime
                 FROM NoiseTestGIPHTTable nt
                 LEFT JOIN DateTimeTable d ON nt.date_time_id = d.id
@@ -1208,6 +1237,7 @@ def get_module_process_summary(module_id):
                     SELECT id FROM HybridGluingTable WHERE module_id = ?
                 )
             """,
+
         }
 
         for process, query in queries.items():
