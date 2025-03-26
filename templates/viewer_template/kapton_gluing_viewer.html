@@ -38,7 +38,11 @@
                         <p><strong>Cooling Point:</strong> {{ test.cooling_point }}</p>
                         <p><strong>Kapton Long Strips ID:</strong> {{ test.kapton_long_strips_id }}</p>
                         <p><strong>Kapton Short Strips ID:</strong> {{ test.kapton_short_strips_id }}</p>
-                        <p><strong>Comment:</strong> {{ test.comment if test.comment else "No Comment" }}</p>
+                        <p><strong>Comment:</strong>
+                            <span class="{% if not test.comment %}text-light-gray{% endif %}">
+                                {{ test.comment if test.comment else "No Comment" }}
+                            </span>
+                        </p>
                     </div>
 
                     <!-- Right Side Content -->

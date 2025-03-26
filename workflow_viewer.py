@@ -1,6 +1,19 @@
 import sqlite3
 from flask import render_template, request
-from utilities.tools import get_material_images, get_sensor_iv_tests , get_sensor_hv_isolation_tests , get_needle_metrology , get_skeleton_tests , get_kapton_gluing_data , get_sensor_hv_tail_bonding , get_noise_test , get_sensor_hv_tail_encapsulation , get_hybrid_gluing , get_sensor_gluing_data, get_pull_test_data
+from utilities.tools import (
+    get_material_images,
+    get_sensor_iv_tests,
+    get_sensor_hv_isolation_tests,
+    get_needle_metrology,
+    get_skeleton_tests,
+    get_kapton_gluing_data,
+    get_sensor_hv_tail_bonding,
+    get_noise_test,
+    get_sensor_hv_tail_encapsulation,
+    get_hybrid_gluing,
+    get_sensor_gluing_data,
+    get_pull_test_data,
+)
 
 MATERIAL_ID_MAPPING = {
     "VSensorTable": "sensor_id",
@@ -97,9 +110,11 @@ def workflow_viewer():
             else:
                 categorized_materials["Others"].append(material_dict)
 
-        return render_template('viewer_template/material_receiver_viewer.html',
-                               workflow_name=workflow_name,
-                               categorized_materials=categorized_materials)
+        return render_template(
+            "viewer_template/material_receiver_viewer.html",
+            workflow_name=workflow_name,
+            categorized_materials=categorized_materials,
+        )
     # Define mapping of table names to their respective ID column names
 
     elif workflow_name == "Visual Inspection":
@@ -248,8 +263,7 @@ def workflow_viewer():
             ]
         if module_id:
             sensor_gluing = [
-                t for t in sensor_gluing
-                if t.get("bare_module_id") == module_id
+                t for t in sensor_gluing if t.get("bare_module_id") == module_id
             ]
 
         return render_template(
@@ -263,20 +277,26 @@ def workflow_viewer():
         if module_id:
             conn = sqlite3.connect("DATABASE/DB/nisers.db")
             cursor = conn.cursor()
-            cursor.execute("SELECT id FROM SensorGluingTable WHERE bare_module_id = ?", (module_id,))
+            cursor.execute(
+                "SELECT id FROM SensorGluingTable WHERE bare_module_id = ?",
+                (module_id,),
+            )
             result = cursor.fetchone()
             cursor.close()
             conn.close()
 
             if result:
                 sensor_gluing_id = result[0]
-                needle_metrology = [n for n in needle_metrology if n.get("sensor_gluing_id") == sensor_gluing_id]
+                needle_metrology = [
+                    n
+                    for n in needle_metrology
+                    if n.get("sensor_gluing_id") == sensor_gluing_id
+                ]
 
         return render_template(
             "viewer_template/needle_metrology_viewer.html",
-            needle_metrology=needle_metrology
+            needle_metrology=needle_metrology,
         )
-
 
     elif workflow_name == "Skeleton Preparation":
         skeleton_preparation = get_skeleton_tests(
@@ -302,7 +322,9 @@ def workflow_viewer():
         module_id = request.args.get("module_id")
         hybrid_gluing = get_hybrid_gluing()
         if module_id:
-            hybrid_gluing = [nt for nt in hybrid_gluing if nt.get("module_id") == module_id]
+            hybrid_gluing = [
+                nt for nt in hybrid_gluing if nt.get("module_id") == module_id
+            ]
         print("Hybrid Gluing Info :", hybrid_gluing)
         return render_template(
             "viewer_template/hybrid_gluing_viewer.html",
@@ -312,7 +334,11 @@ def workflow_viewer():
 
     elif workflow_name == "Pull Test":
         pull_test = get_pull_test_data()
-        return render_template('viewer_template/pull_test_viewer.html', workflow_name=workflow_name, pull_test=pull_test)
+        return render_template(
+            "viewer_template/pull_test_viewer.html",
+            workflow_name=workflow_name,
+            pull_test=pull_test,
+        )
 
     elif workflow_name == "Module Encapsulation":
         module_encapsulation = query_db(
@@ -367,7 +393,6 @@ def workflow_viewer():
             workflow_name=workflow_name,
             noise_test_gipht=noise_test_gipht,
         )
-
 
     elif workflow_name == "Burnin Test":
         burnin_test = query_db(

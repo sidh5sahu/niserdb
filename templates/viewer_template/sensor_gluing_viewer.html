@@ -33,7 +33,7 @@
               <div class="tile">
                   <!-- Left Side Content -->
                   <div class="tile-content">
-                      <h4>Bare Module ID: {{ test.bare_module_id  }}</h4>
+                      <h4>Module ID: {{ test.bare_module_id  }}</h4>
 
                       <p><strong>Module Spacing:</strong> {{ test.module_spacing }}</p>
                       <p><strong>Cooling Point:</strong> {{ test.cooling_point }}</p>
@@ -74,7 +74,11 @@
                               ❌ No Files Available
                           {% endif %}
                       </div>
-                      <p><strong>Comment:</strong> {{ test.test_comment if test.test_comment else "No Comment" }}</p>
+                      <p><strong>Comment:</strong>
+                        <span class="{% if not test.comment %}text-light-gray{% endif %}">
+                            {{ test.comment if test.comment else "No Comment" }}
+                        </span>
+                    </p>
                   </div>
               </div>
               {% endfor %}
