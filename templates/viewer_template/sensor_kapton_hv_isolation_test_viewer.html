@@ -1,18 +1,17 @@
 {% extends "postlogin_base.html" %}
 
 {% block content %}
-<!DOCTYPE html>
-<html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sensor Kapton HV Isolation Test</title>
     {% include "common_styles.html" %}
+    {% import "common_styles.html" as file_utils %}
 </head>
 <body>
 
-    <div class="container">
-        <nav aria-label="breadcrumb">
+    <nav aria-label="breadcrumb" class="breadcrumb-container">
             <ol class="breadcrumb">
                 <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
                 <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
@@ -33,36 +32,22 @@
                         <p><strong>Date:</strong> {{ hv.record_insertion_datetime }}</p>
                         <p><strong>User:</strong> {{ hv.username }}</p>
                         <p><strong>Station:</strong> {{ hv.station_name }}</p>
-                        <div class="file-list">
-                            <strong>HV CSV:</strong>
-                            {% if hv.hv_csv %}
-                                <a href="{{ hv.hv_csv}}" download>
-                                    📄
-                                </a>
-                            {% else %}
-                                ❌ No CSV
-                            {% endif %}
-                        </div>
+                        <p><strong>Temperature/Humidity/Dew Point:</strong> {{ hv.temperature }} °C / {{ hv.humidity }} % / {{ hv.dew_point }} °C</p>
                     </div>
                     <!-- Right Tile -->
                     <div class="tile-content">
 
                         <p><strong>ID:</strong> {{ hv.id }}</p>
-                        <p><strong>Temperature/Humidity/Dew Point:</strong> {{ hv.temperature }} °C / {{ hv.humidity }} % / {{ hv.dew_point }} °C</p>
+
 
                         <p><strong>Comment:</strong>
                             <span class="{% if not hv.comment %}text-light-gray{% endif %}">
                                 {{ hv.comment if hv.comment else "No Comment" }}
                             </span>
                         </p>
-                        <!-- Images & File Attachments -->
-                        <div class="image-container">
-                            <strong>Files:</strong>
-                            {% if hv.files %}
-                                    <img src="{{ hv.files }}" alt="HV Test Image" class="image-preview" onclick="openModal('{{ hv.files }}')">
-                                {% else %}
-                                    ❌ No Image
-                                {% endif %}
+                        <div class="tile-content">
+                            {{ file_utils.render_named_files(hv.named_files) }}
+                            {{ file_utils.render_files(hv.all_files) }}
                         </div>
                     </div>
 
@@ -74,25 +59,6 @@
         {% endif %}
         </div>
     </div>
-
-    <!-- Modal for Image Popup -->
-    <div id="imageModal" class="modal" onclick="closeModal()">
-        <span class="close">&times;</span>
-        <img class="modal-content" id="fullImage">
-    </div>
-
-    <script>
-        function openModal(imageSrc) {
-            var modal = document.getElementById("imageModal");
-            var fullImage = document.getElementById("fullImage");
-            fullImage.src = imageSrc;
-            modal.style.display = "flex";
-        }
-
-        function closeModal() {
-            document.getElementById("imageModal").style.display = "none";
-        }
-    </script>
 
 </body>
 </html>

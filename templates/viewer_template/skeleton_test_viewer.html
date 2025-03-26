@@ -10,8 +10,7 @@
 </head>
 <body>
 
-  <div class="container">
-      <nav aria-label="breadcrumb">
+    <nav aria-label="breadcrumb" class="breadcrumb-container">
           <ol class="breadcrumb">
               <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
               <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
@@ -37,6 +36,7 @@
 
                   <!-- Right Column -->
                   <div class="tile-content">
+                    <h4>Module ID: {{ test.module_id }}</h4>
                      <p><strong>ID:</strong> {{ test.skeleton_id }}</p>
                       <!-- Files -->
                       <div class="file-list">

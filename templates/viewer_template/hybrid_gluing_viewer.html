@@ -7,9 +7,7 @@
   <meta charset="UTF-8">
   <title>Hybrid Gluing Information</title>
   {% include "common_styles.html" %}
-  <style>
-
-</style>
+  {% import "common_styles.html" as file_utils %}
 </head>
 <body>
 
@@ -52,19 +50,7 @@
                       <p><strong>Station Name:</strong> {{ test.station_name }}</p>
                       <p><strong>Working Date:</strong> {{ test.working_datetime }}</p>
                       <p><strong>ID:</strong> {{ test.test_id}} </p>
-
-                      <!-- Image Attachments -->
-                      <div class="image-container">
-                          <strong>Files:</strong>
-                          {% if test.test_images and test.test_images|length > 0 %}
-                              {% for file in test.test_images %}
-                                  <img src="{{ file }}" alt="Hybrid Gluing Image"
-                                       onclick="openModal('{{ file }}')">
-                              {% endfor %}
-                          {% else %}
-                              ❌ No Files Available
-                          {% endif %}
-                      </div>
+                        {{ file_utils.render_files(test.all_files) }}
                   </div>
               </div>
               {% endfor %}
@@ -74,26 +60,6 @@
       {% endif %}
       </div>
   </div>
-
-  <!-- Modal for Image Popup -->
-  <div id="imageModal" class="modal" onclick="closeModal()">
-      <span class="close">&times;</span>
-      <img class="modal-content" id="fullImage">
-  </div>
-
-  <script>
-      function openModal(imageSrc) {
-          var modal = document.getElementById("imageModal");
-          var fullImage = document.getElementById("fullImage");
-          fullImage.src = imageSrc;
-          modal.style.display = "flex";
-      }
-
-      function closeModal() {
-          document.getElementById("imageModal").style.display = "none";
-      }
-  </script>
-
 </body>
 </html>
 {% endblock %}

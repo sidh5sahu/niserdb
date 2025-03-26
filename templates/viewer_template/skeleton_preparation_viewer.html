@@ -1,8 +1,7 @@
 {% extends "postlogin_base.html" %}
 
 {% block content %}
-<!DOCTYPE html>
-<html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <title>Skeleton Preparation Information</title>
@@ -10,8 +9,7 @@
 </head>
 <body>
 
-  <div class="container">
-      <nav aria-label="breadcrumb">
+    <nav aria-label="breadcrumb" class="breadcrumb-container">
           <ol class="breadcrumb">
               <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
               <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
@@ -27,6 +25,7 @@
               <div class="tile">
                   <div class="tile-content">
                       <h4>Skeleton ID: {{ skeleton.skeleton_skeleton_id }}</h4>
+
                       <p><strong>User:</strong> {{ skeleton.username }}</p>
                       <p><strong>Working DateTime:</strong> {{ skeleton.skeleton_working_datetime }}</p>
                       <p><strong>Temp/Humidity/Dew ID:</strong> {{ skeleton.temperature }} °C / {{ skeleton.humidity }} % / {{ skeleton.dew_point }} °C</p>
@@ -36,6 +35,7 @@
                   </div>
 
                   <div class="tile-content">
+                    <h4>Module ID: {{ skeleton.module_id }}</h4>
                     <p><strong>ID:</strong> {{ skeleton.skeleton_id }}</p>
                       <p><strong>VTRX ID:</strong> {{ skeleton.vtrx_name }}</p>
                       <p><strong>Carrier ID:</strong> {{ skeleton.carrier_id }}</p>

@@ -7,6 +7,7 @@
     <meta charset="UTF-8">
     <title>Sensor HV Tail Encapsulation Information</title>
     {% include "common_styles.html" %}
+    {% import "common_styles.html" as file_utils %}
 </head>
 <body>
 
@@ -44,7 +45,6 @@
                   <!-- Right Side Content -->
                   <div class="tile-content">
                       <p><strong>ID:</strong> {{ encap.test_id  }}</p>
-
                       <p><strong>User Name:</strong> {{ encap.username }}</p>
                       <p><strong>Working Datetime:</strong> {{ encap.working_datetime }}</p>
                       <p><strong>Record Insertion Datetime:</strong> {{ encap.record_insertion_datetime }}</p>
@@ -54,30 +54,7 @@
                         </span>
                     </p>
 
-                      <!-- Image Attachments -->
-                      <div class="image-container">
-                          <strong>Files:</strong>
-                          {% if encap.test_images and encap.test_images|length > 0 %}
-                              {% for file in encap.test_images %}
-                                  <img src="{{ file }}" alt="Encapsulation Image"
-                                       onclick="openModal('{{ file }}')">
-                              {% endfor %}
-                          {% else %}
-                              ❌ No Images Available
-                          {% endif %}
-                      </div>
-
-                      <!-- Downloadable Files -->
-                      <div class="file-list">
-                          {% if encap.downloadable_files and encap.downloadable_files|length > 0 %}
-                              <strong>Downloadable Files:</strong><br>
-                              {% for file in encap.downloadable_files %}
-                                  <a href="{{ file }}" target="_blank">{{ file.split('/')[-1] }}</a><br>
-                                {% endfor %}
-                            {% else %}
-
-                            {% endif %}
-                      </div>
+                    {{ file_utils.render_files(encap.all_files) }}
                   </div>
               </div>
               {% endfor %}
@@ -87,25 +64,6 @@
       {% endif %}
       </div>
   </div>
-
-  <!-- Modal for Image Popup -->
-  <div id="imageModal" class="modal" onclick="closeModal()">
-      <span class="close">&times;</span>
-      <img class="modal-content" id="fullImage">
-  </div>
-
-  <script>
-      function openModal(imageSrc) {
-          var modal = document.getElementById("imageModal");
-          var fullImage = document.getElementById("fullImage");
-          fullImage.src = imageSrc;
-          modal.style.display = "flex";
-      }
-
-      function closeModal() {
-          document.getElementById("imageModal").style.display = "none";
-      }
-  </script>
 
 </body>
 </html>
