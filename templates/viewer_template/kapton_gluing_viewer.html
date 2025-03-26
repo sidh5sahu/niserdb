@@ -7,6 +7,7 @@
   <meta charset="UTF-8">
   <title>Kapton Gluing Information</title>
   {% include "common_styles.html" %}
+  {% import "common_styles.html" as file_utils %}
 </head>
 <body>
 
@@ -51,20 +52,9 @@
                         <p><strong>User Name:</strong> {{ test.username }}</p>
                         <p><strong>Station Name:</strong> {{ test.station_name }}</p>
                         <p><strong>Working DateTime:</strong> {{ test.working_datetime }}</p>
-                        <p><strong>ID:</strong> {{ test.test_id }} </p>
+                        <p><strong>ID:</strong> {{ test.id }} </p>
 
-                        <!-- Image Attachments -->
-                        <div class="image-container">
-                            <strong>Files:</strong>
-                            {% if test.files and test.files|length > 0 %}
-                                {% for file in test.files %}
-                                    <img src="{{ file }}" alt="Kapton Gluing Image"
-                                        onclick="openModal('{{ file }}')">
-                                {% endfor %}
-                            {% else %}
-                                ❌ No Files Available
-                            {% endif %}
-                        </div>
+                        {{ file_utils.render_files(test.all_files) }}
                     </div>
                 </div>
                 {% endfor %}

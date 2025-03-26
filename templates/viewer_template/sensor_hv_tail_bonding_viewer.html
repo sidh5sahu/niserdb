@@ -7,6 +7,7 @@
   <meta charset="UTF-8">
   <title>Sensor HV Tail Bonding Information</title>
   {% include "common_styles.html" %}
+    {% import "common_styles.html" as file_utils %}
 </head>
 <body>
 
@@ -44,16 +45,8 @@
                         </span>
                     </p>
 
-                      <div class="image-container">
-                          <strong>Test Images:</strong>
-                          {% if bonding.test_images and bonding.test_images|length > 0 %}
-                              {% for img in bonding.test_images %}
-                                  <img src="{{ img }}" onclick="openImageModal('{{ img }}')">
-                              {% endfor %}
-                          {% else %}
-                              ❌ No Images
-                          {% endif %}
-                      </div>
+                    {{ file_utils.render_files(bonding.all_files) }}
+
                   </div>
               </div>
               {% endfor %}
@@ -63,27 +56,6 @@
       {% endif %}
       </div>
   </div>
-
-  <!-- Image Preview Modal -->
-  <div id="imageModal" class="modal">
-      <div class="modal-overlay" onclick="closeImageModal()"></div>
-      <div class="modal-content">
-          <span class="close" onclick="closeImageModal()">&times;</span>
-          <img id="fullImage" src="">
-      </div>
-  </div>
-
-  <script>
-      function openImageModal(src) {
-          document.getElementById("fullImage").src = src;
-          document.getElementById("imageModal").style.display = "flex";
-      }
-
-      function closeImageModal() {
-          document.getElementById("imageModal").style.display = "none";
-      }
-  </script>
-
 </body>
 </html>
 {% endblock %}

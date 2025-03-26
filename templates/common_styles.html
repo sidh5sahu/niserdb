@@ -229,6 +229,19 @@
         justify-content: center;
     }
 
+    .img-thumbnail {
+        width: 100px;
+        height: 70px;
+        transition: transform 0.3s ease;
+
+        margin: 4px;
+      }
+
+    .img-thumbnail:hover {
+        transform: scale(1.1);
+    }
+
+
     #textModal {
         display: none;
         position: fixed;
@@ -268,16 +281,16 @@
 
 
     .breadcrumb {
-        background: white; /* Remove background box */
-        padding: 10; /* Remove padding */
-        margin-bottom: 10px; /* Adjust space between breadcrumb and title */
+        background: white;
+        padding: 10;
+        margin-bottom: 10px;
 
-        font-size: 1rem; /* Keep size consistent */
-        position: fixed; /* Keep it fixed on top */
-        width: 80%; /* Make it span full width */
-        top: 65px; /* Adjust based on header height */
-        z-index: 1000; /* Ensure it stays on top */
-        padding-left: 20px; /* Adjust left padding */
+        font-size: 1rem;
+        position: fixed;
+        width: 80%;
+        top: 65px;
+        z-index: 1000;
+        padding-left: 20px;
 
 
     }
@@ -286,3 +299,133 @@
         margin-top: 30px; /* Increased margin to fit breadcrumb */
     }
 </style>
+
+{% macro render_named_files(named_files) %}
+    {% if named_files %}
+        <div class="file-block">
+            {% for f in named_files %}
+                <div class="mb-2">
+                    <strong>{{ f.label.replace('_', ' ').title() }}:</strong>
+                    {% if f.url %}
+                        <a href="{{ f.url }}" download class="download-link">Download</a>
+                    {% else %}
+                        <span class="text-danger">❌ No File</span>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endmacro %}
+
+{% macro render_files(file_list) %}
+{% set images = [] %}
+{% set logs = [] %}
+{% set csvs = [] %}
+{% set roots = [] %}
+{% set others = [] %}
+
+{# Sort files into categories based on extension #}
+{% for file in file_list %}
+    {% set ext = file.ext.lower() %}
+    {% if ext in ['.jpg', '.jpeg', '.png', '.gif','.heic'] %}
+        {% do images.append(file) %}
+    {% elif ext in ['.txt', '.yaml', '.yml','.csv'] %}
+        {% do logs.append(file) %}
+    {% elif ext == '.csv' %}
+        {% do csvs.append(file) %}
+    {% elif ext == '.root' %}
+        {% do roots.append(file) %}
+    {% else %}
+        {% do others.append(file) %}
+    {% endif %}
+{% endfor %}
+
+
+{# === Images Section === #}
+<div class="file-display">
+
+    <strong>Images:</strong>
+    {% if images %}
+        <div class="image-preview">
+            {% for file in images %}
+                <img src="{{ file.url }}" alt="{{ file.name }}" onclick="openModal('{{ file.url }}')" class="img-thumbnail m-1" style="max-width: 150px;">
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="text-danger">❌ No Images</p>
+    {% endif %}
+</div>
+
+{# === Text Logs Section === #}
+
+{% if logs %}
+<div class="file-block mt-2">
+    <strong>Logs:</strong>
+    {% for f in logs %}
+
+        <button onclick="fetchText('{{ f.url }}', '{{ f.name }}')">View Log</button>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- CSVs -->
+{% if csvs %}
+<div class="file-block mt-2">
+    <strong>CSV Files:</strong>
+    <ul>
+    {% for f in csvs %}
+        <li><strong>{{ f.name }}</strong><a href="{{ f.url }}" download class="download-link">Download</a></li>
+    {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+{% endmacro %}
+
+
+<!-- Modal for Image Popup -->
+<div id="imageModal" class="modal" onclick="closeModal()">
+    <span class="close">&times;</span>
+    <img class="modal-content" id="fullImage">
+</div>
+
+<!-- Modal for Text File Popup -->
+<div id="textModal" class="modal" onclick="closeTextModal(event)">
+    <div class="modal-overlay"></div>
+    <div class="modal-content" onclick="event.stopPropagation();">
+        <span class="close" onclick="closeTextModal()">&times;</span>
+        <pre id="textFileContent">Loading...</pre>
+    </div>
+</div>
+
+<script>
+    function openModal(imageSrc) {
+        var modal = document.getElementById("imageModal");
+        var fullImage = document.getElementById("fullImage");
+        fullImage.src = imageSrc;
+        modal.style.display = "flex";
+    }
+
+    function closeModal() {
+        document.getElementById("imageModal").style.display = "none";
+    }
+
+    function fetchText(fileUrl, fileName) {
+        fetch(fileUrl)
+            .then(response => response.text())
+            .then(text => {
+                document.getElementById("textFileContent").textContent = text;
+                document.getElementById("textModal").style.display = "flex";
+            })
+            .catch(error => {
+                document.getElementById("textFileContent").textContent = "Error loading file: " + fileName;
+            });
+    }
+
+    function closeTextModal(event) {
+        var modal = document.getElementById("textModal");
+        if (event.target === modal || event.target.classList.contains("close")) {
+            modal.style.display = "none";
+        }
+    }
+</script>

@@ -309,9 +309,14 @@ def workflow_viewer():
         )
 
     elif workflow_name == "Skeleton Test":
+        module_id = request.args.get("module_id")
         skeleton_test = get_skeleton_tests(
             fetch_only_skeleton=False
         )  # Fetch All (Skeleton + Test)
+        if module_id:
+            skeleton_test = [
+                nt for nt in skeleton_test if nt.get("module_id") == module_id
+            ]
         return render_template(
             "viewer_template/skeleton_test_viewer.html",
             workflow_name=workflow_name,
@@ -333,7 +338,10 @@ def workflow_viewer():
         )
 
     elif workflow_name == "Pull Test":
+        module_id = request.args.get("module_id")
         pull_test = get_pull_test_data()
+        if module_id:
+            pull_test = [p for p in pull_test if p.get("module_id") == module_id]
         return render_template(
             "viewer_template/pull_test_viewer.html",
             workflow_name=workflow_name,
