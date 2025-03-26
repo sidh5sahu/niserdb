@@ -4,103 +4,101 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pull Test Viewer</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            padding: 20px;
-            background-color: rgb(240, 240, 240);
-        }
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            background-color: #fff;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-        }
-        h2 {
-            color: #333;
-            text-align: center;
-        }
-        .data-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-        }
-        .data-table th, .data-table td {
-            border: 1px solid #ddd;
-            padding: 8px;
-            text-align: left;
-        }
-        .data-table th {
-            background-color: #f2f2f2;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <title>Pull Test Viewer</title>
+  {% include "common_styles.html" %}
+  <style>
+
+</style>
 </head>
 <body>
 
-    <div class="container">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb">
+  <div class="container">
+      <nav aria-label="breadcrumb">
+          <ol class="breadcrumb">
               <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
               <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
-              <li class="breadcrumb-item">
-                <a href="{{ url_for('workflow_viewer_route', workflow_name='Pull Test') }}">Pull Test Information</a>
-              </li>
-            </ol>
-          </nav>
-        <h2>Pull Test Information</h2>
-        
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>User ID</th>
-                    <th>Sensor ID</th>
-                    <th>Jig ID</th>
-                    <th>Excel File ID</th>
-                    <th>Temperature (°C)</th>
-                    <th>Humidity</th>
-                    <th>Dew Point</th>
-                    <th>Working Datetime</th>
-                    <th>Record Insertion Datetime</th>
-                    
-                    <th>Station ID</th>
-                    <th>Files</th>
-                    <th>Comments</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for test in hv_tail_pull_tests %}
-                <tr>
-                    <td>{{ test.id }}</td>
-                    <td>{{ test.user_id }}</td>
-                    <td>{{ test.sensor_id }}</td>
-                    <td>{{ test.jig_id }}</td>
-                    <td>{{ test.excel_file_id }}</td>
-                    <td>{{ test.temp }}</td>
-                    <td>{{ test.humidity }}</td>
-                    <td>{{ test.dew_point }}</td>
-                    <td>{{ test.working_datetime }}</td>
-                    <td>{{ test.record_insertion_datetime }}</td>
-                    <td>{{ test.station_id }}</td>
-                    <td>
-                        {% for file in test.files %}
-                        <a href="{{ url_for('static', filename=file) }}" target="_blank">{{ file }}</a><br>
-                        {% endfor %}
-                    </td>
-                    <td>{{ test.comment }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-       
-    </div>
+              <li class="breadcrumb-item active" aria-current="page">Pull Test Viewer</li>
+          </ol>
+      </nav>
+
+      <h2 class="custom-heading">Pull Test Viewer</h2>
+
+      {% if pull_test %}
+          <div class="tile-container">
+              {% for test in pull_test %}
+              <div class="tile">
+                  <!-- Left Side Content -->
+                  <div class="tile-content">
+                      <h4>ID: {{ test.test_id }}</h4>
+                      <p><strong>User:</strong> {{ test.username }}</p>
+		      <p><strong>Quadrant: </strong> {{test.quadrant}}</p>
+		      <p><strong>Jig Name:</strong> {{ test.jig_name }}</p>
+		      <p><strong>Hybrid Gluing ID: </strong> {{test.hybrid_gluing}} </p>
+		      <p><strong>Station Name:</strong> {{ test.station_name }}</p>
+                  </div>
+                  <!-- Right Side Content -->
+                  <div class="tile-content">
+		    <p><strong>Working Date:</strong> {{ test.working_datetime }}</p>
+		    <p><strong>Record Insertion Date and Time:</strong> {{ test.record_insertion_datetime }}</p>
+                    <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
+		    
+		    <!--Excel File link-->
+                    <div class="file-list">
+                        <strong>Excel File:</strong>
+                        {% if test.excel_file %}
+                            <a href="{{test.excel_file}}" download>
+                                📄 {{ test.excel_file.split('/')[-1] }}
+                            </a>
+                        {% else %}
+                            ❌ No Excel File
+                        {% endif %}
+                    </div>
+		   
+                      <!-- Image Attachments -->
+                      <div class="image-container">
+                          <strong>Files:</strong>
+                          {% if test.test_files and test.test_files|length > 0 %}
+                              {% for file in test.test_files %}
+                                  <img src="{{ file }}" alt="Pull Test Image"
+                                       onclick="openModal('{{ file }}')">
+                              {% endfor %}
+                          {% else %}
+                              ❌ No Files Available
+                          {% endif %}
+                      </div>
+                      <p><strong>Comment:</strong> {{ test.test_comment if test.test_comment else "No Comment" }}</p>
+                  </div>
+              </div>
+              {% endfor %}
+          </div>
+      {% else %}
+          <p>⚠️ No pull test records found.</p>
+      {% endif %}
+  </div>
+
+  <!-- Modal for Image Popup -->
+  <div id="imageModal" class="modal" onclick="closeModal()">
+      <span class="close">&times;</span>
+      <img class="modal-content" id="fullImage">
+  </div>
+
+  <script>
+      function openModal(imageSrc) {
+          var modal = document.getElementById("imageModal");
+          var fullImage = document.getElementById("fullImage");
+          fullImage.src = imageSrc;
+          modal.style.display = "flex";
+      }
+
+      function closeModal() {
+          document.getElementById("imageModal").style.display = "none";
+      }
+  </script>
 
 </body>
 </html>
 {% endblock %}
+
+
+

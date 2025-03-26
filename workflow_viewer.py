@@ -1,18 +1,6 @@
 import sqlite3
 from flask import render_template, request
-from utilities.tools import (
-    get_material_images,
-    get_sensor_iv_tests,
-    get_sensor_hv_isolation_tests,
-    get_needle_metrology,
-    get_skeleton_tests,
-    get_kapton_gluing_data,
-    get_sensor_hv_tail_bonding,
-    get_noise_test,
-    get_sensor_hv_tail_encapsulation,
-    get_hybrid_gluing,
-    get_sensor_gluing_data,
-)
+from utilities.tools import get_material_images, get_sensor_iv_tests , get_sensor_hv_isolation_tests , get_needle_metrology , get_skeleton_tests , get_kapton_gluing_data , get_sensor_hv_tail_bonding , get_noise_test , get_sensor_hv_tail_encapsulation , get_hybrid_gluing , get_sensor_gluing_data, get_pull_test_data
 
 MATERIAL_ID_MAPPING = {
     "VSensorTable": "sensor_id",
@@ -41,7 +29,6 @@ def query_db(query, args=(), one=False):
 
 def workflow_viewer():
     workflow_name = request.args.get("workflow_name", "")
-
     materials = []
     inspections = []
 
@@ -324,20 +311,8 @@ def workflow_viewer():
         )
 
     elif workflow_name == "Pull Test":
-        pull_test = query_db(
-            """
-            SELECT k.*,
-                COALESCE(d.working_datetime, 'N/A') AS working_datetime,
-                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
-            FROM KaptonGluingTable k
-            LEFT JOIN DateTimeTable d ON k.datetime_id = d.id;
-        """
-        )
-        return render_template(
-            "viewer_template/pull_test_viewer.html",
-            workflow_name=workflow_name,
-            pull_test=pull_test,
-        )
+        pull_test = get_pull_test_data()
+        return render_template('viewer_template/pull_test_viewer.html', workflow_name=workflow_name, pull_test=pull_test)
 
     elif workflow_name == "Module Encapsulation":
         module_encapsulation = query_db(

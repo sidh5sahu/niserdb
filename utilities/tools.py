@@ -31,6 +31,7 @@ SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER = (
     "DATABASE/UPLOADS/sensor_hv_tail_encapsulation_resources/"
 )
 NOISE_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/noise_test_resources/"
+PULL_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/pull_test_resources/"
 
 DB_PATH = "DATABASE/DB/nisers.db"
 
@@ -1011,6 +1012,75 @@ def download_sensor_gluing_file(filename):
         return "File Not Found", 404
 
 
+def get_pull_test_data():
+    """
+    Fetch Pull Test data from PullTestTable and return it as a list of dictionaries.
+    """
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    pull_test = []
+
+    cursor.execute("""
+        SELECT
+            pt.id AS test_id, 
+            pt.comment AS test_comment, pt.user_id, pt.date_time_id AS test_datetime_id, pt.quadrant AS quadrant, pt.excel_file AS excel_file,
+            pt.temp_humi_dew_id AS test_temp_humi_dew_id, pt.files, j.name AS jig_name, hg.id AS hybrid_gluing,
+            pt.station_id, th.temperature, th.dew_point, th.humidity, 
+            COALESCE(st.station_name, 'Unknown Station') AS station_name, 
+            COALESCE(u.username, 'Unknown User') AS username,
+            COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
+            COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
+
+        FROM PullTestTable pt 
+        LEFT JOIN DateTimeTable d ON pt.date_time_id = d.id
+        LEFT JOIN JigTable j ON pt.jig_id = j.id
+        LEFT JOIN UserTable u ON pt.user_id = u.id
+        LEFT JOIN StationTable st ON pt.station_id = st.id
+        LEFT JOIN TempHumiDewTable th ON pt.temp_humi_dew_id = th.id 
+        LEFT JOIN HybridGluingTable hg ON pt.hybrid_gluing_id = hg.id
+        
+        ORDER BY d.working_datetime DESC
+    """)
+
+    results = cursor.fetchall()
+    columns = [desc[0] for desc in cursor.description]
+
+    for row in results:
+        data = dict(zip(columns, row))
+
+        # Process file paths
+        file_paths = []
+        if data["files"]:
+            file_names = data["files"].split(",")
+            file_paths = [
+                f"/download_pull_test_file/{file.strip()}" for file in file_names
+            ]
+
+        data["files"] = file_paths
+
+        pull_test.append(data)
+
+    cursor.close()
+    conn.close()
+
+    return pull_test
+
+
+def download_pull_test_file(filename):
+    """
+    Route to download files from the Pull Test upload folder.
+    """
+    file_path = os.path.join(PULL_TEST_UPLOAD_FOLDER, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            PULL_TEST_UPLOAD_FOLDER, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404
+
+
+    
+
 def get_module_final_data():
     """
     Fetch Module Final Assembly data and join it with all relevant tables.
@@ -1020,8 +1090,7 @@ def get_module_final_data():
     cursor = conn.cursor()
     module_final_data = []
 
-    cursor.execute(
-        """
+    cursor.execute("""
         SELECT
             mf.id AS module_final_id, mf.module_name, mf.production_date,
             mf.files AS module_final_files, mf.comment AS module_final_comment,
@@ -1071,8 +1140,7 @@ def get_module_final_data():
         LEFT JOIN VTRxTable vtrx ON sk.vtrx_id = vtrx.id
         LEFT JOIN UserTable u ON mf.user_id = u.id
 
-    """
-    )
+    """)
 
     results = cursor.fetchall()
     print("DEBUG: Raw SQL Query Results -->", results)
@@ -1094,8 +1162,7 @@ def get_module_final_data():
             if data[key]:
                 file_names = data[key].split(",")
                 data[key] = [
-                    f"/download_workflow_file/{folder}/{file.strip()}"
-                    for file in file_names
+                    f"/download_workflow_file/{folder}/{file.strip()}" for file in file_names
                 ]
             else:
                 data[key] = []
@@ -1107,7 +1174,6 @@ def get_module_final_data():
     conn.close()
 
     return module_final_data
-
 
 def get_module_preparation_status():
     """
