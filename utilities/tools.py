@@ -409,19 +409,24 @@ def get_skeleton_tests(fetch_only_skeleton=False):
         results = cursor.fetchall()
         columns = [desc[0] for desc in cursor.description]
 
+
+        file_keys = ["arduino_yml_file", "lv_yml_file", "root_file"]
+
         for row in results:
             data = dict(zip(columns, row))
-            for file_key in [
-                "arduino_yml_file",
-                "lv_yml_file",
-                "root_file",
-            ]:
-                if file_key in data and data[file_key]:
-                    data[file_key] = f"/download_skeleton_test_file/{data[file_key]}"
-                    print(f"Processed {file_key}:", data[file_key])
+
+            for file_key in file_keys:
+                if file_key in data:
+                    if data[file_key]:
+                        data[file_key] = f"/download_skeleton_test_file/{data[file_key]}"
+                        print(f"Processed {file_key}:", data[file_key])
+                    else:
+                        data[file_key] = None
+                        print(f"Key {file_key} is empty.")
                 else:
-                    data[file_key] = None
-                    print(f"Key {file_key} is missing or empty.")
+                    data[file_key] = None  # Ensure key exists
+                   
+
             skeleton_tests.append(data)
 
     except sqlite3.Error as e:

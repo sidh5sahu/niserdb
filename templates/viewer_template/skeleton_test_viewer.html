@@ -36,7 +36,12 @@
 
                   <!-- Right Column -->
                   <div class="tile-content">
-                    <h4>Module ID: {{ test.module_id }}</h4>
+                    <h4>
+                        <span class="{% if not test.module_id %}text-light-gray{% else %}text-primary{% endif %}">Module ID:</span>
+                        <span class="{% if not test.module_id %}text-light-gray{% endif %}">
+                            {{ test.module_id if test.module_id else "None" }}
+                        </span>
+                    </h4>
                      <p><strong>ID:</strong> {{ test.skeleton_id }}</p>
                       <!-- Files -->
                       <div class="file-list">
