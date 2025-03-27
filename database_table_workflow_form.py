@@ -305,6 +305,9 @@ class MaterialReceivingCommonTable(db.Model):
     )
     other = relationship("OtherTable", back_populates="material_receiver_common")
     jig = relationship("JigTable", back_populates="material_receiver_common")
+    module_carrier = relationship(
+        "ModuleCarrierTable", back_populates="material_receiver_common"
+    )
 
 
 # ---------------------------------------------------------------------------------------
@@ -373,6 +376,25 @@ class JigTable(db.Model):
     module_encapsulation_glue_height_test = relationship(
         "ModuleEncapsulationGlueHeightTestTable", back_populates="jig"
     )
+
+
+class ModuleCarrierTable(db.Model):
+    __tablename__ = "ModuleCarrierTable"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    module_carrier_id: Mapped[str] = mapped_column(
+        String(255), nullable=False
+    )
+    status: Mapped[str] = mapped_column(String(255), nullable=True)
+    valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # -------------------- Parent Tables --------------------------------
+    material_receiver_common_id: Mapped[int] = mapped_column(
+        ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
+    )
+    material_receiver_common = relationship(
+        "MaterialReceivingCommonTable", back_populates="module_carrier"
+    )
+    # -------------------- Child Tables --------------------------------
+    hybrid_gluing = relationship("HybridGluingTable", back_populates="module_carrier")
 
 
 class SensorTable(db.Model):
@@ -1503,6 +1525,13 @@ class HybridGluingTable(db.Model):
 
     jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
     jig = relationship("JigTable", back_populates="hybrid_gluing")
+
+    module_carrier_id: Mapped[int] = mapped_column(
+        ForeignKey("ModuleCarrierTable.id"), nullable=False
+    )
+    module_carrier = relationship(
+        "ModuleCarrierTable", back_populates="hybrid_gluing"
+    )
 
     station_id: Mapped[int] = mapped_column(
         ForeignKey("StationTable.id"), nullable=False
