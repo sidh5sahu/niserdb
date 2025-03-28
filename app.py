@@ -2430,6 +2430,15 @@ def save_material_receiving_data_to_db(form_data_dict):
                 for vtrx_id in form_data_dict["material_data"]["material_ids"]
             ]
 
+        elif form_data_dict["material_type"] == "Module Carrier":
+            materials = [
+                ModuleCarrierTable(
+                    module_carrier_id=module_carrier_id,
+                    material_receiver_common_id=material_common_id,
+                )
+                for module_carrier_id in form_data_dict["material_data"]["material_ids"]
+            ]
+
         elif form_data_dict["material_type"] == "Ground Balancer":
             materials = [
                 GroundBalancerTable(
