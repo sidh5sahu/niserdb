@@ -26,7 +26,7 @@
               </li>
             </ol>
           </nav> -->
-        
+
           <!-- <h2>Material Receiver</h2> -->
         </div>
 
@@ -60,7 +60,7 @@
             <button type="button" class="btn btn-primary mt-2 d-none" id="enter-button" onclick="submitOtherMaterial()">Enter</button>
           </div>
 
-    
+
         <!-- Material Form -->
         <form id="material-form" method="POST" enctype="multipart/form-data" class="mt-4 d-none">
           <h3 id="form-title" class="text-center"></h3>
@@ -91,7 +91,7 @@
               <label for="humidity" class="form-label">Humidity (%) (Optional)</label>
               <input type="number" name="humidity" id="humidity" class="form-control" step="any"/>
             </div>
-            
+
             <div class="col">
               <label for="station_name" class="form-label">Station</label>
               <select name="station_name" id="station_name" class="form-control" required>
@@ -242,7 +242,7 @@
 function addMaterialRow() {
     const tableBody = document.getElementById("table-body");
     const rowCount = tableBody.rows.length + 1;
-    
+
     const selectedMaterial = document.getElementById("material-select").value;
     let materialType = selectedMaterial;
 
@@ -270,7 +270,7 @@ function addMaterialRow() {
       <td><input type="text" name="material_id[]" class="form-control" required /></td>
       <input type="hidden" name="material_type[]" value="${selectedMaterial}" />`;
     }
-    
+
     // Add a hidden input to capture material type for each row
     rowContent += `<input type="hidden" name="material_type[]" value="${selectedMaterial}" />`;
     rowContent += `</tr>`;
