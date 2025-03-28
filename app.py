@@ -284,6 +284,7 @@ def workflow_viewer_route():
 
 # when you click on the modules in the homepage this method is called and modules.html is rendered
 
+
 @app.route("/download_<folder_name>_file/<filename>")
 def download_file(folder_name, filename):
     """
@@ -313,6 +314,7 @@ def download_file(folder_name, filename):
 
     # Serve the file from the corresponding folder
     return send_from_directory(folder_path, filename, as_attachment=True)
+
 
 MATERIAL_UPLOAD_FOLDER = "DATABASE/UPLOADS/material_receiver_resources/"
 IV_UPLOAD_FOLDER = "DATABASE/UPLOADS/iv_form_resources/"
@@ -381,17 +383,22 @@ def get_sensor_summary_api(sensor_name):
 def module_summary_all():
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
     cursor = conn.cursor()
-    cursor.execute("SELECT DISTINCT bare_module_id FROM SensorGluingTable WHERE bare_module_id IS NOT NULL")
+    cursor.execute(
+        "SELECT DISTINCT bare_module_id FROM SensorGluingTable WHERE bare_module_id IS NOT NULL"
+    )
     all_modules = [row[0] for row in cursor.fetchall()]
     conn.close()
-    return render_template("viewer_template/module_summary_dynamic.html", all_modules=all_modules)
+    return render_template(
+        "viewer_template/module_summary_dynamic.html", all_modules=all_modules
+    )
+
 
 @app.route("/api/module_summary/<module_id>")
 def api_module_summary(module_id):
     from utilities.tools import get_module_process_summary
+
     summary = get_module_process_summary(module_id)
     return jsonify(summary)
-
 
 
 # TABLES = {'Users': UserTable, "material_receiver" : MaterialReceivingCommonTable}
@@ -567,9 +574,13 @@ def add_data():
             print(data_dict)
             save_kapton_gluing_data(data_dict)
             flash("Details saved successfully! Do you want to go to the View page?")
-            return redirect(url_for("workflow_viewer_route", workflow_name="Kapton Gluing"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Kapton Gluing")
+            )
         elif form.view.data:  # If "View" button is clicked
-            return redirect(url_for("workflow_viewer_route", workflow_name="Kapton Gluing"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Kapton Gluing")
+            )
 
     elif workflow_name == "Sensor HV Tail Bonding":
         form = SensorHVTailBondingForm()
@@ -589,7 +600,9 @@ def add_data():
             save_sensor_hv_tail_bonding_data(data_dict)
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Sensor HV Tail Bonding"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Sensor HV Tail Bonding")
+            )
 
     elif workflow_name == "Sensor HV Tail Pull Test":
         form = SensorHVTailPullTestForm()
@@ -604,7 +617,11 @@ def add_data():
             print(sensor_hv_tail_pull_test_data_dict)
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Sensor HV Tail Pull Test"))
+            return redirect(
+                url_for(
+                    "workflow_viewer_route", workflow_name="Sensor HV Tail Pull Test"
+                )
+            )
 
     elif workflow_name == "Sensor HV Tail Encapsulation":
         form = SensorHVTailEncapsulationForm()
@@ -622,7 +639,12 @@ def add_data():
             save_sensor_hv_tail_encapsulation_data(data_dict)
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Sensor HV Tail Encapsulation"))
+            return redirect(
+                url_for(
+                    "workflow_viewer_route",
+                    workflow_name="Sensor HV Tail Encapsulation",
+                )
+            )
 
     elif workflow_name == "Sensor-Kapton HV Isolation Test":
         form = SensorKaptonHVIsolationTest()
@@ -635,7 +657,12 @@ def add_data():
             save_hv_data(dict_hv_data)
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Sensor-Kapton HV Isolation Test"))
+            return redirect(
+                url_for(
+                    "workflow_viewer_route",
+                    workflow_name="Sensor-Kapton HV Isolation Test",
+                )
+            )
 
     elif workflow_name == "Sensor IV Test":
         form = SensorIVTest()
@@ -647,7 +674,9 @@ def add_data():
             print("iv test data ", dict_iv_data)
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Sensor IV Test"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Sensor IV Test")
+            )
 
     elif workflow_name == "Sensor Gluing":
         breadcrumbs.append(("Sensor Gluing", "#"))
@@ -684,7 +713,9 @@ def add_data():
             # SaveToDataBase().save_sensor_gluing_form(form, db, app.config['UPLOADS'])
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Sensor Gluing"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Sensor Gluing")
+            )
 
     elif workflow_name == "Needle Metrology":
         form = NeedleMetrologyForm()
@@ -701,7 +732,9 @@ def add_data():
             # SaveToDataBase().save_needle_metrology_form( form, db, app.config['UPLOADS'])
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Needle Metrology"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Needle Metrology")
+            )
 
     elif workflow_name == "Skeleton Preparation":
         form = SkeletonForm()
@@ -722,7 +755,9 @@ def add_data():
             # SaveToDataBase().save_skeleton_test_form( form, db, app.config['UPLOADS'])
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Skeleton Preparation"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Skeleton Preparation")
+            )
 
     elif workflow_name == "Skeleton Test":
         form = SkeletonTestForm()
@@ -737,7 +772,9 @@ def add_data():
             # SaveToDataBase().save_skeleton_test_form( form, db, app.config['UPLOADS'])
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Skeleton Test"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Skeleton Test")
+            )
 
     elif workflow_name == "Hybrid Gluing":
         form = HybridGluingForm()
@@ -762,7 +799,9 @@ def add_data():
             # SaveToDataBase().save_hybrid_gluing_form( form ,db ,app.config['UPLOADS'])
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Hybrid Gluing"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Hybrid Gluing")
+            )
 
     elif workflow_name == "Module Encapsulation":
         form = ModuleEncapsulationForm()
@@ -784,7 +823,9 @@ def add_data():
             print(module_encapsulation_data_dict)
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Module Encapsulation"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Module Encapsulation")
+            )
 
     elif workflow_name == "Module Encapsulation Glue Height Test":
         form = ModuleEncapsulationGlueHeightTestForm()
@@ -813,7 +854,12 @@ def add_data():
             )
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Module Encapsulation Glue Height Test"))
+            return redirect(
+                url_for(
+                    "workflow_viewer_route",
+                    workflow_name="Module Encapsulation Glue Height Test",
+                )
+            )
 
     elif workflow_name == "Pull Test":
         form = PullTestForm()
@@ -848,8 +894,9 @@ def add_data():
             save_wire_bonding_data(data_dict)
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Wire Bonding"))
-
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Wire Bonding")
+            )
 
     elif workflow_name == "Noise Test Gipht":
         form = NoiseTestGiphtForm()
@@ -864,7 +911,9 @@ def add_data():
             print(data_dict)
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
+            )
 
     elif workflow_name == "Module Final":
         form = ModuleFinalForm()
@@ -877,7 +926,9 @@ def add_data():
             save_module_final_data(data_dict)
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Module Final"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Module Final")
+            )
 
     elif workflow_name == "Burnin Test":
         if request.method == "POST":
@@ -943,7 +994,7 @@ def get_station_info():
     formatted_stations = [
         (station_id, station_name) for station_id, station_name in stations
     ]
-    return [("","")] + formatted_stations
+    return [("", "")] + formatted_stations
 
 
 def get_field_values_with_constraint(model, field_name, constraint):
@@ -962,7 +1013,7 @@ def get_field_values_with_constraint(model, field_name, constraint):
             .all()
         )
 
-        return [("","")]+[tuple(record) for record in query_results]
+        return [("", "")] + [tuple(record) for record in query_results]
 
     except Exception as e:
         raise ValueError(f"Error retrieving data: {e}")
@@ -979,7 +1030,7 @@ def get_field_values_with_id(model, *field_names):
         # Query the database for the primary key and requested fields
         query_results = db.session.query(getattr(model, primary_key), *fields).all()
 
-        return [("","")]+[tuple(record) for record in query_results]
+        return [("", "")] + [tuple(record) for record in query_results]
 
     except AttributeError as e:
         raise ValueError(f"One or more fields do not exist in {model.__name__}: {e}")
@@ -1029,7 +1080,7 @@ def get_field_values_with_foreign_id(model, field_name, foreign_table_field_name
             .all()
         )
 
-        return [("","")] + [tuple(record) for record in query_results]
+        return [("", "")] + [tuple(record) for record in query_results]
 
     except AttributeError as e:
         raise ValueError(f"Error accessing attributes: {e}")
