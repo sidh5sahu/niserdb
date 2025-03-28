@@ -2421,6 +2421,36 @@ def save_material_receiving_data_to_db(form_data_dict):
                 for seh_id in form_data_dict["material_data"]["material_ids"]
             ]
 
+        elif form_data_dict["material_type"] == "VTRx":
+            materials = [
+                VTRxTable(
+                    vtrx_id=vtrx_id,
+                    material_receiver_common_id=material_common_id,
+                )
+                for vtrx_id in form_data_dict["material_data"]["material_ids"]
+            ]
+
+        elif form_data_dict["material_type"] == "Ground Balancer":
+            materials = [
+                GroundBalancerTable(
+                    ground_balancer_id=ground_balancer_id,
+                    material_receiver_common_id=material_common_id,
+                )
+                for ground_balancer_id in form_data_dict["material_data"][
+                    "material_ids"
+                ]
+            ]
+
+        elif form_data_dict["material_type"] == "Jig":
+            materials = [
+                JigTable(
+                    name=jig_name,
+                    material_receiver_common_id=material_common_id,
+                    user_id=get_current_user_id(),
+                )
+                for jig_name in form_data_dict["material_data"]["material_ids"]
+            ]
+
         elif form_data_dict["material_type"] == "Main Bridge":
             materials = [
                 MainBridgeTable(
@@ -2485,36 +2515,6 @@ def save_material_receiving_data_to_db(form_data_dict):
                     material_receiver_common_id=material_common_id,
                 )
                 for wedge_tool_id in form_data_dict["material_data"]["material_ids"]
-            ]
-
-        elif form_data_dict["material_type"] == "Jig":
-            materials = [
-                JigTable(
-                    name=jig_name,
-                    material_receiver_common_id=material_common_id,
-                    user_id=get_current_user_id(),
-                )
-                for jig_name in form_data_dict["material_data"]["material_ids"]
-            ]
-
-        elif form_data_dict["material_type"] == "VTRx":
-            materials = [
-                VTRxTable(
-                    vtrx_id=vtrx_id,
-                    material_receiver_common_id=material_common_id,
-                )
-                for vtrx_id in form_data_dict["material_data"]["material_ids"]
-            ]
-
-        elif form_data_dict["material_type"] == "Ground Balancer":
-            materials = [
-                GroundBalancerTable(
-                    ground_balancer_id=ground_balancer_id,
-                    material_receiver_common_id=material_common_id,
-                )
-                for ground_balancer_id in form_data_dict["material_data"][
-                    "material_ids"
-                ]
             ]
 
         elif form_data_dict["material_type"] == "Other":
