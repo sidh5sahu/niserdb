@@ -296,7 +296,7 @@ def download_file(folder_name, filename):
         "sensor_hv_isolation": HV_UPLOAD_FOLDER,
         "needle_metrology": NEEDLE_METROLOGY_UPLOAD_FOLDER,
         "skeleton_test": SKELETON_TEST_UPLOAD_FOLDER,
-        "skeleton": SKELETON_TEST_UPLOAD_FOLDER,  
+        "skeleton": SKELETON_TEST_UPLOAD_FOLDER,
         "kapton_gluing": KAPTON_GLUING_UPLOAD_FOLDER,
         "hybrid_gluing": HYBRID_GLUING_UPLOAD_FOLDER,
         "sensor_gluing": SENSOR_GLUING_UPLOAD_FOLDER,
@@ -2486,6 +2486,7 @@ def save_material_receiving_data_to_db(form_data_dict):
                 )
                 for wedge_tool_id in form_data_dict["material_data"]["material_ids"]
             ]
+
         elif form_data_dict["material_type"] == "Jig":
             materials = [
                 JigTable(
@@ -2495,6 +2496,7 @@ def save_material_receiving_data_to_db(form_data_dict):
                 )
                 for jig_name in form_data_dict["material_data"]["material_ids"]
             ]
+
         elif form_data_dict["material_type"] == "VTRx":
             materials = [
                 VTRxTable(
@@ -2503,6 +2505,7 @@ def save_material_receiving_data_to_db(form_data_dict):
                 )
                 for vtrx_id in form_data_dict["material_data"]["material_ids"]
             ]
+
         elif form_data_dict["material_type"] == "Ground Balancer":
             materials = [
                 GroundBalancerTable(
@@ -2513,6 +2516,7 @@ def save_material_receiving_data_to_db(form_data_dict):
                     "material_ids"
                 ]
             ]
+
         elif form_data_dict["material_type"] == "Other":
             materials = [
                 OtherTable(
