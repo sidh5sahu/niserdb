@@ -29,7 +29,12 @@
                 <div class="tile">
                     <!-- Left Column -->
                     <div class="tile-content">
-                        <h4>Module ID: {{ metrology.bare_module_id}}</h4>
+                        <h4>
+                            Module ID:
+                            <a href="{{ url_for('module_summary', module_id=metrology.bare_module_id) }}">
+                                {{ metrology.bare_module_id }}
+                            </a>
+                        </h4>
                         <p><strong>User:</strong> {{ metrology.username }}</p>
                         <p><strong>Delta X:</strong> {{ metrology.delta_x }}</p>
                         <p><strong>Delta Y:</strong> {{ metrology.delta_y }}</p>
