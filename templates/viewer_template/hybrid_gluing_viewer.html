@@ -28,28 +28,40 @@
               <div class="tile">
                   <!-- Left Side Content -->
                   <div class="tile-content">
-                      <h4>Module ID: {{ test.module_id }}</h4>
-
+                    <h4>
+                        Module ID:
+                        <a href="{{ url_for('module_summary', module_id=test.module_id) }}">
+                            {{ test.module_id }}
+                        </a>
+                    </h4>
+ 
                       <p><strong>Glue Prepared At:</strong> {{ test.glue_prepared_at }}</p>
                       <p><strong>Glue Part A Batch:</strong> {{ test.glue_part_A_batch }}</p>
                       <p><strong>Glue Part B Batch:</strong> {{ test.glue_part_B_batch }}</p>
                       <p><strong>Skeleton Name:</strong> {{ test.skeleton_id }}</p>
                       <p><strong>Sensor Gluing ID:</strong> {{ test.bare_module_id }}</p>
+                      <p><strong>Top Sensor:</strong> {{ test.top_sensor_name }}</p>
+                      <p><strong>Bottom Sensor:</strong> {{ test.bottom_sensor_name }}</p>
                       <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
                       <p><strong>Comment:</strong>
                         <span class="{% if not test.comment %}text-light-gray{% endif %}">
                             {{ test.comment if test.comment else "No Comment" }}
                         </span>
-                    </p>
+                      </p>
                   </div>
 
                   <!-- Right Side Content -->
                   <div class="tile-content">
-                      <p><strong>Jig Name:</strong> {{ test.name }}</p>
-                      <p><strong>User Name:</strong> {{ test.username }}</p>
-                      <p><strong>Station Name:</strong> {{ test.station_name }}</p>
-                      <p><strong>Working Date:</strong> {{ test.working_datetime }}</p>
-                      <p><strong>ID:</strong> {{ test.test_id}} </p>
+                        <p><strong>Jig Name:</strong> {{ test.name }}</p>
+                        <p><strong>FEH Left:</strong> {{ test.feh_left_name }}</p>
+                        <p><strong>FEH Right:</strong> {{ test.feh_right_name }}</p>
+                        <p><strong>SEH:</strong> {{ test.seh_name }}</p>
+                        <p><strong>VTRX:</strong> {{ test.vtrx_name }}</p>
+                        <p><strong>Ground Balancer:</strong> {{ test.ground_balancer_name }}</p>
+                        <p><strong>User Name:</strong> {{ test.username }}</p>
+                        <p><strong>Station Name:</strong> {{ test.station_name }}</p>
+                        <p><strong>Working Date:</strong> {{ test.working_datetime }}</p>
+                        <p><strong>ID:</strong> {{ test.test_id}} </p>
                         {{ file_utils.render_files(test.all_files) }}
                   </div>
               </div>

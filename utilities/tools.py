@@ -3,6 +3,8 @@ import sqlite3
 import logging
 from flask import url_for, send_from_directory, jsonify
 from pathlib import Path
+import mimetypes
+from datetime import datetime
 
 # Configure Logger
 LOG_FILE = "app.log"
@@ -25,7 +27,8 @@ def process_uploaded_files(file_string, base_url):
         {
             "url": f"{base_url}/{fname}",
             "name": fname,
-            "ext": Path(fname).suffix.lower()
+            # "ext": Path(fname).suffix.lower(),
+            "mime": mimetypes.guess_type(fname)[0] or "application/octet-stream"
         }
         for fname in file_entries
     ]
@@ -253,44 +256,37 @@ def get_needle_metrology():
         columns = [desc[0] for desc in cursor.description]
         print("Columns Retrieved:", columns)
         print("Total Records Retrieved:", len(results))
+
         for row in results:
             data = dict(zip(columns, row))
 
-            file_entries = []
-            named_files = []
             base_url = "/download_needle_metrology_file"
+            named_files = []
+            named_file_names = set()
 
             # Handle named files
-            if data["top_csv_file"]:
-                named_files.append({
-                    "label": "Top CSV File",
-                    "url": f"{base_url}/{data['top_csv_file']}"
-                })
-                file_entries.append(data["top_csv_file"])
+            for key in ["top_csv_file", "bottom_csv_file"]:
+                if data.get(key):
+                    named_files.append({
+                        "label": key.replace('_', ' ').title(),
+                        "url": f"{base_url}/{data[key]}"
+                    })
+                    named_file_names.add(data[key])
 
-            if data["bottom_csv_file"]:
-                named_files.append({
-                    "label": "Bottom CSV File",
-                    "url": f"{base_url}/{data['bottom_csv_file']}"
-                })
-                file_entries.append(data["bottom_csv_file"])
-
+            # Handle additional uploaded files
             extra_files = []
-            if data["files"]:
-                extra_files = [f.strip() for f in data["files"].split(",") if f.strip()]
+            if data.get("files"):
+                extra_files = [f.strip() for f in data["files"].split(",") if f.strip() and f.strip() not in named_file_names]
 
-            # Exclude duplicates already in named_file_names
-            file_entries = [f for f in extra_files if f not in named_files]
-
-            # Assign data
             data["named_files"] = named_files
             data["all_files"] = [
                 {
-                    "url": f"{base_url}/{f}",
-                    "name": f,
-                    "ext": os.path.splitext(f)[1].lower(),
+                    "url": f"{base_url}/{fname}",
+                    "name": fname,
+                    "ext": os.path.splitext(fname)[1].lower(),
+                    "mime": mimetypes.guess_type(fname)[0] or "application/octet-stream"
                 }
-                for f in file_entries
+                for fname in extra_files
             ]
 
             needle_metrology_tests.append(data)
@@ -410,22 +406,29 @@ def get_skeleton_tests(fetch_only_skeleton=False):
         columns = [desc[0] for desc in cursor.description]
 
 
-        file_keys = ["arduino_yml_file", "lv_yml_file", "root_file"]
+        # file_keys = ["arduino_yml_file", "lv_yml_file", "root_file"]
 
         for row in results:
             data = dict(zip(columns, row))
 
-            for file_key in file_keys:
-                if file_key in data:
-                    if data[file_key]:
-                        data[file_key] = f"/download_skeleton_test_file/{data[file_key]}"
-                        print(f"Processed {file_key}:", data[file_key])
-                    else:
-                        data[file_key] = None
-                        print(f"Key {file_key} is empty.")
-                else:
-                    data[file_key] = None  # Ensure key exists
-                   
+            base_url = "/download_skeleton_test_file"
+            file_keys = ["arduino_yml_file", "lv_yml_file", "root_file"]
+            named_files = [{"label": key, "url": f"{base_url}/{data[key]}","mime": mimetypes.guess_type(data[key])[0] or "application/octet-stream"}
+                for key in file_keys if data.get(key)]
+
+            named_file_names = {data[key] for key in file_keys if data.get(key)}
+
+
+            # Remaining files parsed with reusable function
+            raw_file_string = data.get("test_files", "")
+            all_files = [
+                file for file in process_uploaded_files(raw_file_string, base_url)
+                if file["name"] not in named_file_names
+            ]
+
+            data["named_files"] = named_files
+            data["all_files"] = all_files
+
 
             skeleton_tests.append(data)
 
@@ -713,26 +716,21 @@ def get_noise_test():
             file_keys = ["arduino_yml_file", "hv_yml_file", "lv_yml_file", "iv_yml_file", "root_file"]
 
             named_files = [
-                {"label": key, "url": f"{base_url}/{data[key]}"}
+                {"label": key, "url": f"{base_url}/{data[key]}","mime": mimetypes.guess_type(data[key])[0] or "application/octet-stream"}
                 for key in file_keys if data.get(key)
             ]
+            # Exclude already handled file names
             named_file_names = {data[key] for key in file_keys if data.get(key)}
 
-            # Parse other uploaded files
-            test_files = data.get("test_files", "")
-            file_entries = [
-                f.strip() for f in test_files.split(",") if f.strip() and f.strip() not in named_file_names
+            # Remaining files parsed with reusable function
+            raw_file_string = data.get("test_files", "")
+            all_files = [
+                file for file in process_uploaded_files(raw_file_string, base_url)
+                if file["name"] not in named_file_names
             ]
 
             data["named_files"] = named_files
-            data["all_files"] = [
-                {
-                    "url": f"{base_url}/{fname}",
-                    "name": fname,
-                    "ext": Path(fname).suffix.lower(),
-                }
-                for fname in file_entries
-            ]
+            data["all_files"] = all_files
 
             noise_test_gipht.append(data)
 
@@ -772,30 +770,49 @@ def get_hybrid_gluing():
             hg.temp_humi_dew_id AS test_temp_humi_dew_id, hg.glue_part_A_id, hg.glue_part_B_id,
             hg.sensor_gluing_id, hg.skeleton_id, hg.jig_id, hg.station_id,
 
+
             st.station_name, u.username, th.temperature, th.dew_point, th.humidity,
-            sk.skeleton_id, j.name, sg.bare_module_id,
+            sk.skeleton_id,sk.vtrx_id AS sk_vtrx_id,sk.carrier_id,sk.bending_tool_seh_id,sk.bending_tool_gb_id,sk.ground_balancer_id AS sk_ground_balancer_id,sk.feh_R_id AS sk_feh_r_id,sk.feh_L_id AS sk_feh_l_id,sk.seh_id AS sk_seh_id,j.name, sg.bare_module_id,
+
+            COALESCE(top_sensor.sensor_id, 'Unknown Top Sensor') AS top_sensor_name,
+            COALESCE(bottom_sensor.sensor_id, 'Unknown Bottom Sensor') AS bottom_sensor_name,
 
             COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
             COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
-            COALESCE(gA.glue_batch_id, 'Unknown Glue Batch A') AS glue_part_A_batch,
-            COALESCE(gB.glue_batch_id, 'Unknown Glue Batch B') AS glue_part_B_batch
 
-        FROM HybridGluingTable hg
-        LEFT JOIN DateTimeTable d ON hg.datetime_id = d.id
-        LEFT JOIN StationTable st ON hg.station_id = st.id
-        LEFT JOIN UserTable u ON hg.user_id = u.id
-        LEFT JOIN SensorGluingTable sg ON hg.sensor_gluing_id = sg.id
-        LEFT JOIN SkeletonTable sk ON hg.skeleton_id = sk.id
-        LEFT JOIN JigTable j ON hg.jig_id = j.id
-        LEFT JOIN GlueTable gA ON hg.glue_part_A_id = gA.id
-        LEFT JOIN GlueTable gB ON hg.glue_part_B_id = gB.id
-        LEFT JOIN TempHumiDewTable th ON hg.temp_humi_dew_id = th.id
-        ORDER BY d.working_datetime DESC
+            COALESCE(gA.glue_batch_id, 'Unknown Glue Batch A') AS glue_part_A_batch,
+            COALESCE(gB.glue_batch_id, 'Unknown Glue Batch B') AS glue_part_B_batch,
+            COALESCE(fehL.feh_id, 'Unknown FEH Left') AS feh_left_name,
+            COALESCE(fehR.feh_id, 'Unknown FEH Right') AS feh_right_name,
+            COALESCE(seh.seh_id, 'Unknown SEH') AS seh_name,
+            COALESCE(vtrx.vtrx_id, 'Unknown VTRX') AS vtrx_name,
+            COALESCE(groundb.ground_balancer_id, 'Unknown Ground Balancer') AS ground_balancer_name
+
+            FROM HybridGluingTable hg
+            LEFT JOIN DateTimeTable d ON hg.datetime_id = d.id
+            LEFT JOIN StationTable st ON hg.station_id = st.id
+            LEFT JOIN UserTable u ON hg.user_id = u.id
+            LEFT JOIN SensorGluingTable sg ON hg.sensor_gluing_id = sg.id
+            LEFT JOIN SensorTable top_sensor ON sg.top_sensor_id = top_sensor.id
+            LEFT JOIN SensorTable bottom_sensor ON sg.bottom_sensor_id = bottom_sensor.id
+            LEFT JOIN SkeletonTable sk ON hg.skeleton_id = sk.id
+            LEFT JOIN FEHTable fehL ON sk.feh_L_id = fehL.id
+            LEFT JOIN FEHTable fehR ON sk.feh_R_id = fehR.id
+            LEFT JOIN SEHTable seh ON sk.seh_id = seh.id
+            LEFT JOIN VTRXTable vtrx ON sk.vtrx_id = vtrx.id
+            LEFT JOIN GroundBalancerTable groundb ON sk.ground_balancer_id = groundb.id
+
+            LEFT JOIN JigTable j ON hg.jig_id = j.id
+            LEFT JOIN GlueTable gA ON hg.glue_part_A_id = gA.id
+            LEFT JOIN GlueTable gB ON hg.glue_part_B_id = gB.id
+            LEFT JOIN TempHumiDewTable th ON hg.temp_humi_dew_id = th.id
+            ORDER BY d.working_datetime DESC
     """
     )
 
     results = cursor.fetchall()
     columns = [desc[0] for desc in cursor.description]
+
     print("Columns Retrieved:", columns)
     print("Total Records Retrieved:", len(results))
 
@@ -933,7 +950,8 @@ def get_pull_test_data():
         if data["excel_file"]:
             data["named_files"].append({
                 "label": "Excel File",
-                "url": f"/download_pull_test_file/{data['excel_file']}"
+                "url": f"/download_pull_test_file/{data['excel_file']}",
+                "mime": mimetypes.guess_type(data['excel_file'])[0] or "application/octet-stream"
             })
             data["all_files"].append(data["excel_file"])
 
@@ -1055,7 +1073,6 @@ def get_module_final_data():
     conn.close()
 
     return module_final_data
-
 
 
 def get_sensor_process_summary(sensor_name):
@@ -1213,6 +1230,15 @@ def get_module_process_summary(module_id):
                     SELECT id FROM HybridGluingTable WHERE module_id = ?
                 )
             """,
+            "Skeleton Preparation": """
+                SELECT sk.id, d.working_datetime
+                FROM SkeletonTable sk
+                LEFT JOIN DateTimeTable d ON sk.datetime_id = d.id
+                WHERE sk.id = (
+                    SELECT skeleton_id FROM HybridGluingTable
+                    WHERE module_id = ?
+                )
+            """,
             "Skeleton Test": """
                 SELECT st.id, d.working_datetime
                 FROM SkeletonTestTable st
@@ -1225,6 +1251,7 @@ def get_module_process_summary(module_id):
                     )
                 )
             """,
+
             "Kapton Gluing": """
                 SELECT kg.id, d.working_datetime
             FROM KaptonGluingTable kg
@@ -1242,11 +1269,50 @@ def get_module_process_summary(module_id):
                     SELECT id FROM HybridGluingTable WHERE module_id = ?
                 )
             """,
+            "Sensor IV Test": """
+                SELECT i.id, d.working_datetime
+                FROM IVTable i
+                LEFT JOIN DateTimeTable d ON i.datetime_id = d.id
+                WHERE i.sensor_id IN (
+                    SELECT top_sensor_id FROM SensorGluingTable WHERE bare_module_id = ?
+                    UNION
+                    SELECT bottom_sensor_id FROM SensorGluingTable WHERE bare_module_id = ?
+
+                )
+            """,
+            "Sensor HV Tail Bonding": """
+                SELECT b.id, d.working_datetime
+                FROM SensorHVTailBondingTable b
+                LEFT JOIN DateTimeTable d ON b.date_time_id = d.id
+                WHERE b.sensor_id IN (
+                    SELECT id FROM SensorGluingTable WHERE bare_module_id = ?
+                )
+            """,
+            "Sensor HV Tail Encapsulation": """
+                SELECT e."primary", d.working_datetime
+                FROM SensorHVTailEncapsulationTable e
+                LEFT JOIN DateTimeTable d ON e.date_time_id = d.id
+                WHERE e.sensor_id IN (
+                    SELECT id FROM SensorGluingTable WHERE bare_module_id = ?
+                )
+            """,
+            "Sensor-Kapton HV Isolation Test": """
+                SELECT h.id, d.working_datetime
+                FROM HVTable h
+                LEFT JOIN DateTimeTable d ON h.datetime_id = d.id
+                WHERE h.sensor_id IN (
+                    SELECT id FROM SensorGluingTable WHERE bare_module_id = ?
+                )
+            """,
 
         }
 
         for process, query in queries.items():
-            cursor.execute(query, (module_id,))
+            if process == "Sensor IV Test":
+                cursor.execute(query, (module_id, module_id))  # for both top and bottom sensor check
+            else:
+                cursor.execute(query, (module_id,))
+
             rows = cursor.fetchall()
             for row in rows:
                 summary.append(

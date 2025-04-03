@@ -34,7 +34,12 @@
               <div class="tile">
                   <!-- Left Side Content -->
                   <div class="tile-content">
-                      <h4>Module ID: {{ test.bare_module_id  }}</h4>
+                      <h4>
+                        Module ID:
+                        <a href="{{ url_for('module_summary', module_id=test.bare_module_id) }}">
+                            {{ test.bare_module_id }}
+                        </a>
+                    </h4>
 
                       <p><strong>Module Spacing:</strong> {{ test.module_spacing }}</p>
                       <p><strong>Cooling Point:</strong> {{ test.cooling_point }}</p>

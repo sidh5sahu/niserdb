@@ -33,6 +33,7 @@
                         <h4>Sensor: <a href="{{ url_for('sensor_summary', sensor_name=iv.sensor_name) }}">
                             {{ iv.sensor_name }}
                         </a></h4>
+
                         <p><strong>Date:</strong> {{ iv.working_datetime }}</p>
                         <p><strong>User:</strong> {{ iv.username }}</p>
                         <p><strong>Station:</strong> {{ iv.station_name }}</p>
@@ -41,6 +42,11 @@
 
                     <div class="tile-content">
                         <p><strong>ID:</strong> {{ iv.id }}</p>
+                        <p><strong>Module ID:</strong>
+                            <a href="{{ url_for('module_summary', module_id=iv.module_name) }}">
+                                {{ iv.module_name }}
+                            </a>
+                        </p>
 
                         <p><strong>Comment:</strong>
                         <span class="{% if not iv.comment %}text-light-gray{% endif %}">{{ iv.comment if iv.comment else "No Comment" }}</span>

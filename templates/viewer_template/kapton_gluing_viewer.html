@@ -18,7 +18,7 @@
               <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
               <li class="breadcrumb-item">
                 <a href="{{ url_for('workflow_viewer_route', workflow_name='Kapton Gluing') }}">Kapton Gluing</a>
-            </li>
+              </li>
           </ol>
       </nav>
       <div class="container content-container">
@@ -55,6 +55,11 @@
                         <p><strong>ID:</strong> {{ test.id }} </p>
 
                         {{ file_utils.render_files(test.all_files) }}
+
+                        <!-- Go to Editor Button -->
+                        <div class="mt-2">
+                          <a href="{{ url_for('add_data', workflow_name='Kapton Gluing') }}" class="btn btn-primary">Go to Editor</a>
+                        </div>
                     </div>
                 </div>
                 {% endfor %}
