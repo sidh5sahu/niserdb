@@ -7,6 +7,7 @@
   <meta charset="UTF-8">
   <title>Skeleton Test Information</title>
   {% include "common_styles.html" %}
+  {% import "common_styles.html" as file_utils %}
 </head>
 <body>
 
@@ -26,6 +27,7 @@
               <div class="tile">
                   <!-- Left Column -->
                   <div class="tile-content">
+
                       <h4>Skeleton ID: {{ test.skeleton_skeleton_id }}</h4>
                       <p><strong>User:</strong> {{ test.username }}</p>
                       <p><strong>GIPHT Version:</strong> {{ test.gipht_version }}</p>
@@ -39,48 +41,19 @@
                     <h4>
                         <span class="{% if not test.module_id %}text-light-gray{% else %}text-primary{% endif %}">Module ID:</span>
                         <span class="{% if not test.module_id %}text-light-gray{% endif %}">
-                            {{ test.module_id if test.module_id else "None" }}
+                            {% if test.module_id %}
+                                <a href="{{ url_for('module_summary', module_id=test.module_id) }}" class="text-primary">{{ test.module_id }}</a>
+                            {% else %}
+                                None
+                            {% endif %}
                         </span>
                     </h4>
-                     <p><strong>ID:</strong> {{ test.skeleton_id }}</p>
-                      <!-- Files -->
-                      <div class="file-list">
-                          <strong>LV YML File:</strong>
-                          {% if test.lv_yml_file %}
-                              <a href="{{ test.lv_yml_file }}" download>📄 Download</a>
-                          {% else %}
-                              ❌ No File
-                          {% endif %}
-                      </div>
-                      <div class="file-list">
-                          <strong>Arduino YML File:</strong>
-                          {% if test.arduino_yml_file %}
-                              <a href="{{ test.arduino_yml_file }}" download>📄 Download</a>
-                          {% else %}
-                              ❌ No File
-                          {% endif %}
-                      </div>
-                      <div class="file-list">
-                          <strong>Root File:</strong>
-                          {% if test.root_file %}
-                              <a href="{{ test.root_file }}" download>📄 Download</a>
-                          {% else %}
-                              ❌ No File
-                          {% endif %}
-                      </div>
-
-                      <!-- Images -->
-                      <div class="image-container">
-                          <strong>Test Images:</strong>
-                          {% if test.test_images and test.test_images|length > 0 %}
-                              {% for img in test.test_images %}
-                                  <img src="{{ img }}" alt="Test Image" onclick="openModal('{{ img }}')">
-                              {% endfor %}
-                          {% else %}
-                              ❌ No Images
-                          {% endif %}
-                      </div>
-                      <p><strong>Comment:</strong>
+                    <p><strong>ID:</strong> {{ test.skeleton_id }}</p>
+                    <div class="tile-content">
+                        {{ file_utils.render_named_files(test.named_files) }}
+                        {{ file_utils.render_files(test.all_files) }}
+                    </div>
+                    <p><strong>Comment:</strong>
                         <span class="{% if not test.test_comment %}text-light-gray{% endif %}">
                             {{ test.test_comment if test.test_comment else "No Comment" }}
                         </span>
@@ -94,25 +67,6 @@
       {% endif %}
       </div>
   </div>
-
-  <!-- Modal for Image Popup -->
-  <div id="imageModal" class="modal" onclick="closeModal()">
-      <span class="close">&times;</span>
-      <img class="modal-content" id="fullImage">
-  </div>
-
-  <script>
-      function openModal(imageSrc) {
-          var modal = document.getElementById("imageModal");
-          var fullImage = document.getElementById("fullImage");
-          fullImage.src = imageSrc;
-          modal.style.display = "flex";
-      }
-
-      function closeModal() {
-          document.getElementById("imageModal").style.display = "none";
-      }
-  </script>
 
 </body>
 </html>

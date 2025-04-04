@@ -358,6 +358,14 @@ def sensor_summary(sensor_name):
         "viewer_template/sensor_summary.html", summary=summary, sensor_name=sensor_name
     )
 
+@app.route("/module_summary/<module_id>")
+def module_summary(module_id):
+    from utilities.tools import get_module_process_summary
+    summary = get_module_process_summary(module_id)
+    return render_template(
+        "viewer_template/module_summary.html", summary=summary, module_id=module_id
+    )
+
 
 @app.route("/sensor_summary_all")
 def sensor_summary_all():
@@ -390,10 +398,7 @@ def module_summary_all():
     )
     all_modules = [row[0] for row in cursor.fetchall()]
     conn.close()
-    return render_template(
-        "viewer_template/module_summary_dynamic.html", all_modules=all_modules
-    )
-
+    return render_template("viewer_template/module_summary_all.html", all_modules=all_modules)
 
 @app.route("/api/module_summary/<module_id>")
 def api_module_summary(module_id):
@@ -567,6 +572,7 @@ def add_data():
         form.cooling_point.choices = [5, 6]
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
         form.station.choices = get_station_info()
+
         if is_choice_empty(workflow_name, form):
             workflow_name == "Material Receiver"
             return redirect(url_for("add_data", workflow_name="Material Receiver"))
@@ -583,6 +589,7 @@ def add_data():
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Kapton Gluing")
             )
+
 
     elif workflow_name == "Sensor HV Tail Bonding":
         form = SensorHVTailBondingForm()
@@ -1173,13 +1180,20 @@ def is_choice_empty(workflow_name: str, form: object) -> bool:
 def save_single_file(file, sub_directory):
     if file.filename == "":
         return None
+    print(f"File name: {file}")
     time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
     filename_parts = file.filename.rsplit(".", 1)
+
+
     if len(filename_parts) == 2:
         original_filename, filename_extension = filename_parts
         filename = f"{original_filename}_{time_stamp}.{filename_extension}"
     else:
         filename = f"{file.filename}_{time_stamp}"
+
+
+
+
     try:
         os.makedirs(os.path.join(app.config["UPLOADS"], sub_directory), exist_ok=True)
         file_path = os.path.join(app.config["UPLOADS"], sub_directory, filename)

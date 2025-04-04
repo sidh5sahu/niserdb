@@ -5,8 +5,6 @@
         background-color: rgb(240, 240, 240);
         padding: 20px;
     }
-
-    /* Navbar Styling (Matching postlogin_base.html) */
     .navbar {
         box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
     }
@@ -174,19 +172,11 @@
         z-index: 1000;
         left: 0;
         top: 0;
-        width: 100%;
-        height: 100%;
+        width: auto;
+        height: auto;
         background-color: rgba(0, 0, 0, 0.8);
         justify-content: center;
         align-items: center;
-    }
-
-    .modal-content {
-        max-width: 80%;
-        max-height: 80%;
-        display: block;
-        margin: auto;
-        border-radius: 5px;
     }
 
     .modal-content pre {
@@ -235,7 +225,6 @@
         width: 100px;
         height: 70px;
         transition: transform 0.3s ease;
-
         margin: 4px;
       }
 
@@ -286,7 +275,6 @@
         background: white;
         padding: 10;
         margin-bottom: 10px;
-
         font-size: 1rem;
         position: fixed;
         width: 80%;
@@ -294,12 +282,43 @@
         z-index: 1000;
         padding-left: 20px;
 
-
     }
 
     .content-container {
         margin-top: 30px; /* Increased margin to fit breadcrumb */
     }
+
+    .icon-button {
+        color: #007bff;
+        font-weight: 600;
+        padding: 4px 10px;
+        margin-left: 8px;
+        cursor: pointer;
+        font-size: 14px;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        transition: all 0.2s ease-in-out;
+        background-color: transparent;
+        border-radius: 6px;
+    }
+
+    /* Remove default button styling */
+    .icon-button:where(button) {
+        background: none;
+        border: none;
+        padding: 0;
+        font: inherit;
+    }
+
+    /* Hover effect for both */
+    .icon-button:hover {
+        background-color: #d0e7ff;
+    }
+
+
+
 </style>
 
 {% macro render_named_files(named_files) %}
@@ -309,9 +328,13 @@
                 <div class="mb-2">
                     <strong>{{ f.label.replace('_', ' ').title() }}:</strong>
                     {% if f.url %}
-                        <a href="{{ f.url }}" download class="download-link">Download</a>
+                    <a href="{{ f.url }}" download title="Download" class="icon-button">⬇Download</a>
+                        {% set ext = f.url.split('.')[-1].lower() %}
+                        {% if ext in ['txt', 'csv', 'yaml', 'yml'] %}
+                        <a onclick="fetchText('{{ f.url }}', '{{ f.label }}')"class="icon-button">📖 Preview</a>
+                        {% endif %}
                     {% else %}
-                        <span class="text-danger">❌ No File</span>
+                        <span class="text-light-gray"> No File</span>
                     {% endif %}
                 </div>
             {% endfor %}
@@ -320,70 +343,37 @@
 {% endmacro %}
 
 {% macro render_files(file_list) %}
-{% set images = [] %}
-{% set logs = [] %}
-{% set csvs = [] %}
-{% set roots = [] %}
-{% set others = [] %}
+<div class="file-display d-flex flex-wrap gap-2">
+    {% if file_list %}
+        {% for file in file_list %}
+            {% set mime = file.mime or '' %}
+            {% set ext = file.ext or '' %}
 
-{# Sort files into categories based on extension #}
-{% for file in file_list %}
-    {% set ext = file.ext.lower() %}
-    {% if ext in ['.jpg', '.jpeg', '.png', '.gif','.heic'] %}
-        {% do images.append(file) %}
-    {% elif ext in ['.txt', '.yaml', '.yml','.csv'] %}
-        {% do logs.append(file) %}
-    {% elif ext == '.csv' %}
-        {% do csvs.append(file) %}
-    {% elif ext == '.root' %}
-        {% do roots.append(file) %}
+            {% if 'image' in mime %}
+                <div class="mb-2">
+                    <img src="{{ file.url }}" alt="{{ file.name }}" onclick="openModal('{{ file.url }}')" class="img-thumbnail m-1" style="max-width: 150px; height: 70px; cursor: pointer;">
+                </div>
+
+            {% elif 'text' in mime %}
+                <div class="mb-2">
+                    <p>{{ file.name }}</p>
+                    <a onclick="fetchText('{{ file.url }}', '{{ file.name }}')"class="icon-button">📖 Preview</a>
+                    <a href="{{ file.url }}" class="icon-button">⬇Download</a>
+
+                </div>
+
+            {% else %}
+                <div class="mb-2">
+                    ⬇ <strong>{{ file.name }}</strong>
+                    <a href="{{ file.url }}" class="icon-button">⬇Download</a>
+                </div>
+            {% endif %}
+        {% endfor %}
     {% else %}
-        {% do others.append(file) %}
-    {% endif %}
-{% endfor %}
-
-
-{# === Images Section === #}
-<div class="file-display">
-
-    <strong>Images:</strong>
-    {% if images %}
-        <div class="image-preview">
-            {% for file in images %}
-                <img src="{{ file.url }}" alt="{{ file.name }}" onclick="openModal('{{ file.url }}')" class="img-thumbnail m-1" style="max-width: 150px;">
-            {% endfor %}
-        </div>
-    {% else %}
-        <p class="text-danger">❌ No Images</p>
+        <p class="text-light-gray">No Files</p>
     {% endif %}
 </div>
-
-{# === Text Logs Section === #}
-
-{% if logs %}
-<div class="file-block mt-2">
-    <strong>Logs:</strong>
-    {% for f in logs %}
-
-        <button onclick="fetchText('{{ f.url }}', '{{ f.name }}')">View Log</button>
-    {% endfor %}
-</div>
-{% endif %}
-
-<!-- CSVs -->
-{% if csvs %}
-<div class="file-block mt-2">
-    <strong>CSV Files:</strong>
-    <ul>
-    {% for f in csvs %}
-        <li><strong>{{ f.name }}</strong><a href="{{ f.url }}" download class="download-link">Download</a></li>
-    {% endfor %}
-    </ul>
-</div>
-{% endif %}
-
 {% endmacro %}
-
 
 <!-- Modal for Image Popup -->
 <div id="imageModal" class="modal" onclick="closeModal()">
@@ -394,7 +384,8 @@
 <!-- Modal for Text File Popup -->
 <div id="textModal" class="modal" onclick="closeTextModal(event)">
     <div class="modal-overlay"></div>
-    <div class="modal-content" onclick="event.stopPropagation();">
+    <div class="modal-content" onclick="event.stopPropagation();" style="max-width: auto; max-height: auto; width: auto; height: auto; overflow: auto; padding: 1rem;">
+
         <span class="close" onclick="closeTextModal()">&times;</span>
         <pre id="textFileContent">Loading...</pre>
     </div>

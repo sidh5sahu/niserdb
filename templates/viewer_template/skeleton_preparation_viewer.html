@@ -25,7 +25,6 @@
               <div class="tile">
                   <div class="tile-content">
                       <h4>Skeleton ID: {{ skeleton.skeleton_skeleton_id }}</h4>
-
                       <p><strong>User:</strong> {{ skeleton.username }}</p>
                       <p><strong>Working DateTime:</strong> {{ skeleton.skeleton_working_datetime }}</p>
                       <p><strong>Temp/Humidity/Dew ID:</strong> {{ skeleton.temperature }} °C / {{ skeleton.humidity }} % / {{ skeleton.dew_point }} °C</p>
@@ -39,7 +38,13 @@
                     <h4>
                         <span class="{% if not skeleton.module_id %}text-light-gray{% else %}text-primary{% endif %}">Module ID:</span>
                         <span class="{% if not skeleton.module_id %}text-light-gray{% endif %}">
-                            {{ skeleton.module_id if skeleton.module_id else "None" }}
+                            {% if skeleton.module_id %}
+                                <a href="{{ url_for('module_summary', module_id=skeleton.module_id) }}" class="text-primary">
+                                    {{ skeleton.module_id }}
+                                </a>
+                            {% else %}
+                                None
+                            {% endif %}
                         </span>
                     </h4>
 

@@ -27,7 +27,12 @@
               <div class="tile">
                   <!-- Left Side Content -->
                   <div class="tile-content">
-                        <h4>Module ID: {{ test.module_id }}</h4>
+                    <h4>
+                        Module ID:
+                        <a href="{{ url_for('module_summary', module_id=test.module_id) }}">
+                            {{ test.module_id }}
+                        </a>
+                    </h4>
                         <p><strong>User:</strong> {{ test.username }}</p>
                         <p><strong>Quadrant: </strong> {{test.quadrant}}</p>
                         <p><strong>Jig Name:</strong> {{ test.jig_name }}</p>

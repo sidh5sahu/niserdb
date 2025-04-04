@@ -239,16 +239,39 @@ def workflow_viewer():
         )
 
     elif workflow_name == "Sensor IV Test":
-        iv_tests = []
         sensor_id = request.args.get("sensor_id")
         iv_tests = get_sensor_iv_tests()
+
+        # Filter IVs by sensor if needed
         if sensor_id:
             iv_tests = [t for t in iv_tests if t["sensor_name"] == sensor_id]
+
+        # Enrich IV test entries with their module_id by checking SensorGluingTable
+        conn = sqlite3.connect("DATABASE/DB/nisers.db")
+        cursor = conn.cursor()
+        for iv in iv_tests:
+            sensor = iv.get("sensor_name")
+            cursor.execute(
+                """
+                SELECT bare_module_id FROM SensorGluingTable
+                WHERE top_sensor_id = ? OR bottom_sensor_id = ?
+                """,
+                (sensor, sensor)
+            )
+            result = cursor.fetchone()
+            iv["module_id"] = result[0] if result else None
+            # ✅ Now it's safe to print:
+            print(f"[DEBUG] Sensor: {sensor} → Module: {iv['module_id'] or 'None (not linked)'}")
+
+        cursor.close()
+        conn.close()
+
         return render_template(
             "viewer_template/sensor_iv_test_viewer.html",
             workflow_name=workflow_name,
             iv_tests=iv_tests,
         )
+
 
     elif workflow_name == "Sensor Gluing":
         sensor_id = request.args.get("sensor_id")
@@ -281,9 +304,9 @@ def workflow_viewer():
                 "SELECT id FROM SensorGluingTable WHERE bare_module_id = ?",
                 (module_id,),
             )
-            result = cursor.fetchone()
             cursor.close()
             conn.close()
+
 
             if result:
                 sensor_gluing_id = result[0]
@@ -299,9 +322,14 @@ def workflow_viewer():
         )
 
     elif workflow_name == "Skeleton Preparation":
+        module_id = request.args.get("module_id")
         skeleton_preparation = get_skeleton_tests(
             fetch_only_skeleton=True
         )  # Fetch Only Skeleton Preparation
+        if module_id:
+            skeleton_preparation = [
+                nt for nt in skeleton_preparation if nt.get("module_id") == module_id
+            ]
         return render_template(
             "viewer_template/skeleton_preparation_viewer.html",
             workflow_name=workflow_name,

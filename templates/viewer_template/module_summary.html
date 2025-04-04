@@ -1,0 +1,53 @@
+{% extends "postlogin_base.html" %}
+
+{% block content %}
+
+<!-- Breadcrumb Navigation -->
+<nav aria-label="breadcrumb" class="breadcrumb-container">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
+        <li class="breadcrumb-item">
+            <a href="{{ url_for('workflow_viewer_route', workflow_name='Module Summary') }}">Module Summary</a>
+        </li>
+    </ol>
+</nav>
+
+<div class="container mt-4">
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white text-center">
+            <h3 class="mb-0">Summary for Module: {{ module_id }}</h3>
+        </div>
+        <div class="card-body">
+            {% if summary and summary|length > 0 %}
+    {% set grouped = {} %}
+    {% for record in summary %}
+        {% set _ = grouped.setdefault(record.process, []).append(record) %}
+    {% endfor %}
+
+    <ul class="list-group">
+        {% for process, entries in grouped.items() %}
+            {% set sorted_entries = entries | sort(attribute='datetime') %}
+            {% set start_date = sorted_entries[0].datetime[:10] %}
+            {% set end_date = sorted_entries[-1].datetime[:10] %}
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <a class="fw-bold text-primary"
+                   href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ process | urlencode }}&module_id={{ module_id }}">
+                    {{ process }}
+                </a>
+                <span class="badge bg-secondary rounded-pill">
+                    {{ entries | length }} entr{{ 'y' if entries | length == 1 else 'ies' }}<br>
+                    <small>{{ end_date }} → {{ start_date }}</small>
+                </span>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p class="text-muted">No process history found for this module.</p>
+{% endif %}
+
+        </div>
+    </div>
+</div>
+
+{% endblock %}
