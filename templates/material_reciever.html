@@ -121,7 +121,10 @@
             <thead id="table-header"></thead>
             <tbody id="table-body"></tbody>
           </table>
-          <button type="button" class="btn btn-secondary" onclick="addMaterialRow()">Add Row</button>
+	  <div class="d-flex gap-2">
+  <button type="button" class="btn btn-secondary" onclick="addMaterialRow()">Add Row</button>
+  <button type="button" class="btn btn-danger" id="remove-button" onclick="removeMaterialRow()" style="display: none;">Delete Row</button>
+</div>
 
           <!-- Submit Button -->
           <div class="form-group text-center mt-4">
@@ -239,6 +242,7 @@
 function addMaterialRow() {
     const tableBody = document.getElementById("table-body");
     const rowCount = tableBody.rows.length + 1;
+    
     const selectedMaterial = document.getElementById("material-select").value;
     let materialType = selectedMaterial;
 
@@ -266,14 +270,30 @@ function addMaterialRow() {
       <td><input type="text" name="material_id[]" class="form-control" required /></td>
       <input type="hidden" name="material_type[]" value="${selectedMaterial}" />`;
     }
-
+    
     // Add a hidden input to capture material type for each row
     rowContent += `<input type="hidden" name="material_type[]" value="${selectedMaterial}" />`;
     rowContent += `</tr>`;
 
       // Append the new row instead of replacing existing ones
     tableBody.insertAdjacentHTML('beforeend', rowContent);
+    toggleRemoveButton();
   }
+function removeMaterialRow() {
+    const tableBody = document.getElementById("table-body");
+    if (tableBody.rows.length > 1) {
+        tableBody.deleteRow(tableBody.rows.length - 1);
+    }
+    toggleRemoveButton();
+}
+
+function toggleRemoveButton() {
+    const removeButton = document.getElementById("remove-button");
+    const tableBody = document.getElementById("table-body");
+    removeButton.style.display = tableBody.rows.length > 1 ? "block" : "none";
+}
+
+
 </script>
 
 {% endblock %}
