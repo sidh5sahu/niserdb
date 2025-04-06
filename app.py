@@ -41,6 +41,7 @@ from routes.resources_endpoints import endpoints_bp
 from workflow_viewer import workflow_viewer
 from save_form_database import SaveToDataBase
 from utilities.calculate_dew_point import calculate_dew_point
+from utilities.tools import get_sensor_process_summary , get_module_process_summary
 
 # below  import all the forms required , which is defined in the forms.py
 from forms import (
@@ -345,61 +346,51 @@ def show_module():
     return render_template("modules.html")
 
 
-@app.route("/sensor_summary/<sensor_name>")
-def sensor_summary(sensor_name):
-    from utilities.tools import get_sensor_process_summary
-
-    summary = get_sensor_process_summary(sensor_name)
-    return render_template(
-        "viewer_template/sensor_summary.html", summary=summary, sensor_name=sensor_name
-    )
-
-@app.route("/module_summary/<module_id>")
-def module_summary(module_id):
-    from utilities.tools import get_module_process_summary
-    summary = get_module_process_summary(module_id)
-    return render_template(
-        "viewer_template/module_summary.html", summary=summary, module_id=module_id
-    )
-
-
-@app.route("/sensor_summary_all")
-def sensor_summary_all():
-    import sqlite3
+@app.route("/sensor_summary_all", endpoint="sensor_summary_all")
+@app.route("/sensor_summary/<sensor_name>", endpoint="sensor_summary")
+def sensor_summary_viewer(sensor_name=None):
 
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
     cursor = conn.cursor()
     cursor.execute("SELECT sensor_id FROM SensorTable")
-    sensors = [row[0] for row in cursor.fetchall()]
+    all_sensors = [row[0] for row in cursor.fetchall()]
     conn.close()
+
     return render_template(
-        "viewer_template/sensor_summary_all.html", all_sensors=sensors
+        "viewer_template/sensor_summary.html",
+        all_sensors=all_sensors,
+        preselected=sensor_name,
     )
 
 
 @app.route("/api/sensor_summary/<sensor_name>")
 def get_sensor_summary_api(sensor_name):
-    from utilities.tools import get_sensor_process_summary
 
     summary = get_sensor_process_summary(sensor_name)
     return jsonify(summary)
 
 
-@app.route("/module_summary_all")
-def module_summary_all():
+@app.route("/module_summary_all", endpoint="module_summary_all")
+@app.route("/module_summary/<module_id>", endpoint="module_summary")
+def module_summary_viewer(module_id=None):
+    
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
     cursor = conn.cursor()
     cursor.execute("SELECT DISTINCT bare_module_id FROM SensorGluingTable WHERE bare_module_id IS NOT NULL")
     all_modules = [row[0] for row in cursor.fetchall()]
     conn.close()
-    return render_template("viewer_template/module_summary_all.html", all_modules=all_modules)
+
+    return render_template(
+        "viewer_template/module_summary.html",
+        all_modules=all_modules,
+        preselected=module_id
+    )
+
 
 @app.route("/api/module_summary/<module_id>")
 def api_module_summary(module_id):
-    from utilities.tools import get_module_process_summary
     summary = get_module_process_summary(module_id)
     return jsonify(summary)
-
 
 
 # TABLES = {'Users': UserTable, "material_receiver" : MaterialReceivingCommonTable}
