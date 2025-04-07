@@ -304,6 +304,7 @@ def workflow_viewer():
                 "SELECT id FROM SensorGluingTable WHERE bare_module_id = ?",
                 (module_id,),
             )
+            result = cursor.fetchone()
             cursor.close()
             conn.close()
 

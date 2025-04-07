@@ -14,40 +14,113 @@
 </nav>
 
 <div class="container mt-4">
-    <div class="card shadow-sm mb-4">
-        <div class="card-header bg-primary text-white text-center">
-            <h3 class="mb-0">Summary for Module: {{ module_id }}</h3>
-        </div>
-        <div class="card-body">
-            {% if summary and summary|length > 0 %}
-    {% set grouped = {} %}
-    {% for record in summary %}
-        {% set _ = grouped.setdefault(record.process, []).append(record) %}
-    {% endfor %}
-
-    <ul class="list-group">
-        {% for process, entries in grouped.items() %}
-            {% set sorted_entries = entries | sort(attribute='datetime') %}
-            {% set start_date = sorted_entries[0].datetime[:10] %}
-            {% set end_date = sorted_entries[-1].datetime[:10] %}
-            <li class="list-group-item d-flex justify-content-between align-items-center">
-                <a class="fw-bold text-primary"
-                   href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ process | urlencode }}&module_id={{ module_id }}">
-                    {{ process }}
-                </a>
-                <span class="badge bg-secondary rounded-pill">
-                    {{ entries | length }} entr{{ 'y' if entries | length == 1 else 'ies' }}<br>
-                    <small>{{ end_date }} → {{ start_date }}</small>
-                </span>
-            </li>
-        {% endfor %}
-    </ul>
-{% else %}
-    <p class="text-muted">No process history found for this module.</p>
-{% endif %}
-
-        </div>
+  <div class="card shadow-sm mb-4">
+    <div class="card-header bg-primary text-white text-center">
+      <h3 class="mb-0">Module Summary Viewer</h3>
     </div>
+
+    <div class="card-body">
+      <!-- Module Selector -->
+      <div class="mb-3" id="module-selector-wrapper">
+        <label for="module-select" class="form-label">Select a Module:</label>
+
+        {% if preselected %}
+          <!-- Show selected module with change button -->
+          <div class="d-flex align-items-center gap-2">
+            <input type="text" class="form-control w-50" id="module-select" value="{{ preselected }}" disabled>
+            <button class="btn btn-outline-secondary btn-sm " onclick="enableModuleSelector()">Change Module</button>
+          </div>
+
+          <!-- Hidden dropdown to enable selection -->
+          <select id="module-dropdown" class="form-select w-50 mt-2 d-none" onchange="fetchModuleSummary(this.value)">
+            <option value="">-- Select a Module --</option>
+            {% for module in all_modules %}
+              <option value="{{ module }}">{{ module }}</option>
+            {% endfor %}
+          </select>
+        {% else %}
+          <!-- Default dropdown shown if no preselected module -->
+          <select id="module-select" class="form-select w-50 " onchange="fetchModuleSummary(this.value)">
+            <option value="">-- Search or Select a Module --</option>
+            {% for module in all_modules %}
+              <option value="{{ module }}">{{ module }}</option>
+            {% endfor %}
+          </select>
+        {% endif %}
+      </div>
+
+      <!-- Summary Display -->
+      <div id="module-summary-output">
+        {% if not preselected %}
+          <div class="alert alert-info">Select a module to view its process summary.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
 </div>
+
+<script>
+function enableModuleSelector() {
+  document.getElementById("module-select").classList.add("d-none");
+  document.querySelector("button.btn-outline-secondary").classList.add("d-none");
+  document.getElementById("module-dropdown").classList.remove("d-none");
+}
+
+function fetchModuleSummary(moduleId) {
+  if (!moduleId) return;
+
+  fetch(`/api/module_summary/${moduleId}`)
+    .then(res => res.json())
+    .then(data => {
+      const outputDiv = document.getElementById("module-summary-output");
+      outputDiv.innerHTML = `<h5 class="fw-bold mb-3">Summary for Module: <span class="text-primary">${moduleId}</span></h5>`;
+
+      if (!data.length) {
+        outputDiv.innerHTML += `<div class="alert alert-warning">No process history found for this module.</div>`;
+        return;
+      }
+
+      const grouped = {};
+      data.forEach(item => {
+        if (!grouped[item.process]) grouped[item.process] = [];
+        grouped[item.process].push(item);
+      });
+
+      let html = "<ul class='list-group'>";
+      Object.entries(grouped).forEach(([process, entries]) => {
+        const sorted = entries.sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
+        const start = sorted[0].datetime?.slice(0, 10) || "N/A";
+        const end = sorted[sorted.length - 1].datetime?.slice(0, 10) || "N/A";
+        const count = entries.length;
+
+        html += `
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <a class="fw-bold text-primary" href="/workflow_viewer?workflow_name=${encodeURIComponent(process)}&module_id=${moduleId}">
+              ${process}
+            </a>
+            <span class="badge bg-secondary rounded-pill text-end text-wrap">
+              ${count} entr${count === 1 ? 'y' : 'ies'}<br><small>${end} → ${start}</small>
+            </span>
+          </li>`;
+      });
+
+      html += "</ul>";
+      outputDiv.innerHTML += html;
+    })
+    .catch(err => {
+      console.error("Error fetching summary:", err);
+      document.getElementById("module-summary-output").innerHTML =
+        `<div class="alert alert-danger">Error loading summary.</div>`;
+    });
+}
+
+// Auto-load if preselected
+window.addEventListener("DOMContentLoaded", () => {
+  const preselected = "{{ preselected }}";
+  if (preselected) {
+    fetchModuleSummary(preselected);
+  }
+});
+</script>
 
 {% endblock %}
