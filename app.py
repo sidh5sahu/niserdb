@@ -285,10 +285,16 @@ def work_flow():
 def workflow_viewer_route():
     return workflow_viewer()
 
-@app.route("/jsroot")
+@app.route("/jsroot/<folder>/<filename>")
 @login_required
-def jsroot():
-    return render_template("jsroot.htm")
+def jsroot(folder, filename):
+    title = os.path.basename(filename)
+    rootfile = f"/{folder}/{filename}"
+    jsrootPage = render_template("viewer_template/jsroot.htm",
+                           title=title,
+                           rootfile=rootfile)
+    #print(jsrootPage)
+    return jsrootPage
 
 
 # when you click on the modules in the homepage this method is called and modules.html is rendered
