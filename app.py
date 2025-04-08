@@ -801,6 +801,7 @@ def add_data():
         )
         form.station_id.choices = get_station_info()
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
+        form.module_carrier_id.choices = get_field_values_with_id(ModuleCarrierTable, "module_carrier_id")
         if form.validate_on_submit():
             hybrid_data_dict = get_hybrid_gluing_form_data(form)
             print(hybrid_data_dict)
@@ -1556,6 +1557,7 @@ def get_hybrid_gluing_form_data(form):
     filenames_cs = save_multi_files(
         form.files.data, sub_directory="hybrid_gluing_resources"
     )
+    print(dict(form.bare_module_id.choices))
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
@@ -1565,9 +1567,10 @@ def get_hybrid_gluing_form_data(form):
             if form.working_datetime.data
             else None
         ),
-        "module_id": form.module_id.data,
+        "module_id": dict(form.bare_module_id.choices)[int(form.bare_module_id.data)],
         "bare_module_id": form.bare_module_id.data,
         "skeleton_id": form.skeleton_id.data,
+        "module_carrier_id": form.module_carrier_id.data,
         "part_A_batch_no": form.part_A_batch_no.data,
         "part_B_batch_no": form.part_B_batch_no.data,
         "glue_prepared_at": form.glue_prepared_at.data,
@@ -2174,6 +2177,7 @@ def save_hybrid_gluing_data(data_dict):
         module_id=data_dict.get("module_id"),  # If module_id should be bare_module_id
         sensor_gluing_id=data_dict.get("bare_module_id"),
         skeleton_id=data_dict.get("skeleton_id"),
+        module_carrier_id=data_dict.get("module_carrier_id"),
         glue_part_A_id=int(data_dict.get("part_A_batch_no", 0)),  # Convert to int
         glue_part_B_id=int(data_dict.get("part_B_batch_no", 0)),  # Convert to int
         glue_prepared_at=data_dict.get("glue_prepared_at"),

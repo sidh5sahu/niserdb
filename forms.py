@@ -301,7 +301,7 @@ class SensorGluing(FlaskForm):
     )
     station_id = SelectField("Station ID", validators=[DataRequired()])
     jig_id = SelectField("Jig ID", validators=[DataRequired()])
-    bare_module_id = StringField("Bare_Module ID / Name", validators=[DataRequired()])
+    bare_module_id = StringField("Module Name (2S_18_C_NIS_1XXXX)", validators=[DataRequired()])
     top_sensor_id = SelectField("Top Sensor ID", validators=[DataRequired()])
     bottom_sensor_id = SelectField("Bottom Sensor ID", validators=[DataRequired()])
     module_spacing = SelectField(
@@ -397,9 +397,9 @@ class HybridGluingForm(FlaskForm):
     working_datetime = DateTimeLocalField(
         "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
-    module_id = StringField("Module ID", validators=[DataRequired()])
-    bare_module_id = SelectField("Bare_Module ID", validators=[DataRequired()])
+    bare_module_id = SelectField("Module Name", validators=[DataRequired()])
     skeleton_id = SelectField("Skeleton ID", validators=[DataRequired()])
+    module_carrier_id = SelectField("Module Carrier ID", validators=[DataRequired()])
     part_A_batch_no = SelectField("Polytec TC437 partA / Batch No :")
     part_B_batch_no = SelectField("Polytec TC437 partB / Batch No :")
     glue_prepared_at = DateTimeLocalField(
