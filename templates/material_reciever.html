@@ -137,6 +137,35 @@
 </main>
 
 <script>
+  const allExistingIds = {
+  "Sensor": {{ valid_sensor_ids | tojson }},
+  "Glue": {{ valid_glue_ids | tojson }},
+  "Bond Wire": {{ valid_bond_wire_ids | tojson }},
+  "Wire Bonder Wedge Tool": {{ valid_wedge_tool_ids | tojson }},
+  "FEH": {{ valid_feh_ids | tojson }},
+  "SEH": {{ valid_seh_ids | tojson }},
+  "Main Bridge": {{ valid_main_bridge_ids | tojson }},
+  "Stump Bridge": {{ valid_stump_bridge_ids | tojson }},
+  "Jig": {{ valid_jig_ids | tojson }},
+  "Kapton Strips": {{ valid_kapton_ids | tojson }},
+  "VTRx": {{ valid_vtrx_ids | tojson }},
+  "Ground Balancer": {{ valid_ground_balancer_ids | tojson }}
+};
+   let existingIds = [];
+  function validateMaterialId(input) {
+  const enteredId = input.value.trim();
+  const errorColor = '#f8d7da';
+  const defaultColor = '';
+
+  if (existingIds.includes(enteredId)) {
+    input.setCustomValidity("This ID already exists in the database.");
+    input.style.backgroundColor = errorColor;
+  } else {
+    input.setCustomValidity("");
+    input.style.backgroundColor = defaultColor;
+  }
+}
+
   function updateMaterialForm() {
     const materialSelect = document.getElementById("material-select");
     const materialForm = document.getElementById("material-form");
@@ -144,15 +173,20 @@
     const tableHeader = document.getElementById("table-header");
     const tableBody = document.getElementById("table-body");
     const otherMaterialGroup = document.getElementById("other-material-group");
-
+    //const selectedMaterial = materialSelect.value;
     // Reset the form
     materialForm.classList.add("d-none");
     otherMaterialGroup.classList.add("d-none");
     tableHeader.innerHTML = "";
     tableBody.innerHTML = "";
+    
 
+    //existingIds = allExistingIds[selectedMaterial] || [];
+    
     const selectedMaterial = materialSelect.value;
-
+    existingIds = allExistingIds[selectedMaterial] || [];
+    console.log("Selected Material:", selectedMaterial);
+console.log("existingIds:", existingIds);		  
     if (selectedMaterial === "Other") {
       otherMaterialGroup.classList.remove("d-none");
     } else if (selectedMaterial === "Glue") {
@@ -257,19 +291,21 @@ function addMaterialRow() {
 
     if (selectedMaterial === "Glue") {
       rowContent += `
-        <td><input type="text" name="material_id[]" class="form-control" required /></td>
+        <td><input type="text" name="material_id[]" class="form-control" required oninput="validateMaterialId(this)" /></td>
         <input type="hidden" name="material_type[]" value="${selectedMaterial}" />
         <td><input type="date" name="expiry_date[]" class="form-control" required /></td>`;
     } else if (selectedMaterial === "Bond Wire") {
       rowContent += `
-        <td><input type="text" name="material_id[]" class="form-control" required /></td>
+        <td><input type="text" name="material_id[]" class="form-control" required oninput="validateMaterialId(this)"/></td>
         <input type="hidden" name="spool_id[]" value="${selectedMaterial}" />
         <td><input type="date" name="expiry_date[]" class="form-control" required /></td>`;
-    } else {
-      rowContent += `
-      <td><input type="text" name="material_id[]" class="form-control" required /></td>
-      <input type="hidden" name="material_type[]" value="${selectedMaterial}" />`;
     }
+     else {
+  rowContent += `
+  <td><input type="text" name="material_id[]" class="form-control" required oninput="validateMaterialId(this)" /></td>
+  <input type="hidden" name="material_type[]" value="${selectedMaterial}" />`;
+}
+
     
     // Add a hidden input to capture material type for each row
     rowContent += `<input type="hidden" name="material_type[]" value="${selectedMaterial}" />`;
