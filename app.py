@@ -365,7 +365,7 @@ def show_module():
 def sensor_summary_viewer(sensor_name=None):
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
     cursor = conn.cursor()
-    cursor.execute("SELECT sensor_id FROM SensorTable")
+    cursor.execute("SELECT sensor_id FROM SensorTable WHERE sensor_orientation IS NOT NULL")
     all_sensors = [row[0] for row in cursor.fetchall()]
     conn.close()
 
