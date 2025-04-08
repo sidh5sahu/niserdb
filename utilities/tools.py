@@ -398,7 +398,7 @@ def get_skeleton_tests(fetch_only_skeleton=False):
                 LEFT JOIN TempHumiDewTable th ON st.temp_humi_id = th.id
                 LEFT JOIN HybridGluingTable hg ON s.id = hg.id
 
-                ORDER BY d2.working_datetime DESC
+                ORDER BY d1.working_datetime DESC
             """
 
         cursor.execute(query)
