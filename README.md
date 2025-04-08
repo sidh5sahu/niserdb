@@ -19,7 +19,7 @@ For the full list, refer to `requirements.txt`.
 ## Installation
 1. **Clone the Repository:**
  ```bash
-   git clone https://gitlab.cern.ch/niser/module-production-db.git
+   git clone --recurse-submodules https://gitlab.cern.ch/niser/module-production-db.git
 ```
 
 1. **Navigate to the Project Directory:**

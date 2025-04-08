@@ -285,10 +285,19 @@ def work_flow():
 def workflow_viewer_route():
     return workflow_viewer()
 
+@app.route("/jsroot/<folder>/<filename>")
+@login_required
+def jsroot(folder, filename):
+    title = os.path.basename(filename)
+    rootfile = f"/{folder}/{filename}"
+    jsrootPage = render_template("viewer_template/jsroot.htm",
+                           title=title,
+                           rootfile=rootfile)
+    #print(jsrootPage)
+    return jsrootPage
+
 
 # when you click on the modules in the homepage this method is called and modules.html is rendered
-
-
 @app.route("/download_<folder_name>_file/<filename>")
 def download_file(folder_name, filename):
     """
@@ -369,7 +378,6 @@ def sensor_summary_viewer(sensor_name=None):
 
 @app.route("/api/sensor_summary/<sensor_name>")
 def get_sensor_summary_api(sensor_name):
-
     summary = get_sensor_process_summary(sensor_name)
     return jsonify(summary)
 
@@ -377,7 +385,6 @@ def get_sensor_summary_api(sensor_name):
 @app.route("/module_summary_all", endpoint="module_summary_all")
 @app.route("/module_summary/<module_id>", endpoint="module_summary")
 def module_summary_viewer(module_id=None):
-
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
     cursor = conn.cursor()
     cursor.execute(
@@ -1107,7 +1114,7 @@ def get_station_info():
     formatted_stations = [
         (station_id, station_name) for station_id, station_name in stations
     ]
-    return [("", "")] + formatted_stations
+    return [("", "---")] + formatted_stations
 
 
 def get_field_values_with_constraint(model, field_name, constraint):
@@ -1126,7 +1133,7 @@ def get_field_values_with_constraint(model, field_name, constraint):
             .all()
         )
 
-        return [("", "")] + [tuple(record) for record in query_results]
+        return [("", "---")] + [tuple(record) for record in query_results]
 
     except Exception as e:
         raise ValueError(f"Error retrieving data: {e}")
@@ -1143,7 +1150,7 @@ def get_field_values_with_id(model, *field_names):
         # Query the database for the primary key and requested fields
         query_results = db.session.query(getattr(model, primary_key), *fields).all()
 
-        return [("", "")] + [tuple(record) for record in query_results]
+        return [("", "---")] + [tuple(record) for record in query_results]
 
     except AttributeError as e:
         raise ValueError(f"One or more fields do not exist in {model.__name__}: {e}")
@@ -1193,7 +1200,7 @@ def get_field_values_with_foreign_id(model, field_name, foreign_table_field_name
             .all()
         )
 
-        return [("", "")] + [tuple(record) for record in query_results]
+        return [("", "---")] + [tuple(record) for record in query_results]
 
     except AttributeError as e:
         raise ValueError(f"Error accessing attributes: {e}")

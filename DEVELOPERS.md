@@ -30,6 +30,28 @@ python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 ```
+## Git submodules
+
+The project uses [git submodules](https://git-scm.com/docs/git-submodule) to manage external dependencies.
+
+#### Cloning the repo (with submodules)
+```bash
+git clone --recurse-submodules https://gitlab.cern.ch/niser/module-production-db.git
+```
+
+If you already cloned without submodules:
+```bash
+git pull
+git submodule update --init --recursive
+```
+
+#### Pulling latest changes
+Whenever you pull from the main repo:
+```bash
+git pull --recurse-submodules
+git submodule update --init --recursive
+```
+
 ## Git Workflow
 
 1. Create a new branch **feature_name** for new changes:

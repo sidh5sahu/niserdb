@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+   <head>
+      <meta charset="utf-8">
+      <title>{{ title }}</title>
+      <link rel="shortcut icon" href="/static/img/favicon.ico"/>
+      <script type="importmap">
+         {
+            "imports": {
+               "jsroot": "/static/jsroot/modules/main.mjs"
+            }
+         }
+      </script>
+
+   </head>
+   <body>
+   <div id="simpleGUI" noselect layout="tabs" expand="Detector/Board_0" file="{{ rootfile }}">
+         loading modules ..
+      </div>
+      <script type="module">
+           try {
+              const { buildGUI } = await import('jsroot');
+              buildGUI('simpleGUI');
+           } catch (err) {
+              document.getElementById('simpleGUI').innerText = 'Error loading JSROOT module: ' + err.message;
+              console.error(err);
+           }
+      </script>
+   </body>
+</html>
