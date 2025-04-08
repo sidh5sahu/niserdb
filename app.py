@@ -411,17 +411,25 @@ def get_table_data_dict_with_parent(Model, session):
             if fk.name not in primary_keys:
                 parent_relationship_name_id[fk.name] = rel.key
     print(parent_relationship_name_id)
+
     #.__table__.columns
     result = {fk_name : {}  for fk_name in parent_relationship_name_id.keys()}
+    #print(result)
     for fk in result.keys():
         related_model = getattr(Model, parent_relationship_name_id[fk]).property.mapper.class_
         for col in related_model.__table__.columns:
             result[fk][col.name] = []
+
     for row in rows:
         for fk in result.keys():
             parent_object = getattr(row, parent_relationship_name_id[fk])
-            for col in result[fk]:
-                result[fk][col].append(getattr(parent_object , col))
+            if parent_object is None:
+                for col in result[fk]:
+                    result[fk][col].append(None)
+            else:
+                for col in result[fk]:
+                    result[fk][col].append(getattr(parent_object, col))
+
     return result
 
 
