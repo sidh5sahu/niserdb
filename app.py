@@ -399,37 +399,42 @@ def api_module_summary(module_id):
 
 
 def get_table_data_dict_with_parent(Model, session):
+    # Fetch all rows for the given model
     rows = session.query(Model).all()
+
+    # Introspect model to get columns and relationships
     mapper = inspect(Model)
     relationships = mapper.relationships.values()
-    columns = [column.name for column in Model.__table__.columns]
     primary_keys = {col.name for col in mapper.primary_key}
 
-    # Mapping: foreign_key_name -> relationship_name
+    # Map foreign key column names to their relationship names
     parent_relationship_name_id = {}
     for rel in relationships:
         for fk in rel.local_columns:
             if fk.name not in primary_keys:
                 parent_relationship_name_id[fk.name] = rel.key
-    print(parent_relationship_name_id)
 
-    # .__table__.columns
+    # Prepare result structure: one entry per foreign key
     result = {fk_name: {} for fk_name in parent_relationship_name_id.keys()}
-    # print(result)
     for fk in result.keys():
+        # Get the related model class for the foreign key
         related_model = getattr(
             Model, parent_relationship_name_id[fk]
         ).property.mapper.class_
+        # Initialize a list for each column in the related model
         for col in related_model.__table__.columns:
             result[fk][col.name] = []
 
+    # Fill in data from related (parent) objects
     for row in rows:
         for fk in result.keys():
             parent_object = getattr(row, parent_relationship_name_id[fk])
             if parent_object is None:
+                # If no related object, store None for each column
                 for col in result[fk]:
                     result[fk][col].append(None)
             else:
+                # Otherwise, store values from the related object
                 for col in result[fk]:
                     result[fk][col].append(getattr(parent_object, col))
 
@@ -624,7 +629,7 @@ def add_data():
             )
             form_data_dict = material_receiver_form_dict(request.form, filenames_cs)
             print("form data dict", form_data_dict)
-            # save_material_receiving_data_to_db(form_data_dict)
+            save_material_receiving_data_to_db(form_data_dict)
             return redirect(url_for("work_flow"))
         else:
             return render_template(
