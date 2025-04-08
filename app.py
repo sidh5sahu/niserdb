@@ -285,10 +285,13 @@ def work_flow():
 def workflow_viewer_route():
     return workflow_viewer()
 
+@app.route("/jsroot")
+@login_required
+def jsroot():
+    return render_template("jsroot.htm")
+
 
 # when you click on the modules in the homepage this method is called and modules.html is rendered
-
-
 @app.route("/download_<folder_name>_file/<filename>")
 def download_file(folder_name, filename):
     """
@@ -369,7 +372,6 @@ def sensor_summary_viewer(sensor_name=None):
 
 @app.route("/api/sensor_summary/<sensor_name>")
 def get_sensor_summary_api(sensor_name):
-
     summary = get_sensor_process_summary(sensor_name)
     return jsonify(summary)
 
@@ -377,7 +379,6 @@ def get_sensor_summary_api(sensor_name):
 @app.route("/module_summary_all", endpoint="module_summary_all")
 @app.route("/module_summary/<module_id>", endpoint="module_summary")
 def module_summary_viewer(module_id=None):
-
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
     cursor = conn.cursor()
     cursor.execute(
