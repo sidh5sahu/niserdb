@@ -94,7 +94,6 @@
             <div class="col">
               <label for="station_name" class="form-label">Station</label>
               <select name="station_name" id="station_name" class="form-control" required>
-                <option value="" disabled selected>Select a Station</option>
                 {% for station_name in station_names %}
                   <option value="{{ station_name[0] }}">{{ station_name[1] }}</option>
                 {% endfor %}
@@ -148,7 +147,8 @@
   "Jig": {{ valid_jig_ids | tojson }},
   "Kapton Strips": {{ valid_kapton_ids | tojson }},
   "VTRx": {{ valid_vtrx_ids | tojson }},
-  "Ground Balancer": {{ valid_ground_balancer_ids | tojson }}
+  "Ground Balancer": {{ valid_ground_balancer_ids | tojson }},
+  "Module Carrier": {{ valid_module_carrier_ids | tojson }}
 };
    let existingIds = [];
   function validateMaterialId(input) {

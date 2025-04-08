@@ -575,6 +575,7 @@ def add_data():
         valid_kapton_ids = [k.kapton_id for k in db.session.query(KaptonStripsTable).filter_by(valid=True).all()]
         valid_vtrx_ids = [v.vtrx_id for v in db.session.query(VTRxTable).filter_by(valid=True).all()]
         valid_ground_balancer_ids = [g.ground_balancer_id for g in db.session.query(GroundBalancerTable).filter_by(valid=True).all()]
+        valid_module_carrier_ids = [m.module_carrier_id for m in db.session.query(ModuleCarrierTable).filter_by(valid=True).all()]
 
         if request.method == "POST":
             print("all files", request.files)
@@ -599,6 +600,7 @@ def add_data():
     valid_kapton_ids=valid_kapton_ids,
     valid_vtrx_ids=valid_vtrx_ids,
     valid_ground_balancer_ids=valid_ground_balancer_ids ,
+    valid_module_carrier_ids=valid_module_carrier_ids,
                 breadcrumbs=breadcrumbs,
                 select_material="Jig",
                 station_names=get_station_info(),
