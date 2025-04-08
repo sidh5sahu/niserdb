@@ -629,7 +629,7 @@ def add_data():
             )
             form_data_dict = material_receiver_form_dict(request.form, filenames_cs)
             print("form data dict", form_data_dict)
-            # save_material_receiving_data_to_db(form_data_dict)
+            save_material_receiving_data_to_db(form_data_dict)
             return redirect(url_for("work_flow"))
         else:
             return render_template(
