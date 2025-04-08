@@ -69,26 +69,6 @@
         {% endif %}
       </div>
   </div>
-
-  <!-- Modal for Image Popup -->
-  <div id="imageModal" class="modal" onclick="closeModal()">
-      <span class="close">&times;</span>
-      <img class="modal-content" id="fullImage">
-  </div>
-
-  <script>
-      function openModal(imageSrc) {
-          var modal = document.getElementById("imageModal");
-          var fullImage = document.getElementById("fullImage");
-          fullImage.src = imageSrc;
-          modal.style.display = "flex";
-      }
-
-      function closeModal() {
-          document.getElementById("imageModal").style.display = "none";
-      }
-  </script>
-
 </body>
 </html>
 {% endblock %}

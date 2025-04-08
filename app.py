@@ -9,6 +9,7 @@ from flask import (
     flash,
     send_from_directory,
 )
+from collections import defaultdict
 from flask_migrate import Migrate
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_sqlalchemy import SQLAlchemy
@@ -41,6 +42,7 @@ from routes.resources_endpoints import endpoints_bp
 from workflow_viewer import workflow_viewer
 from save_form_database import SaveToDataBase
 from utilities.calculate_dew_point import calculate_dew_point
+from utilities.tools import get_sensor_process_summary , get_module_process_summary
 
 # below  import all the forms required , which is defined in the forms.py
 from forms import (
@@ -349,50 +351,33 @@ def show_module():
     return render_template("modules.html")
 
 
-@app.route("/sensor_summary/<sensor_name>")
-def sensor_summary(sensor_name):
-    from utilities.tools import get_sensor_process_summary
-
-    summary = get_sensor_process_summary(sensor_name)
-    return render_template(
-        "viewer_template/sensor_summary.html", summary=summary, sensor_name=sensor_name
-    )
-
-
-@app.route("/module_summary/<module_id>")
-def module_summary(module_id):
-    from utilities.tools import get_module_process_summary
-
-    summary = get_module_process_summary(module_id)
-    return render_template(
-        "viewer_template/module_summary.html", summary=summary, module_id=module_id
-    )
-
-
-@app.route("/sensor_summary_all")
-def sensor_summary_all():
-    import sqlite3
-
+@app.route("/sensor_summary_all", endpoint="sensor_summary_all")
+@app.route("/sensor_summary/<sensor_name>", endpoint="sensor_summary")
+def sensor_summary_viewer(sensor_name=None):
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
     cursor = conn.cursor()
     cursor.execute("SELECT sensor_id FROM SensorTable")
-    sensors = [row[0] for row in cursor.fetchall()]
+    all_sensors = [row[0] for row in cursor.fetchall()]
     conn.close()
+
     return render_template(
-        "viewer_template/sensor_summary_all.html", all_sensors=sensors
+        "viewer_template/sensor_summary.html",
+        all_sensors=all_sensors,
+        preselected=sensor_name,
     )
 
 
 @app.route("/api/sensor_summary/<sensor_name>")
 def get_sensor_summary_api(sensor_name):
-    from utilities.tools import get_sensor_process_summary
 
     summary = get_sensor_process_summary(sensor_name)
     return jsonify(summary)
 
 
-@app.route("/module_summary_all")
-def module_summary_all():
+@app.route("/module_summary_all", endpoint="module_summary_all")
+@app.route("/module_summary/<module_id>", endpoint="module_summary")
+def module_summary_viewer(module_id=None):
+
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
     cursor = conn.cursor()
     cursor.execute(
@@ -401,16 +386,43 @@ def module_summary_all():
     all_modules = [row[0] for row in cursor.fetchall()]
     conn.close()
     return render_template(
-        "viewer_template/module_summary_all.html", all_modules=all_modules
+        "viewer_template/module_summary.html",
+        all_modules=all_modules,
+        preselected=module_id
     )
 
 
 @app.route("/api/module_summary/<module_id>")
 def api_module_summary(module_id):
-    from utilities.tools import get_module_process_summary
-
     summary = get_module_process_summary(module_id)
     return jsonify(summary)
+
+def get_table_data_dict_with_parent(Model, session):
+    rows = session.query(Model).all()
+    mapper = inspect(Model)
+    relationships = mapper.relationships.values()
+    columns = [column.name for column in Model.__table__.columns]
+    primary_keys = {col.name for col in mapper.primary_key}
+
+    # Mapping: foreign_key_name -> relationship_name
+    parent_relationship_name_id = {}
+    for rel in relationships:
+        for fk in rel.local_columns:
+            if fk.name not in primary_keys:
+                parent_relationship_name_id[fk.name] = rel.key
+    print(parent_relationship_name_id)
+    #.__table__.columns
+    result = {fk_name : {}  for fk_name in parent_relationship_name_id.keys()}
+    for fk in result.keys():
+        related_model = getattr(Model, parent_relationship_name_id[fk]).property.mapper.class_
+        for col in related_model.__table__.columns:
+            result[fk][col.name] = []
+    for row in rows:
+        for fk in result.keys():
+            parent_object = getattr(row, parent_relationship_name_id[fk])
+            for col in result[fk]:
+                result[fk][col].append(getattr(parent_object , col))
+    return result
 
 
 # TABLES = {'Users': UserTable, "material_receiver" : MaterialReceivingCommonTable}
@@ -424,6 +436,7 @@ def show_database_table():
     model = TABLES.get(selected_table, ModuleFinalTable)
     columns = [column.name for column in model.__table__.columns]
     rows = model.query.all()
+    parents  = get_table_data_dict_with_parent(model,db.session)
     rows_data = [{column: getattr(row, column) for column in columns} for row in rows]
     return render_template(
         "show_db_table.html",
@@ -433,6 +446,9 @@ def show_database_table():
         selected_table=selected_table,
         columns=columns,
         rows=rows_data,
+        db_rows = rows,
+        model = model,
+        parents = parents ,
     )
 
 
@@ -538,6 +554,20 @@ def add_data():
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
 
     if workflow_name == "Material Receiver":
+
+        valid_sensor_ids = [s.sensor_id for s in db.session.query(SensorTable).filter_by(valid=True).all()]
+        valid_glue_ids = [g.glue_batch_id for g in db.session.query(GlueTable).filter_by(valid=True).all()]
+        valid_bond_wire_ids = [b.spool_id for b in db.session.query(BondWireTable).filter_by(valid=True).all()]
+        valid_wedge_tool_ids = [w.wedge_tool_id for w in db.session.query(WireBonderWedgeToolTable).filter_by(valid=True).all()]
+        valid_feh_ids = [f.feh_id for f in db.session.query(FEHTable).filter_by(valid=True).all()]
+        valid_seh_ids = [s.seh_id for s in db.session.query(SEHTable).filter_by(valid=True).all()]
+        valid_main_bridge_ids = [m.main_bridge_id for m in db.session.query(MainBridgeTable).filter_by(valid=True).all()]
+        valid_stump_bridge_ids = [s.stump_bridge_id for s in db.session.query(StumpBridgeTable).filter_by(valid=True).all()]
+        valid_jig_ids = [j.name for j in db.session.query(JigTable).filter_by(valid=True).all()]
+        valid_kapton_ids = [k.kapton_id for k in db.session.query(KaptonStripsTable).filter_by(valid=True).all()]
+        valid_vtrx_ids = [v.vtrx_id for v in db.session.query(VTRxTable).filter_by(valid=True).all()]
+        valid_ground_balancer_ids = [g.ground_balancer_id for g in db.session.query(GroundBalancerTable).filter_by(valid=True).all()]
+
         if request.method == "POST":
             print("all files", request.files)
             filenames_cs = save_multi_request_files(
@@ -545,11 +575,22 @@ def add_data():
             )
             form_data_dict = material_receiver_form_dict(request.form, filenames_cs)
             print("form data dict", form_data_dict)
-            save_material_receiving_data_to_db(form_data_dict)
+            #save_material_receiving_data_to_db(form_data_dict)
             return redirect(url_for("work_flow"))
         else:
             return render_template(
-                "material_reciever.html",
+                "material_reciever.html", valid_sensor_ids=valid_sensor_ids,
+    valid_glue_ids=valid_glue_ids,
+    valid_bond_wire_ids=valid_bond_wire_ids,
+    valid_wedge_tool_ids=valid_wedge_tool_ids,
+    valid_feh_ids=valid_feh_ids,
+    valid_seh_ids=valid_seh_ids,
+    valid_main_bridge_ids=valid_main_bridge_ids,
+    valid_stump_bridge_ids=valid_stump_bridge_ids,
+    valid_jig_ids=valid_jig_ids,
+    valid_kapton_ids=valid_kapton_ids,
+    valid_vtrx_ids=valid_vtrx_ids,
+    valid_ground_balancer_ids=valid_ground_balancer_ids ,
                 breadcrumbs=breadcrumbs,
                 select_material="Jig",
                 station_names=get_station_info(),
