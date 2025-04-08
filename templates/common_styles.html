@@ -325,6 +325,9 @@
                         {% set ext = f.url.split('.')[-1].lower() %}
                         {% if ext in ['txt', 'csv', 'yaml', 'yml'] %}
                         <a onclick="fetchText('{{ f.url }}', '{{ f.label }}')"class="icon-button">📖 Preview</a>
+                        {% elif ext == 'root' %}
+                            <strong>{{ f.name }}</strong>
+                            <a href="/jsroot{{ f.url }}" target="_blank" class="icon-button">📖JSROOT</a>
                         {% endif %}
                     {% else %}
                         <span class="text-light-gray"> No File</span>
@@ -352,8 +355,12 @@
                     <p>{{ file.name }}</p>
                     <a onclick="fetchText('{{ file.url }}', '{{ file.name }}')"class="icon-button">📖 Preview</a>
                     <a href="{{ file.url }}" class="icon-button">⬇Download</a>
-
                 </div>
+            {% elif ext == 'root'in mime %}
+            <div class="mb-2">
+                <strong>{{ file.name }}</strong>
+                <a href="/jsroot{{ file.url }}" target="_blank" class="icon-button">📖JSROOT</a>
+            </div>
 
             {% else %}
                 <div class="mb-2">
@@ -383,6 +390,8 @@
         <pre id="textFileContent">Loading...</pre>
     </div>
 </div>
+
+
 
 <script>
     function openModal(imageSrc) {
@@ -414,4 +423,7 @@
             modal.style.display = "none";
         }
     }
+
+    src="https://root.cern/js/latest/scripts/JSRoot.core.js"
+
 </script>
