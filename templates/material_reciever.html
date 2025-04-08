@@ -26,7 +26,7 @@
               </li>
             </ol>
           </nav> -->
-        
+
           <!-- <h2>Material Receiver</h2> -->
         </div>
 
@@ -38,15 +38,14 @@
             <option value="Sensor">Sensor</option>
             <option value="FEH">FEH</option>
             <option value="SEH">SEH</option>
+            <option value="VTRx">VTRx</option>
+            <option value="Module Carrier">Module Carrier</option>
+            <option value="Ground Balancer">Ground Balancer</option>
+            <option value="Jig">Jig</option>
             <option value="Main Bridge">Main Bridge</option>
             <option value="Stump Bridge">Stump Bridge</option>
-            <option value="Jig">Jig</option>
+            <option value="Kapton Strips">Kapton Strips</option>
             <option value="Glue">Glue</option>
-            <option value="Kapton Strips">Kapton Strips</option>
-            <option value="VTRx">VTRx</option>
-            <option value="Ground Balancer">Ground Balancer</option>
-            <option value="Kapton Strips">Kapton Strips</option>
-            <!-- <option value="Optical Fibre">Optical Fibre</option> -->
             <option value="Bond Wire">Bond Wire</option>
             <option value="Wire Bonder Wedge Tool">Wire Bonder Wedge Tool</option>
             <option value="Other">Other (Specify Material)</option>
@@ -60,7 +59,7 @@
             <button type="button" class="btn btn-primary mt-2 d-none" id="enter-button" onclick="submitOtherMaterial()">Enter</button>
           </div>
 
-    
+
         <!-- Material Form -->
         <form id="material-form" method="POST" enctype="multipart/form-data" class="mt-4 d-none">
           <h3 id="form-title" class="text-center"></h3>
@@ -91,11 +90,10 @@
               <label for="humidity" class="form-label">Humidity (%) (Optional)</label>
               <input type="number" name="humidity" id="humidity" class="form-control" step="any"/>
             </div>
-            
+
             <div class="col">
               <label for="station_name" class="form-label">Station</label>
               <select name="station_name" id="station_name" class="form-control" required>
-                <option value="" disabled selected>Select a Station</option>
                 {% for station_name in station_names %}
                   <option value="{{ station_name[0] }}">{{ station_name[1] }}</option>
                 {% endfor %}
@@ -149,7 +147,8 @@
   "Jig": {{ valid_jig_ids | tojson }},
   "Kapton Strips": {{ valid_kapton_ids | tojson }},
   "VTRx": {{ valid_vtrx_ids | tojson }},
-  "Ground Balancer": {{ valid_ground_balancer_ids | tojson }}
+  "Ground Balancer": {{ valid_ground_balancer_ids | tojson }},
+  "Module Carrier": {{ valid_module_carrier_ids | tojson }}
 };
    let existingIds = [];
   function validateMaterialId(input) {
@@ -179,14 +178,14 @@
     otherMaterialGroup.classList.add("d-none");
     tableHeader.innerHTML = "";
     tableBody.innerHTML = "";
-    
+
 
     //existingIds = allExistingIds[selectedMaterial] || [];
-    
+
     const selectedMaterial = materialSelect.value;
     existingIds = allExistingIds[selectedMaterial] || [];
     console.log("Selected Material:", selectedMaterial);
-console.log("existingIds:", existingIds);		  
+console.log("existingIds:", existingIds);
     if (selectedMaterial === "Other") {
       otherMaterialGroup.classList.remove("d-none");
     } else if (selectedMaterial === "Glue") {
@@ -276,7 +275,7 @@ console.log("existingIds:", existingIds);
 function addMaterialRow() {
     const tableBody = document.getElementById("table-body");
     const rowCount = tableBody.rows.length + 1;
-    
+
     const selectedMaterial = document.getElementById("material-select").value;
     let materialType = selectedMaterial;
 
@@ -306,7 +305,6 @@ function addMaterialRow() {
   <input type="hidden" name="material_type[]" value="${selectedMaterial}" />`;
 }
 
-    
     // Add a hidden input to capture material type for each row
     rowContent += `<input type="hidden" name="material_type[]" value="${selectedMaterial}" />`;
     rowContent += `</tr>`;

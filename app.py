@@ -42,7 +42,7 @@ from routes.resources_endpoints import endpoints_bp
 from workflow_viewer import workflow_viewer
 from save_form_database import SaveToDataBase
 from utilities.calculate_dew_point import calculate_dew_point
-from utilities.tools import get_sensor_process_summary , get_module_process_summary
+from utilities.tools import get_sensor_process_summary, get_module_process_summary
 
 # below  import all the forms required , which is defined in the forms.py
 from forms import (
@@ -92,6 +92,7 @@ from database_table_workflow_form import (
     GlueTable,
     BondWireTable,
     WireBonderWedgeToolTable,
+    ModuleCarrierTable,
     JigTable,
     VSensorTable,
     VFEHTable,
@@ -137,45 +138,46 @@ migrate = Migrate(app, db)
 
 TABLES = {
     "ModuleFinalTable": ModuleFinalTable,
-    "DateTimeTable": DateTimeTable,
-    "TempHumiDewTable": TempHumiDewTable,
-    "StationTable": StationTable,
-    "JigTable": JigTable,
+    "KaptonGluingTable": KaptonGluingTable,
+    "SensorHVTailBondingTable": SensorHVTailBondingTable,
+    "SensorHVTailPullTestTable": SensorHVTailPullTestTable,
+    "SensorHVTailEncapsulationTable": SensorHVTailEncapsulationTable,
+    "HVTable": HVTable,
+    "IVTable": IVTable,
+    "SensorGluingTable": SensorGluingTable,
+    "NeedleMetrologyTable": NeedleMetrologyTable,
+    "SkeletonTable": SkeletonTable,
+    "SkeletonTestTable": SkeletonTestTable,
+    "HybridGluingTable": HybridGluingTable,
+    "PullTestTable": PullTestTable,
+    "WireBondingTable": WireBondingTable,
+    "ModuleEncapsulationTable": ModuleEncapsulationTable,
+    "ModuleEncapsulationGlueHeightTestTable": ModuleEncapsulationGlueHeightTestTable,
+    "NoiseTestGiphtTable": NoiseTestGiphtTable,
+    "BurninTestTable": BurninTestTable,
+    "MaterialReceivingCommonTable": MaterialReceivingCommonTable,
     "SensorTable": SensorTable,
     "FEHTable": FEHTable,
     "SEHTable": SEHTable,
+    "VTRxTable": VTRxTable,
+    "ModuleCarrierTable": ModuleCarrierTable,
+    "GroundBalancerTable": GroundBalancerTable,
+    "JigTable": JigTable,
     "MainBridgeTable": MainBridgeTable,
     "StumpBridgeTable": StumpBridgeTable,
     "KaptonStripsTable": KaptonStripsTable,
-    "OtherTable": OtherTable,
-    "VTRxTable": VTRxTable,
-    "GroundBalancerTable": GroundBalancerTable,
     "GlueTable": GlueTable,
+    "BondWireTable": BondWireTable,
+    "WireBonderWedgeToolTable": WireBonderWedgeToolTable,
+    "OtherTable": OtherTable,
     "VSensorTable": VSensorTable,
     "VFEHTable": VFEHTable,
     "VSEHTable": VSEHTable,
     "VMainBridgeTable": VMainBridgeTable,
     "VStumpBridgeTable": VStumpBridgeTable,
-    "HVTable": HVTable,
-    "IVTable": IVTable,
-    "SkeletonTable": SkeletonTable,
-    "SkeletonTestTable": SkeletonTestTable,
-    "NeedleMetrologyTable": NeedleMetrologyTable,
-    "NoiseTestGiphtTable": NoiseTestGiphtTable,
-    "BurninTestTable": BurninTestTable,
-    "MaterialReceivingCommonTable": MaterialReceivingCommonTable,
-    "WireBondingTable": WireBondingTable,
-    "SensorHVTailBondingTable": SensorHVTailBondingTable,
-    "SensorHVTailPullTestTable": SensorHVTailPullTestTable,
-    "PullTestTable": PullTestTable,
-    "KaptonGluingTable": KaptonGluingTable,
-    "SensorHVTailEncapsulationTable": SensorHVTailEncapsulationTable,
-    "SensorGluingTable": SensorGluingTable,
-    "HybridGluingTable": HybridGluingTable,
-    "ModuleEncapsulationTable": ModuleEncapsulationTable,
-    "ModuleEncapsulationGlueHeightTestTable": ModuleEncapsulationGlueHeightTestTable,
-    "BondWireTable": BondWireTable,
-    "WireBonderWedgeToolTable": WireBonderWedgeToolTable,
+    "StationTable": StationTable,
+    "DateTimeTable": DateTimeTable,
+    "TempHumiDewTable": TempHumiDewTable,
     "UserTable": UserTable,
 }
 
@@ -286,6 +288,7 @@ def workflow_viewer_route():
 
 # when you click on the modules in the homepage this method is called and modules.html is rendered
 
+
 @app.route("/download_<folder_name>_file/<filename>")
 def download_file(folder_name, filename):
     """
@@ -315,6 +318,7 @@ def download_file(folder_name, filename):
 
     # Serve the file from the corresponding folder
     return send_from_directory(folder_path, filename, as_attachment=True)
+
 
 MATERIAL_UPLOAD_FOLDER = "DATABASE/UPLOADS/material_receiver_resources/"
 IV_UPLOAD_FOLDER = "DATABASE/UPLOADS/iv_form_resources/"
@@ -350,7 +354,6 @@ def show_module():
 @app.route("/sensor_summary_all", endpoint="sensor_summary_all")
 @app.route("/sensor_summary/<sensor_name>", endpoint="sensor_summary")
 def sensor_summary_viewer(sensor_name=None):
-
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
     cursor = conn.cursor()
     cursor.execute("SELECT sensor_id FROM SensorTable")
@@ -374,17 +377,18 @@ def get_sensor_summary_api(sensor_name):
 @app.route("/module_summary_all", endpoint="module_summary_all")
 @app.route("/module_summary/<module_id>", endpoint="module_summary")
 def module_summary_viewer(module_id=None):
-    
+
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
     cursor = conn.cursor()
-    cursor.execute("SELECT DISTINCT bare_module_id FROM SensorGluingTable WHERE bare_module_id IS NOT NULL")
+    cursor.execute(
+        "SELECT DISTINCT bare_module_id FROM SensorGluingTable WHERE bare_module_id IS NOT NULL"
+    )
     all_modules = [row[0] for row in cursor.fetchall()]
     conn.close()
-
     return render_template(
         "viewer_template/module_summary.html",
         all_modules=all_modules,
-        preselected=module_id
+        preselected=module_id,
     )
 
 
@@ -408,17 +412,27 @@ def get_table_data_dict_with_parent(Model, session):
             if fk.name not in primary_keys:
                 parent_relationship_name_id[fk.name] = rel.key
     print(parent_relationship_name_id)
-    #.__table__.columns
-    result = {fk_name : {}  for fk_name in parent_relationship_name_id.keys()}
+
+    # .__table__.columns
+    result = {fk_name: {} for fk_name in parent_relationship_name_id.keys()}
+    # print(result)
     for fk in result.keys():
-        related_model = getattr(Model, parent_relationship_name_id[fk]).property.mapper.class_
+        related_model = getattr(
+            Model, parent_relationship_name_id[fk]
+        ).property.mapper.class_
         for col in related_model.__table__.columns:
             result[fk][col.name] = []
+
     for row in rows:
         for fk in result.keys():
             parent_object = getattr(row, parent_relationship_name_id[fk])
-            for col in result[fk]:
-                result[fk][col].append(getattr(parent_object , col))
+            if parent_object is None:
+                for col in result[fk]:
+                    result[fk][col].append(None)
+            else:
+                for col in result[fk]:
+                    result[fk][col].append(getattr(parent_object, col))
+
     return result
 
 
@@ -433,7 +447,7 @@ def show_database_table():
     model = TABLES.get(selected_table, ModuleFinalTable)
     columns = [column.name for column in model.__table__.columns]
     rows = model.query.all()
-    parents  = get_table_data_dict_with_parent(model,db.session)
+    parents = get_table_data_dict_with_parent(model, db.session)
     rows_data = [{column: getattr(row, column) for column in columns} for row in rows]
     return render_template(
         "show_db_table.html",
@@ -443,9 +457,9 @@ def show_database_table():
         selected_table=selected_table,
         columns=columns,
         rows=rows_data,
-        db_rows = rows,
-        model = model,
-        parents = parents ,
+        db_rows=rows,
+        model=model,
+        parents=parents,
     )
 
 
@@ -552,18 +566,56 @@ def add_data():
 
     if workflow_name == "Material Receiver":
 
-        valid_sensor_ids = [s.sensor_id for s in db.session.query(SensorTable).filter_by(valid=True).all()]
-        valid_glue_ids = [g.glue_batch_id for g in db.session.query(GlueTable).filter_by(valid=True).all()]
-        valid_bond_wire_ids = [b.spool_id for b in db.session.query(BondWireTable).filter_by(valid=True).all()]
-        valid_wedge_tool_ids = [w.wedge_tool_id for w in db.session.query(WireBonderWedgeToolTable).filter_by(valid=True).all()]
-        valid_feh_ids = [f.feh_id for f in db.session.query(FEHTable).filter_by(valid=True).all()]
-        valid_seh_ids = [s.seh_id for s in db.session.query(SEHTable).filter_by(valid=True).all()]
-        valid_main_bridge_ids = [m.main_bridge_id for m in db.session.query(MainBridgeTable).filter_by(valid=True).all()]
-        valid_stump_bridge_ids = [s.stump_bridge_id for s in db.session.query(StumpBridgeTable).filter_by(valid=True).all()]
-        valid_jig_ids = [j.name for j in db.session.query(JigTable).filter_by(valid=True).all()]
-        valid_kapton_ids = [k.kapton_id for k in db.session.query(KaptonStripsTable).filter_by(valid=True).all()]
-        valid_vtrx_ids = [v.vtrx_id for v in db.session.query(VTRxTable).filter_by(valid=True).all()]
-        valid_ground_balancer_ids = [g.ground_balancer_id for g in db.session.query(GroundBalancerTable).filter_by(valid=True).all()]
+        valid_sensor_ids = [
+            s.sensor_id
+            for s in db.session.query(SensorTable).filter_by(valid=True).all()
+        ]
+        valid_glue_ids = [
+            g.glue_batch_id
+            for g in db.session.query(GlueTable).filter_by(valid=True).all()
+        ]
+        valid_bond_wire_ids = [
+            b.spool_id
+            for b in db.session.query(BondWireTable).filter_by(valid=True).all()
+        ]
+        valid_wedge_tool_ids = [
+            w.wedge_tool_id
+            for w in db.session.query(WireBonderWedgeToolTable)
+            .filter_by(valid=True)
+            .all()
+        ]
+        valid_feh_ids = [
+            f.feh_id for f in db.session.query(FEHTable).filter_by(valid=True).all()
+        ]
+        valid_seh_ids = [
+            s.seh_id for s in db.session.query(SEHTable).filter_by(valid=True).all()
+        ]
+        valid_main_bridge_ids = [
+            m.main_bridge_id
+            for m in db.session.query(MainBridgeTable).filter_by(valid=True).all()
+        ]
+        valid_stump_bridge_ids = [
+            s.stump_bridge_id
+            for s in db.session.query(StumpBridgeTable).filter_by(valid=True).all()
+        ]
+        valid_jig_ids = [
+            j.name for j in db.session.query(JigTable).filter_by(valid=True).all()
+        ]
+        valid_kapton_ids = [
+            k.kapton_id
+            for k in db.session.query(KaptonStripsTable).filter_by(valid=True).all()
+        ]
+        valid_vtrx_ids = [
+            v.vtrx_id for v in db.session.query(VTRxTable).filter_by(valid=True).all()
+        ]
+        valid_ground_balancer_ids = [
+            g.ground_balancer_id
+            for g in db.session.query(GroundBalancerTable).filter_by(valid=True).all()
+        ]
+        valid_module_carrier_ids = [
+            m.module_carrier_id
+            for m in db.session.query(ModuleCarrierTable).filter_by(valid=True).all()
+        ]
 
         if request.method == "POST":
             print("all files", request.files)
@@ -572,22 +624,24 @@ def add_data():
             )
             form_data_dict = material_receiver_form_dict(request.form, filenames_cs)
             print("form data dict", form_data_dict)
-            #save_material_receiving_data_to_db(form_data_dict)
+            # save_material_receiving_data_to_db(form_data_dict)
             return redirect(url_for("work_flow"))
         else:
             return render_template(
-                "material_reciever.html", valid_sensor_ids=valid_sensor_ids,
-    valid_glue_ids=valid_glue_ids,
-    valid_bond_wire_ids=valid_bond_wire_ids,
-    valid_wedge_tool_ids=valid_wedge_tool_ids,
-    valid_feh_ids=valid_feh_ids,
-    valid_seh_ids=valid_seh_ids,
-    valid_main_bridge_ids=valid_main_bridge_ids,
-    valid_stump_bridge_ids=valid_stump_bridge_ids,
-    valid_jig_ids=valid_jig_ids,
-    valid_kapton_ids=valid_kapton_ids,
-    valid_vtrx_ids=valid_vtrx_ids,
-    valid_ground_balancer_ids=valid_ground_balancer_ids ,
+                "material_reciever.html",
+                valid_sensor_ids=valid_sensor_ids,
+                valid_glue_ids=valid_glue_ids,
+                valid_bond_wire_ids=valid_bond_wire_ids,
+                valid_wedge_tool_ids=valid_wedge_tool_ids,
+                valid_feh_ids=valid_feh_ids,
+                valid_seh_ids=valid_seh_ids,
+                valid_main_bridge_ids=valid_main_bridge_ids,
+                valid_stump_bridge_ids=valid_stump_bridge_ids,
+                valid_jig_ids=valid_jig_ids,
+                valid_kapton_ids=valid_kapton_ids,
+                valid_vtrx_ids=valid_vtrx_ids,
+                valid_ground_balancer_ids=valid_ground_balancer_ids,
+                valid_module_carrier_ids=valid_module_carrier_ids,
                 breadcrumbs=breadcrumbs,
                 select_material="Jig",
                 station_names=get_station_info(),
@@ -625,10 +679,13 @@ def add_data():
             print(data_dict)
             save_kapton_gluing_data(data_dict)
             flash("Details saved successfully! Do you want to go to the View page?")
-            return redirect(url_for("workflow_viewer_route", workflow_name="Kapton Gluing"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Kapton Gluing")
+            )
         elif form.view.data:  # If "View" button is clicked
-            return redirect(url_for("workflow_viewer_route", workflow_name="Kapton Gluing"))
-
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Kapton Gluing")
+            )
 
     elif workflow_name == "Sensor HV Tail Bonding":
         form = SensorHVTailBondingForm()
@@ -648,7 +705,9 @@ def add_data():
             save_sensor_hv_tail_bonding_data(data_dict)
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Sensor HV Tail Bonding"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Sensor HV Tail Bonding")
+            )
 
     elif workflow_name == "Sensor HV Tail Pull Test":
         form = SensorHVTailPullTestForm()
@@ -663,7 +722,11 @@ def add_data():
             print(sensor_hv_tail_pull_test_data_dict)
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Sensor HV Tail Pull Test"))
+            return redirect(
+                url_for(
+                    "workflow_viewer_route", workflow_name="Sensor HV Tail Pull Test"
+                )
+            )
 
     elif workflow_name == "Sensor HV Tail Encapsulation":
         form = SensorHVTailEncapsulationForm()
@@ -681,7 +744,12 @@ def add_data():
             save_sensor_hv_tail_encapsulation_data(data_dict)
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Sensor HV Tail Encapsulation"))
+            return redirect(
+                url_for(
+                    "workflow_viewer_route",
+                    workflow_name="Sensor HV Tail Encapsulation",
+                )
+            )
 
     elif workflow_name == "Sensor-Kapton HV Isolation Test":
         form = SensorKaptonHVIsolationTest()
@@ -694,7 +762,12 @@ def add_data():
             save_hv_data(dict_hv_data)
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Sensor-Kapton HV Isolation Test"))
+            return redirect(
+                url_for(
+                    "workflow_viewer_route",
+                    workflow_name="Sensor-Kapton HV Isolation Test",
+                )
+            )
 
     elif workflow_name == "Sensor IV Test":
         form = SensorIVTest()
@@ -706,7 +779,9 @@ def add_data():
             print("iv test data ", dict_iv_data)
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Sensor IV Test"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Sensor IV Test")
+            )
 
     elif workflow_name == "Sensor Gluing":
         breadcrumbs.append(("Sensor Gluing", "#"))
@@ -743,7 +818,9 @@ def add_data():
             # SaveToDataBase().save_sensor_gluing_form(form, db, app.config['UPLOADS'])
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Sensor Gluing"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Sensor Gluing")
+            )
 
     elif workflow_name == "Needle Metrology":
         form = NeedleMetrologyForm()
@@ -760,7 +837,9 @@ def add_data():
             # SaveToDataBase().save_needle_metrology_form( form, db, app.config['UPLOADS'])
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Needle Metrology"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Needle Metrology")
+            )
 
     elif workflow_name == "Skeleton Preparation":
         form = SkeletonForm()
@@ -781,7 +860,9 @@ def add_data():
             # SaveToDataBase().save_skeleton_test_form( form, db, app.config['UPLOADS'])
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Skeleton Preparation"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Skeleton Preparation")
+            )
 
     elif workflow_name == "Skeleton Test":
         form = SkeletonTestForm()
@@ -796,7 +877,9 @@ def add_data():
             # SaveToDataBase().save_skeleton_test_form( form, db, app.config['UPLOADS'])
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Skeleton Test"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Skeleton Test")
+            )
 
     elif workflow_name == "Hybrid Gluing":
         form = HybridGluingForm()
@@ -814,6 +897,9 @@ def add_data():
         )
         form.station_id.choices = get_station_info()
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
+        form.module_carrier_id.choices = get_field_values_with_id(
+            ModuleCarrierTable, "module_carrier_id"
+        )
         if form.validate_on_submit():
             hybrid_data_dict = get_hybrid_gluing_form_data(form)
             print(hybrid_data_dict)
@@ -821,7 +907,9 @@ def add_data():
             # SaveToDataBase().save_hybrid_gluing_form( form ,db ,app.config['UPLOADS'])
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Hybrid Gluing"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Hybrid Gluing")
+            )
 
     elif workflow_name == "Module Encapsulation":
         form = ModuleEncapsulationForm()
@@ -843,7 +931,9 @@ def add_data():
             print(module_encapsulation_data_dict)
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Module Encapsulation"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Module Encapsulation")
+            )
 
     elif workflow_name == "Module Encapsulation Glue Height Test":
         form = ModuleEncapsulationGlueHeightTestForm()
@@ -872,7 +962,12 @@ def add_data():
             )
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Module Encapsulation Glue Height Test"))
+            return redirect(
+                url_for(
+                    "workflow_viewer_route",
+                    workflow_name="Module Encapsulation Glue Height Test",
+                )
+            )
 
     elif workflow_name == "Pull Test":
         form = PullTestForm()
@@ -907,8 +1002,9 @@ def add_data():
             save_wire_bonding_data(data_dict)
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Wire Bonding"))
-
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Wire Bonding")
+            )
 
     elif workflow_name == "Noise Test Gipht":
         form = NoiseTestGiphtForm()
@@ -923,7 +1019,9 @@ def add_data():
             print(data_dict)
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
+            )
 
     elif workflow_name == "Module Final":
         form = ModuleFinalForm()
@@ -936,7 +1034,9 @@ def add_data():
             save_module_final_data(data_dict)
             return redirect(url_for("work_flow"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Module Final"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Module Final")
+            )
 
     elif workflow_name == "Burnin Test":
         if request.method == "POST":
@@ -1002,7 +1102,7 @@ def get_station_info():
     formatted_stations = [
         (station_id, station_name) for station_id, station_name in stations
     ]
-    return [("","")] + formatted_stations
+    return [("", "")] + formatted_stations
 
 
 def get_field_values_with_constraint(model, field_name, constraint):
@@ -1021,7 +1121,7 @@ def get_field_values_with_constraint(model, field_name, constraint):
             .all()
         )
 
-        return [("","")]+[tuple(record) for record in query_results]
+        return [("", "")] + [tuple(record) for record in query_results]
 
     except Exception as e:
         raise ValueError(f"Error retrieving data: {e}")
@@ -1038,7 +1138,7 @@ def get_field_values_with_id(model, *field_names):
         # Query the database for the primary key and requested fields
         query_results = db.session.query(getattr(model, primary_key), *fields).all()
 
-        return [("","")]+[tuple(record) for record in query_results]
+        return [("", "")] + [tuple(record) for record in query_results]
 
     except AttributeError as e:
         raise ValueError(f"One or more fields do not exist in {model.__name__}: {e}")
@@ -1088,7 +1188,7 @@ def get_field_values_with_foreign_id(model, field_name, foreign_table_field_name
             .all()
         )
 
-        return [("","")] + [tuple(record) for record in query_results]
+        return [("", "")] + [tuple(record) for record in query_results]
 
     except AttributeError as e:
         raise ValueError(f"Error accessing attributes: {e}")
@@ -1183,15 +1283,11 @@ def save_single_file(file, sub_directory):
     time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
     filename_parts = file.filename.rsplit(".", 1)
 
-
     if len(filename_parts) == 2:
         original_filename, filename_extension = filename_parts
         filename = f"{original_filename}_{time_stamp}.{filename_extension}"
     else:
         filename = f"{file.filename}_{time_stamp}"
-
-
-
 
     try:
         os.makedirs(os.path.join(app.config["UPLOADS"], sub_directory), exist_ok=True)
@@ -1555,6 +1651,7 @@ def get_hybrid_gluing_form_data(form):
     filenames_cs = save_multi_files(
         form.files.data, sub_directory="hybrid_gluing_resources"
     )
+    print(dict(form.bare_module_id.choices))
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
@@ -1564,9 +1661,10 @@ def get_hybrid_gluing_form_data(form):
             if form.working_datetime.data
             else None
         ),
-        "module_id": form.module_id.data,
+        "module_id": dict(form.bare_module_id.choices)[int(form.bare_module_id.data)],
         "bare_module_id": form.bare_module_id.data,
         "skeleton_id": form.skeleton_id.data,
+        "module_carrier_id": form.module_carrier_id.data,
         "part_A_batch_no": form.part_A_batch_no.data,
         "part_B_batch_no": form.part_B_batch_no.data,
         "glue_prepared_at": form.glue_prepared_at.data,
@@ -2173,6 +2271,7 @@ def save_hybrid_gluing_data(data_dict):
         module_id=data_dict.get("module_id"),  # If module_id should be bare_module_id
         sensor_gluing_id=data_dict.get("bare_module_id"),
         skeleton_id=data_dict.get("skeleton_id"),
+        module_carrier_id=data_dict.get("module_carrier_id"),
         glue_part_A_id=int(data_dict.get("part_A_batch_no", 0)),  # Convert to int
         glue_part_B_id=int(data_dict.get("part_B_batch_no", 0)),  # Convert to int
         glue_prepared_at=data_dict.get("glue_prepared_at"),
@@ -2487,6 +2586,45 @@ def save_material_receiving_data_to_db(form_data_dict):
                 for seh_id in form_data_dict["material_data"]["material_ids"]
             ]
 
+        elif form_data_dict["material_type"] == "VTRx":
+            materials = [
+                VTRxTable(
+                    vtrx_id=vtrx_id,
+                    material_receiver_common_id=material_common_id,
+                )
+                for vtrx_id in form_data_dict["material_data"]["material_ids"]
+            ]
+
+        elif form_data_dict["material_type"] == "Module Carrier":
+            materials = [
+                ModuleCarrierTable(
+                    module_carrier_id=module_carrier_id,
+                    material_receiver_common_id=material_common_id,
+                )
+                for module_carrier_id in form_data_dict["material_data"]["material_ids"]
+            ]
+
+        elif form_data_dict["material_type"] == "Ground Balancer":
+            materials = [
+                GroundBalancerTable(
+                    ground_balancer_id=ground_balancer_id,
+                    material_receiver_common_id=material_common_id,
+                )
+                for ground_balancer_id in form_data_dict["material_data"][
+                    "material_ids"
+                ]
+            ]
+
+        elif form_data_dict["material_type"] == "Jig":
+            materials = [
+                JigTable(
+                    name=jig_name,
+                    material_receiver_common_id=material_common_id,
+                    user_id=get_current_user_id(),
+                )
+                for jig_name in form_data_dict["material_data"]["material_ids"]
+            ]
+
         elif form_data_dict["material_type"] == "Main Bridge":
             materials = [
                 MainBridgeTable(
@@ -2552,33 +2690,7 @@ def save_material_receiving_data_to_db(form_data_dict):
                 )
                 for wedge_tool_id in form_data_dict["material_data"]["material_ids"]
             ]
-        elif form_data_dict["material_type"] == "Jig":
-            materials = [
-                JigTable(
-                    name=jig_name,
-                    material_receiver_common_id=material_common_id,
-                    user_id=get_current_user_id(),
-                )
-                for jig_name in form_data_dict["material_data"]["material_ids"]
-            ]
-        elif form_data_dict["material_type"] == "VTRx":
-            materials = [
-                VTRxTable(
-                    vtrx_id=vtrx_id,
-                    material_receiver_common_id=material_common_id,
-                )
-                for vtrx_id in form_data_dict["material_data"]["material_ids"]
-            ]
-        elif form_data_dict["material_type"] == "Ground Balancer":
-            materials = [
-                GroundBalancerTable(
-                    ground_balancer_id=ground_balancer_id,
-                    material_receiver_common_id=material_common_id,
-                )
-                for ground_balancer_id in form_data_dict["material_data"][
-                    "material_ids"
-                ]
-            ]
+
         elif form_data_dict["material_type"] == "Other":
             materials = [
                 OtherTable(

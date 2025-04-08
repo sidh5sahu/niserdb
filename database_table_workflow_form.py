@@ -155,7 +155,7 @@ class StationTable(db.Model):
     )  # Boolean field for active status
     iteration_number: Mapped[int] = mapped_column(Integer, nullable=False)
     status: Mapped[str] = mapped_column(String(255), nullable=False)
-    # ----------------------------- Parent Table ---------------------------------
+    # ----------------------------- Parent Tables ---------------------------------
     operator_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="station")
     # ----------------------------- Child Tables ----------------------------------
@@ -305,10 +305,13 @@ class MaterialReceivingCommonTable(db.Model):
     )
     other = relationship("OtherTable", back_populates="material_receiver_common")
     jig = relationship("JigTable", back_populates="material_receiver_common")
+    module_carrier = relationship(
+        "ModuleCarrierTable", back_populates="material_receiver_common"
+    )
 
 
 # ---------------------------------------------------------------------------------------
-# ----------------------------- Material Table -------------------
+# ----------------------------- Material Tables -------------------
 # foreign key : Module , Visual table , temp_humi_dew , Datetime , matreccomm., bareModule id and Skeleton test id
 class JigTable(db.Model):
     __tablename__ = "JigTable"
@@ -325,7 +328,7 @@ class JigTable(db.Model):
     )
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    # Define relationships to child tables
+    #  ------------------------------- Parent Tables ---------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="jig")
     skeleton_carrier = relationship(
@@ -375,6 +378,25 @@ class JigTable(db.Model):
     )
 
 
+class ModuleCarrierTable(db.Model):
+    __tablename__ = "ModuleCarrierTable"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    module_carrier_id: Mapped[str] = mapped_column(
+        String(255), nullable=False
+    )
+    status: Mapped[str] = mapped_column(String(255), nullable=True)
+    valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # -------------------- Parent Tables --------------------------------
+    material_receiver_common_id: Mapped[int] = mapped_column(
+        ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
+    )
+    material_receiver_common = relationship(
+        "MaterialReceivingCommonTable", back_populates="module_carrier"
+    )
+    # -------------------- Child Tables --------------------------------
+    hybrid_gluing = relationship("HybridGluingTable", back_populates="module_carrier")
+
+
 class SensorTable(db.Model):
     __tablename__ = "SensorTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -386,6 +408,13 @@ class SensorTable(db.Model):
     sensor_orientation: Mapped[str] = mapped_column(String(255), nullable=True)
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # ----------------------------- Parent Tables ------------------------------
+    material_receiver_common_id: Mapped[int] = mapped_column(
+        ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
+    )
+    material_receiver_common = relationship(
+        "MaterialReceivingCommonTable", back_populates="sensor"
+    )
     # -------------------------- Child Tables --------------------------------
     kapton_gluing = relationship("KaptonGluingTable", back_populates="sensor")
     sensor_hv_tail_bonding = relationship(
@@ -410,13 +439,6 @@ class SensorTable(db.Model):
         back_populates="bottom_sensor",
     )
     v_sensor = relationship("VSensorTable", back_populates="sensor")
-    # ----------------------------- Parent Tables ------------------------------
-    material_receiver_common_id: Mapped[int] = mapped_column(
-        ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
-    )
-    material_receiver_common = relationship(
-        "MaterialReceivingCommonTable", back_populates="sensor"
-    )
 
 
 class FEHTable(db.Model):
@@ -426,6 +448,13 @@ class FEHTable(db.Model):
     feh_id: Mapped[str] = mapped_column(String(255), nullable=False)
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # ----------------------------------- Parent Tables -----------------------------
+    material_receiver_common_id: Mapped[int] = mapped_column(
+        ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
+    )
+    material_receiver_common = relationship(
+        "MaterialReceivingCommonTable", back_populates="feh"
+    )
     # -----------------------------------  Child Tables ------------------------------
     v_feh = relationship("VFEHTable", back_populates="feh")
     skeleton_L = relationship(
@@ -433,13 +462,6 @@ class FEHTable(db.Model):
     )
     skeleton_R = relationship(
         "SkeletonTable", foreign_keys="[SkeletonTable.feh_R_id]", back_populates="feh_R"
-    )
-    # ----------------------------------- Parent Tables -----------------------------
-    material_receiver_common_id: Mapped[int] = mapped_column(
-        ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
-    )
-    material_receiver_common = relationship(
-        "MaterialReceivingCommonTable", back_populates="feh"
     )
 
 
@@ -450,9 +472,6 @@ class SEHTable(db.Model):
     seh_id: Mapped[str] = mapped_column(String(255), nullable=False)
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    # ----------------------------- Child Tables ----------------------------------
-    v_seh = relationship("VSEHTable", back_populates="seh")
-    skeleton = relationship("SkeletonTable", back_populates="seh")
     # ---------------------------- Parent Tables -----------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -460,6 +479,9 @@ class SEHTable(db.Model):
     material_receiver_common = relationship(
         "MaterialReceivingCommonTable", back_populates="seh"
     )
+    # ----------------------------- Child Tables ----------------------------------
+    v_seh = relationship("VSEHTable", back_populates="seh")
+    skeleton = relationship("SkeletonTable", back_populates="seh")
 
 
 class MainBridgeTable(db.Model):
@@ -471,7 +493,14 @@ class MainBridgeTable(db.Model):
     )  # Name of the main bridge
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    # ------------------------------- child Tables -----------------------------------
+    # ------------------------------- Parent Tables ------------------------------------
+    material_receiver_common_id: Mapped[int] = mapped_column(
+        ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
+    )
+    material_receiver_common = relationship(
+        "MaterialReceivingCommonTable", back_populates="main_bridge"
+    )
+    # ------------------------------- Child Tables -----------------------------------
     sensor_gluing_bridge_R = relationship(
         "SensorGluingTable",
         foreign_keys="[SensorGluingTable.main_bridge_R_id]",
@@ -483,13 +512,6 @@ class MainBridgeTable(db.Model):
         back_populates="main_bridge_L",
     )
     v_main_bridge = relationship("VMainBridgeTable", back_populates="main_bridge")
-    # ------------------------------- Parent Tables ------------------------------------
-    material_receiver_common_id: Mapped[int] = mapped_column(
-        ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
-    )
-    material_receiver_common = relationship(
-        "MaterialReceivingCommonTable", back_populates="main_bridge"
-    )
 
 
 class StumpBridgeTable(db.Model):
@@ -501,7 +523,14 @@ class StumpBridgeTable(db.Model):
     )  # Name of the stump bridge
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    # ------------------------------- child tables ---------------------------------
+    # ------------------------------- Parent Tables --------------------------------
+    material_receiver_common_id: Mapped[int] = mapped_column(
+        ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
+    )
+    material_receiver_common = relationship(
+        "MaterialReceivingCommonTable", back_populates="stump_bridge"
+    )
+    # ------------------------------- Child Tables ---------------------------------
     sensor_gluing_bridge_seh = relationship(
         "SensorGluingTable",
         foreign_keys="[SensorGluingTable.stump_bridge_seh_id]",
@@ -513,13 +542,6 @@ class StumpBridgeTable(db.Model):
         back_populates="stump_bridge_gb",
     )
     v_stump_bridge = relationship("VStumpBridgeTable", back_populates="stump_bridge")
-    # ------------------------------- Parent Tables --------------------------------
-    material_receiver_common_id: Mapped[int] = mapped_column(
-        ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
-    )
-    material_receiver_common = relationship(
-        "MaterialReceivingCommonTable", back_populates="stump_bridge"
-    )
 
 
 class KaptonStripsTable(db.Model):
@@ -531,7 +553,14 @@ class KaptonStripsTable(db.Model):
     )  # Type of Kapton tape
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    # ----------------------------------- child tables ------------------------------
+    # ----------------------------------- Parent Tables ------------------------------
+    material_receiver_common_id: Mapped[int] = mapped_column(
+        ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
+    )
+    material_receiver_common = relationship(
+        "MaterialReceivingCommonTable", back_populates="kapton_strips"
+    )
+    # ----------------------------------- Child Tables ------------------------------
     kapton_gluing_long_strips = relationship(
         "KaptonGluingTable",
         foreign_keys="[KaptonGluingTable.kapton_long_strips_id]",
@@ -541,13 +570,6 @@ class KaptonStripsTable(db.Model):
         "KaptonGluingTable",
         foreign_keys="[KaptonGluingTable.kapton_short_strips_id]",
         back_populates="kapton_short_strips",
-    )
-    # ----------------------------------- parent tables ------------------------------
-    material_receiver_common_id: Mapped[int] = mapped_column(
-        ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
-    )
-    material_receiver_common = relationship(
-        "MaterialReceivingCommonTable", back_populates="kapton_strips"
     )
 
 
@@ -560,7 +582,7 @@ class OtherTable(db.Model):
     material_id: Mapped[str] = mapped_column(
         String(255), nullable=False
     )  # Description of the item
-    # -------------------------------------- parent tables ------------------
+    # -------------------------------------- Parent Tables ------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
     )
@@ -578,8 +600,6 @@ class VTRxTable(db.Model):
     )  # Name of the VTRx
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    # ----------------------------- child tables -----------------------------------
-    skeleton = relationship("SkeletonTable", back_populates="vtrx")
     # ------------------------------ Parent Tables ----------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -587,6 +607,8 @@ class VTRxTable(db.Model):
     material_receiver_common = relationship(
         "MaterialReceivingCommonTable", back_populates="vtrx"
     )
+    # ----------------------------- Child Tables -----------------------------------
+    skeleton = relationship("SkeletonTable", back_populates="vtrx")
 
 
 class GroundBalancerTable(db.Model):
@@ -598,8 +620,6 @@ class GroundBalancerTable(db.Model):
     )  # Type of ground balancer
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    # ---------------------------- child tables ---------------------------------
-    skeleton = relationship("SkeletonTable", back_populates="ground_balancer")
     # ----------------------------  parent tables -------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -607,6 +627,8 @@ class GroundBalancerTable(db.Model):
     material_receiver_common = relationship(
         "MaterialReceivingCommonTable", back_populates="ground_balancer"
     )
+    # ---------------------------- Child Tables ---------------------------------
+    skeleton = relationship("SkeletonTable", back_populates="ground_balancer")
 
 
 class GlueTable(db.Model):
@@ -621,7 +643,14 @@ class GlueTable(db.Model):
     )  # Expiry date of the glue
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    # ------------------------------ child tables ---------------------------------
+    # ----------------------------------- Parent Tables ----------------------------
+    material_receiver_common_id: Mapped[int] = mapped_column(
+        ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
+    )
+    material_receiver_common = relationship(
+        "MaterialReceivingCommonTable", back_populates="glue"
+    )
+    # ------------------------------ Child Tables ---------------------------------
     sensor_gluing_part_A = relationship(
         "SensorGluingTable",
         foreign_keys="[SensorGluingTable.glue_part_A_id]",
@@ -672,13 +701,6 @@ class GlueTable(db.Model):
         foreign_keys="[HybridGluingTable.glue_part_B_id]",
         back_populates="glue_part_B",
     )
-    # ----------------------------------- parent tables ----------------------------
-    material_receiver_common_id: Mapped[int] = mapped_column(
-        ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
-    )
-    material_receiver_common = relationship(
-        "MaterialReceivingCommonTable", back_populates="glue"
-    )
 
 
 class BondWireTable(db.Model):
@@ -700,6 +722,7 @@ class BondWireTable(db.Model):
     material_receiver_common = relationship(
         "MaterialReceivingCommonTable", back_populates="bond_wire"
     )
+    # --------------------- Child Tables --------------------------------
     wire_bonding = relationship("WireBondingTable", back_populates="bond_wire")
     sensor_hv_tail_bonding = relationship(
         "SensorHVTailBondingTable", back_populates="bond_wire"
@@ -722,6 +745,7 @@ class WireBonderWedgeToolTable(db.Model):
     material_receiver_common = relationship(
         "MaterialReceivingCommonTable", back_populates="wire_bonder_wedge_tool"
     )
+    # --------------------- Child Tables --------------------------------
     wire_bonding = relationship(
         "WireBondingTable", back_populates="wire_bonder_wedge_tool"
     )
@@ -842,7 +866,7 @@ class VMainBridgeTable(db.Model):
     )  # Any additional comments or notes
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    # ---------------------- parent Tables ----------------------------------
+    # ---------------------- Parent Tables ----------------------------------
     datetime_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
     )
@@ -982,7 +1006,7 @@ class SensorHVTailBondingTable(db.Model):
     files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    # ------------------ parent table --------------------------------
+    # ------------------ Parent Tables --------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="sensor_hv_tail_bonding")
     date_time_id: Mapped[int] = mapped_column(
@@ -1026,7 +1050,7 @@ class SensorHVTailPullTestTable(db.Model):
     )  # Optional CSV file upload
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    # ------------------ parent table --------------------------------
+    # ------------------ Parent Tables --------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="sensor_hv_tail_pull_test")
     date_time_id: Mapped[int] = mapped_column(
@@ -1062,7 +1086,7 @@ class SensorHVTailEncapsulationTable(db.Model):
     )  # Optional image (path or URL)
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    # foreigntables ---------------------- parent tables ----------------------------
+    # foreigntables ---------------------- Parent Tables ----------------------------
     date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
     )
@@ -1105,7 +1129,7 @@ class SensorHVTailEncapsulationTable(db.Model):
     )
 
 
-# ---------------------------  HV & IV Table -------------------------------
+# ---------------------------  HV & IV Tables -------------------------------
 # Foreign key : temp_dew , datetime , sensor ,  station id
 class HVTable(db.Model):
     __tablename__ = "HVTable"
@@ -1181,7 +1205,7 @@ class IVTable(db.Model):
     temp_humi_dew = relationship("TempHumiDewTable", back_populates="iv")
 
 
-# -----------------------Sensor Gluing Table -------------------------------
+# -----------------------Sensor Gluing Tables -------------------------------
 # foreign key , Temp , datetime , station id , jig ,
 class SensorGluingTable(db.Model):
     __tablename__ = "SensorGluingTable"
@@ -1287,7 +1311,7 @@ class SensorGluingTable(db.Model):
         ForeignKey("StationTable.id"), nullable=False
     )
     station = relationship("StationTable", back_populates="sensor_gluing")
-    # ------------------------------ child Tables -----------------------------
+    # ------------------------------ Child Tables -----------------------------
     needle_metrology = relationship(
         "NeedleMetrologyTable", back_populates="sensor_gluing"
     )
@@ -1311,7 +1335,7 @@ class NeedleMetrologyTable(db.Model):
     dca_upload_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
     dca_comment: Mapped[str] = mapped_column(Text, nullable=True)
-    # --------------------------- Parent tables -----------------------------------
+    # --------------------------- Parent Tables -----------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="needle_metrology")
 
@@ -1347,7 +1371,7 @@ class SkeletonTable(db.Model):
     comment: Mapped[str] = mapped_column(String, nullable=True)
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    # --------------------------------- parent tables ---------------------------
+    # --------------------------------- Parent Tables ---------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="skeleton")
 
@@ -1403,7 +1427,7 @@ class SkeletonTable(db.Model):
     seh_id: Mapped[int] = mapped_column(ForeignKey("SEHTable.id"), nullable=False)
     seh = relationship("SEHTable", back_populates="skeleton")
 
-    # -------------------- child table ------------------------------
+    # -------------------- Child Tables ------------------------------
     hybrid_gluing = relationship("HybridGluingTable", back_populates="skeleton")
     skeleton_test = relationship("SkeletonTestTable", back_populates="skeleton")
 
@@ -1419,7 +1443,7 @@ class SkeletonTestTable(db.Model):
     comment: Mapped[str] = mapped_column(String, nullable=True)
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    # --------------------------------- parent tables ---------------------------
+    # --------------------------------- Parent Tables ---------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="skeleton_test")
 
@@ -1458,7 +1482,7 @@ class HybridGluingTable(db.Model):
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     dca_upload_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
-    # ------------------------------- parent tables----------------------
+    # ------------------------------- Parent Tables----------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="hybrid_gluing")
 
@@ -1502,11 +1526,18 @@ class HybridGluingTable(db.Model):
     jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
     jig = relationship("JigTable", back_populates="hybrid_gluing")
 
+    module_carrier_id: Mapped[int] = mapped_column(
+        ForeignKey("ModuleCarrierTable.id"), nullable=False
+    )
+    module_carrier = relationship(
+        "ModuleCarrierTable", back_populates="hybrid_gluing"
+    )
+
     station_id: Mapped[int] = mapped_column(
         ForeignKey("StationTable.id"), nullable=False
     )
     station = relationship("StationTable", back_populates="hybrid_gluing")
-    # ------------------------- child tables ---------------------------------
+    # ------------------------- Child Tables ---------------------------------
     module_encapsulation = relationship(
         "ModuleEncapsulationTable", back_populates="hybrid_gluing"
     )
@@ -1525,7 +1556,7 @@ class WireBondingTable(db.Model):
     files: Mapped[str] = mapped_column(String, nullable=True)  # Optional image upload
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    # ------------------ parent table --------------------------------
+    # ------------------ Parent Tables --------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="wire_bonding")
     date_time_id: Mapped[int] = mapped_column(
@@ -1581,7 +1612,7 @@ class PullTestTable(db.Model):
     dca_upload_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
     dca_comment: Mapped[str] = mapped_column(Text, nullable=True)
-    # ------------------ parent table --------------------------------
+    # ------------------ Parent Tables --------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="pull_test")
     date_time_id: Mapped[int] = mapped_column(
@@ -1618,7 +1649,7 @@ class ModuleEncapsulationTable(db.Model):
     encapsulation_side: Mapped[str] = mapped_column(String, nullable=False)
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    # foreigntables ---------------------- parent tables ----------------------------
+    # ------------------ Parent Tables --------------------------------
     date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
     )
@@ -1659,7 +1690,7 @@ class ModuleEncapsulationTable(db.Model):
         ForeignKey("StationTable.id"), nullable=False
     )
     station = relationship("StationTable", back_populates="module_encapsulation")
-    # foreigntables ---------------------- child tables ----------------------------
+    # foreigntables ---------------------- Child Tables ----------------------------
     module_encapsulation_glue_height_test = relationship(
         "ModuleEncapsulationGlueHeightTestTable",
         back_populates="module_encapsulation",
@@ -1675,7 +1706,7 @@ class ModuleEncapsulationGlueHeightTestTable(db.Model):
     test_passed: Mapped[bool] = mapped_column(Boolean, nullable=False)
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    # foreigntables ---------------------- parent tables ----------------------------
+    # ------------------ Parent Tables --------------------------------
     date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
     )
@@ -1724,7 +1755,7 @@ class NoiseTestGiphtTable(db.Model):
     dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
     dca_comment: Mapped[str] = mapped_column(Text, nullable=True)
     # Relationship with othertables
-    # ------------------- parents ------------------------------------
+    # ------------------ Parent Tables --------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="noise_test")
     date_time_id: Mapped[int] = mapped_column(
@@ -1757,7 +1788,7 @@ class ModuleFinalTable(db.Model):
     dca_upload_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
     # Relationship with othertables
-    # ------------------- parents ------------------------------------
+    # ------------------ Parent Tables --------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="module_final")
     date_time_id = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
@@ -1791,7 +1822,7 @@ class BurninTestTable(db.Model):
     dca_upload_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
     dca_comment: Mapped[str] = mapped_column(Text, nullable=True)
-    # ------------------------ parent tables -------------------------------
+    # ------------------------ Parent Tables -------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="burnin_test")
     date_time_id: Mapped[int] = mapped_column(
@@ -1810,6 +1841,3 @@ class BurninTestTable(db.Model):
         ForeignKey("StationTable.id"), nullable=False
     )
     station = relationship("StationTable", back_populates="burnin_test")
-
-
-# ------------------ remove ---------------------------------------
