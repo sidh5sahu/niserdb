@@ -1082,7 +1082,8 @@ def get_sensor_process_summary(sensor_name):
 
     try:
         # Step 1: Get sensor_id from sensor_name
-        cursor.execute("SELECT id FROM SensorTable WHERE sensor_id = ?", (sensor_name,))
+        cursor.execute("SELECT id FROM SensorTable WHERE sensor_id = ? AND sensor_orientation IS NOT NULL", (sensor_name,))
+
         result = cursor.fetchone()
         if not result:
             print(f"No sensor found with name: {sensor_name}")
