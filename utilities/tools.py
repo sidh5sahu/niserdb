@@ -405,7 +405,7 @@ def get_skeleton_tests(fetch_only_skeleton=False):
                 LEFT JOIN VTRXTable vtrx ON s.vtrx_id = vtrx.id
                 LEFT JOIN GroundBalancerTable gb ON s.ground_balancer_id = gb.id
                 LEFT JOIN TempHumiDewTable th ON st.temp_humi_id = th.id
-                LEFT JOIN HybridGluingTable hg ON s.id = hg.id
+                LEFT JOIN HybridGluingTable hg ON s.id = hg.skeleton_id
 
                 ORDER BY d1.working_datetime DESC
             """
