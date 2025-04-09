@@ -804,7 +804,7 @@ def get_hybrid_gluing():
             LEFT JOIN SensorGluingTable sg ON hg.sensor_gluing_id = sg.id
             LEFT JOIN SensorTable top_sensor ON sg.top_sensor_id = top_sensor.id
             LEFT JOIN SensorTable bottom_sensor ON sg.bottom_sensor_id = bottom_sensor.id
-            LEFT JOIN SkeletonTable sk ON hg.skeleton_id = sk.id
+            LEFT JOIN SkeletonTable sk ON hg.id = sk.id
             LEFT JOIN FEHTable fehL ON sk.feh_L_id = fehL.id
             LEFT JOIN FEHTable fehR ON sk.feh_R_id = fehR.id
             LEFT JOIN SEHTable seh ON sk.seh_id = seh.id
