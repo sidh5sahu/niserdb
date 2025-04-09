@@ -335,6 +335,9 @@ def get_skeleton_tests(fetch_only_skeleton=False):
                     COALESCE(seh.seh_id, 'Unknown SEH') AS seh_name,
                     COALESCE(vtrx.vtrx_id, 'Unknown VTRX') AS vtrx_name,
                     COALESCE(gb.ground_balancer_id, 'Unknown Ground Balancer') AS gb_name,
+                    COALESCE(carrier.name, 'Unknown Carrier') AS carrier_name,
+                    COALESCE(sehtool.name, 'Unknown SEH Tool') AS bending_tool_seh_name,
+                    COALESCE(gbtool.name, 'Unknown GB Tool') AS bending_tool_gb_name,
                     COALESCE(strftime('%Y-%m-%d %H:%M', d2.working_datetime), 'N/A') AS skeleton_working_datetime,
                     COALESCE(strftime('%Y-%m-%d %H:%M',d2.record_insertion_datetime), 'N/A') AS skeleton_record_insertion_datetime,
                     COALESCE(u.username, 'Unknown User') AS username
@@ -350,6 +353,11 @@ def get_skeleton_tests(fetch_only_skeleton=False):
                 LEFT JOIN GroundBalancerTable gb ON s.ground_balancer_id = gb.id
                 LEFT JOIN TempHumiDewTable th ON s.temp_humi_id = th.id
                 LEFT JOIN HybridGluingTable hg ON s.id = hg.id
+                LEFT JOIN JigTable carrier ON s.carrier_id = carrier.id
+                LEFT JOIN JigTable sehtool ON s.bending_tool_seh_id = sehtool.id
+                LEFT JOIN JigTable gbtool ON s.bending_tool_gb_id = gbtool.id
+
+
                 ORDER BY d2.working_datetime DESC
             """
         else:
@@ -770,9 +778,9 @@ def get_hybrid_gluing():
             hg.temp_humi_dew_id AS test_temp_humi_dew_id, hg.glue_part_A_id, hg.glue_part_B_id,
             hg.sensor_gluing_id, hg.skeleton_id, hg.jig_id, hg.station_id,
 
-
             st.station_name, u.username, th.temperature, th.dew_point, th.humidity,
-            sk.skeleton_id,sk.vtrx_id AS sk_vtrx_id,sk.carrier_id,sk.bending_tool_seh_id,sk.bending_tool_gb_id,sk.ground_balancer_id AS sk_ground_balancer_id,sk.feh_R_id AS sk_feh_r_id,sk.feh_L_id AS sk_feh_l_id,sk.seh_id AS sk_seh_id,j.name, sg.bare_module_id,
+            sk.id,sk.skeleton_id,
+            sk.vtrx_id AS sk_vtrx_id,sk.carrier_id,sk.bending_tool_seh_id,sk.bending_tool_gb_id,sk.ground_balancer_id AS sk_ground_balancer_id,sk.feh_R_id AS sk_feh_r_id,sk.feh_L_id AS sk_feh_l_id,sk.seh_id AS sk_seh_id,j.name, sg.bare_module_id,
 
             COALESCE(top_sensor.sensor_id, 'Unknown Top Sensor') AS top_sensor_name,
             COALESCE(bottom_sensor.sensor_id, 'Unknown Bottom Sensor') AS bottom_sensor_name,
@@ -795,7 +803,7 @@ def get_hybrid_gluing():
             LEFT JOIN SensorGluingTable sg ON hg.sensor_gluing_id = sg.id
             LEFT JOIN SensorTable top_sensor ON sg.top_sensor_id = top_sensor.id
             LEFT JOIN SensorTable bottom_sensor ON sg.bottom_sensor_id = bottom_sensor.id
-            LEFT JOIN SkeletonTable sk ON hg.skeleton_id = sk.id
+            LEFT JOIN SkeletonTable sk ON hg.id = sk.id
             LEFT JOIN FEHTable fehL ON sk.feh_L_id = fehL.id
             LEFT JOIN FEHTable fehR ON sk.feh_R_id = fehR.id
             LEFT JOIN SEHTable seh ON sk.seh_id = seh.id
