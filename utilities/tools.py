@@ -780,8 +780,7 @@ def get_hybrid_gluing():
             hg.sensor_gluing_id, hg.skeleton_id, hg.jig_id, hg.station_id,
 
             st.station_name, u.username, th.temperature, th.dew_point, th.humidity,
-            sk.skeleton_id,
-            sk.vtrx_id AS sk_vtrx_id,sk.carrier_id,sk.bending_tool_seh_id,sk.bending_tool_gb_id,sk.ground_balancer_id AS sk_ground_balancer_id,sk.feh_R_id AS sk_feh_r_id,sk.feh_L_id AS sk_feh_l_id,sk.seh_id AS sk_seh_id,j.name, sg.bare_module_id,
+            sk.skeleton_id,sk.vtrx_id AS sk_vtrx_id,sk.carrier_id,sk.bending_tool_seh_id,sk.bending_tool_gb_id,sk.ground_balancer_id AS sk_ground_balancer_id,sk.feh_R_id AS sk_feh_r_id,sk.feh_L_id AS sk_feh_l_id,sk.seh_id AS sk_seh_id,j.name, sg.bare_module_id,
 
             COALESCE(top_sensor.sensor_id, 'Unknown Top Sensor') AS top_sensor_name,
             COALESCE(bottom_sensor.sensor_id, 'Unknown Bottom Sensor') AS bottom_sensor_name,
@@ -804,7 +803,7 @@ def get_hybrid_gluing():
             LEFT JOIN SensorGluingTable sg ON hg.sensor_gluing_id = sg.id
             LEFT JOIN SensorTable top_sensor ON sg.top_sensor_id = top_sensor.id
             LEFT JOIN SensorTable bottom_sensor ON sg.bottom_sensor_id = bottom_sensor.id
-            LEFT JOIN SkeletonTable sk ON hg.id = sk.id
+            LEFT JOIN SkeletonTable sk ON hg.skeleton_id = sk.id
             LEFT JOIN FEHTable fehL ON sk.feh_L_id = fehL.id
             LEFT JOIN FEHTable fehR ON sk.feh_R_id = fehR.id
             LEFT JOIN SEHTable seh ON sk.seh_id = seh.id
