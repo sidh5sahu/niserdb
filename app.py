@@ -855,13 +855,36 @@ def add_data():
 
     elif workflow_name == "Skeleton Preparation":
         form = SkeletonForm()
-        form.feh_L_id.choices = get_field_values_with_id(FEHTable, "feh_id")
-        form.feh_R_id.choices = get_field_values_with_id(FEHTable, "feh_id")
-        form.seh_id.choices = get_field_values_with_id(SEHTable, "seh_id")
-        form.vtrx_id.choices = get_field_values_with_id(VTRxTable, "vtrx_id")
-        form.ground_balancer_id.choices = get_field_values_with_id(
+        feh_choices = get_field_values_with_id(FEHTable, "feh_id")
+        feh_L_already_attached = get_field_array_with_foreign_id(
+            SkeletonTable, "feh_L_id", "feh_id"
+        )
+        form.feh_L_id.choices = [("","---")] + [(x,y) for x,y in feh_choices if "FEH18L" in y and y not in feh_L_already_attached]
+        feh_R_already_attached = get_field_array_with_foreign_id(
+            SkeletonTable, "feh_R_id", "feh_id"
+        )
+        form.feh_R_id.choices = [("","---")] + [(x,y) for x,y in feh_choices if "FEH18R" in y and y not in feh_R_already_attached]
+
+        seh_choices = get_field_values_with_id(SEHTable, "seh_id")
+        seh_already_attached = get_field_array_with_foreign_id(
+            SkeletonTable, "seh_id", "seh_id"
+        )
+        form.seh_id.choices = [(x,y) for x,y in seh_choices if y not in seh_already_attached]
+
+        vtrx_choices = get_field_values_with_id(VTRxTable, "vtrx_id")
+        vtrx_already_attached = get_field_array_with_foreign_id(
+            SkeletonTable, "vtrx_id", "vtrx_id"
+        )
+        form.vtrx_id.choices = [(x,y) for x,y in vtrx_choices if y not in vtrx_already_attached]
+
+        ground_balancer_choices = get_field_values_with_id(
             GroundBalancerTable, "ground_balancer_id"
         )
+        ground_balancer_already_attached = get_field_array_with_foreign_id(
+            SkeletonTable, "ground_balancer_id", "ground_balancer_id"
+        )
+        form.ground_balancer_id.choices = [(x,y) for x,y in ground_balancer_choices if y not in ground_balancer_already_attached]
+
         form.carrier_id.choices = get_field_values_with_id(JigTable, "name")
         form.bending_tool_seh_id.choices = get_field_values_with_id(JigTable, "name")
         form.bending_tool_gb_id.choices = get_field_values_with_id(JigTable, "name")
@@ -1204,6 +1227,11 @@ def get_field_values_with_foreign_id(model, field_name, foreign_table_field_name
 
     except AttributeError as e:
         raise ValueError(f"Error accessing attributes: {e}")
+
+
+def get_field_array_with_foreign_id(model, field_name, foreign_table_field_name):
+    field_values = get_field_values_with_foreign_id(model, field_name, foreign_table_field_name)
+    return [y for _, y in field_values[1:]]
 
 
 def is_choice_empty(workflow_name: str, form: object) -> bool:
@@ -1605,6 +1633,12 @@ def get_dict_needle_metrology(form):
 
 
 def get_skeleton_form_data(form):
+    skeleton_id =  "GB" + dict(form.ground_balancer_id.choices)[
+        int(form.ground_balancer_id.data)
+        ][-3:] + "_FEHR" + dict(form.feh_R_id.choices)[int(form.feh_R_id.data)][-3:] + "_FEHL" + dict(
+        form.feh_L_id.choices
+    )[int(form.feh_L_id.data)][-3:]
+    print(skeleton_id)
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
@@ -1614,7 +1648,7 @@ def get_skeleton_form_data(form):
             if form.working_datetime.data
             else None
         ),
-        "skeleton_id": form.skeleton_id.data,
+        "skeleton_id": skeleton_id,
         "feh_L_id": form.feh_L_id.data,
         "feh_R_id": form.feh_R_id.data,
         "seh_id": form.seh_id.data,
