@@ -1876,12 +1876,7 @@ def get_noise_test_Gipht_form_data(form):
 
 
 def get_module_final_form_data(form):
-    module_name_tuple = get_field_values_with_constraint(
-        HybridGluingTable,
-        "module_id",
-        HybridGluingTable.id == form.hybrid_gluing_id.data,
-    )
-    module_name = module_name_tuple[0][1]
+    module_name = dict(form.hybrid_gluing_id.choices)[int(form.hybrid_gluing_id.data)]
     return {
         "working_datetime": (
             form.working_datetime.data.strftime("%Y-%m-%dT%H:%M")
