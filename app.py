@@ -679,8 +679,8 @@ def add_data():
         form.part_B_batch_no.choices = get_field_values_with_id(
             GlueTable, "glue_batch_id"
         )
-        form.sensor_position.choices = ["Top", "Bottom"]
-        form.sensor_orientation.choices = ["Non Rotated", "Rotated"]
+        form.sensor_position.choices = [("", "---"), ("Top", "Top"), ("Bottom", "Bottom")]
+        form.sensor_orientation.choices = [("", "---"), ("Rotated", "Rotated"), ("Not Rotated", "Not Rotated")]
         form.cooling_point.choices = [5, 6]
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
         form.station.choices = get_station_info()
