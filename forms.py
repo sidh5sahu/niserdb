@@ -162,7 +162,7 @@ class KaptonGluing(FlaskForm):
         "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
     sensor_id = SelectField("Sensor ID", validators=[DataRequired()])
-    sensor_position = SelectField("Sensor Type", validators=[DataRequired()])
+    sensor_position = SelectField("Sensor Position", validators=[DataRequired()])
     sensor_orientation = SelectField("Sensor Orientation", validators=[DataRequired()])
     cooling_point = SelectField("Cooling Point", validators=[DataRequired()])
     part_A_batch_no = SelectField("Polytec 601 partA / Batch No :")
