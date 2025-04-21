@@ -475,6 +475,7 @@ def get_kapton_gluing_data():
                    kg.sensor_id, kg.glue_part_A_id, kg.glue_part_B_id,
                    kg.kapton_long_strips_id, kg.kapton_short_strips_id,
                    kg.jig_id, kg.station_id,
+                   s.sensor_position, s.sensor_orientation,
 
                    COALESCE(u.username, 'Unknown User') AS username,
                    COALESCE(s.sensor_id, 'Unknown Sensor') AS sensor_name,
