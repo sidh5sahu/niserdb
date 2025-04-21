@@ -450,6 +450,32 @@ def get_table_data_dict_with_parent(Model, session):
 
     return result
 
+def get_field_values_by_ids(Model , list_pks , field_name):
+    # Ensure field_name is a valid attribute of the model
+    if not hasattr(Model, field_name):
+        raise AttributeError(f"{field_name} is not a valid field of {model.__name__}")
+
+    records = [(row.id , getattr(row,field_name)) for row in Model.query.all() if row.id in list_pks]
+
+    return [("","")] + records
+
+
+def get_tuple_list_inT1_not_inT2_child(T1, T2,t1field , t2field, Tuple):
+    T1_rows = T1.query.all()
+    T2_rows = T2.query.all()
+
+    T2_values = {getattr(row, t2field ) for row in T2_rows}
+    
+    result = [(" ", " ")]
+    
+    for pk, field_value in Tuple:
+        if str(pk).strip() :
+            for T1_row in T1_rows:
+                field = getattr(T1_row,  t1field)
+                if field not in T2_values and field == field_value:
+                    result.append((pk, field_value))
+                    break 
+    return Tuple
 
 # TABLES = {'Users': UserTable, "material_receiver" : MaterialReceivingCommonTable}
 @app.route("/show_database_table", methods=["GET", "POST"])
@@ -580,7 +606,6 @@ def add_data():
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
 
     if workflow_name == "Material Receiver":
-
         valid_sensor_ids = [
             s.sensor_id
             for s in db.session.query(SensorTable).filter_by(valid=True).all()
@@ -666,7 +691,14 @@ def add_data():
 
     elif workflow_name == "Kapton Gluing":
         form = KaptonGluing()
-        form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id")
+        sensor_pks = [row.id for row in db.session.query(SensorTable).all()]
+        kapton_fks = [row.sensor_id for row in db.session.query(KaptonGluingTable).all()]
+        #print(kapton_fks)
+        sensor_pks_selected = [pk for pk in sensor_pks if pk not in kapton_fks]
+        #print(sensor_pks_selected)
+        form.sensor_id.choices =  get_field_values_by_ids(SensorTable,sensor_pks_selected, "sensor_id"
+)       
+        #print(get_field_values_by_ids(SensorTable,sensor_pks_selected, "sensor_id"))
         form.kapton_long_strips.choices = get_field_values_with_id(
             KaptonStripsTable, "kapton_id"
         )
@@ -704,7 +736,10 @@ def add_data():
 
     elif workflow_name == "Sensor HV Tail Bonding":
         form = SensorHVTailBondingForm()
-        form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id")
+        kapton_fks = [row.sensor_id for row in db.session.query(KaptonGluingTable).all()]
+        sensor_hv_tail_fks = [row.sensor_id for row in db.session.query(SensorHVTailBondingTable).all()]
+        sensor_pks_selected = [pk for pk in kapton_fks if pk not in sensor_hv_tail_fks]
+        form.sensor_id.choices = get_field_values_by_ids(SensorTable,sensor_pks_selected, "sensor_id")
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
         form.bond_wire_id.choices = get_field_values_with_id(BondWireTable, "spool_id")
         form.wire_bonder_wedge_tool_id.choices = get_field_values_with_id(
@@ -745,7 +780,7 @@ def add_data():
 
     elif workflow_name == "Sensor HV Tail Encapsulation":
         form = SensorHVTailEncapsulationForm()
-        form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id")
+        form.sensor_id.choices =  get_tuple_list_inT1_not_inT2_child(SensorHVTailBondingTable , SensorHVTailEncapsulationTable , "sensor_id","sensor_id",get_field_values_with_id(SensorTable, "sensor_id"))
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
         form.glue_part_A_id.choices = get_field_values_with_id(
             GlueTable, "glue_batch_id"
@@ -768,7 +803,7 @@ def add_data():
 
     elif workflow_name == "Sensor-Kapton HV Isolation Test":
         form = SensorKaptonHVIsolationTest()
-        form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id")
+        form.sensor_id.choices = get_field_values_with_id(SensorHVTailEncapsulationTable, "sensor_id")
         form.station_id.choices = get_station_info()
         # form.sensor_id.choices = [(sensor.sensor_id, sensor.sensor_id) for sensor in sensor_ids]
         if form.validate_on_submit():
@@ -786,7 +821,7 @@ def add_data():
 
     elif workflow_name == "Sensor IV Test":
         form = SensorIVTest()
-        form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id")
+        form.sensor_id.choices = get_field_values_with_id(SensorHVTailEncapsulationTable, "sensor_id")
         form.station.choices = get_station_info()
         if form.validate_on_submit():
             dict_iv_data = get_dict_iv_form(form)
@@ -808,10 +843,10 @@ def add_data():
             GlueTable, "glue_batch_id"
         )
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
-        form.top_sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id")
-        form.bottom_sensor_id.choices = get_field_values_with_id(
+        form.top_sensor_id.choices = get_tuple_list_inT1_not_inT2_child(SensorHVTailEncapsulationTable ,SensorGluingTable,"sensor_id","top_sensor_id", get_field_values_with_id(SensorTable, "sensor_id"))
+        form.bottom_sensor_id.choices = get_tuple_list_inT1_not_inT2_child(SensorHVTailEncapsulationTable,SensorGluingTable ,"sensor_id","bottom_sensor_id" ,get_field_values_with_id(
             SensorTable, "sensor_id"
-        )
+        ))
         form.main_bridge_L_id.choices = get_field_values_with_id(
             MainBridgeTable, "main_bridge_id"
         )
