@@ -810,7 +810,14 @@ def add_data():
 
     elif workflow_name == "Sensor HV Tail Encapsulation":
         form = SensorHVTailEncapsulationForm()
-        form.sensor_id.choices =  get_tuple_list_inT1_not_inT2_child(SensorHVTailBondingTable , SensorHVTailEncapsulationTable , "sensor_id","sensor_id",get_field_values_with_id(SensorTable, "sensor_id"))
+        sensor_hv_tail_fks = [row.sensor_id for row in db.session.query(SensorHVTailBondingTable).all()]
+        sensor_hv_tail_encaps_fks = [row.sensor_id for row in db.session.query(SensorHVTailEncapsulationTable).all()]
+        #print(sensor_hv_tail_fks , sensor_hv_tail_encaps_fks)
+        #print(kapton_fks)
+        sensor_pks_selected = [pk for pk in sensor_hv_tail_fks if pk not in sensor_hv_tail_encaps_fks]
+        #print(sensor_pks_selected)
+        form.sensor_id.choices =  get_field_values_by_ids(SensorTable,sensor_pks_selected, "sensor_id"
+)
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
         form.glue_part_A_id.choices = get_field_values_with_id(
             GlueTable, "glue_batch_id"
@@ -833,7 +840,11 @@ def add_data():
 
     elif workflow_name == "Sensor-Kapton HV Isolation Test":
         form = SensorKaptonHVIsolationTest()
-        form.sensor_id.choices = get_field_values_with_id(SensorHVTailEncapsulationTable, "sensor_id")
+        sensor_hv_tail_encaps_fks = [row.sensor_id for row in db.session.query(SensorHVTailEncapsulationTable).all()]
+        #print(kapton_fks)
+        sensor_pks_selected = sensor_hv_tail_encaps_fks
+        form.sensor_id.choices = get_field_values_by_ids(SensorTable,sensor_pks_selected, "sensor_id"
+)
         form.station_id.choices = get_station_info()
         # form.sensor_id.choices = [(sensor.sensor_id, sensor.sensor_id) for sensor in sensor_ids]
         if form.validate_on_submit():
@@ -845,13 +856,17 @@ def add_data():
             return redirect(
                 url_for(
                     "workflow_viewer_route",
-                    workflow_name="Sensor-Kapton HV Isolation Test",
-                )
+
             )
 
     elif workflow_name == "Sensor IV Test":
         form = SensorIVTest()
-        form.sensor_id.choices = get_field_values_with_id(SensorHVTailEncapsulationTable, "sensor_id")
+        sensor_hv_tail_encaps_fks = [row.sensor_id for row in db.session.query(SensorHVTailEncapsulationTable).all()]
+        #print(kapton_fks)
+        sensor_pks_selected = sensor_hv_tail_encaps_fks
+        form.sensor_id.choices = get_field_values_by_ids(SensorTable,sensor_pks_selected, "sensor_id"
+)
+        #form.sensor_id.choices = get_field_values_with_id(SensorHVTailEncapsulationTable, "sensor_id")
         form.station.choices = get_station_info()
         if form.validate_on_submit():
             dict_iv_data = get_dict_iv_form(form)
@@ -865,6 +880,11 @@ def add_data():
 
     elif workflow_name == "Sensor Gluing":
         breadcrumbs.append(("Sensor Gluing", "#"))
+        sensor_hv_tail_encaps_fks = [row.sensor_id for row in db.session.query(SensorHVTailEncapsulationTable).all()]
+        sensor_top_gluing_fks = [row.top_sensor_id for row in db.session.query(SensorGluingTable).all()]
+        sensor_bottom_gluing_fks = [row.bottom_sensor_id for row in db.session.query(SensorGluingTable).all()]
+        sensor_gluing_fks = sensor_top_gluing_fks + sensor_bottom_gluing_fks
+        sensor_pks_selected = [pk for pk in sensor_hv_tail_encaps_fks if pk not in sensor_gluing_fks]
         form = SensorGluing()
         form.part_A_batch_no.choices = get_field_values_with_id(
             GlueTable, "glue_batch_id"
@@ -873,10 +893,8 @@ def add_data():
             GlueTable, "glue_batch_id"
         )
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
-        form.top_sensor_id.choices = get_tuple_list_inT1_not_inT2_child(SensorHVTailEncapsulationTable ,SensorGluingTable,"sensor_id","top_sensor_id", get_field_values_with_id(SensorTable, "sensor_id"))
-        form.bottom_sensor_id.choices = get_tuple_list_inT1_not_inT2_child(SensorHVTailEncapsulationTable,SensorGluingTable ,"sensor_id","bottom_sensor_id" ,get_field_values_with_id(
-            SensorTable, "sensor_id"
-        ))
+        form.top_sensor_id.choices = get_field_values_by_ids(SensorTable,sensor_pks_selected, "sensor_id")
+        form.bottom_sensor_id.choices = get_field_values_by_ids(SensorTable,sensor_pks_selected, "sensor_id")
         form.main_bridge_L_id.choices = get_field_values_with_id(
             MainBridgeTable, "main_bridge_id"
         )
@@ -984,10 +1002,11 @@ def add_data():
             )
 
     elif workflow_name == "Skeleton Test":
+        skeleton_skeleton_pks = [row.id for row in db.session.query(SkeletonTable).all()] 
+        skeleton_hybrid_pks =  [row.skeleton_id for row in db.session.query(HybridGluingTable).all()]  
+        selected_skeleton_pks = [pk for pk in skeleton_skeleton_pks if pk not in skeleton_hybrid_pks]
         form = SkeletonTestForm()
-        form.skeleton_id.choices = get_field_values_with_id(
-            SkeletonTable, "skeleton_id"
-        )
+        form.skeleton_id.choices = get_field_values_by_ids(SkeletonTable, selected_skeleton_pks , "skeleton_id")
         form.station_id.choices = get_station_info()
         if form.validate_on_submit():
             skeleton_test_dict = get_skeleton_test_form_data(form)
@@ -1001,10 +1020,12 @@ def add_data():
             )
 
     elif workflow_name == "Hybrid Gluing":
+        module_sensor_gluing_pks = [row.id for row in db.session.query(SensorGluingTable).all()]
+        module_hybrid_gluing_fks = [row.sensor_gluing_id for row in db.session.query(HybridGluingTable).all()]
+        selected_module_ids = [pk for pk in module_sensor_gluing_pks if pk not in module_hybrid_gluing_fks]
+
         form = HybridGluingForm()
-        form.bare_module_id.choices = get_field_values_with_id(
-            SensorGluingTable, "bare_module_id"
-        )
+        form.bare_module_id.choices = get_field_values_by_ids(SensorGluingTable,selected_module_ids, "bare_module_id")
         form.skeleton_id.choices = get_field_values_with_id(
             SkeletonTable, "skeleton_id"
         )
@@ -1031,10 +1052,11 @@ def add_data():
             )
 
     elif workflow_name == "Module Encapsulation":
+        module_wire_bond_fks = [row.hybrid_gluing_id for row in db.session.query(WireBondingTable).all()]
+        module_module_encaps_fks = [row.hybrid_gluing_id for row in db.session.query(ModuleEncapsulationTable).all()]
+        selected_module_keys = [pk for pk in module_wire_bond_fks if pk not in module_module_encaps_fks]
         form = ModuleEncapsulationForm()
-        form.hybrid_gluing_id.choices = get_field_values_with_id(
-            HybridGluingTable, "module_id"
-        )
+        form.hybrid_gluing_id.choices = get_field_values_by_ids(HybridGluingTable,selected_module_keys, "module_id")
         form.glue_part_A_id.choices = get_field_values_with_id(
             GlueTable, "glue_batch_id"
         )
@@ -1089,10 +1111,11 @@ def add_data():
             )
 
     elif workflow_name == "Pull Test":
+        module_hybrid_gluing_pks = [row.id for row in db.session.query(HybridGluingTable).all()]
+        module_module_encaps_fks = [row.hybrid_gluing_id for row in db.session.query(ModuleEncapsulationTable).all()]
+        selected_module_keys = [pk for pk in module_hybrid_gluing_pks if pk not in module_module_encaps_fks]
         form = PullTestForm()
-        form.hybrid_gluing_id.choices = get_field_values_with_id(
-            HybridGluingTable, "module_id"
-        )
+        form.hybrid_gluing_id.choices = get_field_values_by_ids(HybridGluingTable,selected_module_keys, "module_id")
         form.station_id.choices = get_station_info()
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
         form.quadrant.choices = ["Bottom Left", "Bottom Right", "Top Left", "Top Right"]
@@ -1105,20 +1128,21 @@ def add_data():
             return redirect(url_for("workflow_viewer_route", workflow_name="Pull Test"))
 
     elif workflow_name == "Wire Bonding":
+        module_hybrid_gluing_pks = [row.id for row in db.session.query(HybridGluingTable).all()]
+        module_module_encaps_fks = [row.hybrid_gluing_id for row in db.session.query(ModuleEncapsulationTable).all()]
+        selected_module_keys = [pk for pk in module_hybrid_gluing_pks if pk not in module_module_encaps_fks]
         form = WireBondingForm()
-        form.hybrid_gluing_id.choices = get_field_values_with_id(
-            HybridGluingTable, "module_id"
-        )
+        form.hybrid_gluing_id.choices = get_field_values_by_ids(HybridGluingTable,selected_module_keys, "module_id")
         form.station_id.choices = get_station_info()
         form.top_jig_id.choices = get_field_values_with_id(JigTable, "name")
         form.bottom_jig_id.choices = get_field_values_with_id(JigTable, "name")
         form.bond_wire_id.choices = get_field_values_with_id(BondWireTable, "spool_id")
         form.wire_bonder_wedge_tool_id.choices = get_field_values_with_id(
-            WireBonderWedgeToolTable, "wedge_tool_id"
+            WireBonderWedgeToolTable, "wedge_tcool_id"
         )
         if form.validate_on_submit():
             data_dict = wire_bonding_form_dict(form)
-            save_wire_bonding_data(data_dict)
+            save_wire_bonding_data(data_dict)c
             return redirect(url_for("work_flow"))
         elif form.view.data:
             return redirect(
