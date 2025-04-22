@@ -29,17 +29,16 @@
                         <h4>Sensor: <a href="{{ url_for('sensor_summary', sensor_name=hv.sensor_name) }}">
                             {{ hv.sensor_name }}
                         </a></h4>
+			<p><strong>Sensor Position:</strong> {{ hv.sensor_position }}</p>
+                        <p><strong>Sensor Orientation:</strong> {{ hv.sensor_orientation }}</p>
                         <p><strong>Date:</strong> {{ hv.record_insertion_datetime }}</p>
                         <p><strong>User:</strong> {{ hv.username }}</p>
-                        <p><strong>Station:</strong> {{ hv.station_name }}</p>
                         <p><strong>Temperature/Humidity/Dew Point:</strong> {{ hv.temperature }} °C / {{ hv.humidity }} % / {{ hv.dew_point }} °C</p>
                     </div>
                     <!-- Right Tile -->
                     <div class="tile-content">
-
+                        <p><strong>Station:</strong> {{ hv.station_name }}</p>
                         <p><strong>ID:</strong> {{ hv.id }}</p>
-
-
                         <p><strong>Comment:</strong>
                             <span class="{% if not hv.comment %}text-light-gray{% endif %}">
                                 {{ hv.comment if hv.comment else "No Comment" }}

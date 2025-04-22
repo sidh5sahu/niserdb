@@ -108,6 +108,8 @@ def get_sensor_iv_tests():
         cursor.execute(
             """
             SELECT i.id, i.iv_csv, i.files, i.comment, i.datetime_id, i.user_id, i.sensor_id, i.station_id, i.temp_humi_dewid,
+            s.sensor_position, s.sensor_orientation, 
+        
                    COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
                    COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
                    COALESCE(s.sensor_id, 'Unknown Sensor') AS sensor_name,
@@ -169,6 +171,7 @@ def get_sensor_hv_isolation_tests():
         cursor.execute(
             """
             SELECT i.id, i.hv_csv, i.files, i.comment, i.datetime_id, i.user_id, i.sensor_id, i.station_id, i.temp_humi_dewid,
+            s.sensor_position, s.sensor_orientation,
                    COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
                    COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
                    COALESCE(s.sensor_id, 'Unknown Sensor') AS sensor_name,
@@ -553,6 +556,7 @@ def get_sensor_hv_tail_bonding():
                 s.sensor_id,
                 j.name AS jig_name, bw.spool_id AS bond_wire_spool,
                 wbt.wedge_tool_id AS wire_bonder_wedge_tool,
+                s.sensor_position, s.sensor_orientation,
                 st.station_name, u.username,
                 COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
                 COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
@@ -621,6 +625,7 @@ def get_sensor_hv_tail_encapsulation():
                 se.sensor_id AS test_sensor_id, se.jig_id AS test_jig_id,
                 se.glue_part_A_id AS test_glue_part_A_id,
                 se.glue_part_B_id AS test_glue_part_B_id, se.station_id AS test_station_id,
+                s.sensor_position, s.sensor_orientation,
 
                 COALESCE(s.sensor_id, 'Unknown Sensor') AS sensor_name,
                 COALESCE(j.name, 'Unknown Jig') AS jig_name,
