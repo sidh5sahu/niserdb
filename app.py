@@ -1342,6 +1342,7 @@ def save_single_file(file, sub_directory):
         return None
     print(f"File name: {file}")
     time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
+    file.filename = secure_filename(file.filename)
     filename_parts = file.filename.rsplit(".", 1)
 
     if len(filename_parts) == 2:
@@ -1367,13 +1368,13 @@ def save_multi_files(files, sub_directory):
         os.makedirs(os.path.join(app.config["UPLOADS"], sub_directory), exist_ok=True)
         for file in files:
             if file.filename:
+                file.filename = secure_filename(file.filename)
                 filename_parts = file.filename.rsplit(".", 1)
                 if len(filename_parts) == 2:
                     original_filename, filename_extension = filename_parts
                     filename = f"{original_filename}_{time_stamp}_{len(filenames)+1}.{filename_extension}"
                 else:
                     filename = f"{file.filename}_{time_stamp}_{len(filenames)+1}"
-                filename = secure_filename(filename)
                 file_path = os.path.join(app.config["UPLOADS"], sub_directory, filename)
                 file.save(file_path)
                 filenames.append(filename)
@@ -1403,13 +1404,13 @@ def save_multi_request_files(request_files, sub_directory):
 
             for file in files:
                 if file.filename:
+                    file.filename = secure_filename(file.filename)
                     filename_parts = file.filename.rsplit(".", 1)
                     if len(filename_parts) == 2:
                         original_filename, filename_extension = filename_parts
                         filename = f"{original_filename}_{time_stamp}_{len(filenames)+1}.{filename_extension}"
                     else:
                         filename = f"{file.filename}_{time_stamp}_{len(filenames)+1}"
-                    filename = secure_filename(filename)
                     file_path = os.path.join(
                         app.config["UPLOADS"], sub_directory, filename
                     )
