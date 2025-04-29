@@ -55,10 +55,21 @@
                       <p><strong>Bending Tool GB:</strong> {{ skeleton.bending_tool_gb_name }}</p>
                       <p><strong>Ground Balancer:</strong> {{ skeleton.gb_name }}</p>
                       <p><strong>Comment:</strong>
-                        <span class="{% if not skeleton.comment %}text-light-gray{% endif %}">
-                            {{ skeleton.comment if skeleton.comment else "No Comment" }}
+                        <span class="{% if not skeleton.skeleton_comment %}text-light-gray{% endif %}">
+                            {{ skeleton.skeleton_comment if skeleton.skeleton_comment else "No Comment" }}
                         </span>
                     </p>
+                    <div class="d-flex align-items-center">
+                        <!-- Update Button -->
+                        <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=skeleton.skeleton_id) }}" class="btn btn-primary me-2">
+                            Update
+                        </a>
+
+                        <!-- Invalidate Button -->
+                        <form method="POST" action="{{ url_for('invalidate_entry', workflow_name=workflow_name, entry_id=skeleton.skeleton_id) }}" onsubmit="return confirm('Are you sure you want to invalidate this entry?');" style="display:inline;">
+                            <button type="submit" class="btn btn-danger">Invalidate</button>
+                        </form>
+                    </div>
                   </div>
               </div>
               {% endfor %}

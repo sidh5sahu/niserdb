@@ -69,6 +69,7 @@ from forms import (
     WireBondingForm,
     NoiseTestGiphtForm,
     ModuleFinalForm,
+    EditEntryForm,
 )
 
 # from database_table import User , Station , db
@@ -118,6 +119,27 @@ from database_table_workflow_form import (
     ModuleFinalTable,
     BurninTestTable,
 )
+
+workflow_model_map = {
+    "Kapton Gluing": KaptonGluingTable,
+    "Sensor HV Tail Bonding": SensorHVTailBondingTable,
+    "Sensor HV Tail Pull Test": SensorHVTailPullTestTable,
+    "Sensor HV Tail Encapsulation": SensorHVTailEncapsulationTable,
+    "Sensor-Kapton HV Isolation Test": HVTable,
+    "Sensor IV Test": IVTable,
+    "Sensor Gluing": SensorGluingTable,
+    "Needle Metrology": NeedleMetrologyTable,
+    "Skeleton Preparation": SkeletonTable,
+    "Skeleton Test": SkeletonTestTable,
+    "Hybrid Gluing": HybridGluingTable,
+    "Pull Test": PullTestTable,
+    "Wire Bonding": WireBondingTable,
+    "Module Encapsulation Glue Height Test": ModuleEncapsulationGlueHeightTestTable,
+    "Module Encapsulation": ModuleEncapsulationTable,
+    "Noise Test GIPHT": NoiseTestGiphtTable,
+    "Module Final": ModuleFinalTable,
+    "Burnin Test": BurninTestTable,
+}
 
 #  create the flask object and follow some rules
 app = Flask(__name__)
@@ -679,8 +701,16 @@ def add_data():
         form.part_B_batch_no.choices = get_field_values_with_id(
             GlueTable, "glue_batch_id"
         )
-        form.sensor_position.choices = [("", "---"), ("Top", "Top"), ("Bottom", "Bottom")]
-        form.sensor_orientation.choices = [("", "---"), ("Rotated", "Rotated"), ("Not Rotated", "Not Rotated")]
+        form.sensor_position.choices = [
+            ("", "---"),
+            ("Top", "Top"),
+            ("Bottom", "Bottom"),
+        ]
+        form.sensor_orientation.choices = [
+            ("", "---"),
+            ("Rotated", "Rotated"),
+            ("Not Rotated", "Not Rotated"),
+        ]
         form.cooling_point.choices = [5, 6]
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
         form.station.choices = get_station_info()
@@ -693,7 +723,7 @@ def add_data():
             data_dict = get_dict_kapton_gluing_form(form)
             print(data_dict)
             save_kapton_gluing_data(data_dict)
-            flash("Details saved successfully! Do you want to go to the View page?")
+            flash("Details saved successfully!")
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Kapton Gluing")
             )
@@ -2836,6 +2866,77 @@ def update_record(model, primary_id, field_name, new_value):
     except Exception as e:
         db.session.rollback()
         raise e
+
+
+@app.route("/edit_entry/<workflow_name>/<int:entry_id>", methods=["GET", "POST"])
+def edit_entry(workflow_name, entry_id):
+
+    model_class = workflow_model_map.get(workflow_name)
+    if not model_class:
+        flash(f"Workflow '{workflow_name}' not recognized.", "danger")
+        return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
+
+    old_entry = db.session.get(model_class, entry_id)
+    if not old_entry:
+        flash("Entry not found!", "danger")
+        return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
+
+    form = EditEntryForm()
+
+    if request.method == "GET":
+        form.comment.data = old_entry.comment
+
+    if form.validate_on_submit():
+        old_entry.valid = False
+        db.session.add(old_entry)
+        new_entry = model_class()
+        for column in old_entry.__table__.columns:
+            if column.name in ["primary", "id", "comment", "files"]:
+                continue
+
+            setattr(new_entry, column.name, getattr(old_entry, column.name))
+
+        new_entry.comment = form.comment.data
+        if form.file.data:
+            sub_directory = f"{workflow_name.lower().replace(' ', '_')}_resources"
+            new_entry.files = save_multi_files(form.file.data, sub_directory)
+        else:
+            new_entry.files = old_entry.files
+
+        new_entry.valid = True
+        db.session.add(new_entry)
+        db.session.commit()
+
+        flash(f"{workflow_name} entry updated successfully!", "success")
+        return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
+
+    return render_template(
+        "edit_entry.html", form=form, entry_id=entry_id, workflow_name=workflow_name
+    )
+
+
+@app.route("/invalidate_entry/<workflow_name>/<int:entry_id>", methods=["POST"])
+def invalidate_entry(workflow_name, entry_id):
+
+
+    model_class = workflow_model_map.get(workflow_name)
+    if not model_class:
+        flash(f"Workflow '{workflow_name}' not recognized.", "danger")
+        return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
+
+    entry = db.session.get(model_class, entry_id)
+    if not entry:
+        flash(f"Entry with ID {entry_id} not found in {workflow_name}.", "danger")
+        return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
+
+    entry.valid = False
+    db.session.commit()
+
+    flash(
+        f"Entry with ID {entry_id} in {workflow_name} has been invalidated.",
+        "success",
+    )
+    return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
 
 
 def get_port():
