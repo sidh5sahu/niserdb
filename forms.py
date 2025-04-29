@@ -530,3 +530,9 @@ class ModuleData(FlaskForm):
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
     view = SubmitField("View")
+
+
+class EditEntryForm(FlaskForm):
+    comment = TextAreaField('Comment', validators=[DataRequired()])
+    file = MultipleFileField('Upload New File', validators=[Optional()])
+    submit = SubmitField('Submit Update')
