@@ -487,16 +487,16 @@ def get_tuple_list_inT1_not_inT2_child(T1, T2,t1field , t2field, Tuple):
     T2_rows = T2.query.all()
 
     T2_values = {getattr(row, t2field ) for row in T2_rows}
-    
+
     result = [(" ", " ")]
-    
+
     for pk, field_value in Tuple:
         if str(pk).strip() :
             for T1_row in T1_rows:
                 field = getattr(T1_row,  t1field)
                 if field not in T2_values and field == field_value:
                     result.append((pk, field_value))
-                    break 
+                    break
     return Tuple
 
 # TABLES = {'Users': UserTable, "material_receiver" : MaterialReceivingCommonTable}
@@ -719,7 +719,7 @@ def add_data():
         sensor_pks_selected = [pk for pk in sensor_pks if pk not in kapton_fks]
         #print(sensor_pks_selected)
         form.sensor_id.choices =  get_field_values_by_ids(SensorTable,sensor_pks_selected, "sensor_id"
-)       
+)
         #print(get_field_values_by_ids(SensorTable,sensor_pks_selected, "sensor_id"))
         form.kapton_long_strips.choices = get_field_values_with_id(
             KaptonStripsTable, "kapton_id"
@@ -855,9 +855,9 @@ def add_data():
         elif form.view.data:
             return redirect(
                 url_for(
-                    "workflow_viewer_route",
+                    "workflow_viewer_route"
 
-            )
+            ))
 
     elif workflow_name == "Sensor IV Test":
         form = SensorIVTest()
@@ -1002,8 +1002,8 @@ def add_data():
             )
 
     elif workflow_name == "Skeleton Test":
-        skeleton_skeleton_pks = [row.id for row in db.session.query(SkeletonTable).all()] 
-        skeleton_hybrid_pks =  [row.skeleton_id for row in db.session.query(HybridGluingTable).all()]  
+        skeleton_skeleton_pks = [row.id for row in db.session.query(SkeletonTable).all()]
+        skeleton_hybrid_pks =  [row.skeleton_id for row in db.session.query(HybridGluingTable).all()]
         selected_skeleton_pks = [pk for pk in skeleton_skeleton_pks if pk not in skeleton_hybrid_pks]
         form = SkeletonTestForm()
         form.skeleton_id.choices = get_field_values_by_ids(SkeletonTable, selected_skeleton_pks , "skeleton_id")
@@ -1142,7 +1142,7 @@ def add_data():
         )
         if form.validate_on_submit():
             data_dict = wire_bonding_form_dict(form)
-            save_wire_bonding_data(data_dict)c
+            save_wire_bonding_data(data_dict)
             return redirect(url_for("work_flow"))
         elif form.view.data:
             return redirect(
