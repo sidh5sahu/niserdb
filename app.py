@@ -699,9 +699,10 @@ def add_data():
 
     elif workflow_name == "Kapton Gluing":
         form = KaptonGluing()
-        sensor_pks = [row.id for row in db.session.query(SensorTable).all()]
+        # check for sensor_pks where valid == True
+        sensor_pks = [row.id for row in db.session.query(SensorTable).filter(SensorTable.valid == True).all()]
         kapton_fks = [
-            row.sensor_id for row in db.session.query(KaptonGluingTable).all()
+            row.sensor_id for row in db.session.query(KaptonGluingTable).filter(KaptonGluingTable.valid == True).all()
         ]
         # print(kapton_fks)
         sensor_pks_selected = [pk for pk in sensor_pks if pk not in kapton_fks]
@@ -756,10 +757,10 @@ def add_data():
     elif workflow_name == "Sensor HV Tail Bonding":
         form = SensorHVTailBondingForm()
         kapton_fks = [
-            row.sensor_id for row in db.session.query(KaptonGluingTable).all()
+            row.sensor_id for row in db.session.query(KaptonGluingTable).filter(KaptonGluingTable.valid == True).all()
         ]
         sensor_hv_tail_fks = [
-            row.sensor_id for row in db.session.query(SensorHVTailBondingTable).all()
+            row.sensor_id for row in db.session.query(SensorHVTailBondingTable).filter(SensorHVTailBondingTable.valid == True).all()
         ]
         sensor_pks_selected = [pk for pk in kapton_fks if pk not in sensor_hv_tail_fks]
         form.sensor_id.choices = get_field_values_by_given_ids(
@@ -797,7 +798,11 @@ def add_data():
             )
             save_sensor_hv_tail_pull_test_data(sensor_hv_tail_pull_test_data_dict)
             print(sensor_hv_tail_pull_test_data_dict)
-            return redirect(url_for("work_flow"))
+            return redirect(
+                url_for(
+                    "workflow_viewer_route", workflow_name="Sensor HV Tail Pull Test"
+                )
+            )
         elif form.view.data:
             return redirect(
                 url_for(
@@ -808,11 +813,11 @@ def add_data():
     elif workflow_name == "Sensor HV Tail Encapsulation":
         form = SensorHVTailEncapsulationForm()
         sensor_hv_tail_fks = [
-            row.sensor_id for row in db.session.query(SensorHVTailBondingTable).all()
+            row.sensor_id for row in db.session.query(SensorHVTailBondingTable).filter(SensorHVTailBondingTable.valid == True).all()
         ]
         sensor_hv_tail_encaps_fks = [
             row.sensor_id
-            for row in db.session.query(SensorHVTailEncapsulationTable).all()
+            for row in db.session.query(SensorHVTailEncapsulationTable).filter(SensorHVTailEncapsulationTable.valid == True).all()
         ]
         # print(sensor_hv_tail_fks , sensor_hv_tail_encaps_fks)
         # print(kapton_fks)
@@ -852,7 +857,7 @@ def add_data():
         form = SensorKaptonHVIsolationTest()
         sensor_hv_tail_encaps_fks = [
             row.sensor_id
-            for row in db.session.query(SensorHVTailEncapsulationTable).all()
+            for row in db.session.query(SensorHVTailEncapsulationTable).filter(SensorHVTailEncapsulationTable.valid == True).all()
         ]
         # print(kapton_fks)
         sensor_pks_selected = sensor_hv_tail_encaps_fks
@@ -865,15 +870,15 @@ def add_data():
             dict_hv_data = get_dict_hv_form(form)
             print(dict_hv_data)
             save_hv_data(dict_hv_data)
-            return redirect(url_for("work_flow"))
+            return redirect(url_for("workflow_viewer_route", workflow_name="Sensor-Kapton HV Isolation Test"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route"))
+            return redirect(url_for("workflow_viewer_route", workflow_name="Sensor-Kapton HV Isolation Test"))
 
     elif workflow_name == "Sensor IV Test":
         form = SensorIVTest()
         sensor_hv_tail_encaps_fks = [
             row.sensor_id
-            for row in db.session.query(SensorHVTailEncapsulationTable).all()
+            for row in db.session.query(SensorHVTailEncapsulationTable).filter(SensorHVTailEncapsulationTable.valid == True).all()
         ]
         # print(kapton_fks)
         sensor_pks_selected = sensor_hv_tail_encaps_fks
@@ -886,7 +891,9 @@ def add_data():
             dict_iv_data = get_dict_iv_form(form)
             save_iv_data(dict_iv_data)
             print("iv test data ", dict_iv_data)
-            return redirect(url_for("work_flow"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Sensor IV Test")
+            )
         elif form.view.data:
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Sensor IV Test")
@@ -896,14 +903,15 @@ def add_data():
         breadcrumbs.append(("Sensor Gluing", "#"))
         sensor_hv_tail_encaps_fks = [
             row.sensor_id
-            for row in db.session.query(SensorHVTailEncapsulationTable).all()
+            for row in db.session.query(SensorHVTailEncapsulationTable).filter(SensorHVTailEncapsulationTable.valid == True).all()
         ]
         sensor_top_gluing_fks = [
-            row.top_sensor_id for row in db.session.query(SensorGluingTable).all()
+            row.top_sensor_id for row in db.session.query(SensorGluingTable).filter(SensorGluingTable.valid == True).all()
         ]
         sensor_bottom_gluing_fks = [
-            row.bottom_sensor_id for row in db.session.query(SensorGluingTable).all()
+            row.bottom_sensor_id for row in db.session.query(SensorGluingTable).filter(SensorGluingTable.valid == True).all()
         ]
+        # TODO: seperate top and bottom sensors
         sensor_gluing_fks = sensor_top_gluing_fks + sensor_bottom_gluing_fks
         sensor_pks_selected = [
             pk for pk in sensor_hv_tail_encaps_fks if pk not in sensor_gluing_fks
@@ -962,7 +970,9 @@ def add_data():
             print(data_needle_form)
             save_needle_data(data_needle_form)
             # SaveToDataBase().save_needle_metrology_form( form, db, app.config['UPLOADS'])
-            return redirect(url_for("work_flow"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Needle Metrology")
+            )
         elif form.view.data:
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Needle Metrology")
@@ -1034,10 +1044,10 @@ def add_data():
 
     elif workflow_name == "Skeleton Test":
         skeleton_skeleton_pks = [
-            row.id for row in db.session.query(SkeletonTable).all()
+            row.id for row in db.session.query(SkeletonTable).filter(SkeletonTable.valid == True).all()
         ]
         skeleton_hybrid_pks = [
-            row.skeleton_id for row in db.session.query(HybridGluingTable).all()
+            row.skeleton_id for row in db.session.query(HybridGluingTable).filter(HybridGluingTable.valid == True).all()
         ]
         selected_skeleton_pks = [
             pk for pk in skeleton_skeleton_pks if pk not in skeleton_hybrid_pks
@@ -1052,7 +1062,9 @@ def add_data():
             print(skeleton_test_dict)
             save_skeleton_test_data(skeleton_test_dict)
             # SaveToDataBase().save_skeleton_test_form( form, db, app.config['UPLOADS'])
-            return redirect(url_for("work_flow"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Skeleton Test")
+            )
         elif form.view.data:
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Skeleton Test")
@@ -1060,10 +1072,10 @@ def add_data():
 
     elif workflow_name == "Hybrid Gluing":
         module_sensor_gluing_pks = [
-            row.id for row in db.session.query(SensorGluingTable).all()
+            row.id for row in db.session.query(SensorGluingTable).filter(SensorGluingTable.valid == True).all()
         ]
         module_hybrid_gluing_fks = [
-            row.sensor_gluing_id for row in db.session.query(HybridGluingTable).all()
+            row.sensor_gluing_id for row in db.session.query(HybridGluingTable).filter(HybridGluingTable.valid == True).all()
         ]
         selected_module_ids = [
             pk for pk in module_sensor_gluing_pks if pk not in module_hybrid_gluing_fks
@@ -1102,11 +1114,11 @@ def add_data():
 
     elif workflow_name == "Module Encapsulation":
         module_wire_bond_fks = [
-            row.hybrid_gluing_id for row in db.session.query(WireBondingTable).all()
+            row.hybrid_gluing_id for row in db.session.query(WireBondingTable).filter(WireBondingTable.valid == True).all()
         ]
         module_module_encaps_fks = [
             row.hybrid_gluing_id
-            for row in db.session.query(ModuleEncapsulationTable).all()
+            for row in db.session.query(ModuleEncapsulationTable).filter(ModuleEncapsulationTable.valid == True).all()
         ]
         selected_module_keys = [
             pk for pk in module_wire_bond_fks if pk not in module_module_encaps_fks
@@ -1161,7 +1173,12 @@ def add_data():
             save_module_encapsulation_glue_height_test_data(
                 module_encapsulation_glue_height_test_data_dict
             )
-            return redirect(url_for("work_flow"))
+            return redirect(
+                url_for(
+                    "workflow_viewer_route",
+                    workflow_name="Module Encapsulation Glue Height Test",
+                )
+            )
         elif form.view.data:
             return redirect(
                 url_for(
@@ -1172,11 +1189,11 @@ def add_data():
 
     elif workflow_name == "Pull Test":
         module_hybrid_gluing_pks = [
-            row.id for row in db.session.query(HybridGluingTable).all()
+            row.id for row in db.session.query(HybridGluingTable).filter(HybridGluingTable.valid == True).all()
         ]
         module_module_encaps_fks = [
             row.hybrid_gluing_id
-            for row in db.session.query(ModuleEncapsulationTable).all()
+            for row in db.session.query(ModuleEncapsulationTable).filter(ModuleEncapsulationTable.valid == True).all()
         ]
         selected_module_keys = [
             pk for pk in module_hybrid_gluing_pks if pk not in module_module_encaps_fks
@@ -1192,17 +1209,17 @@ def add_data():
             pull_test_data_dict = get_pull_test_form_data(form)
             save_pull_test_data(pull_test_data_dict)
             print(pull_test_data_dict)
-            return redirect(url_for("work_flow"))
+            return redirect(url_for("workflow_viewer_route", workflow_name="Pull Test"))
         elif form.view.data:
             return redirect(url_for("workflow_viewer_route", workflow_name="Pull Test"))
 
     elif workflow_name == "Wire Bonding":
         module_hybrid_gluing_pks = [
-            row.id for row in db.session.query(HybridGluingTable).all()
+            row.id for row in db.session.query(HybridGluingTable).filter(HybridGluingTable.valid == True).all()
         ]
         module_module_encaps_fks = [
             row.hybrid_gluing_id
-            for row in db.session.query(ModuleEncapsulationTable).all()
+            for row in db.session.query(ModuleEncapsulationTable).filter(ModuleEncapsulationTable.valid == True).all()
         ]
         selected_module_keys = [
             pk for pk in module_hybrid_gluing_pks if pk not in module_module_encaps_fks
@@ -1221,7 +1238,9 @@ def add_data():
         if form.validate_on_submit():
             data_dict = wire_bonding_form_dict(form)
             save_wire_bonding_data(data_dict)
-            return redirect(url_for("work_flow"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Wire Bonding")
+            )
         elif form.view.data:
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Wire Bonding")
@@ -1238,7 +1257,9 @@ def add_data():
             data_dict = get_noise_test_Gipht_form_data(form)
             save_noise_Gipht_data(data_dict)
             print(data_dict)
-            return redirect(url_for("work_flow"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
+            )
         elif form.view.data:
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
@@ -1253,10 +1274,12 @@ def add_data():
             data_dict = get_module_final_form_data(form)
             print(data_dict)
             save_module_final_data(data_dict)
-            return redirect(url_for("work_flow"))
+            return redirect(
+                url_for("show_database_table")
+            )
         elif form.view.data:
             return redirect(
-                url_for("workflow_viewer_route", workflow_name="Module Final")
+                url_for("show_database_table")
             )
 
     elif workflow_name == "Burnin Test":
