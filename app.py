@@ -3018,35 +3018,31 @@ def edit_entry(workflow_name, entry_id):
         flash(f"Workflow '{workflow_name}' not recognized.", "danger")
         return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
 
-    old_entry = db.session.get(model_class, entry_id)
-    if not old_entry:
+    entry = db.session.get(model_class, entry_id)
+    if not entry:
         flash("Entry not found!", "danger")
         return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
 
     form = EditEntryForm()
 
     if request.method == "GET":
-        form.comment.data = old_entry.comment
+        form.comment.data = entry.comment
 
     if form.validate_on_submit():
-        old_entry.valid = False
-        db.session.add(old_entry)
-        new_entry = model_class()
-        for column in old_entry.__table__.columns:
-            if column.name in ["primary", "id", "comment", "files"]:
-                continue
+        entry.comment = form.comment.data
 
-            setattr(new_entry, column.name, getattr(old_entry, column.name))
-
-        new_entry.comment = form.comment.data
         if form.file.data:
             sub_directory = f"{workflow_name.lower().replace(' ', '_')}_resources"
-            new_entry.files = save_multi_files(form.file.data, sub_directory)
-        else:
-            new_entry.files = old_entry.files
+            new_files = save_multi_files(form.file.data, sub_directory)
 
-        new_entry.valid = True
-        db.session.add(new_entry)
+            if entry.files:
+                existing = entry.files.strip().split(",")
+                additional = new_files.strip().split(",")
+                combined = existing + additional
+                entry.files = ",".join(f.strip() for f in combined if f.strip())
+            else:
+                entry.files = new_files.strip()
+
         db.session.commit()
 
         flash(f"{workflow_name} entry updated successfully!", "success")
@@ -3055,6 +3051,8 @@ def edit_entry(workflow_name, entry_id):
     return render_template(
         "edit_entry.html", form=form, entry_id=entry_id, workflow_name=workflow_name
     )
+
+
 
 
 @app.route("/invalidate_entry/<workflow_name>/<int:entry_id>", methods=["POST"])
