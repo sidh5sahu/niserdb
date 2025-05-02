@@ -1236,7 +1236,7 @@ def add_data():
         form.bottom_jig_id.choices = get_field_values_with_id(JigTable, "name")
         form.bond_wire_id.choices = get_field_values_with_id(BondWireTable, "spool_id")
         form.wire_bonder_wedge_tool_id.choices = get_field_values_with_id(
-            WireBonderWedgeToolTable, "wedge_tcool_id"
+            WireBonderWedgeToolTable, "wedge_tool_id"
         )
         if form.validate_on_submit():
             data_dict = wire_bonding_form_dict(form)
