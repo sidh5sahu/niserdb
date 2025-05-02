@@ -798,7 +798,9 @@ def add_data():
         if form.validate_on_submit():
             data_dict = get_dict_sensor_hv_tail_bonding_form(form)
             save_sensor_hv_tail_bonding_data(data_dict)
-            return redirect(url_for("work_flow"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Sensor HV Tail Bonding")
+            )
         elif form.view.data:
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Sensor HV Tail Bonding")
