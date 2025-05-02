@@ -473,11 +473,7 @@ def get_table_data_dict_with_parent(Model, session):
     return result
 
 
-def get_field_values_by_ids(Model, list_pks, field_name):
-    # Ensure field_name is a valid attribute of the model
-    if not hasattr(Model, field_name):
-        raise AttributeError(f"{field_name} is not a valid field of {model.__name__}")
-
+def get_field_values_by_given_ids(Model, list_pks, field_name):
     records = [
         (row.id, getattr(row, field_name))
         for row in Model.query.all()
@@ -485,24 +481,6 @@ def get_field_values_by_ids(Model, list_pks, field_name):
     ]
 
     return [("", "")] + records
-
-
-def get_tuple_list_inT1_not_inT2_child(T1, T2, t1field, t2field, Tuple):
-    T1_rows = T1.query.all()
-    T2_rows = T2.query.all()
-
-    T2_values = {getattr(row, t2field) for row in T2_rows}
-
-    result = [(" ", " ")]
-
-    for pk, field_value in Tuple:
-        if str(pk).strip():
-            for T1_row in T1_rows:
-                field = getattr(T1_row, t1field)
-                if field not in T2_values and field == field_value:
-                    result.append((pk, field_value))
-                    break
-    return Tuple
 
 
 # TABLES = {'Users': UserTable, "material_receiver" : MaterialReceivingCommonTable}
@@ -726,10 +704,10 @@ def add_data():
         # print(kapton_fks)
         sensor_pks_selected = [pk for pk in sensor_pks if pk not in kapton_fks]
         # print(sensor_pks_selected)
-        form.sensor_id.choices = get_field_values_by_ids(
+        form.sensor_id.choices = get_field_values_by_given_ids(
             SensorTable, sensor_pks_selected, "sensor_id"
         )
-        # print(get_field_values_by_ids(SensorTable,sensor_pks_selected, "sensor_id"))
+        # print(get_field_values_by_given_ids(SensorTable,sensor_pks_selected, "sensor_id"))
         form.kapton_long_strips.choices = get_field_values_with_id(
             KaptonStripsTable, "kapton_id"
         )
@@ -782,7 +760,7 @@ def add_data():
             row.sensor_id for row in db.session.query(SensorHVTailBondingTable).all()
         ]
         sensor_pks_selected = [pk for pk in kapton_fks if pk not in sensor_hv_tail_fks]
-        form.sensor_id.choices = get_field_values_by_ids(
+        form.sensor_id.choices = get_field_values_by_given_ids(
             SensorTable, sensor_pks_selected, "sensor_id"
         )
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
@@ -840,7 +818,7 @@ def add_data():
             pk for pk in sensor_hv_tail_fks if pk not in sensor_hv_tail_encaps_fks
         ]
         # print(sensor_pks_selected)
-        form.sensor_id.choices = get_field_values_by_ids(
+        form.sensor_id.choices = get_field_values_by_given_ids(
             SensorTable, sensor_pks_selected, "sensor_id"
         )
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
@@ -876,7 +854,7 @@ def add_data():
         ]
         # print(kapton_fks)
         sensor_pks_selected = sensor_hv_tail_encaps_fks
-        form.sensor_id.choices = get_field_values_by_ids(
+        form.sensor_id.choices = get_field_values_by_given_ids(
             SensorTable, sensor_pks_selected, "sensor_id"
         )
         form.station_id.choices = get_station_info()
@@ -897,7 +875,7 @@ def add_data():
         ]
         # print(kapton_fks)
         sensor_pks_selected = sensor_hv_tail_encaps_fks
-        form.sensor_id.choices = get_field_values_by_ids(
+        form.sensor_id.choices = get_field_values_by_given_ids(
             SensorTable, sensor_pks_selected, "sensor_id"
         )
         # form.sensor_id.choices = get_field_values_with_id(SensorHVTailEncapsulationTable, "sensor_id")
@@ -936,10 +914,10 @@ def add_data():
             GlueTable, "glue_batch_id"
         )
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
-        form.top_sensor_id.choices = get_field_values_by_ids(
+        form.top_sensor_id.choices = get_field_values_by_given_ids(
             SensorTable, sensor_pks_selected, "sensor_id"
         )
-        form.bottom_sensor_id.choices = get_field_values_by_ids(
+        form.bottom_sensor_id.choices = get_field_values_by_given_ids(
             SensorTable, sensor_pks_selected, "sensor_id"
         )
         form.main_bridge_L_id.choices = get_field_values_with_id(
@@ -1063,7 +1041,7 @@ def add_data():
             pk for pk in skeleton_skeleton_pks if pk not in skeleton_hybrid_pks
         ]
         form = SkeletonTestForm()
-        form.skeleton_id.choices = get_field_values_by_ids(
+        form.skeleton_id.choices = get_field_values_by_given_ids(
             SkeletonTable, selected_skeleton_pks, "skeleton_id"
         )
         form.station_id.choices = get_station_info()
@@ -1090,7 +1068,7 @@ def add_data():
         ]
 
         form = HybridGluingForm()
-        form.bare_module_id.choices = get_field_values_by_ids(
+        form.bare_module_id.choices = get_field_values_by_given_ids(
             SensorGluingTable, selected_module_ids, "bare_module_id"
         )
         form.skeleton_id.choices = get_field_values_with_id(
@@ -1132,7 +1110,7 @@ def add_data():
             pk for pk in module_wire_bond_fks if pk not in module_module_encaps_fks
         ]
         form = ModuleEncapsulationForm()
-        form.hybrid_gluing_id.choices = get_field_values_by_ids(
+        form.hybrid_gluing_id.choices = get_field_values_by_given_ids(
             HybridGluingTable, selected_module_keys, "module_id"
         )
         form.glue_part_A_id.choices = get_field_values_with_id(
@@ -1202,7 +1180,7 @@ def add_data():
             pk for pk in module_hybrid_gluing_pks if pk not in module_module_encaps_fks
         ]
         form = PullTestForm()
-        form.hybrid_gluing_id.choices = get_field_values_by_ids(
+        form.hybrid_gluing_id.choices = get_field_values_by_given_ids(
             HybridGluingTable, selected_module_keys, "module_id"
         )
         form.station_id.choices = get_station_info()
@@ -1228,7 +1206,7 @@ def add_data():
             pk for pk in module_hybrid_gluing_pks if pk not in module_module_encaps_fks
         ]
         form = WireBondingForm()
-        form.hybrid_gluing_id.choices = get_field_values_by_ids(
+        form.hybrid_gluing_id.choices = get_field_values_by_given_ids(
             HybridGluingTable, selected_module_keys, "module_id"
         )
         form.station_id.choices = get_station_info()
