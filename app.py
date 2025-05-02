@@ -854,7 +854,12 @@ def add_data():
         if form.validate_on_submit():
             data_dict = get_dict_sensor_hv_tail_encapsulation_form(form)
             save_sensor_hv_tail_encapsulation_data(data_dict)
-            return redirect(url_for("work_flow"))
+            return redirect(
+                url_for(
+                    "workflow_viewer_route",
+                    workflow_name="Sensor HV Tail Encapsulation",
+                )
+            )
         elif form.view.data:
             return redirect(
                 url_for(
@@ -956,7 +961,9 @@ def add_data():
             print(dict_sensor_gluing_data)
             save_sens_gluing(dict_sensor_gluing_data)
             # SaveToDataBase().save_sensor_gluing_form(form, db, app.config['UPLOADS'])
-            return redirect(url_for("work_flow"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Sensor Gluing")
+            )
         elif form.view.data:
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Sensor Gluing")
@@ -1037,7 +1044,9 @@ def add_data():
             print(skeleton_dict)
             save_skeleton_data(skeleton_dict)
             # SaveToDataBase().save_skeleton_test_form( form, db, app.config['UPLOADS'])
-            return redirect(url_for("work_flow"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Skeleton Preparation")
+            )
         elif form.view.data:
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Skeleton Preparation")
@@ -1103,7 +1112,9 @@ def add_data():
             print(hybrid_data_dict)
             save_hybrid_gluing_data(hybrid_data_dict)
             # SaveToDataBase().save_hybrid_gluing_form( form ,db ,app.config['UPLOADS'])
-            return redirect(url_for("work_flow"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Hybrid Gluing")
+            )
         elif form.view.data:
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Hybrid Gluing")
@@ -1137,7 +1148,9 @@ def add_data():
             module_encapsulation_data_dict = get_module_encapsulation_form_data(form)
             save_module_encapsulation_data(module_encapsulation_data_dict)
             print(module_encapsulation_data_dict)
-            return redirect(url_for("work_flow"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Module Encapsulation")
+            )
         elif form.view.data:
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Module Encapsulation")
