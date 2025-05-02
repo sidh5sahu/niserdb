@@ -476,8 +476,10 @@ def get_table_data_dict_with_parent(Model, session):
 def get_field_values_by_given_ids(Model, list_pks, field_name):
     records = [
         (row.id, getattr(row, field_name))
-        for row in Model.query.all()
-        if row.id in list_pks
+        for row in Model.query.filter(
+            Model.id.in_(list_pks),
+            Model.valid == True
+        ).all()
     ]
 
     return [("", "")] + records
@@ -1336,7 +1338,7 @@ def get_field_values_with_constraint(model, field_name, constraint):
         # Query the database with the constraint
         query_results = (
             db.session.query(getattr(model, primary_key), getattr(model, field_name))
-            .filter(constraint)
+            .filter(constraint, model.valid == True)
             .all()
         )
 
@@ -1355,7 +1357,7 @@ def get_field_values_with_id(model, *field_names):
         fields = [getattr(model, field_name) for field_name in field_names]
 
         # Query the database for the primary key and requested fields
-        query_results = db.session.query(getattr(model, primary_key), *fields).all()
+        query_results = db.session.query(getattr(model, primary_key), *fields).filter(model.valid == True).all()
 
         return [("", "---")] + [tuple(record) for record in query_results]
 
@@ -1399,11 +1401,13 @@ def get_field_values_with_foreign_id(model, field_name, foreign_table_field_name
         related_alias = aliased(related_model)
 
         # Query both the foreign key field from model and the requested field from the foreign table
+        # Query with valid == True filters on both sides
         query_results = (
             db.session.query(
                 foreign_key_column, getattr(related_alias, foreign_table_field_name)
             )
             .join(related_alias, foreign_key_column == related_alias.id)
+            .filter(model.valid == True, related_alias.valid == True)
             .all()
         )
 
