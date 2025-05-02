@@ -476,10 +476,7 @@ def get_table_data_dict_with_parent(Model, session):
 def get_field_values_by_given_ids(Model, list_pks, field_name):
     records = [
         (row.id, getattr(row, field_name))
-        for row in Model.query.filter(
-            Model.id.in_(list_pks),
-            Model.valid == True
-        ).all()
+        for row in Model.query.filter(Model.id.in_(list_pks), Model.valid == True).all()
     ]
 
     return [("", "")] + records
@@ -700,9 +697,17 @@ def add_data():
     elif workflow_name == "Kapton Gluing":
         form = KaptonGluing()
         # check for sensor_pks where valid == True
-        sensor_pks = [row.id for row in db.session.query(SensorTable).filter(SensorTable.valid == True).all()]
+        sensor_pks = [
+            row.id
+            for row in db.session.query(SensorTable)
+            .filter(SensorTable.valid == True)
+            .all()
+        ]
         kapton_fks = [
-            row.sensor_id for row in db.session.query(KaptonGluingTable).filter(KaptonGluingTable.valid == True).all()
+            row.sensor_id
+            for row in db.session.query(KaptonGluingTable)
+            .filter(KaptonGluingTable.valid == True)
+            .all()
         ]
         # print(kapton_fks)
         sensor_pks_selected = [pk for pk in sensor_pks if pk not in kapton_fks]
@@ -757,10 +762,16 @@ def add_data():
     elif workflow_name == "Sensor HV Tail Bonding":
         form = SensorHVTailBondingForm()
         kapton_fks = [
-            row.sensor_id for row in db.session.query(KaptonGluingTable).filter(KaptonGluingTable.valid == True).all()
+            row.sensor_id
+            for row in db.session.query(KaptonGluingTable)
+            .filter(KaptonGluingTable.valid == True)
+            .all()
         ]
         sensor_hv_tail_fks = [
-            row.sensor_id for row in db.session.query(SensorHVTailBondingTable).filter(SensorHVTailBondingTable.valid == True).all()
+            row.sensor_id
+            for row in db.session.query(SensorHVTailBondingTable)
+            .filter(SensorHVTailBondingTable.valid == True)
+            .all()
         ]
         sensor_pks_selected = [pk for pk in kapton_fks if pk not in sensor_hv_tail_fks]
         form.sensor_id.choices = get_field_values_by_given_ids(
@@ -813,11 +824,16 @@ def add_data():
     elif workflow_name == "Sensor HV Tail Encapsulation":
         form = SensorHVTailEncapsulationForm()
         sensor_hv_tail_fks = [
-            row.sensor_id for row in db.session.query(SensorHVTailBondingTable).filter(SensorHVTailBondingTable.valid == True).all()
+            row.sensor_id
+            for row in db.session.query(SensorHVTailBondingTable)
+            .filter(SensorHVTailBondingTable.valid == True)
+            .all()
         ]
         sensor_hv_tail_encaps_fks = [
             row.sensor_id
-            for row in db.session.query(SensorHVTailEncapsulationTable).filter(SensorHVTailEncapsulationTable.valid == True).all()
+            for row in db.session.query(SensorHVTailEncapsulationTable)
+            .filter(SensorHVTailEncapsulationTable.valid == True)
+            .all()
         ]
         # print(sensor_hv_tail_fks , sensor_hv_tail_encaps_fks)
         # print(kapton_fks)
@@ -857,7 +873,9 @@ def add_data():
         form = SensorKaptonHVIsolationTest()
         sensor_hv_tail_encaps_fks = [
             row.sensor_id
-            for row in db.session.query(SensorHVTailEncapsulationTable).filter(SensorHVTailEncapsulationTable.valid == True).all()
+            for row in db.session.query(SensorHVTailEncapsulationTable)
+            .filter(SensorHVTailEncapsulationTable.valid == True)
+            .all()
         ]
         # print(kapton_fks)
         sensor_pks_selected = sensor_hv_tail_encaps_fks
@@ -870,15 +888,27 @@ def add_data():
             dict_hv_data = get_dict_hv_form(form)
             print(dict_hv_data)
             save_hv_data(dict_hv_data)
-            return redirect(url_for("workflow_viewer_route", workflow_name="Sensor-Kapton HV Isolation Test"))
+            return redirect(
+                url_for(
+                    "workflow_viewer_route",
+                    workflow_name="Sensor-Kapton HV Isolation Test",
+                )
+            )
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Sensor-Kapton HV Isolation Test"))
+            return redirect(
+                url_for(
+                    "workflow_viewer_route",
+                    workflow_name="Sensor-Kapton HV Isolation Test",
+                )
+            )
 
     elif workflow_name == "Sensor IV Test":
         form = SensorIVTest()
         sensor_hv_tail_encaps_fks = [
             row.sensor_id
-            for row in db.session.query(SensorHVTailEncapsulationTable).filter(SensorHVTailEncapsulationTable.valid == True).all()
+            for row in db.session.query(SensorHVTailEncapsulationTable)
+            .filter(SensorHVTailEncapsulationTable.valid == True)
+            .all()
         ]
         # print(kapton_fks)
         sensor_pks_selected = sensor_hv_tail_encaps_fks
@@ -903,13 +933,21 @@ def add_data():
         breadcrumbs.append(("Sensor Gluing", "#"))
         sensor_hv_tail_encaps_fks = [
             row.sensor_id
-            for row in db.session.query(SensorHVTailEncapsulationTable).filter(SensorHVTailEncapsulationTable.valid == True).all()
+            for row in db.session.query(SensorHVTailEncapsulationTable)
+            .filter(SensorHVTailEncapsulationTable.valid == True)
+            .all()
         ]
         sensor_top_gluing_fks = [
-            row.top_sensor_id for row in db.session.query(SensorGluingTable).filter(SensorGluingTable.valid == True).all()
+            row.top_sensor_id
+            for row in db.session.query(SensorGluingTable)
+            .filter(SensorGluingTable.valid == True)
+            .all()
         ]
         sensor_bottom_gluing_fks = [
-            row.bottom_sensor_id for row in db.session.query(SensorGluingTable).filter(SensorGluingTable.valid == True).all()
+            row.bottom_sensor_id
+            for row in db.session.query(SensorGluingTable)
+            .filter(SensorGluingTable.valid == True)
+            .all()
         ]
         # TODO: seperate top and bottom sensors
         sensor_gluing_fks = sensor_top_gluing_fks + sensor_bottom_gluing_fks
@@ -1044,10 +1082,16 @@ def add_data():
 
     elif workflow_name == "Skeleton Test":
         skeleton_skeleton_pks = [
-            row.id for row in db.session.query(SkeletonTable).filter(SkeletonTable.valid == True).all()
+            row.id
+            for row in db.session.query(SkeletonTable)
+            .filter(SkeletonTable.valid == True)
+            .all()
         ]
         skeleton_hybrid_pks = [
-            row.skeleton_id for row in db.session.query(HybridGluingTable).filter(HybridGluingTable.valid == True).all()
+            row.skeleton_id
+            for row in db.session.query(HybridGluingTable)
+            .filter(HybridGluingTable.valid == True)
+            .all()
         ]
         selected_skeleton_pks = [
             pk for pk in skeleton_skeleton_pks if pk not in skeleton_hybrid_pks
@@ -1072,10 +1116,16 @@ def add_data():
 
     elif workflow_name == "Hybrid Gluing":
         module_sensor_gluing_pks = [
-            row.id for row in db.session.query(SensorGluingTable).filter(SensorGluingTable.valid == True).all()
+            row.id
+            for row in db.session.query(SensorGluingTable)
+            .filter(SensorGluingTable.valid == True)
+            .all()
         ]
         module_hybrid_gluing_fks = [
-            row.sensor_gluing_id for row in db.session.query(HybridGluingTable).filter(HybridGluingTable.valid == True).all()
+            row.sensor_gluing_id
+            for row in db.session.query(HybridGluingTable)
+            .filter(HybridGluingTable.valid == True)
+            .all()
         ]
         selected_module_ids = [
             pk for pk in module_sensor_gluing_pks if pk not in module_hybrid_gluing_fks
@@ -1114,11 +1164,16 @@ def add_data():
 
     elif workflow_name == "Module Encapsulation":
         module_wire_bond_fks = [
-            row.hybrid_gluing_id for row in db.session.query(WireBondingTable).filter(WireBondingTable.valid == True).all()
+            row.hybrid_gluing_id
+            for row in db.session.query(WireBondingTable)
+            .filter(WireBondingTable.valid == True)
+            .all()
         ]
         module_module_encaps_fks = [
             row.hybrid_gluing_id
-            for row in db.session.query(ModuleEncapsulationTable).filter(ModuleEncapsulationTable.valid == True).all()
+            for row in db.session.query(ModuleEncapsulationTable)
+            .filter(ModuleEncapsulationTable.valid == True)
+            .all()
         ]
         selected_module_keys = [
             pk for pk in module_wire_bond_fks if pk not in module_module_encaps_fks
@@ -1189,11 +1244,16 @@ def add_data():
 
     elif workflow_name == "Pull Test":
         module_hybrid_gluing_pks = [
-            row.id for row in db.session.query(HybridGluingTable).filter(HybridGluingTable.valid == True).all()
+            row.id
+            for row in db.session.query(HybridGluingTable)
+            .filter(HybridGluingTable.valid == True)
+            .all()
         ]
         module_module_encaps_fks = [
             row.hybrid_gluing_id
-            for row in db.session.query(ModuleEncapsulationTable).filter(ModuleEncapsulationTable.valid == True).all()
+            for row in db.session.query(ModuleEncapsulationTable)
+            .filter(ModuleEncapsulationTable.valid == True)
+            .all()
         ]
         selected_module_keys = [
             pk for pk in module_hybrid_gluing_pks if pk not in module_module_encaps_fks
@@ -1215,11 +1275,16 @@ def add_data():
 
     elif workflow_name == "Wire Bonding":
         module_hybrid_gluing_pks = [
-            row.id for row in db.session.query(HybridGluingTable).filter(HybridGluingTable.valid == True).all()
+            row.id
+            for row in db.session.query(HybridGluingTable)
+            .filter(HybridGluingTable.valid == True)
+            .all()
         ]
         module_module_encaps_fks = [
             row.hybrid_gluing_id
-            for row in db.session.query(ModuleEncapsulationTable).filter(ModuleEncapsulationTable.valid == True).all()
+            for row in db.session.query(ModuleEncapsulationTable)
+            .filter(ModuleEncapsulationTable.valid == True)
+            .all()
         ]
         selected_module_keys = [
             pk for pk in module_hybrid_gluing_pks if pk not in module_module_encaps_fks
@@ -1274,13 +1339,9 @@ def add_data():
             data_dict = get_module_final_form_data(form)
             print(data_dict)
             save_module_final_data(data_dict)
-            return redirect(
-                url_for("show_database_table")
-            )
+            return redirect(url_for("show_database_table"))
         elif form.view.data:
-            return redirect(
-                url_for("show_database_table")
-            )
+            return redirect(url_for("show_database_table"))
 
     elif workflow_name == "Burnin Test":
         if request.method == "POST":
@@ -1380,7 +1441,11 @@ def get_field_values_with_id(model, *field_names):
         fields = [getattr(model, field_name) for field_name in field_names]
 
         # Query the database for the primary key and requested fields
-        query_results = db.session.query(getattr(model, primary_key), *fields).filter(model.valid == True).all()
+        query_results = (
+            db.session.query(getattr(model, primary_key), *fields)
+            .filter(model.valid == True)
+            .all()
+        )
 
         return [("", "---")] + [tuple(record) for record in query_results]
 
@@ -3071,8 +3136,6 @@ def edit_entry(workflow_name, entry_id):
     return render_template(
         "edit_entry.html", form=form, entry_id=entry_id, workflow_name=workflow_name
     )
-
-
 
 
 @app.route("/invalidate_entry/<workflow_name>/<int:entry_id>", methods=["POST"])
