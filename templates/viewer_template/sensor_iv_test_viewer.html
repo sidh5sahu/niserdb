@@ -39,10 +39,10 @@
                         <p><strong>User:</strong> {{ iv.username }}</p>
                         <p><strong>Station:</strong> {{ iv.station_name }}</p>
                         <p><strong>Temperature/Humidity/Dew Point:</strong> {{ iv.temperature }}°C / {{ iv.humidity }}% / {{ iv.dew_point }}°C</p>
+			<p><strong>ID:</strong> {{ iv.id }}</p>
                     </div>
 
                     <div class="tile-content">
-                        <p><strong>ID:</strong> {{ iv.id }}</p>
                         <p><strong>Module ID:</strong>
                             <a href="{{ url_for('module_summary', module_id=iv.module_name) }}">
                                 {{ iv.module_name }}
@@ -50,11 +50,12 @@
                         </p>
 
                         <p><strong>Comment:</strong>
-                        <span class="{% if not iv.comment %}text-light-gray{% endif %}">{{ iv.comment if iv.comment else "No Comment" }}</span>
+                          <span class="{% if not iv.comment %}text-light-gray{% endif %}">{{ iv.comment if iv.comment else "No Comment" }}</span>
                         </p>
                         <div class="tile-content">
-                            {{ file_utils.render_named_files(iv.named_files) }}
-                            {{ file_utils.render_files(iv.all_files) }}
+                          {{ file_utils.render_named_files(iv.named_files) }}
+                          {{ file_utils.render_files(iv.all_files) }}
+			   
                         </div>
                         <div class="d-flex align-items-center">
                             <!-- Update Button -->

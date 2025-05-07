@@ -783,19 +783,20 @@ def get_hybrid_gluing():
             hg.id AS test_id, hg.module_id, hg.glue_prepared_at, hg.files AS test_files,
             hg.comment AS test_comment, hg.user_id, hg.datetime_id, hg.valid,
             hg.temp_humi_dew_id AS test_temp_humi_dew_id, hg.glue_part_A_id, hg.glue_part_B_id,
-            hg.sensor_gluing_id, hg.skeleton_id, hg.jig_id, hg.station_id,
+            hg.sensor_gluing_id, hg.skeleton_id, hg.jig_id, hg.station_id, s.sensor_position, s.sensor_orientation, hg.module_carrier_id, 
+             
 
             st.station_name, u.username, th.temperature, th.dew_point, th.humidity,
             sk.skeleton_id,sk.vtrx_id AS sk_vtrx_id,sk.carrier_id,sk.bending_tool_seh_id,sk.bending_tool_gb_id,sk.ground_balancer_id AS sk_ground_balancer_id,sk.feh_R_id AS sk_feh_r_id,sk.feh_L_id AS sk_feh_l_id,sk.seh_id AS sk_seh_id,j.name, sg.bare_module_id,
 
             COALESCE(top_sensor.sensor_id, 'Unknown Top Sensor') AS top_sensor_name,
-            COALESCE(bottom_sensor.sensor_id, 'Unknown Bottom Sensor') AS bottom_sensor_name,
-
+            COALESCE(bottom_sensor.sensor_id, 'Unknown Bottom Sensor') AS bottom_sensor_name, 
             COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
             COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
 
             COALESCE(gA.glue_batch_id, 'Unknown Glue Batch A') AS glue_part_A_batch,
             COALESCE(gB.glue_batch_id, 'Unknown Glue Batch B') AS glue_part_B_batch,
+            COALESCE(mc.module_carrier_id, "Unknown Module Carrier ID") AS modue_carrier_id,
             COALESCE(fehL.feh_id, 'Unknown FEH Left') AS feh_left_name,
             COALESCE(fehR.feh_id, 'Unknown FEH Right') AS feh_right_name,
             COALESCE(seh.seh_id, 'Unknown SEH') AS seh_name,
@@ -804,6 +805,7 @@ def get_hybrid_gluing():
 
             FROM HybridGluingTable hg
             LEFT JOIN DateTimeTable d ON hg.datetime_id = d.id
+            LEFT JOIN SensorTable s ON hg.sensor_gluing_id = s.id
             LEFT JOIN StationTable st ON hg.station_id = st.id
             LEFT JOIN UserTable u ON hg.user_id = u.id
             LEFT JOIN SensorGluingTable sg ON hg.sensor_gluing_id = sg.id
@@ -815,8 +817,8 @@ def get_hybrid_gluing():
             LEFT JOIN SEHTable seh ON sk.seh_id = seh.id
             LEFT JOIN VTRXTable vtrx ON sk.vtrx_id = vtrx.id
             LEFT JOIN GroundBalancerTable groundb ON sk.ground_balancer_id = groundb.id
-
             LEFT JOIN JigTable j ON hg.jig_id = j.id
+            LEFT JOIN ModuleCarrierTable mc ON hg.module_carrier_id = mc.id 
             LEFT JOIN GlueTable gA ON hg.glue_part_A_id = gA.id
             LEFT JOIN GlueTable gB ON hg.glue_part_B_id = gB.id
             LEFT JOIN TempHumiDewTable th ON hg.temp_humi_dew_id = th.id
@@ -873,7 +875,8 @@ def get_sensor_gluing_data():
             sg.comment AS test_comment, sg.user_id, sg.datetimeid AS test_datetime_id,
             sg.temp_humi_dewid AS test_temp_humi_dew_id, sg.top_sensor_id, sg.bottom_sensor_id,
             sg.main_bridge_R_id, sg.main_bridge_L_id, sg.stump_bridge_seh_id, sg.stump_bridge_gb_id,
-            sg.jig_id, sg.glue_part_A_id, sg.glue_part_B_id, sg.station_id,
+            sg.jig_id, sg.glue_part_A_id, sg.glue_part_B_id, sg.station_id, s.sensor_position, s.sensor_orientation,
+
 
             st.station_name, u.username, s.sensor_id AS top_sensor_name, s2.sensor_id AS bottom_sensor_name,j.name AS jig_name, th.temperature, th.dew_point, th.humidity,
             COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
