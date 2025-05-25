@@ -23,7 +23,7 @@ MATERIAL_ID_MAPPING = {
     "VStumpBridgeTable": "stump_bridge_id",
 }
 
-
+DB_PATH = "DATABASE/DB/nisers.db"
 def query_db(query, args=(), one=False):
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
     conn.row_factory = sqlite3.Row
@@ -298,6 +298,7 @@ def workflow_viewer():
                 if t["top_sensor_name"] == sensor_id
                 or t["bottom_sensor_name"] == sensor_id
             ]
+
         if module_id:
             sensor_gluing = [
                 t for t in sensor_gluing if t.get("bare_module_id") == module_id
@@ -315,6 +316,14 @@ def workflow_viewer():
         needle_metrology = [
             t for t in needle_metrology if t.get("valid", True) == True
         ]
+
+        for entry in needle_metrology:
+            sensor = query_db(
+                "SELECT valid FROM SensorGluingTable WHERE bare_module_id = ?",
+                (entry["bare_module_id"],),
+                one=True
+            )
+            entry["sensor_gluing_invalidated"] = sensor is not None and sensor["valid"] == 0
 
         if module_id:
             conn = sqlite3.connect("DATABASE/DB/nisers.db")
@@ -362,15 +371,27 @@ def workflow_viewer():
 
     elif workflow_name == "Skeleton Test":
         module_id = request.args.get("module_id")
+        skeleton_id = request.args.get("skeleton_id")
         skeleton_test = get_skeleton_tests(
             fetch_only_skeleton=False
         )  # Fetch All (Skeleton + Test)
         skeleton_test = [
             nt for nt in skeleton_test if nt.get("valid", True) == True
         ]
+        for entry in skeleton_test:
+            sensor = query_db(
+                "SELECT valid FROM SkeletonTable WHERE skeleton_id = ?",
+                (entry["skeleton_id"],),
+                one=True
+            )
+            entry["skeleton_invalidated"] = sensor is not None and sensor["valid"] == 0
+
         if module_id:
             skeleton_test = [
-                nt for nt in skeleton_test if nt.get("module_id") == module_id
+                nt for nt in skeleton_test if nt.get("module_id") == module_id]
+        elif skeleton_id:
+            skeleton_test = [
+                nt for nt in skeleton_test if nt.get("skeleton_id") == skeleton_id
             ]
         return render_template(
             "viewer_template/skeleton_test_viewer.html",
@@ -384,6 +405,14 @@ def workflow_viewer():
         hybrid_gluing = [
             t for t in hybrid_gluing if t.get("valid", True) == True
         ]
+        for entry in hybrid_gluing:
+            sensor = query_db(
+                "SELECT valid FROM SensorGluingTable WHERE bare_module_id = ?",
+                (entry["bare_module_id"],),
+                one=True
+            )
+            entry["sensor_gluing_invalidated"] = sensor is not None and sensor["valid"] == 0
+
         if module_id:
             hybrid_gluing = [
                 nt for nt in hybrid_gluing if nt.get("module_id") == module_id
@@ -402,8 +431,18 @@ def workflow_viewer():
         pull_test = [
             p for p in pull_test if p.get("valid", True) == True
         ]
+
+        for entry in pull_test:
+            hybrid = query_db(
+                "SELECT valid FROM HybridGluingTable WHERE module_id = ?",
+                (entry["module_id"],),
+                one=True
+            )
+            entry["hybrid_gluing_invalidated"] = hybrid is not None and hybrid["valid"] == 0
+
         if module_id:
             pull_test = [p for p in pull_test if p.get("module_id") == module_id]
+
         return render_template(
             "viewer_template/pull_test_viewer.html",
             workflow_name=workflow_name,
@@ -450,6 +489,15 @@ def workflow_viewer():
         noise_test_gipht = [
             n for n in noise_test_gipht if n.get("valid", True) == True
         ]
+
+        for entry in noise_test_gipht:
+            hybrid = query_db(
+                "SELECT valid FROM HybridGluingTable WHERE module_id = ?",
+                (entry["module_id"],),
+                one=True
+            )
+            entry["hybrid_gluing_invalidated"] = hybrid is not None and hybrid["valid"] == 0
+
         if module_id:
             noise_test_gipht = [
                 n for n in noise_test_gipht if n["module_id"] == module_id
