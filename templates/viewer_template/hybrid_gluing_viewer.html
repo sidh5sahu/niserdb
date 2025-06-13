@@ -3,6 +3,17 @@
 {% block content %}
 <!DOCTYPE html>
 <html lang="en">
+<script>
+    const dependencyStatus = {
+        "Sensor Gluing": {
+            {% for test in hybrid_gluing %}
+                "{{ test.module_id }}": "{{ 'true' if test.sensor_gluing_invalidated else 'false' }}",
+            {% endfor %}
+        }
+
+    };
+</script>
+<script src="{{ url_for('static', filename='js/dependency_checker.js') }}"></script>
 <head>
   <meta charset="UTF-8">
   <title>Hybrid Gluing Information</title>
@@ -42,11 +53,13 @@
                       <p><strong>Sensor Gluing ID:</strong> {{ test.bare_module_id }}</p>
                       <p><strong>Top Sensor: <a href="{{ url_for('sensor_summary', sensor_name=test.top_sensor_name) }}">
                           {{ test.top_sensor_name }}
-                      </a></strong>, {{ test.top_sensor_orientation }}</p>
+                      </a></strong></p>
                       <p><strong>Bottom Sensor: <a href="{{ url_for('sensor_summary', sensor_name=test.bottom_sensor_name) }}">
                           {{ test.bottom_sensor_name }}
-                      </a></strong>, {{ test.bottom_sensor_orientation }}</p>
-		              <p><strong>Module Carrier ID:</strong>  {{ test.module_carrier_name }}</p>
+                      </a></strong></p>
+	                  <p><strong>Sensor Position:</strong> {{ test.sensor_position }}</p>
+                      <p><strong>Sensor Orientation:</strong> {{ test.sensor_orientation }}</p>
+		              <p><strong>Module Carrier ID:</strong> {{ test.module_carrier_id }}</p>
                       <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
                       <p><strong>Comment:</strong>
                         <span class="{% if not test.test_comment %}text-light-gray{% endif %}">
@@ -77,7 +90,12 @@
                                 </a>
 
                                 <!-- Invalidate Button -->
-                                <form method="POST" action="{{ url_for('invalidate_entry', workflow_name=workflow_name, entry_id=test.test_id) }}" onsubmit="return confirm('Are you sure you want to invalidate this entry?');" style="display:inline;">
+                                <form method="POST"
+                                    class="invalidate-form"
+                                    data-module-id="{{ test.module_id }}"
+                                    action="{{ url_for('invalidate_entry', workflow_name=workflow_name, entry_id=test.test_id) }}"
+                                    onsubmit="return confirm('Are you sure you want to invalidate this entry?');"
+                                    style="display:inline;">
                                     <button type="submit" class="btn btn-danger">Invalidate</button>
                                 </form>
                             </div>

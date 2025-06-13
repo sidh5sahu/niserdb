@@ -108,7 +108,7 @@ def get_sensor_iv_tests():
         cursor.execute(
             """
             SELECT i.id, i.iv_csv, i.files, i.comment, i.datetime_id, i.user_id, i.sensor_id, i.station_id, i.temp_humi_dewid, i.valid,
-            s.sensor_position, s.sensor_orientation, mf.module_name AS bare_module_id,
+            s.sensor_position, s.sensor_orientation,
 
                    COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
                    COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
@@ -174,7 +174,7 @@ def get_sensor_hv_isolation_tests():
         cursor.execute(
             """
             SELECT i.id, i.hv_csv, i.files, i.comment, i.datetime_id, i.user_id, i.sensor_id, i.station_id, i.temp_humi_dewid, i.valid,
-            s.sensor_position, s.sensor_orientation, s.module_id,
+            s.sensor_position, s.sensor_orientation,
                    COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
                    COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
                    COALESCE(s.sensor_id, 'Unknown Sensor') AS sensor_name,
@@ -784,9 +784,9 @@ def get_hybrid_gluing():
         """
         SELECT
             hg.id AS test_id, hg.module_id, hg.glue_prepared_at, hg.files AS test_files,
-            hg.comment AS test_comment, hg.user_id, hg.datetime_id, hg.valid, mc.module_carrier_id AS module_carrier_name,
+            hg.comment AS test_comment, hg.user_id, hg.datetime_id, hg.valid,
             hg.temp_humi_dew_id AS test_temp_humi_dew_id, hg.glue_part_A_id, hg.glue_part_B_id,
-            hg.sensor_gluing_id, hg.skeleton_id, hg.jig_id, hg.station_id, hg.module_carrier_id, top_sensor.sensor_orientation AS top_sensor_orientation, bottom_sensor.sensor_orientation AS bottom_sensor_orientation,
+            hg.sensor_gluing_id, hg.skeleton_id, hg.jig_id, hg.station_id, s.sensor_position, s.sensor_orientation, hg.module_carrier_id, 
              
 
             st.station_name, u.username, th.temperature, th.dew_point, th.humidity,
@@ -878,7 +878,7 @@ def get_sensor_gluing_data():
             sg.comment AS test_comment, sg.user_id, sg.datetimeid AS test_datetime_id,
             sg.temp_humi_dewid AS test_temp_humi_dew_id, sg.top_sensor_id, sg.bottom_sensor_id,
             sg.main_bridge_R_id, sg.main_bridge_L_id, sg.stump_bridge_seh_id, sg.stump_bridge_gb_id,
-            sg.jig_id, sg.glue_part_A_id, sg.glue_part_B_id, sg.station_id, s.sensor_orientation AS top_sensor_orientation, s2.sensor_orientation AS bottom_sensor_orientation,
+            sg.jig_id, sg.glue_part_A_id, sg.glue_part_B_id, sg.station_id, s.sensor_position, s.sensor_orientation,
 
 
             st.station_name, u.username, s.sensor_id AS top_sensor_name, s2.sensor_id AS bottom_sensor_name,j.name AS jig_name, th.temperature, th.dew_point, th.humidity,
