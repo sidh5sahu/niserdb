@@ -895,12 +895,7 @@ def add_data():
                 )
             )
         elif form.view.data:
-            return redirect(
-                url_for(
-                    "workflow_viewer_route",
-                    workflow_name="Sensor-Kapton HV Isolation Test",
-                )
-            )
+            return redirect(url_for("workflow_viewer_route", workflow_name="Sensor-Kapton HV Isolation Test"))
 
     elif workflow_name == "Sensor IV Test":
         form = SensorIVTest()

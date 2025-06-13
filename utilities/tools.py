@@ -121,6 +121,9 @@ def get_sensor_iv_tests():
             FROM IVTable i
             LEFT JOIN DateTimeTable d ON i.datetime_id = d.id
             LEFT JOIN SensorTable s ON i.sensor_id = s.id
+            LEFT JOIN SensorGluingTable sg ON s.id = sg.top_sensor_id OR s.id = sg.bottom_sensor_id
+            LEFT JOIN HybridGluingTable hg ON sg.id = hg.sensor_gluing_id
+            LEFT JOIN ModuleFinalTable mf ON hg.id = mf.hybrid_gluing_id
             LEFT JOIN UserTable u ON i.user_id = u.id
             LEFT JOIN StationTable st ON i.station_id = st.id
             LEFT JOIN TempHumiDewTable th ON i.temp_humi_dewid = th.id
