@@ -370,34 +370,50 @@ def workflow_viewer():
         )
 
     elif workflow_name == "Skeleton Test":
-        module_id = request.args.get("module_id")
+        module_id   = request.args.get("module_id")
         skeleton_id = request.args.get("skeleton_id")
-        skeleton_test = get_skeleton_tests(
-            fetch_only_skeleton=False
-        )  # Fetch All (Skeleton + Test)
-        skeleton_test = [
-            nt for nt in skeleton_test if nt.get("valid", True) == True
-        ]
+        skeleton_test = get_skeleton_tests(fetch_only_skeleton=False)
+        skeleton_test = [nt for nt in skeleton_test if nt.get("valid", True)]
         for entry in skeleton_test:
-            sensor = query_db(
+            row = query_db(
                 "SELECT valid FROM SkeletonTable WHERE skeleton_id = ?",
-                (entry["skeleton_id"],),
+                (entry["skeleton_skeleton_id"],),
                 one=True
             )
-            entry["skeleton_invalidated"] = sensor is not None and sensor["valid"] == 0
+            entry["skeleton_invalidated"] = bool(row and row["valid"] == 0)
 
         if module_id:
-            skeleton_test = [
-                nt for nt in skeleton_test if nt.get("module_id") == module_id]
+            skeleton_test = [nt for nt in skeleton_test if nt["module_id"] == module_id]
         elif skeleton_id:
             skeleton_test = [
-                nt for nt in skeleton_test if nt.get("skeleton_id") == skeleton_id
+                nt for nt in skeleton_test
+                if nt["skeleton_skeleton_id"] == skeleton_id
             ]
+
+        skeleton_preps = get_skeleton_tests(fetch_only_skeleton=True)
+
+        if skeleton_id:
+            skeleton_preps = [
+                nt for nt in skeleton_preps
+                if nt["skeleton_skeleton_id"] == skeleton_id
+            ]
+
+        for prep in skeleton_preps:
+            row = query_db(
+                "SELECT valid FROM SkeletonTable WHERE skeleton_id = ?",
+                (prep["skeleton_skeleton_id"],),
+                one=True
+            )
+            prep["invalidated"] = bool(row and row["valid"] == 0)
+
         return render_template(
             "viewer_template/skeleton_test_viewer.html",
-            workflow_name=workflow_name,
-            skeleton_tests=skeleton_test,
+            workflow_name=   workflow_name,
+            skeleton_tests=  skeleton_test,
+            skeleton_preps=  skeleton_preps,
         )
+
+
 
     elif workflow_name == "Hybrid Gluing":
         module_id = request.args.get("module_id")
