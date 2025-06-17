@@ -3,6 +3,7 @@
 {% block content %}
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <title>Sensor Gluing Information</title>
@@ -11,6 +12,30 @@
   <style>
 
 </style>
+ <!-- =====  three-way dependency map  ===== -->
+  <script>
+    window.dependencyStatus = {
+      "Hybrid Gluing": {
+        {% for test in sensor_gluing %}
+          "{{ test.bare_module_id }}": "{{ 'true' if test.hybrid_gluing_invalidated else 'false' }}"{% if not loop.last %},{% endif %}
+        {% endfor %}
+      },
+      "Needle Metrology": {
+        {% for test in sensor_gluing %}
+          "{{ test.bare_module_id }}": "{{ 'true' if test.needle_metrology_invalidated else 'false' }}"{% if not loop.last %},{% endif %}
+        {% endfor %}
+      },
+      "Pull Test": {
+        {% for test in sensor_gluing %}
+          "{{ test.bare_module_id }}": "{{ 'true' if test.pull_test_invalidated else 'false' }}"{% if not loop.last %},{% endif %}
+        {% endfor %}
+      }
+    };
+    window.skeletonToModuleMap = {};
+    console.log("📝 dependencyStatus (Sensor view):", window.dependencyStatus);
+  </script>
+  <script src="{{ url_for('static', filename='js/dependency_checker.js') }}"></script>
+</head>
 </head>
 <body>
 
@@ -71,7 +96,7 @@
                       <p><strong>Working Date:</strong> {{ test.working_datetime }}</p>
 
                       {{ file_utils.render_files(test.all_files) }}
-		      
+
                       <p><strong>Comment:</strong>
                             <span class="{% if not test.test_comment %}text-light-gray{% endif %}">
                                 {{ test.test_comment if test.test_comment else "No Comment" }}
@@ -86,7 +111,14 @@
                             </a>
 
                             <!-- Invalidate Button -->
-                            <form method="POST" action="{{ url_for('invalidate_entry', workflow_name=workflow_name, entry_id=test.test_id) }}" onsubmit="return confirm('Are you sure you want to invalidate this entry?');" style="display:inline;">
+                            <form method="POST"
+                                    class="invalidate-form"
+                                    data-module-id="{{ test.bare_module_id }}"
+                                    action="{{ url_for('invalidate_entry',
+                                                    workflow_name=workflow_name,
+                                                    entry_id=test.test_id) }}">
+
+                                <input type="hidden" name="next" value="{{ request.full_path }}">
                                 <button type="submit" class="btn btn-danger">Invalidate</button>
                             </form>
                         </div>

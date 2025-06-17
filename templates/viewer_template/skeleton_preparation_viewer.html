@@ -1,11 +1,29 @@
 {% extends "postlogin_base.html" %}
 
 {% block content %}
+<script>
+window.dependencyStatus = {
+  "Skeleton Test": {
+    {% for prep in skeleton_preparation %}
+      "{{ prep.skeleton_skeleton_id }}": "{{ 'true' if prep.skeleton_test_invalidated else 'false' }}"{% if not loop.last %},{% endif %}
+    {% endfor %}
+  }
+};
+
+window.skeletonToModuleMap = {
+  {% for prep in skeleton_preparation %}
+    "{{ prep.skeleton_skeleton_id }}": "{{ prep.module_id or '' }}"{% if not loop.last %},{% endif %}
+  {% endfor %}
+};
+</script>
+<script src="{{ url_for('static', filename='js/dependency_checker.js') }}"></script>
 
 <head>
   <meta charset="UTF-8">
   <title>Skeleton Preparation Information</title>
   {% include "common_styles.html" %}
+
+
 </head>
 <body>
 
@@ -64,10 +82,21 @@
                             Update
                         </a>
 
-                        <!-- Invalidate Button -->
-                        <form method="POST" action="{{ url_for('invalidate_entry', workflow_name=workflow_name, entry_id=skeleton.skeleton_id) }}" onsubmit="return confirm('Are you sure you want to invalidate this entry?');" style="display:inline;">
-                            <button type="submit" class="btn btn-danger">Invalidate</button>
+                        <form method="POST"
+                            class="invalidate-form"
+                            data-module-id="{{ skeleton.skeleton_skeleton_id }}"
+                            action="{{ url_for('invalidate_entry',
+                                                workflow_name=workflow_name,
+                                                entry_id=skeleton.skeleton_id) }}"
+                            onsubmit="return confirm('Are you sure you want to invalidate this entry?');"
+                            style="display:inline;">
+
+                        <!-- keeps user on same filter after success -->
+                        <input type="hidden" name="next" value="{{ request.full_path }}">
+
+                        <button type="submit" class="btn btn-danger">Invalidate</button>
                         </form>
+
                     </div>
                   </div>
               </div>

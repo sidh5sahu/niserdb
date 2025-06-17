@@ -24,6 +24,8 @@ MATERIAL_ID_MAPPING = {
 }
 
 DB_PATH = "DATABASE/DB/nisers.db"
+
+
 def query_db(query, args=(), one=False):
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
     conn.row_factory = sqlite3.Row
@@ -226,7 +228,7 @@ def workflow_viewer():
             sensor_hv_tail_encapsulation = [
                 t for t in sensor_hv_tail_encapsulation if t["sensor_name"] == sensor_id
             ]
-        # print(sensor_hv_tail_encapsulation)
+
         return render_template(
             "viewer_template/sensor_hv_tail_encapsulation_viewer.html",
             workflow_name=workflow_name,
@@ -237,8 +239,7 @@ def workflow_viewer():
         hv_tests = []
         sensor_id = request.args.get("sensor_id")
         hv_tests = get_sensor_hv_isolation_tests()
-        hv_tests = [
-            t for t in hv_tests if t.get("valid", True) == True]
+        hv_tests = [t for t in hv_tests if t.get("valid", True) == True]
         if sensor_id:
             hv_tests = [t for t in hv_tests if t["sensor_name"] == sensor_id]
         print(hv_tests)
@@ -253,11 +254,9 @@ def workflow_viewer():
         iv_tests = get_sensor_iv_tests()
         iv_tests = [t for t in iv_tests if t.get("valid", True) == True]
 
-        # Filter IVs by sensor if needed
         if sensor_id:
             iv_tests = [t for t in iv_tests if t["sensor_name"] == sensor_id]
 
-        # Enrich IV test entries with their module_id by checking SensorGluingTable
         conn = sqlite3.connect("DATABASE/DB/nisers.db")
         cursor = conn.cursor()
         for iv in iv_tests:
@@ -267,12 +266,13 @@ def workflow_viewer():
                 SELECT bare_module_id FROM SensorGluingTable
                 WHERE top_sensor_id = ? OR bottom_sensor_id = ?
                 """,
-                (sensor, sensor)
+                (sensor, sensor),
             )
             result = cursor.fetchone()
             iv["module_id"] = result[0] if result else None
-            # ✅ Now it's safe to print:
-            print(f"[DEBUG] Sensor: {sensor} → Module: {iv['module_id'] or 'None (not linked)'}")
+            print(
+                f"[DEBUG] Sensor: {sensor} → Module: {iv['module_id'] or 'None (not linked)'}"
+            )
 
         cursor.close()
         conn.close()
@@ -283,14 +283,49 @@ def workflow_viewer():
             iv_tests=iv_tests,
         )
 
-
     elif workflow_name == "Sensor Gluing":
         sensor_id = request.args.get("sensor_id")
         module_id = request.args.get("module_id")
         sensor_gluing = get_sensor_gluing_data()
-        sensor_gluing = [
-            t for t in sensor_gluing if t.get("valid", True) == True
-        ]
+        sensor_gluing = [t for t in sensor_gluing if t.get("valid", True) == True]
+
+        for row in sensor_gluing:
+            # 1) Needle-Metrology dependency
+            needle = query_db(
+                "SELECT valid FROM NeedleMetrologyTable "
+                "WHERE sensor_gluing_id = ? AND valid = 1 LIMIT 1",
+                (row["test_id"],),
+                one=True,
+            )
+            row["needle_metrology_invalidated"] = needle is None
+
+            # 2) Hybrid-Gluing dependency
+            hybrid = query_db(
+                "SELECT valid FROM HybridGluingTable "
+                "WHERE module_id = ? AND valid = 1 LIMIT 1",
+                (row["bare_module_id"],),
+                one=True,
+            )
+            row["hybrid_gluing_invalidated"] = hybrid is None
+
+            # 3) Pull-Test dependency
+            pull = query_db(
+                """
+                SELECT 1
+                FROM   PullTestTable
+                WHERE  hybrid_gluing_id = (
+                        SELECT id
+                        FROM   HybridGluingTable
+                        WHERE  module_id = ?
+                    )
+                AND  valid = 1
+                LIMIT 1
+                """,
+                (row["bare_module_id"],),
+                one=True,
+            )
+            row["pull_test_invalidated"] = pull is None
+
         if sensor_id:
             sensor_gluing = [
                 t
@@ -307,23 +342,13 @@ def workflow_viewer():
         return render_template(
             "viewer_template/sensor_gluing_viewer.html",
             workflow_name=workflow_name,
-            sensor_gluing=sensor_gluing
+            sensor_gluing=sensor_gluing,
         )
 
     elif workflow_name == "Needle Metrology":
         module_id = request.args.get("module_id")
         needle_metrology = get_needle_metrology()
-        needle_metrology = [
-            t for t in needle_metrology if t.get("valid", True) == True
-        ]
-
-        for entry in needle_metrology:
-            sensor = query_db(
-                "SELECT valid FROM SensorGluingTable WHERE bare_module_id = ?",
-                (entry["bare_module_id"],),
-                one=True
-            )
-            entry["sensor_gluing_invalidated"] = sensor is not None and sensor["valid"] == 0
+        needle_metrology = [t for t in needle_metrology if t.get("valid", True) == True]
 
         if module_id:
             conn = sqlite3.connect("DATABASE/DB/nisers.db")
@@ -335,7 +360,6 @@ def workflow_viewer():
             result = cursor.fetchone()
             cursor.close()
             conn.close()
-
 
             if result:
                 sensor_gluing_id = result[0]
@@ -353,16 +377,33 @@ def workflow_viewer():
 
     elif workflow_name == "Skeleton Preparation":
         module_id = request.args.get("module_id")
-        skeleton_preparation = get_skeleton_tests(
-            fetch_only_skeleton=True
-        )  # Fetch Only Skeleton Preparation
         skeleton_preparation = [
-            nt for nt in skeleton_preparation if nt.get("valid", True) == True
+            p
+            for p in get_skeleton_tests(fetch_only_skeleton=True)
+            if p.get("valid", True)
         ]
+        still_valid_ids = {
+            t["skeleton_skeleton_id"]
+            for t in get_skeleton_tests(fetch_only_skeleton=False)
+            if t.get("valid", True)
+        }
+
+        for p in skeleton_preparation:
+            p["skeleton_test_invalidated"] = (
+                p["skeleton_skeleton_id"] not in still_valid_ids
+            )
+            print(
+                "[DBG] prep",
+                p["skeleton_skeleton_id"],
+                "flag=",
+                p["skeleton_test_invalidated"],
+            )
+
         if module_id:
             skeleton_preparation = [
-                nt for nt in skeleton_preparation if nt.get("module_id") == module_id
+                p for p in skeleton_preparation if p["module_id"] == module_id
             ]
+
         return render_template(
             "viewer_template/skeleton_preparation_viewer.html",
             workflow_name=workflow_name,
@@ -370,7 +411,7 @@ def workflow_viewer():
         )
 
     elif workflow_name == "Skeleton Test":
-        module_id   = request.args.get("module_id")
+        module_id = request.args.get("module_id")
         skeleton_id = request.args.get("skeleton_id")
         skeleton_test = get_skeleton_tests(fetch_only_skeleton=False)
         skeleton_test = [nt for nt in skeleton_test if nt.get("valid", True)]
@@ -378,7 +419,7 @@ def workflow_viewer():
             row = query_db(
                 "SELECT valid FROM SkeletonTable WHERE skeleton_id = ?",
                 (entry["skeleton_skeleton_id"],),
-                one=True
+                one=True,
             )
             entry["skeleton_invalidated"] = bool(row and row["valid"] == 0)
 
@@ -386,48 +427,26 @@ def workflow_viewer():
             skeleton_test = [nt for nt in skeleton_test if nt["module_id"] == module_id]
         elif skeleton_id:
             skeleton_test = [
-                nt for nt in skeleton_test
-                if nt["skeleton_skeleton_id"] == skeleton_id
+                nt for nt in skeleton_test if nt["skeleton_skeleton_id"] == skeleton_id
             ]
-
-        skeleton_preps = get_skeleton_tests(fetch_only_skeleton=True)
-
-        if skeleton_id:
-            skeleton_preps = [
-                nt for nt in skeleton_preps
-                if nt["skeleton_skeleton_id"] == skeleton_id
-            ]
-
-        for prep in skeleton_preps:
-            row = query_db(
-                "SELECT valid FROM SkeletonTable WHERE skeleton_id = ?",
-                (prep["skeleton_skeleton_id"],),
-                one=True
-            )
-            prep["invalidated"] = bool(row and row["valid"] == 0)
 
         return render_template(
             "viewer_template/skeleton_test_viewer.html",
-            workflow_name=   workflow_name,
-            skeleton_tests=  skeleton_test,
-            skeleton_preps=  skeleton_preps,
+            workflow_name=workflow_name,
+            skeleton_tests=skeleton_test,
         )
-
-
 
     elif workflow_name == "Hybrid Gluing":
         module_id = request.args.get("module_id")
         hybrid_gluing = get_hybrid_gluing()
-        hybrid_gluing = [
-            t for t in hybrid_gluing if t.get("valid", True) == True
-        ]
+        hybrid_gluing = [t for t in hybrid_gluing if t.get("valid", True) == True]
         for entry in hybrid_gluing:
-            sensor = query_db(
-                "SELECT valid FROM SensorGluingTable WHERE bare_module_id = ?",
-                (entry["bare_module_id"],),
-                one=True
+            noise = query_db(
+                "SELECT valid FROM NoiseTestGIPHTTable WHERE hybrid_gluing_id = ? AND valid = 1 LIMIT 1",
+                (entry["test_id"],),
+                one=True,
             )
-            entry["sensor_gluing_invalidated"] = sensor is not None and sensor["valid"] == 0
+            entry["noise_test_invalidated"] = noise is None
 
         if module_id:
             hybrid_gluing = [
@@ -444,17 +463,17 @@ def workflow_viewer():
     elif workflow_name == "Pull Test":
         module_id = request.args.get("module_id")
         pull_test = get_pull_test_data()
-        pull_test = [
-            p for p in pull_test if p.get("valid", True) == True
-        ]
+        pull_test = [p for p in pull_test if p.get("valid", True) == True]
 
         for entry in pull_test:
             hybrid = query_db(
                 "SELECT valid FROM HybridGluingTable WHERE module_id = ?",
                 (entry["module_id"],),
-                one=True
+                one=True,
             )
-            entry["hybrid_gluing_invalidated"] = hybrid is not None and hybrid["valid"] == 0
+            entry["hybrid_gluing_invalidated"] = (
+                hybrid is not None and hybrid["valid"] == 0
+            )
 
         if module_id:
             pull_test = [p for p in pull_test if p.get("module_id") == module_id]
@@ -502,17 +521,17 @@ def workflow_viewer():
         record_id = request.args.get("record_id")
 
         noise_test_gipht = get_noise_test()
-        noise_test_gipht = [
-            n for n in noise_test_gipht if n.get("valid", True) == True
-        ]
+        noise_test_gipht = [n for n in noise_test_gipht if n.get("valid", True) == True]
 
         for entry in noise_test_gipht:
             hybrid = query_db(
                 "SELECT valid FROM HybridGluingTable WHERE module_id = ?",
                 (entry["module_id"],),
-                one=True
+                one=True,
             )
-            entry["hybrid_gluing_invalidated"] = hybrid is not None and hybrid["valid"] == 0
+            entry["hybrid_gluing_invalidated"] = (
+                hybrid is not None and hybrid["valid"] == 0
+            )
 
         if module_id:
             noise_test_gipht = [
