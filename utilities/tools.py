@@ -799,7 +799,7 @@ def get_hybrid_gluing():
 
             COALESCE(gA.glue_batch_id, 'Unknown Glue Batch A') AS glue_part_A_batch,
             COALESCE(gB.glue_batch_id, 'Unknown Glue Batch B') AS glue_part_B_batch,
-            COALESCE(mc.module_carrier_id, "Unknown Module Carrier ID") AS modue_carrier_name,
+            COALESCE(mc.module_carrier_id, 'Unknown Module Carrier ID') AS modue_carrier_name,
             COALESCE(fehL.feh_id, 'Unknown FEH Left') AS feh_left_name,
             COALESCE(fehR.feh_id, 'Unknown FEH Right') AS feh_right_name,
             COALESCE(seh.seh_id, 'Unknown SEH') AS seh_name,
