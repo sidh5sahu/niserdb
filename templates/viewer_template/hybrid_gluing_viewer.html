@@ -4,16 +4,18 @@
 <!DOCTYPE html>
 <html lang="en">
 <script>
-    const dependencyStatus = {
-        "Sensor Gluing": {
-            {% for test in hybrid_gluing %}
-                "{{ test.module_id }}": "{{ 'true' if test.sensor_gluing_invalidated else 'false' }}",
-            {% endfor %}
-        }
-
-    };
+window.dependencyStatus = {
+  "Noise Test GIPHT": {
+    {% for hg in hybrid_gluing %}
+      "{{ hg.module_id }}": "{{ 'true' if hg.noise_test_invalidated else 'false' }}"{% if not loop.last %},{% endif %}
+    {% endfor %}
+  }
+};
+window.skeletonToModuleMap = {};
 </script>
+
 <script src="{{ url_for('static', filename='js/dependency_checker.js') }}"></script>
+
 <head>
   <meta charset="UTF-8">
   <title>Hybrid Gluing Information</title>
@@ -59,7 +61,7 @@
                       </a></strong></p>
 	                  <p><strong>Sensor Position:</strong> {{ test.sensor_position }}</p>
                       <p><strong>Sensor Orientation:</strong> {{ test.sensor_orientation }}</p>
-		              <p><strong>Module Carrier ID:</strong> {{ test.module_carrier_id }}</p>
+		              <p><strong>Module Carrier :</strong> {{ test.modue_carrier_name }}</p>
                       <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
                       <p><strong>Comment:</strong>
                         <span class="{% if not test.test_comment %}text-light-gray{% endif %}">

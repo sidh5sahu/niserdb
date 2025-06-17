@@ -4,32 +4,6 @@
 <!DOCTYPE html>
 <html lang="en">
 
-<script>
-  const dependencyStatus = {
-    "Skeleton Preparation": {
-      {% for test in skeleton_tests %}
-        {% if test.skeleton_skeleton_id and test.skeleton_invalidated is not none %}
-          "{{ test.skeleton_skeleton_id }}": "{{ 'true' if test.skeleton_invalidated else 'false' }}"{% if not loop.last %},{% endif %}
-        {% endif %}
-      {% endfor %}
-    }
-  };
-
-  const skeletonToModuleMap = {
-    {% for test in skeleton_tests %}
-      {% if test.skeleton_skeleton_id and test.module_id %}
-        "{{ test.skeleton_skeleton_id }}": "{{ test.module_id }}"{% if not loop.last %},{% endif %}
-      {% endif %}
-    {% endfor %}
-  };
-
-  console.log("✅ dependencyStatus =", dependencyStatus);
-  console.log("✅ skeletonToModuleMap =", skeletonToModuleMap);
-</script>
-
-<script src="{{ url_for('static', filename='js/dependency_checker.js') }}"></script>
-
-
 <head>
   <meta charset="UTF-8">
   <title>Skeleton Test Information</title>
@@ -99,6 +73,7 @@
                               action="{{ url_for('invalidate_entry', workflow_name=workflow_name, entry_id=test.test_id) }}"
                               onsubmit="return confirm('Are you sure you want to invalidate this entry?');"
                               style="display:inline;">
+                              <input type="hidden" name="next" value="{{ request.full_path }}">
                               <button type="submit" class="btn btn-danger">Invalidate</button>
                           </form>
                     </div>

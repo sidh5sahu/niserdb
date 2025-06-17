@@ -3153,6 +3153,11 @@ def invalidate_entry(workflow_name, entry_id):
         f"Entry with ID {entry_id} in {workflow_name} has been invalidated.",
         "success",
     )
+
+    next_url = request.form.get("next")
+    if next_url:
+        return redirect(next_url)
+
     return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
 
 

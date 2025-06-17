@@ -76,6 +76,7 @@
                             action="{{ url_for('invalidate_entry', workflow_name=workflow_name, entry_id=test.test_id) }}"
                             onsubmit="return confirm('Are you sure you want to invalidate this entry?');"
                             style="display:inline;">
+                            <input type="hidden" name="next" value="{{ request.full_path }}">
                             <button type="submit" class="btn btn-danger">Invalidate</button>
                         </form>
                     </div>
