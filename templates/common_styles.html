@@ -187,70 +187,49 @@
         }
     }
 
-    /* Adjust modal positioning to prevent overlap with header */
+    /* Outer modal container */
     #imageModal {
-        display: none;
-        position: fixed;
-        z-index: 1000;
-        left: 0;
-        top: 0;
-        width: 100vw;
-        height: 100vh;
-        background-color: rgba(0, 0, 0, 0.8);
-        align-items: center;
-        justify-content: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: fixed;
+  z-index: 999;
+  top: 0;
+  padding-top: 80px;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.8);
+    }
+
+    #fullImage {
+  max-width: 80vw;
+  max-height: 80vh;
+  z-index: 1;
+    }
+
+    .nav-button {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 10px 16px;
+  background-color: dodgerblue;
+  color: white;
+  font-weight: bold;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  z-index: 2;
 
     }
 
-    #imageModal img#fullImage {
-        display: flex;
-        align-items: flex-start;   /* Align items to the top */
-        justify-content: center;
-        padding-top: 80px;
-        width: auto;
-        height: auto;
-        display: block;
-        max-width: 90vw;
-        max-height: 90vh;
-        object-fit: contain;
+    .left-button {
+  left: 5px;
     }
 
-    .img-thumbnail {
-        width: 100px;
-        height: 70px;
-        transition: transform 0.3s ease;
-        margin: 4px;
-      }
-
-    .img-thumbnail:hover {
-        transform: scale(1.1);
+    .right-button {
+  right: 5px;
     }
-
-
-    #textModal {
-        display: none;
-        position: fixed;
-        z-index: 1000;
-        left: 0;
-        top: 10vh;
-        width: 100%;
-        height: 90vh;
-        background-color: rgba(0, 0, 0, 0.8);
-        align-items: center;
-        justify-content: center;
-    }
-
-    .modal-content {
-        max-width: 90%;
-        max-height: 90%;
-        width: auto;
-        height: auto;
-        display: block;
-        margin: auto;
-        border-radius: 5px;
-        box-shadow: 0 0 20px rgba(0,0,0,0.5);
-      }
-
 
     /* Footer Styling */
     .footer {
@@ -347,7 +326,14 @@
 
             {% if 'image' in mime %}
                 <div class="mb-2">
-                    <img src="{{ file.url }}" alt="{{ file.name }}" onclick="openModal('{{ file.url }}')" class="img-thumbnail m-1" style="max-width: 150px; height: 70px; cursor: pointer;">
+                    <img
+                        src="{{ file.url }}"
+                        alt="{{ file.name }}"
+                        onclick="openModal('{{ file.url }}')"
+                        class="img-thumbnail m-1 modal-thumb"
+                        style="max-width: 150px; height: 70px; cursor: pointer;"
+                        >
+
                 </div>
 
             {% elif 'text' in mime %}
@@ -372,14 +358,17 @@
     {% else %}
         <p class="text-light-gray">No Files</p>
     {% endif %}
+    <div id="imageModal" onclick="closeModal()" style="display: none;">
+    <button class="nav-button left-button" onclick="event.stopPropagation(); prevImage()">&lt; Prev</button>
+
+    <img id="fullImage" src="" onclick="event.stopPropagation()" />
+
+    <button class="nav-button right-button" onclick="event.stopPropagation(); nextImage()">Next &gt;</button>
+
+    </div>
+
 </div>
 {% endmacro %}
-
-<!-- Modal for Image Popup -->
-<div id="imageModal" class="modal" onclick="closeModal()">
-    <span class="close">&times;</span>
-    <img  id="fullImage">
-</div>
 
 <!-- Modal for Text File Popup -->
 <div id="textModal" class="modal" onclick="closeTextModal(event)">
@@ -394,16 +383,60 @@
 
 
 <script>
-    function openModal(imageSrc) {
-        var modal = document.getElementById("imageModal");
-        var fullImage = document.getElementById("fullImage");
-        fullImage.src = imageSrc;
-        modal.style.display = "flex";
-    }
+    let modalImageList = [];
+    let currentIndex = -1;
 
-    function closeModal() {
-        document.getElementById("imageModal").style.display = "none";
-    }
+window.addEventListener("load", () => {
+  modalImageList = Array.from(document.querySelectorAll(".modal-thumb")).map(img => img.src);
+  console.log("modalImageList:", modalImageList);
+});
+
+
+    function openModal(imageSrc) {
+  const modal = document.getElementById("imageModal");
+  const fullImage = document.getElementById("fullImage");
+
+  if (modal && fullImage) {
+    const absoluteSrc = new URL(imageSrc, window.location.protocol + '//' + window.location.host).href;
+    currentIndex = modalImageList.indexOf(absoluteSrc);
+    fullImage.src = absoluteSrc;
+    modal.style.display = "flex";
+    modal.scrollTop = 0;
+    console.log("absoluteSrc:", absoluteSrc);
+    console.log("currentIndex:", currentIndex);
+  }
+}
+
+function closeModal() {
+  const modal = document.getElementById("imageModal");
+  const fullImage = document.getElementById("fullImage");
+
+  if (modal) modal.style.display = "none";
+  if (fullImage) fullImage.src = "";
+  currentIndex = -1;
+}
+
+function prevImage() {
+  const fullImage = document.getElementById("fullImage");
+
+  if (modalImageList.length === 0 || currentIndex <= 0) return;
+
+  currentIndex--;
+  fullImage.src = modalImageList[currentIndex];
+}
+
+function nextImage() {
+  const fullImage = document.getElementById("fullImage");
+
+  if (modalImageList.length === 0 || currentIndex >= modalImageList.length - 1) return;
+
+  currentIndex++;
+  fullImage.src = modalImageList[currentIndex];
+}
+
+console.log("modalImageList:", modalImageList);
+console.log("currentIndex:", currentIndex);
+
 
     function fetchText(fileUrl, fileName) {
         fetch(fileUrl)
