@@ -188,20 +188,17 @@
     }
 
     /* Outer modal container */
-    #imageModal {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+   #imageModal {
+  display: none;
   position: fixed;
-  z-index: 999;
-  top: 0;
-  padding-top: 80px;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background-color: rgba(0, 0, 0, 0.8);
-    }
-
+  z-index: 9999;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0,0,0,0.9);
+  justify-content: center;
+  align-items: center;
+}
     #fullImage {
   max-width: 80vw;
   max-height: 80vh;
@@ -318,23 +315,22 @@
 {% endmacro %}
 
 {% macro render_files(file_list) %}
-<div class="file-display d-flex flex-wrap gap-2">
-    {% if file_list %}
-        {% for file in file_list %}
-            {% set mime = file.mime or '' %}
-            {% set ext = file.ext or '' %}
-
-            {% if 'image' in mime %}
-                <div class="mb-2">
-                    <img
-                        src="{{ file.url }}"
-                        alt="{{ file.name }}"
-                        onclick="openModal('{{ file.url }}')"
-                        class="img-thumbnail m-1 modal-thumb"
-                        style="max-width: 150px; height: 70px; cursor: pointer;"
-                        >
-
-                </div>
+  {% if file_list %}
+    {% set ns = namespace(uid=range(1000000, 9999999)|random) %}
+    {% set group_id = "group_" ~ ns.uid %}
+    <div class="file-display d-flex flex-wrap gap-2">
+      {% for file in file_list %}
+        {% set mime = file.mime or '' %}
+        {% if 'image' in mime %}
+          <div class="mb-2">
+            <img
+              src="{{ file.url }}"
+              alt="{{ file.name }}"
+              onclick="openModal(this)"
+              class="img-thumbnail m-1 modal-thumb"
+              data-group="{{ group_id }}"
+              style="max-width: 150px; height: 70px; cursor: pointer;">
+          </div>
 
             {% elif 'text' in mime %}
                 <div class="mb-2">
@@ -383,27 +379,66 @@
 
 
 <script>
-    let modalImageList = [];
-    let currentIndex = -1;
+let groupedModalImages = {};
+let currentGroup = null;
+let currentIndex = -1;
 
 window.addEventListener("load", () => {
-  modalImageList = Array.from(document.querySelectorAll(".modal-thumb")).map(img => img.src);
-  console.log("modalImageList:", modalImageList);
+  const thumbnails = document.querySelectorAll(".modal-thumb");
+  groupedModalImages = {};
+
+  const modal = document.getElementById("imageModal");
+  if (modal) {
+    modal.style.display = "none";
+  }
+
+  if (thumbnails.length === 0) {
+    console.log("No image thumbnails found on this page. Modal will remain hidden.");
+    return;
+  }
+
+  thumbnails.forEach(img => {
+    const group = img.dataset.group || "default";
+    if (!groupedModalImages[group]) {
+      groupedModalImages[group] = [];
+    }
+
+    if (!groupedModalImages[group].includes(img.src)) {
+      groupedModalImages[group].push(img.src);
+    }
+  });
+
+  console.log("Grouped modal images:", groupedModalImages);
 });
 
+function openModal(imgElement) {
+  if (!imgElement || !imgElement.src) {
+    console.warn("openModal called with invalid image element.");
+    return;
+  }
 
-    function openModal(imageSrc) {
+  const src = imgElement.src;
+  const group = imgElement.dataset.group || "default";
+  const groupImages = groupedModalImages[group] || [];
+
+  const index = groupImages.indexOf(src);
+  if (groupImages.length === 0 || index === -1) {
+    console.warn(`Modal will not open: group '${group}' has no valid image at index ${index}.`);
+    return;
+  }
+
+  currentGroup = group;
+  currentIndex = index;
+
   const modal = document.getElementById("imageModal");
   const fullImage = document.getElementById("fullImage");
 
   if (modal && fullImage) {
-    const absoluteSrc = new URL(imageSrc, window.location.protocol + '//' + window.location.host).href;
-    currentIndex = modalImageList.indexOf(absoluteSrc);
-    fullImage.src = absoluteSrc;
+    fullImage.src = src;
     modal.style.display = "flex";
-    modal.scrollTop = 0;
-    console.log("absoluteSrc:", absoluteSrc);
-    console.log("currentIndex:", currentIndex);
+    console.log(`Opened modal in group '${group}' at index ${index}`);
+  } else {
+    console.error("Modal elements not found in DOM.");
   }
 }
 
@@ -411,52 +446,51 @@ function closeModal() {
   const modal = document.getElementById("imageModal");
   const fullImage = document.getElementById("fullImage");
 
-  if (modal) modal.style.display = "none";
-  if (fullImage) fullImage.src = "";
-  currentIndex = -1;
+  if (modal && fullImage) {
+    modal.style.display = "none";
+    fullImage.src = "";
+    currentIndex = -1;
+    currentGroup = null;
+    console.log("Modal closed.");
+  }
+}
+
+function nextImage() {
+  const groupImages = groupedModalImages[currentGroup] || [];
+  if (groupImages.length < 1) return;
+
+  currentIndex = (currentIndex + 1) % groupImages.length;
+  document.getElementById("fullImage").src = groupImages[currentIndex];
+  console.log(`Next image in '${currentGroup}': index ${currentIndex}`);
 }
 
 function prevImage() {
-  const fullImage = document.getElementById("fullImage");
+  const groupImages = groupedModalImages[currentGroup] || [];
+  if (groupImages.length < 1) return;
 
-  if (modalImageList.length === 0 || currentIndex <= 0) return;
-
-  currentIndex--;
-  fullImage.src = modalImageList[currentIndex];
+  currentIndex = (currentIndex - 1 + groupImages.length) % groupImages.length;
+  document.getElementById("fullImage").src = groupImages[currentIndex];
+  console.log(`Previous image in '${currentGroup}': index ${currentIndex}`);
 }
 
-
-function nextImage() {
-  const fullImage = document.getElementById("fullImage");
-
-  if (modalImageList.length === 0 || currentIndex >= modalImageList.length - 1) return;
-
-  currentIndex++;
-  fullImage.src = modalImageList[currentIndex];
-}
-
-console.log("modalImageList:", modalImageList);
-console.log("currentIndex:", currentIndex);
-
-
-    function fetchText(fileUrl, fileName) {
-        fetch(fileUrl)
-            .then(response => response.text())
-            .then(text => {
-                document.getElementById("textFileContent").textContent = text;
-                document.getElementById("textModal").style.display = "flex";
+function fetchText(fileUrl, fileName) {
+    fetch(fileUrl)
+        .then(response => response.text())
+         .then(text => {
+             document.getElementById("textFileContent").textContent = text;
+             document.getElementById("textModal").style.display = "flex";
             })
             .catch(error => {
                 document.getElementById("textFileContent").textContent = "Error loading file: " + fileName;
             });
-    }
+}
 
-    function closeTextModal(event) {
-        var modal = document.getElementById("textModal");
-        if (event.target === modal || event.target.classList.contains("close")) {
-            modal.style.display = "none";
-        }
+function closeTextModal(event) {
+    var modal = document.getElementById("textModal");
+    if (event.target === modal || event.target.classList.contains("close")) {
+        modal.style.display = "none";
     }
+}
 
     src="https://root.cern/js/latest/scripts/JSRoot.core.js"
 
