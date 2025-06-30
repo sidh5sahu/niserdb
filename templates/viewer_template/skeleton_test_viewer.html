@@ -3,6 +3,7 @@
 {% block content %}
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <title>Skeleton Test Information</title>
@@ -34,9 +35,10 @@
                       <p><strong>Working DateTime:</strong> {{ test.test_working_datetime }}</p>
                       <p><strong>Station ID:</strong> {{ test.station_name }}</p>
                       <p><strong>Temp/Humidity/Dew ID:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
+		      <p><strong>ID:</strong> {{ test.test_id }}</p>
                   </div>
 
-                  <!-- Right Column -->
+                  <!-- Middle Column -->
                   <div class="tile-content">
                     <h4>
                         <span class="{% if not test.module_id %}text-light-gray{% else %}text-primary{% endif %}">Module ID:</span>
@@ -48,7 +50,6 @@
                             {% endif %}
                         </span>
                     </h4>
-                    <p><strong>ID:</strong> {{ test.test_id }}</p>
                     <div class="tile-content">
                         {{ file_utils.render_named_files(test.named_files) }}
                         {{ file_utils.render_files(test.all_files) }}
@@ -58,6 +59,26 @@
                             {{ test.test_comment if test.test_comment else "No Comment" }}
                         </span>
                     </p>
+                  </div>
+                  <!-- Right Column -->
+                   <div class="tile-content">
+                    <div class="button-column">
+                        <!-- Update Button -->
+                        <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=test.test_id) }}" class="btn btn-primary me-2">
+                            Update
+                        </a>
+
+                        <!-- Invalidate Button -->
+                          <form method="POST"
+                              class="invalidate-form"
+                              data-module-id="{{ test.skeleton_skeleton_id }}"
+                              action="{{ url_for('invalidate_entry', workflow_name=workflow_name, entry_id=test.test_id) }}"
+                              onsubmit="return confirm('Are you sure you want to invalidate this entry?');"
+                              style="display:inline;">
+                              <input type="hidden" name="next" value="{{ request.full_path }}">
+                              <button type="submit" class="btn btn-danger">Invalidate</button>
+                          </form>
+                    </div>
                   </div>
               </div>
               {% endfor %}

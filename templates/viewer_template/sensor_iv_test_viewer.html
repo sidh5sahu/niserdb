@@ -29,6 +29,7 @@
             <div class="tile-container">
                 {% for iv in iv_tests %}
                 <div class="tile">
+                    <!-- Left Side Content -->
                     <div class="tile-content">
                         <h4>Sensor: <a href="{{ url_for('sensor_summary', sensor_name=iv.sensor_name) }}">
                             {{ iv.sensor_name }}
@@ -39,22 +40,37 @@
                         <p><strong>User:</strong> {{ iv.username }}</p>
                         <p><strong>Station:</strong> {{ iv.station_name }}</p>
                         <p><strong>Temperature/Humidity/Dew Point:</strong> {{ iv.temperature }}°C / {{ iv.humidity }}% / {{ iv.dew_point }}°C</p>
+			<p><strong>ID:</strong> {{ iv.id }}</p>
                     </div>
-
+                    <!-- Middle Content -->
                     <div class="tile-content">
-                        <p><strong>ID:</strong> {{ iv.id }}</p>
                         <p><strong>Module ID:</strong>
-                            <a href="{{ url_for('module_summary', module_id=iv.module_name) }}">
-                                {{ iv.module_name }}
-                            </a>
-                        </p>
-
+                            {% if iv.bare_module_id %}
+                        <a href="{{ url_for('module_summary', module_id=iv.bare_module_id) }}">{{ iv.bare_module_id }}</a>
+                        {% else %}
+                           <span>No Module ID</span>
+                        {% endif %}</p>
                         <p><strong>Comment:</strong>
-                        <span class="{% if not iv.comment %}text-light-gray{% endif %}">{{ iv.comment if iv.comment else "No Comment" }}</span>
+                          <span class="{% if not iv.comment %}text-light-gray{% endif %}">{{ iv.comment if iv.comment else "No Comment" }}</span>
                         </p>
                         <div class="tile-content">
-                            {{ file_utils.render_named_files(iv.named_files) }}
-                            {{ file_utils.render_files(iv.all_files) }}
+                          {{ file_utils.render_named_files(iv.named_files) }}
+                          {{ file_utils.render_files(iv.all_files) }}
+
+                        </div>
+                    </div>
+                    <!--Right side content-->
+                    <div class="tile-content">
+                        <div class="button-column">
+                            <!-- Update Button -->
+                            <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=iv.id) }}" class="btn btn-primary me-2">
+                                Update
+                            </a>
+
+                            <!-- Invalidate Button -->
+                            <form method="POST" action="{{ url_for('invalidate_entry', workflow_name=workflow_name, entry_id=iv.id) }}" onsubmit="return confirm('Are you sure you want to invalidate this entry?');" style="display:inline;">
+                                <button type="submit" class="btn btn-danger">Invalidate</button>
+                            </form>
                         </div>
                     </div>
                 </div>

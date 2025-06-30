@@ -84,37 +84,62 @@
         transform: scale(1.05);
     }
 
-    /* Tile Layout for Data Display */
-    .tile {
-        background-color: #ffffff;
-        border-radius: 10px;
-        box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
-        padding: 20px;
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 10px;
-        width: 100%;
-        box-sizing: border-box;
-        margin-bottom: 15px;
-    }
+/* Tile Layout for Data Display */
 
-    .tile-content {
-        display: flex;
-        flex-direction: column;
-    }
+.tile {
+  background-color: #ffffff;
+  border-radius: 10px;
+  box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
+  padding: 20px;
+  display: grid;
+  grid-template-columns: 45% 45% 10%;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 15px;
+  align-items: stretch;
+}
+.tile-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.tile h4 {
+    color: #007bff;
+    font-size: 20px;
+    font-weight: bold;
+}
 
-    .tile h4 {
-        color: #007bff;
-        font-size: 20px;
-        font-weight: bold;
-    }
+.tile-content p {
+    margin: 3px 0;
+    font-size: 16px;
+}
+.file-display-wrapper {
+  max-height: 120px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
 
-    .tile-content p {
-        margin: 3px 0;
-        font-size: 16px;
-    }
+.file-display img {
+  max-width: 150px;
+  max-height: 70px;
+  object-fit: cover;
+  border-radius: 6px;
+  cursor: pointer;
+}
 
-    /* Styling for Lists & Tables */
+.file-display .mb-2 {
+  max-width: 160px;
+  word-break: break-word;
+  font-size: 14px;
+}
+.button-column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+/* Styling for Lists & Tables */
     .file-list, .image-container, .text-container {
         margin-top: 5px;
         display: flex;
@@ -187,71 +212,60 @@
         }
     }
 
-    /* Adjust modal positioning to prevent overlap with header */
-    #imageModal {
-        display: none;
-        position: fixed;
-        z-index: 1000;
-        left: 0;
-        top: 0;
-        width: 100vw;
-        height: 100vh;
-        background-color: rgba(0, 0, 0, 0.8);
-        align-items: center;
-        justify-content: center;
-
+/* Outer modal container */
+  #imageModal {
+  display: none;
+  position: fixed;
+  z-index: 9999;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(24, 24, 24, 0.9);
+  justify-content: center;
+  align-items: center;
+  transition: opacity 0.4s ease, transform 0.4s ease;
+  opacity: 0;
+  transform: scale(0.60);
+     }
+   #imageModal.show {
+  display: flex !important;
+  opacity: 1;
+  transform: scale(1);
+}
+    #fullImage {
+  max-width: 80vw;
+  max-height: 80vh;
+  z-index: 1;
     }
 
-    #imageModal img#fullImage {
-        display: flex;
-        align-items: flex-start;   /* Align items to the top */
-        justify-content: center;
-        padding-top: 80px;
-        width: auto;
-        height: auto;
-        display: block;
-        max-width: 90vw;
-        max-height: 90vh;
-        object-fit: contain;
-    }
+    .nav-button {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 10px 16px;
+  background-color: rgba(54, 54, 54, 0.05);
+  color: white;
+  font-weight: bold;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 5px;
+  cursor: pointer;
+  z-index: 2;
+  backdrop-filter: blur(4px);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
 
-    .img-thumbnail {
-        width: 100px;
-        height: 70px;
-        transition: transform 0.3s ease;
-        margin: 4px;
-      }
+.nav-button:hover {
+  background-color: rgba(255, 255, 255, 0.15);
+}
+    .left-button {
+  left: 40px;
+  top: 45%;
+}
 
-    .img-thumbnail:hover {
-        transform: scale(1.1);
-    }
-
-
-    #textModal {
-        display: none;
-        position: fixed;
-        z-index: 1000;
-        left: 0;
-        top: 10vh;
-        width: 100%;
-        height: 90vh;
-        background-color: rgba(0, 0, 0, 0.8);
-        align-items: center;
-        justify-content: center;
-    }
-
-    .modal-content {
-        max-width: 90%;
-        max-height: 90%;
-        width: auto;
-        height: auto;
-        display: block;
-        margin: auto;
-        border-radius: 5px;
-        box-shadow: 0 0 20px rgba(0,0,0,0.5);
-      }
-
-
+.right-button {
+  right: 40px;
+  top: 45%;
+}
     /* Footer Styling */
     .footer {
         background: #007bff;
@@ -309,10 +323,97 @@
     .icon-button:hover {
         background-color: #d0e7ff;
     }
+/* styles for sort button*/
+.sort-wrapper {
+  position: absolute;
+  top: 210px;
+  left: 13px;
+  z-index: 9999;
+}
 
+.sort-button {
+  background-color: #e0e0e0;
+  color: #333;
+  padding: 5px 10px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  transition: background-color 0.3s ease;
+}
 
+.sort-button:hover {
+  background-color: #c8c8c8;
+}
 
+.sort-dropdown {
+  position: absolute;
+  top: 120%;
+  left: 0;
+
+  background: linear-gradient(to bottom right, #1f1f1f, #2c2c2c);
+  color: white;
+  min-width: 120px;
+  border-radius: 8px;
+  box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3);
+  z-index: 999;
+  padding: 6px 0;
+
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s linear 0.3s;
+}
+
+.sort-dropdown.show {
+  visibility: visible;
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay: 0s;
+}
+
+.sort-dropdown li {
+  padding: 6px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.sort-dropdown li:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.dropdown-header {
+  padding: 4px 12px;
+  font-size: 10px;
+  text-transform: uppercase;
+  color: #aaa;
+}
+
+.sort-divider {
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.2);
+  margin: 6px 0;
+}
+
+.sort-dropdown li .tick {
+  float: right;
+  color: rgb(255, 255, 255) !important;
+  font-weight: 700;
+  font-size: 14px;
+  font-family: sans-serif;
+  visibility: hidden;
+  line-height: 1;
+  transform: scale(1.1);
+  display: inline-block;
+}
+
+.sort-dropdown li.selected .tick {
+  visibility: visible !important;
+}
 </style>
+
+
 
 {% macro render_named_files(named_files) %}
     {% if named_files %}
@@ -339,47 +440,55 @@
 {% endmacro %}
 
 {% macro render_files(file_list) %}
-<div class="file-display d-flex flex-wrap gap-2">
-    {% if file_list %}
+  {% if file_list %}
+    {% set ns = namespace(uid=range(1000000, 9999999)|random) %}
+    {% set group_id = "group_" ~ ns.uid %}
+    <div class="file-display-wrapper">
+      <div class="file-display d-flex flex-wrap gap-2">
         {% for file in file_list %}
-            {% set mime = file.mime or '' %}
-            {% set ext = file.ext or '' %}
-
-            {% if 'image' in mime %}
-                <div class="mb-2">
-                    <img src="{{ file.url }}" alt="{{ file.name }}" onclick="openModal('{{ file.url }}')" class="img-thumbnail m-1" style="max-width: 150px; height: 70px; cursor: pointer;">
-                </div>
-
-            {% elif 'text' in mime %}
-                <div class="mb-2">
-                    <p>{{ file.name }}</p>
-                    <a onclick="fetchText('{{ file.url }}', '{{ file.name }}')"class="icon-button">📖 Preview</a>
-                    <a href="{{ file.url }}" class="icon-button">⬇Download</a>
-                </div>
-            {% elif ext == 'root'in mime %}
+          {% set mime = file.mime or '' %}
+          {% set ext = file.url.split('.')[-1].lower() %}
+          {% if 'image' in mime %}
             <div class="mb-2">
-                <strong>{{ file.name }}</strong>
-                <a href="/jsroot{{ file.url }}" target="_blank" class="icon-button">📖JSROOT</a>
+              <img
+                src="{{ file.url }}"
+                alt="{{ file.name }}"
+                onclick="openModal(this)"
+                class="img-thumbnail m-1 modal-thumb"
+                data-group="{{ group_id }}"
+                style="max-width: 150px; height: 70px; cursor: pointer;">
             </div>
-
-            {% else %}
-                <div class="mb-2">
-                    ⬇ <strong>{{ file.name }}</strong>
-                    <a href="{{ file.url }}" class="icon-button">⬇Download</a>
-                </div>
-            {% endif %}
+          {% elif 'text' in mime %}
+            <div class="mb-2">
+              <p>{{ file.name }}</p>
+              <a onclick="fetchText('{{ file.url }}', '{{ file.name }}')" class="icon-button">📖 Preview</a>
+              <a href="{{ file.url }}" class="icon-button">⬇Download</a>
+            </div>
+          {% elif ext == 'root' %}
+            <div class="mb-2">
+              <strong>{{ file.name }}</strong>
+              <a href="/jsroot{{ file.url }}" target="_blank" class="icon-button">📖JSROOT</a>
+            </div>
+          {% else %}
+            <div class="mb-2">
+              ⬇ <strong>{{ file.name }}</strong>
+              <a href="{{ file.url }}" class="icon-button">⬇Download</a>
+            </div>
+          {% endif %}
         {% endfor %}
-    {% else %}
-        <p class="text-light-gray">No Files</p>
-    {% endif %}
-</div>
-{% endmacro %}
+      </div> <!-- .file-display -->
+    </div> <!-- .file-display-wrapper -->
+  {% else %}
+    <p class="text-light-gray">No Files</p>
+  {% endif %}
 
-<!-- Modal for Image Popup -->
-<div id="imageModal" class="modal" onclick="closeModal()">
-    <span class="close">&times;</span>
-    <img  id="fullImage">
-</div>
+  <!-- Modal Viewer -->
+  <div id="imageModal" onclick="closeModal()" style="display: none;">
+    <button class="nav-button left-button" onclick="event.stopPropagation(); prevImage()">&lt; Prev</button>
+    <img id="fullImage" src="" onclick="event.stopPropagation()" />
+    <button class="nav-button right-button" onclick="event.stopPropagation(); nextImage()">Next &gt;</button>
+  </div>
+{% endmacro %}
 
 <!-- Modal for Text File Popup -->
 <div id="textModal" class="modal" onclick="closeTextModal(event)">
@@ -394,36 +503,222 @@
 
 
 <script>
-    function openModal(imageSrc) {
-        var modal = document.getElementById("imageModal");
-        var fullImage = document.getElementById("fullImage");
-        fullImage.src = imageSrc;
-        modal.style.display = "flex";
+let groupedModalImages = {};
+let currentGroup = null;
+let currentIndex = -1;
+
+window.addEventListener("load", () => {
+  const thumbnails = document.querySelectorAll(".modal-thumb");
+  groupedModalImages = {};
+
+  const modal = document.getElementById("imageModal");
+  if (modal) {
+    modal.style.display = "none";
+  }
+
+  if (thumbnails.length === 0) {
+    console.log("No image thumbnails found on this page. Modal will remain hidden.");
+    return;
+  }
+
+  thumbnails.forEach(img => {
+    const group = img.dataset.group || "default";
+    if (!groupedModalImages[group]) {
+      groupedModalImages[group] = [];
     }
 
-    function closeModal() {
-        document.getElementById("imageModal").style.display = "none";
+    if (!groupedModalImages[group].includes(img.src)) {
+      groupedModalImages[group].push(img.src);
     }
+  });
 
-    function fetchText(fileUrl, fileName) {
-        fetch(fileUrl)
-            .then(response => response.text())
-            .then(text => {
-                document.getElementById("textFileContent").textContent = text;
-                document.getElementById("textModal").style.display = "flex";
+  console.log("Grouped modal images:", groupedModalImages);
+});
+
+function openModal(imgElement) {
+  if (!imgElement || !imgElement.src) {
+    console.warn("openModal called with invalid image element.");
+    return;
+  }
+
+  const src = imgElement.src;
+  const group = imgElement.dataset.group || "default";
+  const groupImages = groupedModalImages[group] || [];
+
+  const index = groupImages.indexOf(src);
+  if (groupImages.length === 0 || index === -1) {
+    console.warn(`Modal will not open: group '${group}' has no valid image at index ${index}.`);
+    return;
+  }
+
+  currentGroup = group;
+  currentIndex = index;
+
+  const modal = document.getElementById("imageModal");
+  const fullImage = document.getElementById("fullImage");
+
+  if (modal && fullImage) {
+    fullImage.src = src;
+    modal.classList.add("show");
+    console.log(`Opened modal in group '${group}' at index ${index}`);
+  } else {
+    console.error("Modal elements not found in DOM.");
+  }
+}
+
+function closeModal() {
+  const modal = document.getElementById("imageModal");
+  const fullImage = document.getElementById("fullImage");
+
+  if (modal && fullImage) {
+    modal.classList.remove("show");
+    setTimeout(() => {
+    modal.style.display = "none";
+    }, 300);
+    fullImage.src = "";
+    currentIndex = -1;
+    currentGroup = null;
+    console.log("Modal closed.");
+  }
+}
+
+function nextImage() {
+  const groupImages = groupedModalImages[currentGroup] || [];
+  if (groupImages.length < 1) return;
+
+  currentIndex = (currentIndex + 1) % groupImages.length;
+  document.getElementById("fullImage").src = groupImages[currentIndex];
+  console.log(`Next image in '${currentGroup}': index ${currentIndex}`);
+}
+
+function prevImage() {
+  const groupImages = groupedModalImages[currentGroup] || [];
+  if (groupImages.length < 1) return;
+
+  currentIndex = (currentIndex - 1 + groupImages.length) % groupImages.length;
+  document.getElementById("fullImage").src = groupImages[currentIndex];
+  console.log(`Previous image in '${currentGroup}': index ${currentIndex}`);
+}
+
+function fetchText(fileUrl, fileName) {
+    fetch(fileUrl)
+        .then(response => response.text())
+         .then(text => {
+             document.getElementById("textFileContent").textContent = text;
+             document.getElementById("textModal").style.display = "flex";
             })
             .catch(error => {
                 document.getElementById("textFileContent").textContent = "Error loading file: " + fileName;
             });
-    }
+}
 
-    function closeTextModal(event) {
-        var modal = document.getElementById("textModal");
-        if (event.target === modal || event.target.classList.contains("close")) {
-            modal.style.display = "none";
-        }
+function closeTextModal(event) {
+    var modal = document.getElementById("textModal");
+    if (event.target === modal || event.target.classList.contains("close")) {
+        modal.style.display = "none";
     }
+}
 
+// JScript for sort button
+const dropdown = document.getElementById('sortDropdown');
+
+function toggleDropdown() {
+  dropdown.classList.toggle('show');
+}
+
+// Keep this block as requested
+window.addEventListener('click', function(e) {
+  if (!e.target.closest('.sort-wrapper')) {
+    dropdown.classList.remove('show');
+  }
+});
+
+let selectedSortField = null;
+let selectedSortOrder = null;
+
+document.addEventListener("DOMContentLoaded", function () {
+  const dropdown = document.getElementById("sortDropdown");
+  const sortFields = document.querySelectorAll(".sort-field");
+  const sortOrders = document.querySelectorAll(".sort-order");
+
+  // Load current selections from URL
+  const params = new URLSearchParams(window.location.search);
+  selectedSortField = params.get("sort_by");
+  selectedSortOrder = params.get("order");
+
+  // Highlight the current selections (add .selected class)
+  if (selectedSortField) {
+    sortFields.forEach(field => {
+      if (field.dataset.sort === selectedSortField) {
+        field.classList.add("selected");
+      }
+    });
+  }
+
+  if (selectedSortOrder) {
+    sortOrders.forEach(order => {
+      if (order.dataset.order === selectedSortOrder) {
+        order.classList.add("selected");
+      }
+    });
+  }
+
+  // Handle sort field clicks
+  sortFields.forEach(item => {
+    item.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (item.classList.contains("selected")) {
+        item.classList.remove("selected");
+        selectedSortField = null;
+      } else {
+        sortFields.forEach(f => f.classList.remove("selected"));
+        item.classList.add("selected");
+        selectedSortField = item.dataset.sort;
+      }
+
+      maybeApplySort();
+    });
+  });
+
+  // Handle sort order clicks
+  sortOrders.forEach(item => {
+    item.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (item.classList.contains("selected")) {
+        item.classList.remove("selected");
+        selectedSortOrder = null;
+      } else {
+        sortOrders.forEach(o => o.classList.remove("selected"));
+        item.classList.add("selected");
+        selectedSortOrder = item.dataset.order;
+      }
+
+      maybeApplySort();
+    });
+  });
+
+  // Close dropdown on outside click
+  const button = document.querySelector(".sort-button");
+  window.addEventListener("click", function (e) {
+    if (!dropdown.contains(e.target) && !button.contains(e.target)) {
+      dropdown.classList.remove("show");
+    }
+  });
+});
+
+// Helper function to reload page with selected sort params
+function maybeApplySort() {
+  if (selectedSortField && selectedSortOrder) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("sort_by", selectedSortField);
+    url.searchParams.set("order", selectedSortOrder);
+    window.location.href = url.toString(); // Only reloads when both selected
+  }
+}
     src="https://root.cern/js/latest/scripts/JSRoot.core.js"
 
 </script>

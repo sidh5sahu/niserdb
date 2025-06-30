@@ -35,11 +35,12 @@
                       <p><strong>User:</strong> {{ bonding.username }}</p>
                       <p><strong>Jig:</strong> {{ bonding.jig_name }}</p>
                       <p><strong>Bond Wire:</strong> {{ bonding.bond_wire_spool }}</p>
+		      <p><strong>Wire Bonder Wedge Tool:</strong> {{ bonding.wire_bonder_wedge_tool }}</p>
                   </div>
 
                   <div class="tile-content">
-		      <p><strong>Wire Bonder Wedge Tool:</strong> {{ bonding.wire_bonder_wedge_tool }}</p>
                       <p><strong>Station:</strong> {{ bonding.station_name }}</p>
+                      <p><strong>Working DateTime:</strong> {{ bonding.working_datetime }}</p>
                       <p><strong>ID:</strong> {{ bonding.test_id }}</p>
                       <p><strong>Comment:</strong>
                         <span class="{% if not bonding.comment %}text-light-gray{% endif %}">
@@ -48,8 +49,21 @@
                     </p>
 
                     {{ file_utils.render_files(bonding.all_files) }}
+                    </div>
 
-                  </div>
+                    <div class="tile-content">
+                        <div class="button-column">
+                            <!-- Update Button -->
+                            <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=bonding.test_id) }}" class="btn btn-primary me-2">
+                                Update
+                            </a>
+
+                            <!-- Invalidate Button -->
+                            <form method="POST" action="{{ url_for('invalidate_entry', workflow_name=workflow_name, entry_id=bonding.test_id) }}" onsubmit="return confirm('Are you sure you want to invalidate this entry?');" style="display:inline;">
+                                <button type="submit" class="btn btn-danger">Invalidate</button>
+                            </form>
+                        </div>
+                    </div>
               </div>
               {% endfor %}
           </div>

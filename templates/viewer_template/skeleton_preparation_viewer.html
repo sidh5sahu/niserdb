@@ -1,11 +1,29 @@
 {% extends "postlogin_base.html" %}
 
 {% block content %}
+<script>
+window.dependencyStatus = {
+  "Skeleton Test": {
+    {% for prep in skeleton_preparation %}
+      "{{ prep.skeleton_skeleton_id }}": "{{ 'true' if prep.skeleton_test_invalidated else 'false' }}"{% if not loop.last %},{% endif %}
+    {% endfor %}
+  }
+};
+
+window.skeletonToModuleMap = {
+  {% for prep in skeleton_preparation %}
+    "{{ prep.skeleton_skeleton_id }}": "{{ prep.module_id or '' }}"{% if not loop.last %},{% endif %}
+  {% endfor %}
+};
+</script>
+<script src="{{ url_for('static', filename='js/dependency_checker.js') }}"></script>
 
 <head>
   <meta charset="UTF-8">
   <title>Skeleton Preparation Information</title>
   {% include "common_styles.html" %}
+
+
 </head>
 <body>
 
@@ -23,6 +41,7 @@
           <div class="tile-container">
               {% for skeleton in skeleton_preparation %}
               <div class="tile">
+                  <!-- Left Side Content -->
                   <div class="tile-content">
                       <h4>Skeleton ID: {{ skeleton.skeleton_skeleton_id }}</h4>
                       <p><strong>User:</strong> {{ skeleton.username }}</p>
@@ -34,6 +53,7 @@
                       <p><strong>VTRX ID:</strong> {{ skeleton.vtrx_name }}</p>
                   </div>
 
+                  <!-- Middle Content -->
                   <div class="tile-content">
                     <h4>
                         <span class="{% if not skeleton.module_id %}text-light-gray{% else %}text-primary{% endif %}">Module ID:</span>
@@ -49,16 +69,40 @@
                     </h4>
 
                      <p><strong>ID:</strong> {{ skeleton.skeleton_id }}</p>
-
-                      <p><strong>Carrier ID:</strong> {{ skeleton.carrier_name }}</p>
+                      <p><strong>Skeleton Carrier ID:</strong> {{ skeleton.carrier_name }}</p>
                       <p><strong>Bending Tool SEH:</strong> {{ skeleton.bending_tool_seh_name }}</p>
                       <p><strong>Bending Tool GB:</strong> {{ skeleton.bending_tool_gb_name }}</p>
                       <p><strong>Ground Balancer:</strong> {{ skeleton.gb_name }}</p>
                       <p><strong>Comment:</strong>
-                        <span class="{% if not skeleton.comment %}text-light-gray{% endif %}">
-                            {{ skeleton.comment if skeleton.comment else "No Comment" }}
+                        <span class="{% if not skeleton.skeleton_comment %}text-light-gray{% endif %}">
+                            {{ skeleton.skeleton_comment if skeleton.skeleton_comment else "No Comment" }}
                         </span>
                     </p>
+                  </div>
+                  <!-- Right Side Content -->
+                  <div class="tile-content">
+                    <div class="button-column">
+                        <!-- Update Button -->
+                        <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=skeleton.skeleton_id) }}" class="btn btn-primary me-2">
+                            Update
+                        </a>
+
+                        <form method="POST"
+                            class="invalidate-form"
+                            data-module-id="{{ skeleton.skeleton_skeleton_id }}"
+                            action="{{ url_for('invalidate_entry',
+                                                workflow_name=workflow_name,
+                                                entry_id=skeleton.skeleton_id) }}"
+                            onsubmit="return confirm('Are you sure you want to invalidate this entry?');"
+                            style="display:inline;">
+
+                        <!-- keeps user on same filter after success -->
+                        <input type="hidden" name="next" value="{{ request.full_path }}">
+
+                        <button type="submit" class="btn btn-danger">Invalidate</button>
+                        </form>
+
+                    </div>
                   </div>
               </div>
               {% endfor %}

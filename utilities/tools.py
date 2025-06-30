@@ -107,9 +107,9 @@ def get_sensor_iv_tests():
     try:
         cursor.execute(
             """
-            SELECT i.id, i.iv_csv, i.files, i.comment, i.datetime_id, i.user_id, i.sensor_id, i.station_id, i.temp_humi_dewid,
-            s.sensor_position, s.sensor_orientation, 
-        
+            SELECT i.id, i.iv_csv, i.files, i.comment, i.datetime_id, i.user_id, i.sensor_id, i.station_id, i.temp_humi_dewid, i.valid,
+            s.sensor_position, s.sensor_orientation,
+
                    COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
                    COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
                    COALESCE(s.sensor_id, 'Unknown Sensor') AS sensor_name,
@@ -121,6 +121,9 @@ def get_sensor_iv_tests():
             FROM IVTable i
             LEFT JOIN DateTimeTable d ON i.datetime_id = d.id
             LEFT JOIN SensorTable s ON i.sensor_id = s.id
+            LEFT JOIN SensorGluingTable sg ON s.id = sg.top_sensor_id OR s.id = sg.bottom_sensor_id
+            LEFT JOIN HybridGluingTable hg ON sg.id = hg.sensor_gluing_id
+            LEFT JOIN ModuleFinalTable mf ON hg.id = mf.hybrid_gluing_id
             LEFT JOIN UserTable u ON i.user_id = u.id
             LEFT JOIN StationTable st ON i.station_id = st.id
             LEFT JOIN TempHumiDewTable th ON i.temp_humi_dewid = th.id
@@ -170,7 +173,7 @@ def get_sensor_hv_isolation_tests():
     try:
         cursor.execute(
             """
-            SELECT i.id, i.hv_csv, i.files, i.comment, i.datetime_id, i.user_id, i.sensor_id, i.station_id, i.temp_humi_dewid,
+            SELECT i.id, i.hv_csv, i.files, i.comment, i.datetime_id, i.user_id, i.sensor_id, i.station_id, i.temp_humi_dewid, i.valid,
             s.sensor_position, s.sensor_orientation,
                    COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
                    COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
@@ -192,7 +195,7 @@ def get_sensor_hv_isolation_tests():
 
         results = cursor.fetchall()
         columns = [desc[0] for desc in cursor.description]
-        print("Columns Retrieved:", columns)
+        print("Columns Retrieved In Sensor HV Isolation Test:", columns)
         print("Total Records Retrieved:", len(results))
 
         for row in results:
@@ -235,7 +238,7 @@ def get_needle_metrology():
     try:
         cursor.execute(
             """
-            SELECT n.id, n.user_id, n.delta_x, n.delta_y, n.rotation, n.top_csv_file, n.bottom_csv_file, n.files, n.comment,
+            SELECT n.id, n.user_id, n.delta_x, n.delta_y, n.rotation, n.top_csv_file, n.bottom_csv_file, n.files, n.comment, n.valid,
                    n.datetime_id, n.temp_humi_dew_id, n.sensor_gluing_id, n.jig_id, n.station_id,
                    th.temperature, th.dew_point, th.humidity, sg.bare_module_id,
                    COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
@@ -257,7 +260,7 @@ def get_needle_metrology():
 
         results = cursor.fetchall()
         columns = [desc[0] for desc in cursor.description]
-        print("Columns Retrieved:", columns)
+        print("Columns Retrieved in Needle Metrology:", columns)
         print("Total Records Retrieved:", len(results))
 
         for row in results:
@@ -331,7 +334,7 @@ def get_skeleton_tests(fetch_only_skeleton=False):
                     s.comment AS skeleton_comment, s.user_id AS skeleton_user_id,
                     s.datetime_id AS skeleton_datetime_id, s.temp_humi_id AS skeleton_temp_humi_id,
                     s.vtrx_id, s.carrier_id, s.bending_tool_seh_id, s.bending_tool_gb_id,
-                    s.ground_balancer_id, s.feh_R_id, s.feh_L_id, s.seh_id,
+                    s.ground_balancer_id, s.feh_R_id, s.feh_L_id, s.seh_id,s.valid,
                     th.temperature, th.dew_point, th.humidity, hg.module_id,
 
                     COALESCE(fehL.feh_id, 'Unknown FEH Left') AS feh_left_name,
@@ -373,7 +376,7 @@ def get_skeleton_tests(fetch_only_skeleton=False):
                     st.files AS test_files, st.comment AS test_comment,
                     st.user_id AS test_user_id, st.datetime_id AS test_datetime_id,
                     st.temp_humi_id AS test_temp_humi_id, st.skeleton_id AS test_skeleton_id,
-                    st.station_id AS test_station_id,
+                    st.station_id AS test_station_id,st.valid,
 
                     s.id AS skeleton_id, s.skeleton_id AS skeleton_skeleton_id,
                     s.comment AS skeleton_comment, s.user_id AS skeleton_user_id,
@@ -477,7 +480,7 @@ def get_kapton_gluing_data():
                    kg.date_time_id AS test_datetime_id, kg.user_id, kg.temp_humi_dew_id,
                    kg.sensor_id, kg.glue_part_A_id, kg.glue_part_B_id,
                    kg.kapton_long_strips_id, kg.kapton_short_strips_id,
-                   kg.jig_id, kg.station_id,
+                   kg.jig_id, kg.station_id, kg.valid,
                    s.sensor_position, s.sensor_orientation,
 
                    COALESCE(u.username, 'Unknown User') AS username,
@@ -505,7 +508,7 @@ def get_kapton_gluing_data():
 
         results = cursor.fetchall()
         columns = [desc[0] for desc in cursor.description]
-        print("Columns Retrieved:", columns)
+        print("Columns Retrieved in Kapton Gluing:", columns)
         print("Total Records Retrieved:", len(results))
 
         for row in results:
@@ -547,10 +550,10 @@ def get_sensor_hv_tail_bonding():
         cursor.execute(
             """
             SELECT
-                sb.id AS test_id, sb.comment AS test_comment, sb.files AS test_files,
+                sb.id AS test_id, sb.comment , sb.files AS test_files,
                 sb.user_id AS test_user_id, sb.date_time_id AS test_datetime_id,
                 sb.temp_humi_dew_id AS test_temp_humi_dew_id, sb.sensor_id AS test_sensor_id,
-                sb.jig_id AS test_jig_id, sb.bond_wire_id AS test_bond_wire_id,
+                sb.jig_id AS test_jig_id, sb.bond_wire_id AS test_bond_wire_id, sb.valid,
                 sb.wire_bonder_wedge_tool_id AS test_wire_bonder_wedge_tool_id, sb.station_id AS test_station_id,
 
                 s.sensor_id,
@@ -623,7 +626,7 @@ def get_sensor_hv_tail_encapsulation():
                 se.date_time_id AS test_datetime_id, se.user_id AS test_user_id,
                 se.temp_humi_dew_id AS test_temp_humi_dew_id,
                 se.sensor_id AS test_sensor_id, se.jig_id AS test_jig_id,
-                se.glue_part_A_id AS test_glue_part_A_id,
+                se.glue_part_A_id AS test_glue_part_A_id, se.valid,
                 se.glue_part_B_id AS test_glue_part_B_id, se.station_id AS test_station_id,
                 s.sensor_position, s.sensor_orientation,
 
@@ -701,7 +704,7 @@ def get_noise_test():
         cursor.execute(
             """
             SELECT
-                nt.id AS test_id, nt.arduino_yml_file, nt.hv_yml_file, nt.lv_yml_file, nt.iv_yml_file, nt.root_file, nt.gipht_version, nt.run_type,
+                nt.id AS test_id, nt.arduino_yml_file, nt.hv_yml_file, nt.lv_yml_file, nt.iv_yml_file, nt.root_file, nt.gipht_version, nt.run_type, nt.valid,
                 nt.comment AS test_comment, nt.files AS test_files,
                 nt.user_id AS test_user_id, nt.date_time_id AS test_datetime_id,
                 nt.temp_humi_dew_id AS test_temp_humi_dew_id, nt.hybrid_gluing_id AS test_hybrid_gluing_id,
@@ -781,21 +784,22 @@ def get_hybrid_gluing():
         """
         SELECT
             hg.id AS test_id, hg.module_id, hg.glue_prepared_at, hg.files AS test_files,
-            hg.comment AS test_comment, hg.user_id, hg.datetime_id,
+            hg.comment AS test_comment, hg.user_id, hg.datetime_id, hg.valid,
             hg.temp_humi_dew_id AS test_temp_humi_dew_id, hg.glue_part_A_id, hg.glue_part_B_id,
-            hg.sensor_gluing_id, hg.skeleton_id, hg.jig_id, hg.station_id,
+            hg.sensor_gluing_id, hg.skeleton_id, hg.jig_id, hg.station_id, s.sensor_position, s.sensor_orientation, hg.module_carrier_id,
+
 
             st.station_name, u.username, th.temperature, th.dew_point, th.humidity,
             sk.skeleton_id,sk.vtrx_id AS sk_vtrx_id,sk.carrier_id,sk.bending_tool_seh_id,sk.bending_tool_gb_id,sk.ground_balancer_id AS sk_ground_balancer_id,sk.feh_R_id AS sk_feh_r_id,sk.feh_L_id AS sk_feh_l_id,sk.seh_id AS sk_seh_id,j.name, sg.bare_module_id,
 
             COALESCE(top_sensor.sensor_id, 'Unknown Top Sensor') AS top_sensor_name,
             COALESCE(bottom_sensor.sensor_id, 'Unknown Bottom Sensor') AS bottom_sensor_name,
-
             COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
             COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
 
             COALESCE(gA.glue_batch_id, 'Unknown Glue Batch A') AS glue_part_A_batch,
             COALESCE(gB.glue_batch_id, 'Unknown Glue Batch B') AS glue_part_B_batch,
+            COALESCE(mc.module_carrier_id, 'Unknown Module Carrier ID') AS modue_carrier_name,
             COALESCE(fehL.feh_id, 'Unknown FEH Left') AS feh_left_name,
             COALESCE(fehR.feh_id, 'Unknown FEH Right') AS feh_right_name,
             COALESCE(seh.seh_id, 'Unknown SEH') AS seh_name,
@@ -804,6 +808,7 @@ def get_hybrid_gluing():
 
             FROM HybridGluingTable hg
             LEFT JOIN DateTimeTable d ON hg.datetime_id = d.id
+            LEFT JOIN SensorTable s ON hg.sensor_gluing_id = s.id
             LEFT JOIN StationTable st ON hg.station_id = st.id
             LEFT JOIN UserTable u ON hg.user_id = u.id
             LEFT JOIN SensorGluingTable sg ON hg.sensor_gluing_id = sg.id
@@ -815,8 +820,8 @@ def get_hybrid_gluing():
             LEFT JOIN SEHTable seh ON sk.seh_id = seh.id
             LEFT JOIN VTRXTable vtrx ON sk.vtrx_id = vtrx.id
             LEFT JOIN GroundBalancerTable groundb ON sk.ground_balancer_id = groundb.id
-
             LEFT JOIN JigTable j ON hg.jig_id = j.id
+            LEFT JOIN ModuleCarrierTable mc ON hg.module_carrier_id = mc.id
             LEFT JOIN GlueTable gA ON hg.glue_part_A_id = gA.id
             LEFT JOIN GlueTable gB ON hg.glue_part_B_id = gB.id
             LEFT JOIN TempHumiDewTable th ON hg.temp_humi_dew_id = th.id
@@ -827,7 +832,7 @@ def get_hybrid_gluing():
     results = cursor.fetchall()
     columns = [desc[0] for desc in cursor.description]
 
-    print("Columns Retrieved:", columns)
+    print("Columns Retrieved Hybrid Gluing:", columns)
     print("Total Records Retrieved:", len(results))
 
     for row in results:
@@ -869,11 +874,12 @@ def get_sensor_gluing_data():
     cursor.execute(
         """
         SELECT
-            sg.id AS test_id, sg.bare_module_id, sg.module_spacing, sg.cooling_point, sg.glue_prepared_at, sg.files AS test_files,
+            sg.id AS test_id, sg.bare_module_id, sg.module_spacing, sg.cooling_point, sg.glue_prepared_at, sg.files AS test_files, sg.valid,
             sg.comment AS test_comment, sg.user_id, sg.datetimeid AS test_datetime_id,
             sg.temp_humi_dewid AS test_temp_humi_dew_id, sg.top_sensor_id, sg.bottom_sensor_id,
             sg.main_bridge_R_id, sg.main_bridge_L_id, sg.stump_bridge_seh_id, sg.stump_bridge_gb_id,
-            sg.jig_id, sg.glue_part_A_id, sg.glue_part_B_id, sg.station_id,
+            sg.jig_id, sg.glue_part_A_id, sg.glue_part_B_id, sg.station_id, s.sensor_position, s.sensor_orientation,
+
 
             st.station_name, u.username, s.sensor_id AS top_sensor_name, s2.sensor_id AS bottom_sensor_name,j.name AS jig_name, th.temperature, th.dew_point, th.humidity,
             COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
@@ -934,7 +940,7 @@ def get_pull_test_data():
         """
         SELECT
             pt.id AS test_id,
-            pt.comment AS test_comment, pt.user_id, pt.date_time_id AS test_datetime_id, pt.quadrant AS quadrant, pt.excel_file AS excel_file,
+            pt.comment AS test_comment, pt.user_id, pt.date_time_id AS test_datetime_id, pt.quadrant AS quadrant, pt.excel_file AS excel_file, pt.valid,
             pt.temp_humi_dew_id AS test_temp_humi_dew_id, pt.files, j.name AS jig_name, hg.id AS hybrid_gluing,
             pt.station_id, th.temperature, th.dew_point, th.humidity,hg.module_id,
             COALESCE(st.station_name, 'Unknown Station') AS station_name,
@@ -1005,7 +1011,7 @@ def get_module_final_data():
         SELECT
             mf.id AS module_final_id, mf.module_name, mf.production_date,
             mf.files AS module_final_files, mf.comment AS module_final_comment,
-            mf.user_id AS module_final_user_id,
+            mf.user_id AS module_final_user_id, mf.valid,
             COALESCE(u.username, 'Unknown User') AS module_final_username,  -- Include username
             COALESCE(strftime('%Y-%m-%d %H:%M', dt.working_datetime), 'N/A') AS module_final_working_datetime,
             COALESCE(strftime('%Y-%m-%d %H:%M', dt.record_insertion_datetime), 'N/A') AS module_final_record_insertion_datetime,
