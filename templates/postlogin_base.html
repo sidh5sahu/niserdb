@@ -82,6 +82,7 @@
             display: flex;
             flex-direction: column;
             justify-content: space-between;
+             padding-top: 70px;
         }
 
         .main-content {
@@ -208,6 +209,22 @@
             </div>
         </div>
     </nav>
+
+<!-- Sort Button for Workflow Viewer-->
+{% set sort_enabled = sort_enabled | default(false) %}
+{% if sort_enabled %}
+  <div class="sort-wrapper">
+    <button class="sort-button" onclick="toggleDropdown()">Sort ⬍</button>
+    <ul class="sort-dropdown" id="sortDropdown">
+      <li class="dropdown-header">Sort by</li>
+      <li class="sort-field" data-sort="date">Date <span class="tick">&#x2713;</span></li>
+      <div class="sort-divider"></div>
+      <li class="dropdown-header">Order</li>
+      <li class="sort-order" data-order="asc">Ascending <span class="tick">&#x2713;</span></li>
+      <li class="sort-order" data-order="desc">Descending <span class="tick">&#x2713;</span></li>
+    </ul>
+  </div>
+{% endif %}
 
     <!-- Page Content Wrapper -->
     <div class="content-wrapper">

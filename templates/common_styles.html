@@ -86,22 +86,22 @@
 
     /* Tile Layout for Data Display */
     .tile {
-        background-color: #ffffff;
-        border-radius: 10px;
-        box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
-        padding: 20px;
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 10px;
-        width: 100%;
-        box-sizing: border-box;
-        margin-bottom: 15px;
-    }
+  background-color: #ffffff;
+  border-radius: 10px;
+  box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
+  padding: 20px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 15px;
+}
 
     .tile-content {
-        display: flex;
-        flex-direction: column;
-    }
+  display: flex;
+  flex-direction: column;
+}
 
     .tile h4 {
         color: #007bff;
@@ -187,17 +187,25 @@
         }
     }
 
-    /* Outer modal container */
-   #imageModal {
+/* Outer modal container */
+  #imageModal {
   display: none;
   position: fixed;
   z-index: 9999;
   top: 0; left: 0;
   width: 100%;
   height: 100%;
-  background-color: rgba(0,0,0,0.9);
+  background-color: rgba(24, 24, 24, 0.9);
   justify-content: center;
   align-items: center;
+  transition: opacity 0.4s ease, transform 0.4s ease;
+  opacity: 0;
+  transform: scale(0.60);
+     }
+   #imageModal.show {
+  display: flex !important;
+  opacity: 1;
+  transform: scale(1);
 }
     #fullImage {
   max-width: 80vw;
@@ -210,24 +218,29 @@
   top: 50%;
   transform: translateY(-50%);
   padding: 10px 16px;
-  background-color: dodgerblue;
+  background-color: rgba(54, 54, 54, 0.05);
   color: white;
   font-weight: bold;
-  border: none;
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 5px;
   cursor: pointer;
   z-index: 2;
+  backdrop-filter: blur(4px);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
 
-    }
-
+.nav-button:hover {
+  background-color: rgba(255, 255, 255, 0.15);
+}
     .left-button {
-  left: 5px;
-    }
+  left: 40px;
+  top: 45%;
+}
 
-    .right-button {
-  right: 5px;
-    }
-
+.right-button {
+  right: 40px;
+  top: 45%;
+}
     /* Footer Styling */
     .footer {
         background: #007bff;
@@ -285,10 +298,97 @@
     .icon-button:hover {
         background-color: #d0e7ff;
     }
+/* styles for sort button*/
+.sort-wrapper {
+  position: absolute;
+  top: 210px;
+  left: 13px;
+  z-index: 9999;
+}
 
+.sort-button {
+  background-color: #e0e0e0;
+  color: #333;
+  padding: 5px 10px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  transition: background-color 0.3s ease;
+}
 
+.sort-button:hover {
+  background-color: #c8c8c8;
+}
 
+.sort-dropdown {
+  position: absolute;
+  top: 120%;
+  left: 0;
+
+  background: linear-gradient(to bottom right, #1f1f1f, #2c2c2c);
+  color: white;
+  min-width: 120px;
+  border-radius: 8px;
+  box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3);
+  z-index: 999;
+  padding: 6px 0;
+
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s linear 0.3s;
+}
+
+.sort-dropdown.show {
+  visibility: visible;
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay: 0s;
+}
+
+.sort-dropdown li {
+  padding: 6px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.sort-dropdown li:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.dropdown-header {
+  padding: 4px 12px;
+  font-size: 10px;
+  text-transform: uppercase;
+  color: #aaa;
+}
+
+.sort-divider {
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.2);
+  margin: 6px 0;
+}
+
+.sort-dropdown li .tick {
+  float: right;
+  color: rgb(255, 255, 255) !important;
+  font-weight: 700;
+  font-size: 14px;
+  font-family: sans-serif;
+  visibility: hidden;
+  line-height: 1;
+  transform: scale(1.1);
+  display: inline-block;
+}
+
+.sort-dropdown li.selected .tick {
+  visibility: visible !important;
+}
 </style>
+
+
 
 {% macro render_named_files(named_files) %}
     {% if named_files %}
@@ -435,7 +535,7 @@ function openModal(imgElement) {
 
   if (modal && fullImage) {
     fullImage.src = src;
-    modal.style.display = "flex";
+    modal.classList.add("show");
     console.log(`Opened modal in group '${group}' at index ${index}`);
   } else {
     console.error("Modal elements not found in DOM.");
@@ -447,7 +547,10 @@ function closeModal() {
   const fullImage = document.getElementById("fullImage");
 
   if (modal && fullImage) {
+    modal.classList.remove("show");
+    setTimeout(() => {
     modal.style.display = "none";
+    }, 300);
     fullImage.src = "";
     currentIndex = -1;
     currentGroup = null;
@@ -492,6 +595,106 @@ function closeTextModal(event) {
     }
 }
 
+// JScript for sort button
+const dropdown = document.getElementById('sortDropdown');
+
+function toggleDropdown() {
+  dropdown.classList.toggle('show');
+}
+
+// Keep this block as requested
+window.addEventListener('click', function(e) {
+  if (!e.target.closest('.sort-wrapper')) {
+    dropdown.classList.remove('show');
+  }
+});
+
+let selectedSortField = null;
+let selectedSortOrder = null;
+
+document.addEventListener("DOMContentLoaded", function () {
+  const dropdown = document.getElementById("sortDropdown");
+  const sortFields = document.querySelectorAll(".sort-field");
+  const sortOrders = document.querySelectorAll(".sort-order");
+
+  // Load current selections from URL
+  const params = new URLSearchParams(window.location.search);
+  selectedSortField = params.get("sort_by");
+  selectedSortOrder = params.get("order");
+
+  // Highlight the current selections (add .selected class)
+  if (selectedSortField) {
+    sortFields.forEach(field => {
+      if (field.dataset.sort === selectedSortField) {
+        field.classList.add("selected");
+      }
+    });
+  }
+
+  if (selectedSortOrder) {
+    sortOrders.forEach(order => {
+      if (order.dataset.order === selectedSortOrder) {
+        order.classList.add("selected");
+      }
+    });
+  }
+
+  // Handle sort field clicks
+  sortFields.forEach(item => {
+    item.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (item.classList.contains("selected")) {
+        item.classList.remove("selected");
+        selectedSortField = null;
+      } else {
+        sortFields.forEach(f => f.classList.remove("selected"));
+        item.classList.add("selected");
+        selectedSortField = item.dataset.sort;
+      }
+
+      maybeApplySort();
+    });
+  });
+
+  // Handle sort order clicks
+  sortOrders.forEach(item => {
+    item.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (item.classList.contains("selected")) {
+        item.classList.remove("selected");
+        selectedSortOrder = null;
+      } else {
+        sortOrders.forEach(o => o.classList.remove("selected"));
+        item.classList.add("selected");
+        selectedSortOrder = item.dataset.order;
+      }
+
+      maybeApplySort();
+    });
+  });
+
+  // Close dropdown on outside click
+  const button = document.querySelector(".sort-button");
+  window.addEventListener("click", function (e) {
+    if (!dropdown.contains(e.target) && !button.contains(e.target)) {
+      dropdown.classList.remove("show");
+    }
+  });
+});
+
+// Helper function to reload page with selected sort params
+function maybeApplySort() {
+  if (selectedSortField && selectedSortOrder) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("sort_by", selectedSortField);
+    url.searchParams.set("order", selectedSortOrder);
+    window.location.href = url.toString(); // Only reloads when both selected
+  }
+}
     src="https://root.cern/js/latest/scripts/JSRoot.core.js"
 
 </script>

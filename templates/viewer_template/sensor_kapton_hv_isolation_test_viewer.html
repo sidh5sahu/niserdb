@@ -31,7 +31,7 @@
                         </a></h4>
 			<p><strong>Sensor Position:</strong> {{ hv.sensor_position }}</p>
                         <p><strong>Sensor Orientation:</strong> {{ hv.sensor_orientation }}</p>
-                        <p><strong>Date:</strong> {{ hv.record_insertion_datetime }}</p>
+                        <p><strong>Working DateTime:</strong> {{ hv.working_datetime }}</p>
                         <p><strong>User:</strong> {{ hv.username }}</p>
                         <p><strong>Temperature/Humidity/Dew Point:</strong> {{ hv.temperature }} °C / {{ hv.humidity }} % / {{ hv.dew_point }} °C</p>
 			<p><strong>Station:</strong> {{ hv.station_name }}</p>
@@ -47,8 +47,8 @@
                         <div class="tile-content">
                             {{ file_utils.render_named_files(hv.named_files) }}
                             {{ file_utils.render_files(hv.all_files) }}
-			    
-                           
+
+
                         </div>
                         <div class="d-flex align-items-center">
                             <!-- Update Button -->
