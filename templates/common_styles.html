@@ -84,37 +84,62 @@
         transform: scale(1.05);
     }
 
-    /* Tile Layout for Data Display */
-    .tile {
+/* Tile Layout for Data Display */
+
+.tile {
   background-color: #ffffff;
   border-radius: 10px;
   box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
   padding: 20px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 45% 45% 10%;
   gap: 10px;
   width: 100%;
   box-sizing: border-box;
   margin-bottom: 15px;
+  align-items: stretch;
 }
-
-    .tile-content {
+.tile-content {
   display: flex;
   flex-direction: column;
+  height: 100%;
+}
+.tile h4 {
+    color: #007bff;
+    font-size: 20px;
+    font-weight: bold;
 }
 
-    .tile h4 {
-        color: #007bff;
-        font-size: 20px;
-        font-weight: bold;
-    }
+.tile-content p {
+    margin: 3px 0;
+    font-size: 16px;
+}
+.file-display-wrapper {
+  max-height: 120px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
 
-    .tile-content p {
-        margin: 3px 0;
-        font-size: 16px;
-    }
+.file-display img {
+  max-width: 150px;
+  max-height: 70px;
+  object-fit: cover;
+  border-radius: 6px;
+  cursor: pointer;
+}
 
-    /* Styling for Lists & Tables */
+.file-display .mb-2 {
+  max-width: 160px;
+  word-break: break-word;
+  font-size: 14px;
+}
+.button-column {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+/* Styling for Lists & Tables */
     .file-list, .image-container, .text-container {
         margin-top: 5px;
         display: flex;
@@ -418,52 +443,51 @@
   {% if file_list %}
     {% set ns = namespace(uid=range(1000000, 9999999)|random) %}
     {% set group_id = "group_" ~ ns.uid %}
-    <div class="file-display d-flex flex-wrap gap-2">
-      {% for file in file_list %}
-        {% set mime = file.mime or '' %}
-        {% if 'image' in mime %}
-          <div class="mb-2">
-            <img
-              src="{{ file.url }}"
-              alt="{{ file.name }}"
-              onclick="openModal(this)"
-              class="img-thumbnail m-1 modal-thumb"
-              data-group="{{ group_id }}"
-              style="max-width: 150px; height: 70px; cursor: pointer;">
-          </div>
-
-            {% elif 'text' in mime %}
-                <div class="mb-2">
-                    <p>{{ file.name }}</p>
-                    <a onclick="fetchText('{{ file.url }}', '{{ file.name }}')"class="icon-button">📖 Preview</a>
-                    <a href="{{ file.url }}" class="icon-button">⬇Download</a>
-                </div>
-            {% elif ext == 'root'in mime %}
+    <div class="file-display-wrapper">
+      <div class="file-display d-flex flex-wrap gap-2">
+        {% for file in file_list %}
+          {% set mime = file.mime or '' %}
+          {% set ext = file.url.split('.')[-1].lower() %}
+          {% if 'image' in mime %}
             <div class="mb-2">
-                <strong>{{ file.name }}</strong>
-                <a href="/jsroot{{ file.url }}" target="_blank" class="icon-button">📖JSROOT</a>
+              <img
+                src="{{ file.url }}"
+                alt="{{ file.name }}"
+                onclick="openModal(this)"
+                class="img-thumbnail m-1 modal-thumb"
+                data-group="{{ group_id }}"
+                style="max-width: 150px; height: 70px; cursor: pointer;">
             </div>
-
-            {% else %}
-                <div class="mb-2">
-                    ⬇ <strong>{{ file.name }}</strong>
-                    <a href="{{ file.url }}" class="icon-button">⬇Download</a>
-                </div>
-            {% endif %}
+          {% elif 'text' in mime %}
+            <div class="mb-2">
+              <p>{{ file.name }}</p>
+              <a onclick="fetchText('{{ file.url }}', '{{ file.name }}')" class="icon-button">📖 Preview</a>
+              <a href="{{ file.url }}" class="icon-button">⬇Download</a>
+            </div>
+          {% elif ext == 'root' %}
+            <div class="mb-2">
+              <strong>{{ file.name }}</strong>
+              <a href="/jsroot{{ file.url }}" target="_blank" class="icon-button">📖JSROOT</a>
+            </div>
+          {% else %}
+            <div class="mb-2">
+              ⬇ <strong>{{ file.name }}</strong>
+              <a href="{{ file.url }}" class="icon-button">⬇Download</a>
+            </div>
+          {% endif %}
         {% endfor %}
-    {% else %}
-        <p class="text-light-gray">No Files</p>
-    {% endif %}
-    <div id="imageModal" onclick="closeModal()" style="display: none;">
+      </div> <!-- .file-display -->
+    </div> <!-- .file-display-wrapper -->
+  {% else %}
+    <p class="text-light-gray">No Files</p>
+  {% endif %}
+
+  <!-- Modal Viewer -->
+  <div id="imageModal" onclick="closeModal()" style="display: none;">
     <button class="nav-button left-button" onclick="event.stopPropagation(); prevImage()">&lt; Prev</button>
-
     <img id="fullImage" src="" onclick="event.stopPropagation()" />
-
     <button class="nav-button right-button" onclick="event.stopPropagation(); nextImage()">Next &gt;</button>
-
-    </div>
-
-</div>
+  </div>
 {% endmacro %}
 
 <!-- Modal for Text File Popup -->

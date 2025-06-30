@@ -38,7 +38,7 @@
 		      <p><strong>ID:</strong> {{ test.test_id }}</p>
                   </div>
 
-                  <!-- Right Column -->
+                  <!-- Middle Column -->
                   <div class="tile-content">
                     <h4>
                         <span class="{% if not test.module_id %}text-light-gray{% else %}text-primary{% endif %}">Module ID:</span>
@@ -59,8 +59,10 @@
                             {{ test.test_comment if test.test_comment else "No Comment" }}
                         </span>
                     </p>
-
-                    <div class="d-flex align-items-center">
+                  </div>
+                  <!-- Right Column -->
+                   <div class="tile-content">
+                    <div class="button-column">
                         <!-- Update Button -->
                         <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=test.test_id) }}" class="btn btn-primary me-2">
                             Update

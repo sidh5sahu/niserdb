@@ -50,7 +50,7 @@
                         <p><strong>ID: </strong> {{test.test_id}} </p>
                         <p><strong>Station Name:</strong> {{ test.station_name }}</p>
                   </div>
-                  <!-- Right Side Content -->
+                  <!-- Middle Content -->
                   <div class="tile-content">
                         <p><strong>Working Date:</strong> {{ test.working_datetime }}</p>
                         <p><strong>Record Insertion Date and Time:</strong> {{ test.record_insertion_datetime }}</p>
@@ -63,7 +63,11 @@
                                 {{ test.test_comment if test.test_comment else "No Comment" }}
                             </span>
                         </p>
-                        <div class="d-flex align-items-center">
+                  </div>
+
+                  <!-- Right Side Content -->
+                   <div class="tile-content">
+                        <div class="button-column">
                         <!-- Update Button -->
                         <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=test.test_id) }}" class="btn btn-primary me-2">
                             Update
