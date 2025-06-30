@@ -14,6 +14,8 @@ from utilities.tools import (
     get_sensor_gluing_data,
     get_pull_test_data,
 )
+from operator import itemgetter
+from datetime import datetime
 
 MATERIAL_ID_MAPPING = {
     "VSensorTable": "sensor_id",
@@ -25,6 +27,23 @@ MATERIAL_ID_MAPPING = {
 
 DB_PATH = "DATABASE/DB/nisers.db"
 
+def sort_by_datetime(data, order="asc"):
+    try:
+        return sorted(
+            data,
+            key=lambda t: datetime.strptime(t["working_datetime"], "%Y-%m-%d %H:%M:%S"),
+            reverse=(order == "desc")
+        )
+    except ValueError:
+        try:
+            return sorted(
+                data,
+                key=lambda t: datetime.strptime(t["working_datetime"], "%Y-%m-%d %H:%M"),
+                reverse=(order == "desc")
+            )
+        except Exception as e:
+            print("⚠️ Sorting failed:", e)
+            return data
 
 def query_db(query, args=(), one=False):
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
@@ -175,18 +194,26 @@ def workflow_viewer():
 
     elif workflow_name == "Kapton Gluing":
         sensor_id = request.args.get("sensor_id")
+        sort_by = request.args.get("sort_by")
+        order = request.args.get("order", "asc")
         kapton_gluing = get_kapton_gluing_data()
         kapton_gluing = [t for t in kapton_gluing if t.get("valid", True) == True]
         if sensor_id:
             kapton_gluing = [t for t in kapton_gluing if t["sensor_name"] == sensor_id]
+        if sort_by == "date":
+            kapton_gluing = sort_by_datetime(kapton_gluing, order)
+
         return render_template(
             "viewer_template/kapton_gluing_viewer.html",
             workflow_name=workflow_name,
             kapton_gluing=kapton_gluing,
+            sort_enabled=True,
         )
 
     elif workflow_name == "Sensor HV Tail Bonding":
         sensor_id = request.args.get("sensor_id")
+        sort_by = request.args.get("sort_by")
+        order = request.args.get("order", "asc")
         sensor_hv_tail_bonding = get_sensor_hv_tail_bonding()
         sensor_hv_tail_bonding = [
             t for t in sensor_hv_tail_bonding if t.get("valid", True) == True
@@ -195,10 +222,14 @@ def workflow_viewer():
             sensor_hv_tail_bonding = [
                 t for t in sensor_hv_tail_bonding if t["sensor_id"] == sensor_id
             ]
+        if sort_by == "date":
+            sensor_hv_tail_bonding = sort_by_datetime(sensor_hv_tail_bonding, order)
+
         return render_template(
             "viewer_template/sensor_hv_tail_bonding_viewer.html",
             workflow_name=workflow_name,
             sensor_hv_tail_bonding=sensor_hv_tail_bonding,
+            sort_enabled=True,
         )
 
     elif workflow_name == "Sensor HV Tail Pull Test":
@@ -220,6 +251,8 @@ def workflow_viewer():
 
     elif workflow_name == "Sensor HV Tail Encapsulation":
         sensor_id = request.args.get("sensor_id")
+        sort_by = request.args.get("sort_by")
+        order = request.args.get("order", "asc")
         sensor_hv_tail_encapsulation = get_sensor_hv_tail_encapsulation()
         sensor_hv_tail_encapsulation = [
             t for t in sensor_hv_tail_encapsulation if t.get("valid", True) == True
@@ -228,35 +261,47 @@ def workflow_viewer():
             sensor_hv_tail_encapsulation = [
                 t for t in sensor_hv_tail_encapsulation if t["sensor_name"] == sensor_id
             ]
+        if sort_by == "date":
+            sensor_hv_tail_encapsulation = sort_by_datetime(sensor_hv_tail_encapsulation, order)
 
         return render_template(
             "viewer_template/sensor_hv_tail_encapsulation_viewer.html",
             workflow_name=workflow_name,
             sensor_hv_tail_encapsulation=sensor_hv_tail_encapsulation,
+            sort_enabled=True,
         )
 
     elif workflow_name == "Sensor-Kapton HV Isolation Test":
         hv_tests = []
         sensor_id = request.args.get("sensor_id")
+        sort_by = request.args.get("sort_by")
+        order = request.args.get("order", "asc")
         hv_tests = get_sensor_hv_isolation_tests()
         hv_tests = [t for t in hv_tests if t.get("valid", True) == True]
         if sensor_id:
             hv_tests = [t for t in hv_tests if t["sensor_name"] == sensor_id]
         print(hv_tests)
+        if sort_by == "date":
+            hv_tests = sort_by_datetime(hv_tests, order)
+
         return render_template(
             "viewer_template/sensor_kapton_hv_isolation_test_viewer.html",
             workflow_name=workflow_name,
             hv_tests=hv_tests,
+            sort_enabled=True,
         )
 
     elif workflow_name == "Sensor IV Test":
         sensor_id = request.args.get("sensor_id")
+        sort_by = request.args.get("sort_by")
+        order = request.args.get("order", "asc")
         iv_tests = get_sensor_iv_tests()
         iv_tests = [t for t in iv_tests if t.get("valid", True) == True]
 
         if sensor_id:
             iv_tests = [t for t in iv_tests if t["sensor_name"] == sensor_id]
-
+        if sort_by == "date":
+            iv_tests = sort_by_datetime(iv_tests, order)
         conn = sqlite3.connect("DATABASE/DB/nisers.db")
         cursor = conn.cursor()
         for iv in iv_tests:
@@ -281,10 +326,13 @@ def workflow_viewer():
             "viewer_template/sensor_iv_test_viewer.html",
             workflow_name=workflow_name,
             iv_tests=iv_tests,
+            sort_enabled=True,
         )
 
     elif workflow_name == "Sensor Gluing":
         sensor_id = request.args.get("sensor_id")
+        sort_by = request.args.get("sort_by")
+        order = request.args.get("order", "asc")
         module_id = request.args.get("module_id")
         sensor_gluing = get_sensor_gluing_data()
         sensor_gluing = [t for t in sensor_gluing if t.get("valid", True) == True]
@@ -338,15 +386,20 @@ def workflow_viewer():
             sensor_gluing = [
                 t for t in sensor_gluing if t.get("bare_module_id") == module_id
             ]
+        if sort_by == "date":
+            sensor_gluing = sort_by_datetime(sensor_gluing, order)
 
         return render_template(
             "viewer_template/sensor_gluing_viewer.html",
             workflow_name=workflow_name,
             sensor_gluing=sensor_gluing,
+            sort_enabled=True,
         )
 
     elif workflow_name == "Needle Metrology":
         module_id = request.args.get("module_id")
+        sort_by = request.args.get("sort_by")
+        order = request.args.get("order", "asc")
         needle_metrology = get_needle_metrology()
         needle_metrology = [t for t in needle_metrology if t.get("valid", True) == True]
 
@@ -369,14 +422,20 @@ def workflow_viewer():
                     if n.get("sensor_gluing_id") == sensor_gluing_id
                 ]
 
+        if sort_by == "date":
+            needle_metrology = sort_by_datetime(needle_metrology, order)
+
         return render_template(
             "viewer_template/needle_metrology_viewer.html",
             workflow_name=workflow_name,
             needle_metrology=needle_metrology,
+            sort_enabled=True,
         )
 
     elif workflow_name == "Skeleton Preparation":
         module_id = request.args.get("module_id")
+        sort_by = request.args.get("sort_by")
+        order = request.args.get("order", "asc")
         skeleton_preparation = [
             p
             for p in get_skeleton_tests(fetch_only_skeleton=True)
@@ -398,20 +457,28 @@ def workflow_viewer():
                 "flag=",
                 p["skeleton_test_invalidated"],
             )
+            if "skeleton_working_datetime" in p:
+                p["working_datetime"] = p["skeleton_working_datetime"]
 
         if module_id:
             skeleton_preparation = [
                 p for p in skeleton_preparation if p["module_id"] == module_id
             ]
 
+        if sort_by == "date":
+            skeleton_preparation = sort_by_datetime(skeleton_preparation, order)
+
         return render_template(
             "viewer_template/skeleton_preparation_viewer.html",
             workflow_name=workflow_name,
             skeleton_preparation=skeleton_preparation,
+            sort_enabled=True,
         )
 
     elif workflow_name == "Skeleton Test":
         module_id = request.args.get("module_id")
+        sort_by = request.args.get("sort_by")
+        order = request.args.get("order", "asc")
         skeleton_id = request.args.get("skeleton_id")
         skeleton_test = get_skeleton_tests(fetch_only_skeleton=False)
         skeleton_test = [nt for nt in skeleton_test if nt.get("valid", True)]
@@ -422,6 +489,8 @@ def workflow_viewer():
                 one=True,
             )
             entry["skeleton_invalidated"] = bool(row and row["valid"] == 0)
+            if "test_working_datetime" in entry:
+                entry["working_datetime"] = entry["test_working_datetime"]
 
         if module_id:
             skeleton_test = [nt for nt in skeleton_test if nt["module_id"] == module_id]
@@ -430,14 +499,20 @@ def workflow_viewer():
                 nt for nt in skeleton_test if nt["skeleton_skeleton_id"] == skeleton_id
             ]
 
+        if sort_by == "date":
+            skeleton_test = sort_by_datetime(skeleton_test, order)
+
         return render_template(
             "viewer_template/skeleton_test_viewer.html",
             workflow_name=workflow_name,
             skeleton_tests=skeleton_test,
+            sort_enabled=True,
         )
 
     elif workflow_name == "Hybrid Gluing":
         module_id = request.args.get("module_id")
+        sort_by = request.args.get("sort_by")
+        order = request.args.get("order", "asc")
         hybrid_gluing = get_hybrid_gluing()
         hybrid_gluing = [t for t in hybrid_gluing if t.get("valid", True) == True]
         for entry in hybrid_gluing:
@@ -453,15 +528,21 @@ def workflow_viewer():
                 nt for nt in hybrid_gluing if nt.get("module_id") == module_id
             ]
 
+        if sort_by == "date":
+            hybrid_gluing = sort_by_datetime(hybrid_gluing, order)
+
         print("Hybrid Gluing Info :", hybrid_gluing)
         return render_template(
             "viewer_template/hybrid_gluing_viewer.html",
             workflow_name=workflow_name,
             hybrid_gluing=hybrid_gluing,
+            sort_enabled=True,
         )
 
     elif workflow_name == "Pull Test":
         module_id = request.args.get("module_id")
+        sort_by = request.args.get("sort_by")
+        order = request.args.get("order", "asc")
         pull_test = get_pull_test_data()
         pull_test = [p for p in pull_test if p.get("valid", True) == True]
 
@@ -478,10 +559,14 @@ def workflow_viewer():
         if module_id:
             pull_test = [p for p in pull_test if p.get("module_id") == module_id]
 
+        if sort_by == "date":
+            pull_test = sort_by_datetime(pull_test, order)
+
         return render_template(
             "viewer_template/pull_test_viewer.html",
             workflow_name=workflow_name,
             pull_test=pull_test,
+            sort_enabled=True,
         )
 
     elif workflow_name == "Module Encapsulation":
@@ -519,6 +604,8 @@ def workflow_viewer():
     elif workflow_name == "Noise Test GIPHT":
         module_id = request.args.get("module_id")
         record_id = request.args.get("record_id")
+        sort_by = request.args.get("sort_by")
+        order = request.args.get("order", "asc")
 
         noise_test_gipht = get_noise_test()
         noise_test_gipht = [n for n in noise_test_gipht if n.get("valid", True) == True]
@@ -543,10 +630,14 @@ def workflow_viewer():
                 n for n in noise_test_gipht if str(n["id"]) == str(record_id)
             ]
 
+        if sort_by == "date":
+            noise_test_gipht = sort_by_datetime(noise_test_gipht, order)
+
         return render_template(
             "viewer_template/noise_test_gipht_viewer.html",
             workflow_name=workflow_name,
             noise_test_gipht=noise_test_gipht,
+            sort_enabled=True,
         )
 
     elif workflow_name == "Burnin Test":
@@ -566,5 +657,5 @@ def workflow_viewer():
         )
 
     return render_template(
-        "viewer_template/workflow_viewer.html", workflow_name=workflow_name
+        "viewer_template/workflow_viewer.html", workflow_name=workflow_name,
     )

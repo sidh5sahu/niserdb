@@ -30,6 +30,7 @@
         <div class="tile-container">
             {% for test in noise_test_gipht %}
             <div class="tile">
+                <!-- Left side Content -->
                 <div class="tile-content">
 
                     <h4>
@@ -53,10 +54,15 @@
 
                 </div>
 
+                <!-- Middle Content -->
                 <div class="tile-content">
                     {{ file_utils.render_named_files(test.named_files) }}
                     {{ file_utils.render_files(test.all_files) }}
-                    <div class="d-flex align-items-center">
+                </div>
+
+                <!-- Right side Content -->
+                <div class="tile-content">
+                    <div class="button-column">
                         <!-- Update Button -->
                         <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=test.test_id) }}" class="btn btn-primary me-2">
                             Update

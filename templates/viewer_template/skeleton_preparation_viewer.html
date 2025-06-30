@@ -41,6 +41,7 @@ window.skeletonToModuleMap = {
           <div class="tile-container">
               {% for skeleton in skeleton_preparation %}
               <div class="tile">
+                  <!-- Left Side Content -->
                   <div class="tile-content">
                       <h4>Skeleton ID: {{ skeleton.skeleton_skeleton_id }}</h4>
                       <p><strong>User:</strong> {{ skeleton.username }}</p>
@@ -52,6 +53,7 @@ window.skeletonToModuleMap = {
                       <p><strong>VTRX ID:</strong> {{ skeleton.vtrx_name }}</p>
                   </div>
 
+                  <!-- Middle Content -->
                   <div class="tile-content">
                     <h4>
                         <span class="{% if not skeleton.module_id %}text-light-gray{% else %}text-primary{% endif %}">Module ID:</span>
@@ -76,7 +78,10 @@ window.skeletonToModuleMap = {
                             {{ skeleton.skeleton_comment if skeleton.skeleton_comment else "No Comment" }}
                         </span>
                     </p>
-                    <div class="d-flex align-items-center">
+                  </div>
+                  <!-- Right Side Content -->
+                  <div class="tile-content">
+                    <div class="button-column">
                         <!-- Update Button -->
                         <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=skeleton.skeleton_id) }}" class="btn btn-primary me-2">
                             Update

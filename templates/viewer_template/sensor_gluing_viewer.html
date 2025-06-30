@@ -84,7 +84,7 @@
 
                   </div>
 
-                  <!-- Right Side Content -->
+                  <!-- Middle Content -->
                   <div class="tile-content">
                     <p><strong>Stump Bridge SEH ID:</strong> {{ test.stump_bridge_seh_id }}</p>
                       <p><strong>Stump Bridge GB ID:</strong> {{ test.stump_bridge_gb_id }}</p>
@@ -101,9 +101,10 @@
                                 {{ test.test_comment if test.test_comment else "No Comment" }}
                             </span>
                      <p>
-
-
-                        <div class="d-flex align-items-center">
+                  </div>
+                  <!-- Right Side Content -->
+                  <div class="tile-content">
+                        <div class="button-column">
                             <!-- Update Button -->
                             <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=test.test_id) }}" class="btn btn-primary me-2">
                                 Update
