@@ -250,7 +250,7 @@ class ElogTable(db.Model):
     date_time = relationship("DateTimeTable", back_populates="elog")
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="elog")
-    action: Mapped[str] = mapped_column(String(255), nullable=False)
+    action: Mapped[str] = mapped_column(String(255), nullable=False)  # out of added,
     table_name: Mapped[str] = mapped_column(String(255), nullable=False)
     table_rows: Mapped[str] = mapped_column(String(400), nullable=False)
     remarks_material_receiver: Mapped[str] = mapped_column(String(4000), nullable=True)

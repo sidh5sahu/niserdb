@@ -2318,7 +2318,7 @@ def save_visual_data_to_db(form_dict, material_list):
 
 
 def save_kapton_gluing_data(data_dict):
-    datetime_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temp", 0.0),
@@ -2334,7 +2334,7 @@ def save_kapton_gluing_data(data_dict):
         glue_part_A_id=int(data_dict.get("part_A_batch_no")),  # Convert to int
         glue_part_B_id=int(data_dict.get("part_B_batch_no")),  # Convert to int
         glue_prepared_at=data_dict.get("glue_prepared_at"),
-        date_time_id=datetime_id,  # Ensure this is correctly set
+        date_time_id=date_time_id,  # Ensure this is correctly set
         user_id=user_id,  # Ensure this is correctly set
         temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
         sensor_id=int(data_dict.get("sensor_id")),  # Convert to int
@@ -2363,7 +2363,7 @@ def save_kapton_gluing_data(data_dict):
             data_dict.get("sensor_orientation"),
         )
         save_elog_to_db(
-            date_time_id=datetime_id,
+            date_time_id=date_time_id,
             user_id=user_id,
             action="added",
             table_name=KaptonGluingTable.__tablename__,
@@ -2384,6 +2384,7 @@ def save_sensor_hv_tail_bonding_data(data_dict):
     )
 
     date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
 
     sensor_hv_tail_bonding_record = SensorHVTailBondingTable(
         temp_humi_dew_id=temp_humi_dew_id,
@@ -2395,11 +2396,17 @@ def save_sensor_hv_tail_bonding_data(data_dict):
         station_id=int(data_dict.get("station_id")),
         comment=data_dict.get("comment", ""),
         files=data_dict.get("files", None),
-        user_id=get_current_user_id(),
+        user_id=user_id,
     )
     db.session.add(sensor_hv_tail_bonding_record)
     db.session.commit()
-
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=SensorHVTailBondingTable.__tablename__,
+        table_rows=sensor_hv_tail_bonding_record.id,
+    )
 
 def save_sensor_hv_tail_encapsulation_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db(
@@ -2411,6 +2418,7 @@ def save_sensor_hv_tail_encapsulation_data(data_dict):
     )
 
     date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
 
     sensor_hv_tail_encapsulation_record = SensorHVTailEncapsulationTable(
         comment=data_dict.get("comment", ""),
@@ -2427,9 +2435,18 @@ def save_sensor_hv_tail_encapsulation_data(data_dict):
     )
     db.session.add(sensor_hv_tail_encapsulation_record)
     db.session.commit()
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=SensorHVTailEncapsulationTable.__tablename__,
+        table_rows=sensor_hv_tail_encapsulation_record.id,
+    )
 
 
 def save_hv_data(data_dict):
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temp", 0.0),
@@ -2441,8 +2458,8 @@ def save_hv_data(data_dict):
         hv_csv=data_dict.get("hv_csv", None),
         files=data_dict.get("files", None),  # Mapping 'image' to 'optional_file'
         comment=data_dict.get("comment", ""),
-        datetime_id=save_datetime_to_db(data_dict.get("working_datetime")),
-        user_id=get_current_user_id(),
+        datetime_id=date_time_id,
+        user_id=user_id,
         station_id=int(data_dict.get("station_id")),
         sensor_id=int(data_dict.get("sensor_id")),
         temp_humi_dewid=temp_humi_dew_id,
@@ -2450,6 +2467,14 @@ def save_hv_data(data_dict):
 
     db.session.add(hv_record)
     db.session.commit()
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=HVTable.__tablename__,
+        table_rows=hv_record.id,
+    )
+
 
 
 def save_iv_data(data_dict):
@@ -2464,7 +2489,7 @@ def save_iv_data(data_dict):
         iv_csv=data_dict.get("iv_csv"),
         files=data_dict.get("files"),
         comment=data_dict.get("comment", ""),
-        datetime_id=save_datetime_to_db(data_dict.get("working_datetime")),
+        date_time_id=save_datetime_to_db(data_dict.get("working_datetime")),
         user_id=get_current_user_id(),
         sensor_id=int(data_dict.get("sensor_id")),
         station_id=int(data_dict.get("station_id")),
@@ -2473,6 +2498,14 @@ def save_iv_data(data_dict):
 
     db.session.add(iv_record)
     db.session.commit()
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=KaptonGluingTable.__tablename__,
+        table_rows=kapton_gluing_record.id,
+    )
+
 
 
 def save_sens_gluing(data_dict):
@@ -2501,7 +2534,7 @@ def save_sens_gluing(data_dict):
         glue_part_A_id=int(data_dict.get("part_A_batch_no")),  # Convert to int
         glue_part_B_id=int(data_dict.get("part_B_batch_no")),  # Convert to int
         glue_prepared_at=data_dict.get("glue_prepared_at"),
-        datetimeid=save_datetime_to_db(
+        date_time_id=save_datetime_to_db(
             data_dict.get("working_datetime")
         ),  # Ensure this is correctly set
         user_id=get_current_user_id(),  # Ensure this is correctly set
@@ -2510,6 +2543,14 @@ def save_sens_gluing(data_dict):
 
     db.session.add(sensor_gluing_record)  # Add record to session
     db.session.commit()  # Commit transaction
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=KaptonGluingTable.__tablename__,
+        table_rows=kapton_gluing_record.id,
+    )
+
 
 
 def save_needle_data(data_dict):
@@ -2541,6 +2582,14 @@ def save_needle_data(data_dict):
 
     db.session.add(needle_metrology_record)  # Add to session
     db.session.commit()  # Commit transaction
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=KaptonGluingTable.__tablename__,
+        table_rows=kapton_gluing_record.id,
+    )
+
 
 
 def save_skeleton_data(data_dict):
@@ -2563,7 +2612,7 @@ def save_skeleton_data(data_dict):
         bending_tool_seh_id=int(data_dict.get("bending_tool_seh_id")),
         bending_tool_gb_id=int(data_dict.get("bending_tool_gb_id")),
         files=data_dict.get("files"),
-        datetime_id=save_datetime_to_db(
+        date_time_id=save_datetime_to_db(
             data_dict.get("working_datetime")
         ),  # Ensure this is correctly set
         temp_humi_id=temp_humi_dew_id,  # Ensure this is correctly set
@@ -2571,6 +2620,14 @@ def save_skeleton_data(data_dict):
     )
     db.session.add(skeleton_record)  # Add to session
     db.session.commit()
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=KaptonGluingTable.__tablename__,
+        table_rows=kapton_gluing_record.id,
+    )
+
 
 
 def save_skeleton_test_data(data_dict):
@@ -2590,7 +2647,7 @@ def save_skeleton_test_data(data_dict):
         lv_yml_file=data_dict.get("lv_yml_file"),
         root_file=data_dict.get("root_file"),
         files=data_dict.get("files"),
-        datetime_id=save_datetime_to_db(
+        date_time_id=save_datetime_to_db(
             data_dict.get("working_datetime")
         ),  # Ensure this is correctly set
         temp_humi_id=temp_humi_dew_id,  # Ensure this is correctly set
@@ -2598,6 +2655,14 @@ def save_skeleton_test_data(data_dict):
     )
     db.session.add(skeleton_test_record)  # Add to session
     db.session.commit()
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=KaptonGluingTable.__tablename__,
+        table_rows=kapton_gluing_record.id,
+    )
+
 
 
 def save_hybrid_gluing_data(data_dict):
@@ -2620,7 +2685,7 @@ def save_hybrid_gluing_data(data_dict):
         glue_prepared_at=data_dict.get("glue_prepared_at"),
         station_id=int(data_dict.get("station_id")),
         jig_id=int(data_dict.get("jig_id")),
-        datetime_id=save_datetime_to_db(
+        date_time_id=save_datetime_to_db(
             data_dict.get("working_datetime")
         ),  # Ensure datetime_id is correctly set
         temp_humi_dew_id=temp_humi_dew_id,  # Ensure tempid is correctly set
@@ -2628,6 +2693,14 @@ def save_hybrid_gluing_data(data_dict):
     )
     db.session.add(hybrid_gluing_record)  # Add to session
     db.session.commit()  # Commit transaction
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=KaptonGluingTable.__tablename__,
+        table_rows=kapton_gluing_record.id,
+    )
+
 
 
 def save_module_encapsulation_data(data_dict):
@@ -2660,6 +2733,14 @@ def save_module_encapsulation_data(data_dict):
     # Add to session and commit
     db.session.add(module_encapsulation_record)
     db.session.commit()  # Commit transaction
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=KaptonGluingTable.__tablename__,
+        table_rows=kapton_gluing_record.id,
+    )
+
 
 
 def save_module_encapsulation_glue_height_test_data(data_dict):
@@ -2691,6 +2772,14 @@ def save_module_encapsulation_glue_height_test_data(data_dict):
     # Add to session and commit
     db.session.add(module_encapsulation_glue_height_test_record)
     db.session.commit()  # Commit transaction
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=KaptonGluingTable.__tablename__,
+        table_rows=kapton_gluing_record.id,
+    )
+
 
 
 def save_pull_test_data(data_dict):
@@ -2703,6 +2792,7 @@ def save_pull_test_data(data_dict):
     )
 
     date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
 
     pull_test_record = PullTestTable(
         temp_humi_dew_id=temp_humi_dew_id,
@@ -2720,6 +2810,14 @@ def save_pull_test_data(data_dict):
     # Add to session and commit
     db.session.add(pull_test_record)
     db.session.commit()  # Commit transaction
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=PullTestTable.__tablename__,
+        table_rows=pull_test_record.id,
+    )
+
 
 
 def save_sensor_hv_tail_pull_test_data(data_dict):
@@ -2732,7 +2830,7 @@ def save_sensor_hv_tail_pull_test_data(data_dict):
     )
 
     date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
-
+    user_id = get_current_user_id()
     pull_test_record = SensorHVTailPullTestTable(
         temp_humi_dew_id=temp_humi_dew_id,
         date_time_id=date_time_id,
@@ -2748,6 +2846,14 @@ def save_sensor_hv_tail_pull_test_data(data_dict):
     # Add to session and commit
     db.session.add(pull_test_record)
     db.session.commit()  # Commit transaction
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=SensorHVTailPullTestTable.__tablename__,
+        table_rows=pull_test_record.id,
+    )
+
 
 
 def save_wire_bonding_data(data_dict):
@@ -2777,6 +2883,14 @@ def save_wire_bonding_data(data_dict):
 
     db.session.add(wire_bonding_record)
     db.session.commit()
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=KaptonGluingTable.__tablename__,
+        table_rows=kapton_gluing_record.id,
+    )
+
 
 
 def save_noise_Gipht_data(data_dict):
@@ -2805,6 +2919,14 @@ def save_noise_Gipht_data(data_dict):
     )
     db.session.add(noise_test_Gipht_record)
     db.session.commit()
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=KaptonGluingTable.__tablename__,
+        table_rows=kapton_gluing_record.id,
+    )
+
 
 
 def save_module_final_data(data_dict):
@@ -2822,6 +2944,14 @@ def save_module_final_data(data_dict):
     )
     db.session.add(module_final_record)
     db.session.commit()
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=KaptonGluingTable.__tablename__,
+        table_rows=kapton_gluing_record.id,
+    )
+
 
 
 def save_station_to_db(form_dict):
@@ -2860,14 +2990,16 @@ def save_material_receiving_data_to_db(form_data_dict):
             )
     else:
         raise ValueError("The 'received_date' field is required.")
+    date_time_id =  save_datetime_to_db(form_data_dict["common_data"]["date"])
+    user_id = get_current_user_id()
     material_data = {
         "received_from": form_data_dict["common_data"]["received_from"],
         "po_number": form_data_dict["common_data"]["po_number"],
         "material_name": form_data_dict["material_type"],
         "files": form_data_dict["common_data"]["files"],
         "comment": form_data_dict["common_data"]["material_comment"],
-        "user_id": get_current_user_id(),
-        "datetime_id": save_datetime_to_db(form_data_dict["common_data"]["date"]),
+        "user_id": user_id,
+        "datetime_id": date_time_id,
         "temp_humi_dew_id": save_temp_humi_dew_to_db(
             {
                 "temperature": (
@@ -3050,6 +3182,18 @@ def save_material_receiving_data_to_db(form_data_dict):
             db.session.add_all(materials)
             db.session.commit()
             print("Materials added")
+            from_id = materials[0].id
+            to_id = materials[-1].id
+            print(f"Form ID: {from_id}, To ID: {to_id}")
+            save_elog_to_db(
+                date_time_id=date_time_id,
+                user_id=user_id,
+                action="added",
+                table_name=material_record.__tablename__,
+                table_rows=material_record.id,
+                remarks_material_receiver=f"{len(materials)} {form_data_dict['material_type']} {from_id} - {to_id}"
+            )
+
     except Exception as e:
         db.session.rollback()
         raise e
@@ -3093,6 +3237,14 @@ def save_burnin_test_data(data_dict):
     # Add to session and commit
     db.session.add(burnin_test_record)
     db.session.commit()
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=KaptonGluingTable.__tablename__,
+        table_rows=kapton_gluing_record.id,
+    )
+
 
     return burnin_test_record
 
