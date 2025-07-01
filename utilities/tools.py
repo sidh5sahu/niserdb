@@ -620,7 +620,7 @@ def get_sensor_hv_tail_encapsulation():
         cursor.execute(
             """
             SELECT
-                se."primary" AS test_id, se.glue_prepared_at,
+                se."id" AS test_id, se.glue_prepared_at,
                 COALESCE(se.comment, 'No Comment') AS test_comment,
                 COALESCE(se.files, '') AS test_files,
                 se.date_time_id AS test_datetime_id, se.user_id AS test_user_id,
@@ -1156,7 +1156,7 @@ def get_sensor_process_summary(sensor_name):
             ),
             "Sensor HV Tail Encapsulation": (
                 """
-                SELECT e."primary", d.working_datetime
+                SELECT e."id", d.working_datetime
                 FROM SensorHVTailEncapsulationTable e
                 LEFT JOIN DateTimeTable d ON e.date_time_id = d.id
                 WHERE e.sensor_id = ?
@@ -1310,7 +1310,7 @@ def get_module_process_summary(module_id):
                 )
             """,
             "Sensor HV Tail Encapsulation": """
-                SELECT e."primary", d.working_datetime
+                SELECT e."id", d.working_datetime
                 FROM SensorHVTailEncapsulationTable e
                 LEFT JOIN DateTimeTable d ON e.date_time_id = d.id
                 WHERE e.sensor_id IN (
