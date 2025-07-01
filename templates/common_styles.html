@@ -325,12 +325,10 @@
     }
 /* styles for sort button*/
 .sort-wrapper {
-  position: absolute;
-  top: 210px;
-  left: 110px;
-  z-index: 9999;
+  position: relative;
+  margin: 20px 0 10px 10px;
+  top: 230px
 }
-
 .sort-button {
   background-color: #424242;
   color: #ffffff;
@@ -339,13 +337,10 @@
   border-radius: 6px;
   cursor: pointer;
   font-size: 18px;
-  transition: background-color 0.3s ease;
 }
-
 .sort-button:hover {
   background-color:#2b2b2c;
 }
-
 .sort-dropdown {
   position: absolute;
   top: 120%;
@@ -391,9 +386,10 @@
 }
 
 .sort-divider {
-  height: 1px;
-  background-color: rgba(255, 255, 255, 0.2);
+  border-top: 1px solid #ccc;
   margin: 6px 0;
+  padding: 0;
+  height: 0;
 }
 
 .sort-dropdown li .tick {
@@ -638,6 +634,7 @@ let selectedSortOrder = null;
 
 document.addEventListener("DOMContentLoaded", function () {
   const dropdown = document.getElementById("sortDropdown");
+  dropdown.style.visibility = "visible";
   const sortFields = document.querySelectorAll(".sort-field");
   const sortOrders = document.querySelectorAll(".sort-order");
 
@@ -719,6 +716,15 @@ function maybeApplySort() {
     window.location.href = url.toString(); // Only reloads when both selected
   }
 }
+document.addEventListener("DOMContentLoaded", function () {
+    console.log("Sort dropdown JS loaded ");
+
+    // Also log selected sort field/order
+    const selectedField = document.querySelector(".sort-field .tick");
+    const selectedOrder = document.querySelector(".sort-order .tick");
+    console.log("Selected Field:", selectedField?.parentElement?.dataset?.sort);
+    console.log("Selected Order:", selectedOrder?.parentElement?.dataset?.order);
+});
     src="https://root.cern/js/latest/scripts/JSRoot.core.js"
 
 </script>
