@@ -77,6 +77,7 @@ from forms import (
 from database_table_workflow_form import (
     db,
     UserTable,
+    ElogTable,
     DateTimeTable,
     StationTable,
     TempHumiDewTable,
@@ -200,6 +201,7 @@ TABLES = {
     "StationTable": StationTable,
     "DateTimeTable": DateTimeTable,
     "TempHumiDewTable": TempHumiDewTable,
+    "ElogTable": ElogTable,
     "UserTable": UserTable,
 }
 
@@ -2259,6 +2261,23 @@ def get_current_user_id():
         return None  # Or raise an exception if preferred
 
 
+def save_elog_to_db(date_time_id, user_id, action, table_name, table_rows, remarks_material_receiver=""):
+    elog_record = ElogTable(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action=action,
+        table_name=table_name,
+        table_rows=table_rows,
+        remarks_material_receiver=remarks_material_receiver,
+    )
+    try:
+        db.session.add(elog_record)
+        db.session.commit()
+        return elog_record.id
+    except Exception as e:
+        db.session.rollback()
+        raise e
+
 def save_visual_data_to_db(form_dict, material_list):
     visual_data = {
         "files": form_dict.get("files", None),
@@ -2343,7 +2362,13 @@ def save_kapton_gluing_data(data_dict):
             "sensor_orientation",
             data_dict.get("sensor_orientation"),
         )
-        return kapton_gluing_record
+        save_elog_to_db(
+            date_time_id=datetime_id,
+            user_id=user_id,
+            action="added",
+            table_name=KaptonGluingTable.__tablename__,
+            table_rows=kapton_gluing_record.id,
+        )
     except Exception as e:
         db.session.rollback()
         raise e

@@ -50,6 +50,7 @@ class UserTable(UserMixin, db.Model):
         Boolean, default=True
     )  # Boolean field for active status
     # --------------------------- Child Tables --------------------------------------
+    elog = relationship("ElogTable", back_populates="user")
     station = relationship("StationTable", back_populates="user")
     jig = relationship("JigTable", back_populates="user")
     material_receiver_common = relationship(
@@ -101,6 +102,7 @@ class DateTimeTable(db.Model):
         DateTime, default=datetime.datetime.now
     )
     # ------------------------- Child Tables ------------------------------------------
+    elog = relationship("ElogTable", back_populates="date_time")
     material_receiver_common = relationship(
         "MaterialReceivingCommonTable", back_populates="date_time"
     )
@@ -239,6 +241,19 @@ class TempHumiDewTable(db.Model):
         "SensorHVTailEncapsulationTable", back_populates="temp_humi_dew"
     )
 
+class ElogTable(db.Model):
+    __tablename__ = "ElogTable"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    date_time_id: Mapped[int] = mapped_column(
+        ForeignKey("DateTimeTable.id"), nullable=False
+    )
+    date_time = relationship("DateTimeTable", back_populates="elog")
+    user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
+    user = relationship("UserTable", back_populates="elog")
+    action: Mapped[str] = mapped_column(String(255), nullable=False)
+    table_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    table_rows: Mapped[str] = mapped_column(String(400), nullable=False)
+    remarks_material_receiver: Mapped[str] = mapped_column(String(4000), nullable=True)
 
 # ----------------  All tables linked to Material Receiver _--------------------------!
 # ---- will be refered to the material table -----------------
