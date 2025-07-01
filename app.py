@@ -2223,7 +2223,7 @@ def save_datetime_to_db(working_datetime):
     try:
         if isinstance(working_datetime_value, str):
             working_datetime_value = datetime.datetime.strptime(
-                working_datetime_value, "%Y-%m-%dT%H:%M"
+                working_datetime_value, "%Y-%m-%d T%H:%M"
             )
     except ValueError:
         raise ValueError(
@@ -2431,7 +2431,7 @@ def save_sensor_hv_tail_encapsulation_data(data_dict):
         station_id=int(data_dict.get("station_id")),
         date_time_id=date_time_id,
         temp_humi_dew_id=temp_humi_dew_id,
-        user_id=get_current_user_id(),
+        user_id=user_id,
     )
     db.session.add(sensor_hv_tail_encapsulation_record)
     db.session.commit()
@@ -2485,12 +2485,14 @@ def save_iv_data(data_dict):
             "humidity": data_dict.get("humidity", 0.0),
         }
     )
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
     iv_record = IVTable(
         iv_csv=data_dict.get("iv_csv"),
         files=data_dict.get("files"),
         comment=data_dict.get("comment", ""),
-        date_time_id=save_datetime_to_db(data_dict.get("working_datetime")),
-        user_id=get_current_user_id(),
+        datetime_id=date_time_id,
+        user_id=user_id,
         sensor_id=int(data_dict.get("sensor_id")),
         station_id=int(data_dict.get("station_id")),
         temp_humi_dewid=temp_humi_dew_id,
@@ -2502,8 +2504,8 @@ def save_iv_data(data_dict):
         date_time_id=date_time_id,
         user_id=user_id,
         action="added",
-        table_name=KaptonGluingTable.__tablename__,
-        table_rows=kapton_gluing_record.id,
+        table_name=IVTable.__tablename__,
+        table_rows=iv_record.id,
     )
 
 
@@ -2517,6 +2519,8 @@ def save_sens_gluing(data_dict):
             "humidity": data_dict.get("humidity", 0.0),
         }
     )
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
     sensor_gluing_record = SensorGluingTable(
         bare_module_id=data_dict.get("bare_module_id"),
         module_spacing=module_spacing,
@@ -2534,10 +2538,8 @@ def save_sens_gluing(data_dict):
         glue_part_A_id=int(data_dict.get("part_A_batch_no")),  # Convert to int
         glue_part_B_id=int(data_dict.get("part_B_batch_no")),  # Convert to int
         glue_prepared_at=data_dict.get("glue_prepared_at"),
-        date_time_id=save_datetime_to_db(
-            data_dict.get("working_datetime")
-        ),  # Ensure this is correctly set
-        user_id=get_current_user_id(),  # Ensure this is correctly set
+        datetimeid=date_time_id,  # Ensure this is correctly set
+        user_id=user_id,  # Ensure this is correctly set
         temp_humi_dewid=temp_humi_dew_id,  # Ensure this is correctly set
     )
 
@@ -2547,8 +2549,8 @@ def save_sens_gluing(data_dict):
         date_time_id=date_time_id,
         user_id=user_id,
         action="added",
-        table_name=KaptonGluingTable.__tablename__,
-        table_rows=kapton_gluing_record.id,
+        table_name=SensorGluingTable.__tablename__,
+        table_rows=sensor_gluing_record.id,
     )
 
 
@@ -2561,9 +2563,11 @@ def save_needle_data(data_dict):
             "humidity": data_dict.get("humidity", 0.0),
         }
     )
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
 
     needle_metrology_record = NeedleMetrologyTable(
-        user_id=get_current_user_id(),  # Ensure this is correctly set
+        user_id=user_id,  # Ensure this is correctly set
         delta_x=float(data_dict.get("delta_x")),
         delta_y=float(data_dict.get("delta_y")),
         rotation=float(data_dict.get("rotation")),
@@ -2571,9 +2575,7 @@ def save_needle_data(data_dict):
         bottom_csv_file=data_dict.get("bottom_csv_file"),
         files=data_dict.get("files"),
         comment=data_dict.get("comment", ""),
-        datetime_id=save_datetime_to_db(
-            data_dict.get("working_datetime")
-        ),  # Ensure this is correctly set
+        datetime_id=date_time_id, # Ensure this is correctly set
         temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
         sensor_gluing_id=int(data_dict.get("bare_module_id")),  # Convert to int
         jig_id=int(data_dict.get("jig_id")),  # Convert to int
@@ -2586,8 +2588,8 @@ def save_needle_data(data_dict):
         date_time_id=date_time_id,
         user_id=user_id,
         action="added",
-        table_name=KaptonGluingTable.__tablename__,
-        table_rows=kapton_gluing_record.id,
+        table_name=NeedleMetrologyTable.__tablename__,
+        table_rows=needle_metrology_record.id,
     )
 
 
@@ -2600,6 +2602,8 @@ def save_skeleton_data(data_dict):
             "humidity": data_dict.get("humidity", 0.0),
         }
     )
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
     skeleton_record = SkeletonTable(
         skeleton_id=data_dict.get("skeleton_id"),
         comment=data_dict.get("comment", ""),
@@ -2612,11 +2616,9 @@ def save_skeleton_data(data_dict):
         bending_tool_seh_id=int(data_dict.get("bending_tool_seh_id")),
         bending_tool_gb_id=int(data_dict.get("bending_tool_gb_id")),
         files=data_dict.get("files"),
-        date_time_id=save_datetime_to_db(
-            data_dict.get("working_datetime")
-        ),  # Ensure this is correctly set
+        datetime_id=date_time_id,  # Ensure this is correctly set
         temp_humi_id=temp_humi_dew_id,  # Ensure this is correctly set
-        user_id=get_current_user_id(),  # Ensure this is correctly set
+        user_id=user_id,  # Ensure this is correctly set
     )
     db.session.add(skeleton_record)  # Add to session
     db.session.commit()
@@ -2624,8 +2626,8 @@ def save_skeleton_data(data_dict):
         date_time_id=date_time_id,
         user_id=user_id,
         action="added",
-        table_name=KaptonGluingTable.__tablename__,
-        table_rows=kapton_gluing_record.id,
+        table_name=SkeletonTable.__tablename__,
+        table_rows=skeleton_record.id,
     )
 
 
@@ -2638,6 +2640,8 @@ def save_skeleton_test_data(data_dict):
             "humidity": data_dict.get("humidity", 0.0),
         }
     )
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
     skeleton_test_record = SkeletonTestTable(
         skeleton_id=data_dict.get("skeleton_id"),
         comment=data_dict.get("comment", ""),
@@ -2647,11 +2651,9 @@ def save_skeleton_test_data(data_dict):
         lv_yml_file=data_dict.get("lv_yml_file"),
         root_file=data_dict.get("root_file"),
         files=data_dict.get("files"),
-        date_time_id=save_datetime_to_db(
-            data_dict.get("working_datetime")
-        ),  # Ensure this is correctly set
+        datetime_id=date_time_id,  # Ensure this is correctly set
         temp_humi_id=temp_humi_dew_id,  # Ensure this is correctly set
-        user_id=get_current_user_id(),  # Ensure this is correctly set
+        user_id=user_id,  # Ensure this is correctly set
     )
     db.session.add(skeleton_test_record)  # Add to session
     db.session.commit()
@@ -2659,8 +2661,8 @@ def save_skeleton_test_data(data_dict):
         date_time_id=date_time_id,
         user_id=user_id,
         action="added",
-        table_name=KaptonGluingTable.__tablename__,
-        table_rows=kapton_gluing_record.id,
+        table_name=SkeletonTestTable.__tablename__,
+        table_rows=skeleton_test_record.id,
     )
 
 
@@ -2673,6 +2675,8 @@ def save_hybrid_gluing_data(data_dict):
             "humidity": data_dict.get("humidity", 0.0),
         }
     )
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
     hybrid_gluing_record = HybridGluingTable(
         files=data_dict.get("files", None),
         comment=data_dict.get("comment", ""),
@@ -2685,11 +2689,9 @@ def save_hybrid_gluing_data(data_dict):
         glue_prepared_at=data_dict.get("glue_prepared_at"),
         station_id=int(data_dict.get("station_id")),
         jig_id=int(data_dict.get("jig_id")),
-        date_time_id=save_datetime_to_db(
-            data_dict.get("working_datetime")
-        ),  # Ensure datetime_id is correctly set
+        datetime_id=date_time_id,  # Ensure datetime_id is correctly set
         temp_humi_dew_id=temp_humi_dew_id,  # Ensure tempid is correctly set
-        user_id=get_current_user_id(),  # Ensure user_id is correctly set
+        user_id=user_id,  # Ensure user_id is correctly set
     )
     db.session.add(hybrid_gluing_record)  # Add to session
     db.session.commit()  # Commit transaction
@@ -2697,8 +2699,8 @@ def save_hybrid_gluing_data(data_dict):
         date_time_id=date_time_id,
         user_id=user_id,
         action="added",
-        table_name=KaptonGluingTable.__tablename__,
-        table_rows=kapton_gluing_record.id,
+        table_name=HybridGluingTable.__tablename__,
+        table_rows=hybrid_gluing_record.id,
     )
 
 
@@ -2713,12 +2715,13 @@ def save_module_encapsulation_data(data_dict):
     )
 
     date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
 
     # Create a new database entry for Module Encapsulation
     module_encapsulation_record = ModuleEncapsulationTable(
         temp_humi_dew_id=temp_humi_dew_id,
         date_time_id=date_time_id,
-        user_id=get_current_user_id(),
+        user_id=user_id,
         hybrid_gluing_id=int(data_dict.get("hybrid_gluing_id")),
         glue_part_A_id=int(data_dict.get("glue_part_A_id")),
         glue_part_B_id=int(data_dict.get("glue_part_B_id")),
@@ -2737,8 +2740,8 @@ def save_module_encapsulation_data(data_dict):
         date_time_id=date_time_id,
         user_id=user_id,
         action="added",
-        table_name=KaptonGluingTable.__tablename__,
-        table_rows=kapton_gluing_record.id,
+        table_name=ModuleEncapsulationTable.__tablename__,
+        table_rows=module_encapsulation_record.id,
     )
 
 
@@ -2753,13 +2756,14 @@ def save_module_encapsulation_glue_height_test_data(data_dict):
     )
 
     date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
 
     # Create a new database entry for Module Encapsulation
     module_encapsulation_glue_height_test_record = (
         ModuleEncapsulationGlueHeightTestTable(
             temp_humi_dew_id=temp_humi_dew_id,
             date_time_id=date_time_id,
-            user_id=get_current_user_id(),
+            user_id=user_id,
             module_encapsulation_id=int(data_dict.get("module_encapsulation_id")),
             test_side=data_dict.get("test_side"),
             test_passed=bool(data_dict.get("test_passed")),
@@ -2776,8 +2780,8 @@ def save_module_encapsulation_glue_height_test_data(data_dict):
         date_time_id=date_time_id,
         user_id=user_id,
         action="added",
-        table_name=KaptonGluingTable.__tablename__,
-        table_rows=kapton_gluing_record.id,
+        table_name=ModuleEncapsulationGlueHeightTestTable.__tablename__,
+        table_rows=module_encapsulation_glue_height_test_record.id,
     )
 
 
@@ -2804,7 +2808,7 @@ def save_pull_test_data(data_dict):
         quadrant=data_dict.get("quadrant"),
         excel_file=data_dict.get("excel_file"),
         files=data_dict.get("files"),
-        user_id=get_current_user_id(),
+        user_id=user_id,
     )
 
     # Add to session and commit
@@ -2840,7 +2844,7 @@ def save_sensor_hv_tail_pull_test_data(data_dict):
         comment=data_dict.get("comment"),
         files=data_dict.get("files"),
         excel_file=data_dict.get("excel_file"),
-        user_id=get_current_user_id(),
+        user_id=user_id,
     )
 
     # Add to session and commit
@@ -2866,6 +2870,7 @@ def save_wire_bonding_data(data_dict):
     )
 
     date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
 
     wire_bonding_record = WireBondingTable(
         hybrid_gluing_id=data_dict.get("hybrid_gluing_id"),
@@ -2878,7 +2883,7 @@ def save_wire_bonding_data(data_dict):
         bottom_jig_id=data_dict.get("bottom_jig_id"),
         bond_wire_id=data_dict.get("bond_wire_id"),
         wire_bonder_wedge_tool_id=data_dict.get("wire_bonder_wedge_tool_id"),
-        user_id=get_current_user_id(),
+        user_id=user_id,
     )
 
     db.session.add(wire_bonding_record)
@@ -2887,8 +2892,8 @@ def save_wire_bonding_data(data_dict):
         date_time_id=date_time_id,
         user_id=user_id,
         action="added",
-        table_name=KaptonGluingTable.__tablename__,
-        table_rows=kapton_gluing_record.id,
+        table_name=WireBondingTable.__tablename__,
+        table_rows=wire_bonding_record.id,
     )
 
 
@@ -2901,9 +2906,11 @@ def save_noise_Gipht_data(data_dict):
             "humidity": data_dict.get("humidity", -999),
         }
     )
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
     noise_test_Gipht_record = NoiseTestGiphtTable(
-        date_time_id=save_datetime_to_db(data_dict.get("working_datetime")),
-        user_id=get_current_user_id(),
+        date_time_id=date_time_id,
+        user_id=user_id,
         temp_humi_dew_id=temp_humi_dew_id,
         hybrid_gluing_id=data_dict.get("hybrid_gluing_id"),
         station_id=data_dict.get("station_id"),
@@ -2923,13 +2930,15 @@ def save_noise_Gipht_data(data_dict):
         date_time_id=date_time_id,
         user_id=user_id,
         action="added",
-        table_name=KaptonGluingTable.__tablename__,
-        table_rows=kapton_gluing_record.id,
+        table_name=NoiseTestGiphtTable.__tablename__,
+        table_rows=noise_test_Gipht_record.id,
     )
 
 
 
 def save_module_final_data(data_dict):
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
     module_final_record = ModuleFinalTable(
         module_name=data_dict.get("module_name"),
         # "working_datetime" is string convert to datetime and get date
@@ -2938,8 +2947,8 @@ def save_module_final_data(data_dict):
         ).date(),
         files=data_dict.get("files"),
         comment=data_dict.get("comment"),
-        user_id=get_current_user_id(),
-        date_time_id=save_datetime_to_db(data_dict.get("working_datetime")),
+        user_id=user_id,
+        date_time_id=date_time_id,
         hybrid_gluing_id=data_dict.get("hybrid_gluing_id"),
     )
     db.session.add(module_final_record)
@@ -2948,8 +2957,8 @@ def save_module_final_data(data_dict):
         date_time_id=date_time_id,
         user_id=user_id,
         action="added",
-        table_name=KaptonGluingTable.__tablename__,
-        table_rows=kapton_gluing_record.id,
+        table_name=ModuleFinalTable.__tablename__,
+        table_rows=module_final_record.id,
     )
 
 
@@ -3212,6 +3221,7 @@ def save_burnin_test_data(data_dict):
     )
 
     date_time_id = save_datetime_to_db(working_datetime)
+    user_id = get_current_user_id()
 
     module_id = (
         int(data_dict["module_id"][0])
@@ -3227,7 +3237,7 @@ def save_burnin_test_data(data_dict):
         burnin_box_root_file=data_dict.get("burnnin_box_root_file", None),
         comment=data_dict.get("comment", ""),
         all_module=str(data_dict["module_id"]),
-        user_id=get_current_user_id(),  # Function to fetch current user ID
+        user_id=user_id,  # Function to fetch current user ID
         date_time_id=date_time_id,
         temp_humi_dew_id=temp_humi_dew_id,
         hybri_gluing_id=module_id,  # Hybrid gluing foreign key
@@ -3241,8 +3251,8 @@ def save_burnin_test_data(data_dict):
         date_time_id=date_time_id,
         user_id=user_id,
         action="added",
-        table_name=KaptonGluingTable.__tablename__,
-        table_rows=kapton_gluing_record.id,
+        table_name=BurninTestTable.__tablename__,
+        table_rows=burnin_test_record.id,
     )
 
 
