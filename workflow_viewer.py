@@ -16,6 +16,7 @@ from utilities.tools import (
 )
 from operator import itemgetter
 from datetime import datetime
+import re
 
 MATERIAL_ID_MAPPING = {
     "VSensorTable": "sensor_id",
@@ -44,6 +45,54 @@ def sort_by_datetime(data, order="asc"):
         except Exception as e:
             print("⚠️ Sorting failed:", e)
             return data
+
+def sort_by_insertion_datetime(data, order="asc"):
+    def parse_datetime(val):
+        try:
+            return datetime.strptime(val, "%Y-%m-%d %H:%M:%S")
+        except:
+            try:
+                return datetime.strptime(val, "%Y-%m-%d %H:%M")
+            except:
+                return datetime.min  # or datetime.max depending on sort direction
+
+    try:
+        return sorted(
+            data,
+            key=lambda t: parse_datetime(t.get("record_insertion_datetime", "N/A")),
+            reverse=(order == "desc")
+        )
+    except Exception as e:
+        print("⚠️ Final fallback: Insertion datetime sort failed:", e)
+        return data
+
+def sort_by_field(data, field, order="asc", tiebreaker="record_insertion_datetime"):
+    def natural_key(s):
+        try:
+            s = str(s or "")  # ensure s is a string, even if None or int
+            return [int(text) if text.isdigit() else text.lower() for text in re.split(r'(\d+)', s)]
+        except Exception as e:
+            print(f"⚠️ natural_key error: {e} → value: {s}")
+            return [s]  # fallback to simple list with the raw string
+
+    def parse_datetime_safe(entry):
+        try:
+            return datetime.strptime(entry.get(tiebreaker, ""), "%Y-%m-%d %H:%M")
+        except Exception:
+            return datetime.min  # fallback for bad/missing date
+
+    try:
+        return sorted(
+            data,
+            key=lambda x: (
+                natural_key(x.get(field)),
+                parse_datetime_safe(x)
+            ),
+            reverse=(order == "desc")
+        )
+    except Exception as e:
+        print(f"⚠️ Field sort failed for '{field}':", e)
+        return data
 
 def query_db(query, args=(), one=False):
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
@@ -202,12 +251,17 @@ def workflow_viewer():
             kapton_gluing = [t for t in kapton_gluing if t["sensor_name"] == sensor_id]
         if sort_by == "date":
             kapton_gluing = sort_by_datetime(kapton_gluing, order)
+        elif sort_by == "insertion":
+            kapton_gluing = sort_by_insertion_datetime(kapton_gluing, order)
+        if sort_by == "sensor_name":
+            kapton_gluing = sort_by_field(kapton_gluing, "sensor_name", order)
 
         return render_template(
             "viewer_template/kapton_gluing_viewer.html",
             workflow_name=workflow_name,
             kapton_gluing=kapton_gluing,
             sort_enabled=True,
+            custom_sort_fields=["sensor_name"]
         )
 
     elif workflow_name == "Sensor HV Tail Bonding":
@@ -224,12 +278,17 @@ def workflow_viewer():
             ]
         if sort_by == "date":
             sensor_hv_tail_bonding = sort_by_datetime(sensor_hv_tail_bonding, order)
+        elif sort_by == "insertion":
+            sensor_hv_tail_bonding = sort_by_insertion_datetime(sensor_hv_tail_bonding, order)
+        if sort_by == "sensor_id":
+            sensor_hv_tail_bonding = sort_by_field(sensor_hv_tail_bonding, "sensor_id", order)
 
         return render_template(
             "viewer_template/sensor_hv_tail_bonding_viewer.html",
             workflow_name=workflow_name,
             sensor_hv_tail_bonding=sensor_hv_tail_bonding,
             sort_enabled=True,
+            custom_sort_fields=["sensor_id"]
         )
 
     elif workflow_name == "Sensor HV Tail Pull Test":
@@ -263,12 +322,17 @@ def workflow_viewer():
             ]
         if sort_by == "date":
             sensor_hv_tail_encapsulation = sort_by_datetime(sensor_hv_tail_encapsulation, order)
+        elif sort_by == "insertion":
+            sensor_hv_tail_encapsulation = sort_by_insertion_datetime(sensor_hv_tail_encapsulation, order)
+        if sort_by == "sensor_name":
+            sensor_hv_tail_encapsulation = sort_by_field(sensor_hv_tail_encapsulation, "sensor_name", order)
 
         return render_template(
             "viewer_template/sensor_hv_tail_encapsulation_viewer.html",
             workflow_name=workflow_name,
             sensor_hv_tail_encapsulation=sensor_hv_tail_encapsulation,
             sort_enabled=True,
+            custom_sort_fields=["sensor_name"]
         )
 
     elif workflow_name == "Sensor-Kapton HV Isolation Test":
@@ -283,12 +347,17 @@ def workflow_viewer():
         print(hv_tests)
         if sort_by == "date":
             hv_tests = sort_by_datetime(hv_tests, order)
+        elif sort_by == "insertion":
+            hv_tests = sort_by_insertion_datetime(hv_tests, order)
+        if sort_by == "sensor_name":
+            hv_tests = sort_by_field(hv_tests, "sensor_name", order)
 
         return render_template(
             "viewer_template/sensor_kapton_hv_isolation_test_viewer.html",
             workflow_name=workflow_name,
             hv_tests=hv_tests,
             sort_enabled=True,
+            custom_sort_fields=["sensor_name"],
         )
 
     elif workflow_name == "Sensor IV Test":
@@ -300,8 +369,14 @@ def workflow_viewer():
 
         if sensor_id:
             iv_tests = [t for t in iv_tests if t["sensor_name"] == sensor_id]
+
         if sort_by == "date":
             iv_tests = sort_by_datetime(iv_tests, order)
+        elif sort_by == "insertion":
+            iv_tests = sort_by_insertion_datetime(iv_tests, order)
+        if sort_by == "sensor_name":
+            iv_tests = sort_by_field(iv_tests, "sensor_name", order)
+
         conn = sqlite3.connect("DATABASE/DB/nisers.db")
         cursor = conn.cursor()
         for iv in iv_tests:
@@ -327,6 +402,7 @@ def workflow_viewer():
             workflow_name=workflow_name,
             iv_tests=iv_tests,
             sort_enabled=True,
+            custom_sort_fields=["sensor_name"],
         )
 
     elif workflow_name == "Sensor Gluing":
@@ -388,12 +464,17 @@ def workflow_viewer():
             ]
         if sort_by == "date":
             sensor_gluing = sort_by_datetime(sensor_gluing, order)
+        elif sort_by == "insertion":
+            sensor_gluing = sort_by_insertion_datetime(sensor_gluing, order)
+        if sort_by == "bare_module_id":
+            sensor_gluing = sort_by_field(sensor_gluing, "bare_module_id", order)
 
         return render_template(
             "viewer_template/sensor_gluing_viewer.html",
             workflow_name=workflow_name,
             sensor_gluing=sensor_gluing,
             sort_enabled=True,
+            custom_sort_fields=["bare_module_id"],
         )
 
     elif workflow_name == "Needle Metrology":
@@ -424,12 +505,17 @@ def workflow_viewer():
 
         if sort_by == "date":
             needle_metrology = sort_by_datetime(needle_metrology, order)
+        elif sort_by == "insertion":
+            needle_metrology = sort_by_insertion_datetime(needle_metrology, order)
+        if sort_by == "bare_module_id":
+            needle_metrology = sort_by_field(needle_metrology, "bare_module_id", order)
 
         return render_template(
             "viewer_template/needle_metrology_viewer.html",
             workflow_name=workflow_name,
             needle_metrology=needle_metrology,
             sort_enabled=True,
+            custom_sort_fields=["bare_module_id"],
         )
 
     elif workflow_name == "Skeleton Preparation":
@@ -460,6 +546,12 @@ def workflow_viewer():
             if "skeleton_working_datetime" in p:
                 p["working_datetime"] = p["skeleton_working_datetime"]
 
+            if "skeleton_record_insertion_datetime" in p:
+                p["record_insertion_datetime"] = p["skeleton_record_insertion_datetime"]
+
+            print("DBG field:", p.get("skeleton_id"), "→", type(p.get("skeleton_id")))
+            print("DBG skeleton_skeleton_id:", p.get("skeleton_skeleton_id"))
+
         if module_id:
             skeleton_preparation = [
                 p for p in skeleton_preparation if p["module_id"] == module_id
@@ -467,12 +559,17 @@ def workflow_viewer():
 
         if sort_by == "date":
             skeleton_preparation = sort_by_datetime(skeleton_preparation, order)
+        elif sort_by == "insertion":
+            skeleton_preparation = sort_by_insertion_datetime(skeleton_preparation, order)
+        if sort_by == "skeleton_id":
+            skeleton_preparation = sort_by_field(skeleton_preparation, "skeleton_skeleton_id", order)
 
         return render_template(
             "viewer_template/skeleton_preparation_viewer.html",
             workflow_name=workflow_name,
             skeleton_preparation=skeleton_preparation,
             sort_enabled=True,
+            custom_sort_fields=["skeleton_id"],
         )
 
     elif workflow_name == "Skeleton Test":
@@ -492,6 +589,9 @@ def workflow_viewer():
             if "test_working_datetime" in entry:
                 entry["working_datetime"] = entry["test_working_datetime"]
 
+            if "test_record_insertion_datetime" in entry:
+                entry["record_insertion_datetime"] = entry["test_record_insertion_datetime"]
+
         if module_id:
             skeleton_test = [nt for nt in skeleton_test if nt["module_id"] == module_id]
         elif skeleton_id:
@@ -501,12 +601,17 @@ def workflow_viewer():
 
         if sort_by == "date":
             skeleton_test = sort_by_datetime(skeleton_test, order)
+        elif sort_by == "insertion":
+            skeleton_test = sort_by_insertion_datetime(skeleton_test, order)
+        if sort_by == "skeleton_id":
+            skeleton_test = sort_by_field(skeleton_test, "skeleton_skeleton_id", order)
 
         return render_template(
             "viewer_template/skeleton_test_viewer.html",
             workflow_name=workflow_name,
             skeleton_tests=skeleton_test,
             sort_enabled=True,
+            custom_sort_fields=["skeleton_id"],
         )
 
     elif workflow_name == "Hybrid Gluing":
@@ -530,13 +635,17 @@ def workflow_viewer():
 
         if sort_by == "date":
             hybrid_gluing = sort_by_datetime(hybrid_gluing, order)
+        elif sort_by == "insertion":
+            hybrid_gluing = sort_by_insertion_datetime(hybrid_gluing, order)
+        if sort_by == "module_id":
+            hybrid_gluing = sort_by_field(hybrid_gluing, "module_id", order)
 
-        print("Hybrid Gluing Info :", hybrid_gluing)
         return render_template(
             "viewer_template/hybrid_gluing_viewer.html",
             workflow_name=workflow_name,
             hybrid_gluing=hybrid_gluing,
             sort_enabled=True,
+            custom_sort_fields=["module_id"],
         )
 
     elif workflow_name == "Pull Test":
@@ -561,12 +670,17 @@ def workflow_viewer():
 
         if sort_by == "date":
             pull_test = sort_by_datetime(pull_test, order)
+        elif sort_by == "insertion":
+            pull_test = sort_by_insertion_datetime(pull_test, order)
+        if sort_by == "module_id":
+            pull_test = sort_by_field(pull_test, "module_id", order)
 
         return render_template(
             "viewer_template/pull_test_viewer.html",
             workflow_name=workflow_name,
             pull_test=pull_test,
             sort_enabled=True,
+            custom_sort_fields=["module_id"],
         )
 
     elif workflow_name == "Module Encapsulation":
@@ -632,12 +746,16 @@ def workflow_viewer():
 
         if sort_by == "date":
             noise_test_gipht = sort_by_datetime(noise_test_gipht, order)
-
+        elif sort_by == "insertion":
+            noise_test_gipht = sort_by_insertion_datetime(noise_test_gipht, order)
+        if sort_by == "module_id":
+            noise_test_gipht = sort_by_field(noise_test_gipht, "module_id", order)
         return render_template(
             "viewer_template/noise_test_gipht_viewer.html",
             workflow_name=workflow_name,
             noise_test_gipht=noise_test_gipht,
             sort_enabled=True,
+            custom_sort_fields=["module_id"],
         )
 
     elif workflow_name == "Burnin Test":
