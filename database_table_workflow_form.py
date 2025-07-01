@@ -1090,7 +1090,7 @@ class SensorHVTailPullTestTable(db.Model):
 
 class SensorHVTailEncapsulationTable(db.Model):
     __tablename__ = "SensorHVTailEncapsulationTable"
-    primary: Mapped[int] = mapped_column(Integer, primary_key=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     glue_prepared_at: Mapped[datetime.datetime] = mapped_column(
         DateTime, nullable=False
