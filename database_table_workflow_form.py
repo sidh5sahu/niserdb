@@ -253,7 +253,7 @@ class ElogTable(db.Model):
     action: Mapped[str] = mapped_column(String(255), nullable=False)
     table_name: Mapped[str] = mapped_column(String(255), nullable=False)
     table_rows: Mapped[str] = mapped_column(String(400), nullable=False)
-    remarks: Mapped[str] = mapped_column(String(4000), nullable=True)
+    remarks_material_receiver: Mapped[str] = mapped_column(String(4000), nullable=True)
 
 # ----------------  All tables linked to Material Receiver _--------------------------!
 # ---- will be refered to the material table -----------------
