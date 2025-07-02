@@ -1,0 +1,38 @@
+{% extends "postlogin_base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h3 class="mb-3 text-primary">📄 Custom SQL Query (Read-Only)</h3>
+
+    <form method="POST" class="mb-4">
+        <textarea name="query" class="form-control" rows="5" placeholder="SELECT * FROM ModuleFinalTable LIMIT 10">{{ query }}</textarea>
+        <button class="btn btn-primary mt-2">Run Query</button>
+    </form>
+
+    {% if error %}
+        <div class="alert alert-danger">{{ error }}</div>
+    {% endif %}
+
+    {% if result %}
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead class="table-light">
+                    <tr>
+                        {% for col in columns %}
+                            <th>{{ col }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in result %}
+                        <tr>
+                            {% for col in columns %}
+                                <td>{{ row[col] }}</td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
