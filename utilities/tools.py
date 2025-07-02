@@ -108,7 +108,7 @@ def get_station_info_for_viewer():
     try:
         cursor.execute(
             """
-            SELECT i.id, i.station_name, i.station_location, i.remarks, i.date_time_id, i.files, i.is_active, i.iteration_number, i.status, i.user_id,
+            SELECT i.id, i.station_name, i.station_location, i.comment, i.date_time_id, i.files, i.is_active, i.valid, i.user_id,
                COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
                COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
             FROM StationTable i

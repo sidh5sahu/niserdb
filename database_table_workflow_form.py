@@ -148,15 +148,14 @@ class StationTable(db.Model):
     # ------------------------------- Fields ---------------------------
     station_name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     station_location: Mapped[str] = mapped_column(String(100), nullable=False)
-    remarks: Mapped[str] = mapped_column(String(4000))
+    comment: Mapped[str] = mapped_column(String(4000))
     date_time_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
     date_time = relationship("DateTimeTable", back_populates="station")
     files: Mapped[str] = mapped_column(String(4000), nullable=False)
     is_active: Mapped[bool] = mapped_column(
         Boolean, default=True
     )  # Boolean field for active status
-    iteration_number: Mapped[int] = mapped_column(Integer, nullable=False)
-    status: Mapped[str] = mapped_column(String(255), nullable=False)
+    valid: Mapped[str] = mapped_column(Boolean, default=True)
     # ----------------------------- Parent Tables ---------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="station")
