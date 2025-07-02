@@ -2226,7 +2226,7 @@ def save_datetime_to_db(working_datetime):
     try:
         if isinstance(working_datetime_value, str):
             working_datetime_value = datetime.datetime.strptime(
-                working_datetime_value, "%Y-%m-%d T%H:%M"
+                working_datetime_value, "%Y-%m-%dT%H:%M"
             )
     except ValueError:
         raise ValueError(
