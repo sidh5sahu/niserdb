@@ -19,6 +19,7 @@ from sqlalchemy.orm import aliased, relationship
 from sqlalchemy import Integer, String, Boolean, DateTime
 from flask_login import UserMixin, login_user, LoginManager, current_user, logout_user
 import os
+import re
 from werkzeug.utils import secure_filename
 from flask_bootstrap import Bootstrap5
 from flask_ckeditor import CKEditor
@@ -34,6 +35,7 @@ from sqlalchemy.exc import SQLAlchemyError
 import json
 import datetime
 import sqlite3
+import sqlparse
 from sqlalchemy import inspect
 import csv
 import json
@@ -485,30 +487,84 @@ def get_field_values_by_given_ids(Model, list_pks, field_name):
 
 
 # TABLES = {'Users': UserTable, "material_receiver" : MaterialReceivingCommonTable}
-@app.route("/show_database_table", methods=["GET", "POST"])
+@app.route('/show_database_table', methods=['GET', 'POST'])
 @login_required
 def show_database_table():
-    directory = app.config["UPLOADS"]
+    directory = app.config['UPLOADS']
     files = os.listdir(directory)
     files = [f for f in files if os.path.isfile(os.path.join(directory, f))]
-    selected_table = request.form.get("table_name", "Users")
+
+    # Use query args or form data to get selected table
+    selected_table = request.args.get('table_name') or request.form.get('table_name') or 'Users'
+
     model = TABLES.get(selected_table, ModuleFinalTable)
     columns = [column.name for column in model.__table__.columns]
     rows = model.query.all()
+
+    # Check if inversion requested
+    invert = request.args.get('invert', 'true').lower() == 'true'
+
     parents = get_table_data_dict_with_parent(model, db.session)
     rows_data = [{column: getattr(row, column) for column in columns} for row in rows]
+    final_rows_data = rows_data[::-1] if invert else rows_data
+
     return render_template(
-        "show_db_table.html",
+        'show_db_table.html',
         files=files,
         directory=directory,
         tables=TABLES.keys(),
         selected_table=selected_table,
         columns=columns,
-        rows=rows_data,
+        rows=final_rows_data,
         db_rows=rows,
         model=model,
         parents=parents,
+        invert=invert,
     )
+
+@app.route('/query_db', methods=['GET', 'POST'])
+@login_required
+def query_db():
+    BANNED_KEYWORDS = ['insert', 'update', 'delete', 'drop', 'pragma', 'attach', 'alter', 'create']
+
+    def is_safe_select_query(query: str) -> bool:
+        query = query.strip()
+        parsed = sqlparse.parse(query)
+
+        if len(parsed) != 1:
+            return False  # Only 1 statement allowed
+
+        if parsed[0].get_type() != 'SELECT':
+            return False  # Only SELECTs allowed
+
+        lowered = query.lower()
+        if any(keyword in lowered for keyword in BANNED_KEYWORDS):
+            return False
+
+        return True
+
+    result = None
+    columns = []
+    error = None
+    query = ""
+
+    if request.method == 'POST':
+        query = request.form.get('query', '')
+        if is_safe_select_query(query):
+            try:
+                db_path = os.path.join(db_dir, "nisers.db")
+                conn = sqlite3.connect(f'file:{db_path}?mode=ro', uri=True)
+                conn.row_factory = sqlite3.Row
+                cursor = conn.cursor()
+                cursor.execute(query)
+                result = cursor.fetchall()
+                columns = result[0].keys() if result else []
+            except Exception as e:
+                error = str(e)
+        else:
+            error = "Unsafe or invalid query. Only SELECT queries are allowed."
+
+    return render_template("query_db.html", result=result, columns=columns, query=query, error=error)
 
 
 @app.route("/download/<filename>")
@@ -3277,6 +3333,7 @@ def edit_entry(workflow_name, entry_id):
         return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
 
     form = EditEntryForm()
+    user_id = get_current_user_id()
 
     if request.method == "GET":
         form.comment.data = entry.comment
@@ -3297,6 +3354,16 @@ def edit_entry(workflow_name, entry_id):
                 entry.files = new_files.strip()
 
         db.session.commit()
+        current_datetime = datetime.datetime.now()
+
+        save_elog_to_db(
+            date_time_id=save_datetime_to_db(current_datetime),
+            user_id=user_id,
+            action="Updated",
+            table_name=model_class.__tablename__,
+            table_rows=entry.id,
+        )
+
 
         flash(f"{workflow_name} entry updated successfully!", "success")
         return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
@@ -3320,7 +3387,16 @@ def invalidate_entry(workflow_name, entry_id):
         return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
 
     entry.valid = False
+    current_datetime = datetime.datetime.now()
+    user_id = get_current_user_id()
     db.session.commit()
+    save_elog_to_db(
+        date_time_id=save_datetime_to_db(current_datetime),
+        user_id=user_id,
+        action="Invalidated",
+        table_name=model_class.__tablename__,
+        table_rows=entry.id,
+        )
 
     flash(
         f"Entry with ID {entry_id} in {workflow_name} has been invalidated.",
