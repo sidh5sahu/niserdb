@@ -3287,6 +3287,7 @@ def edit_entry(workflow_name, entry_id):
         return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
 
     form = EditEntryForm()
+    user_id = get_current_user_id()
 
     if request.method == "GET":
         form.comment.data = entry.comment
@@ -3307,6 +3308,16 @@ def edit_entry(workflow_name, entry_id):
                 entry.files = new_files.strip()
 
         db.session.commit()
+        current_datetime = datetime.datetime.now()
+
+        save_elog_to_db(
+            date_time_id=save_datetime_to_db(current_datetime),
+            user_id=user_id,
+            action="Updated",
+            table_name=model_class.__tablename__,
+            table_rows=entry.id,
+        )
+
 
         flash(f"{workflow_name} entry updated successfully!", "success")
         return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
@@ -3330,7 +3341,16 @@ def invalidate_entry(workflow_name, entry_id):
         return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
 
     entry.valid = False
+    current_datetime = datetime.datetime.now()
+    user_id = get_current_user_id()
     db.session.commit()
+    save_elog_to_db(
+        date_time_id=save_datetime_to_db(current_datetime),
+        user_id=user_id,
+        action="Invalidated",
+        table_name=model_class.__tablename__,
+        table_rows=entry.id,
+        )
 
     flash(
         f"Entry with ID {entry_id} in {workflow_name} has been invalidated.",
