@@ -35,6 +35,18 @@
                 row.style.display = 'none';
             }
         }
+
+        function redirectToTable() {
+            const selectedTable = document.getElementById('tableDropdown').value;
+            const params = new URLSearchParams(window.location.search);
+
+            // Keep invert=true/false if it already exists
+            const invert = params.get('invert') || 'true';
+
+            // Redirect to new URL with updated table name and preserved invert
+            window.location.href = `/show_database_table?table_name=${selectedTable}&invert=${invert}`;
+        }
+
     </script>
 </head>
 
@@ -44,21 +56,22 @@
         <!-- Header -->
         <h2 class="mb-4 text-center text-primary">🗄️ DB Tables </h2>
 
-        <!-- Table Selection -->
-        <form method="POST" class="mb-3 d-flex align-items-center">
-            <label for="table_name" class="fw-bold me-2">Select Table:</label>
-            <select name="table_name" class="form-select w-auto me-2" onchange="this.form.submit()">
+        <!-- Table Selector with JS-based GET redirect -->
+        <div class="mb-3">
+            <label for="tableDropdown" class="fw-bold">Select Table:</label>
+            <select id="tableDropdown" class="form-select w-auto d-inline-block" onchange="redirectToTable()">
                 {% for table in tables %}
                     <option value="{{ table }}" {% if table == selected_table %}selected{% endif %}>{{ table }}</option>
                 {% endfor %}
             </select>
 
-            <!-- Toggle Button (GET link) -->
+            <!-- Invert toggle button as before -->
             <a class="btn btn-outline-secondary ms-2"
                href="{{ url_for('show_database_table', table_name=selected_table, invert=(not invert)) }}">
                 {% if invert %}⬆ Show Oldest First{% else %}⬇ Show Latest First{% endif %}
             </a>
-        </form>
+        </div>
+
 
         <!-- Column Toggle -->
         <h4>Select Fields to Display:</h4>
