@@ -98,6 +98,40 @@ def get_material_images(material_id):
         ]
     )
 
+def get_station_info_for_viewer():
+    import sqlite3
+
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    station_info = []
+
+    try:
+        cursor.execute(
+            """
+            SELECT i.id, i.station_name, i.station_location, i.remarks, i.date_time_id, i.files, i.is_active, i.iteration_number, i.status, i.user_id,
+               COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
+               COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
+            FROM StationTable i
+            LEFT JOIN DateTimeTable d ON i.date_time_id = d.id
+            ORDER BY d.working_datetime DESC
+        """
+        )
+
+        results = cursor.fetchall()
+        columns = [desc[0] for desc in cursor.description]
+
+        for row in results:
+            data = dict(zip(columns, row))
+            station_info.append(data)
+
+    except sqlite3.Error as e:
+        print(f"Database Error: {e}")
+    finally:
+        cursor.close()
+        conn.close()
+
+    return station_info
+
 
 def get_sensor_iv_tests():
     conn = sqlite3.connect(DB_PATH)

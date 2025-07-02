@@ -42,7 +42,7 @@ from routes.resources_endpoints import endpoints_bp
 from workflow_viewer import workflow_viewer
 from save_form_database import SaveToDataBase
 from utilities.calculate_dew_point import calculate_dew_point
-from utilities.tools import get_sensor_process_summary, get_module_process_summary
+from utilities.tools import get_sensor_process_summary, get_module_process_summary, get_station_info_for_viewer
 
 # below  import all the forms required , which is defined in the forms.py
 from forms import (
@@ -547,8 +547,7 @@ def module_report():
 @login_required
 def stations():
     with app.app_context():
-        result = db.session.execute(db.select(StationTable).order_by(StationTable.id))
-        all_stations = result.scalars().all()
+        all_stations = get_station_info_for_viewer()
         return render_template(
             "all_stations.html",
             all_stations=all_stations,
@@ -570,7 +569,6 @@ def show_form():
         time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S%.%f")
         img_name = f"station_img_{time_stamp}.png"
         form_data_dict = get_add_station_form_data(form)
-        print(form_data_dict)
         save_station_to_db(form_data_dict)
         return redirect(url_for("stations"))
 
@@ -897,7 +895,12 @@ def add_data():
                 )
             )
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Sensor-Kapton HV Isolation Test"))
+            return redirect(
+                url_for(
+                    "workflow_viewer_route",
+                    workflow_name="Sensor-Kapton HV Isolation Test",
+                )
+            )
 
     elif workflow_name == "Sensor IV Test":
         form = SensorIVTest()
@@ -2261,7 +2264,9 @@ def get_current_user_id():
         return None  # Or raise an exception if preferred
 
 
-def save_elog_to_db(date_time_id, user_id, action, table_name, table_rows, remarks_material_receiver=""):
+def save_elog_to_db(
+    date_time_id, user_id, action, table_name, table_rows, remarks_material_receiver=""
+):
     elog_record = ElogTable(
         date_time_id=date_time_id,
         user_id=user_id,
@@ -2277,6 +2282,7 @@ def save_elog_to_db(date_time_id, user_id, action, table_name, table_rows, remar
     except Exception as e:
         db.session.rollback()
         raise e
+
 
 def save_visual_data_to_db(form_dict, material_list):
     visual_data = {
@@ -2408,6 +2414,7 @@ def save_sensor_hv_tail_bonding_data(data_dict):
         table_rows=sensor_hv_tail_bonding_record.id,
     )
 
+
 def save_sensor_hv_tail_encapsulation_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
@@ -2476,7 +2483,6 @@ def save_hv_data(data_dict):
     )
 
 
-
 def save_iv_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
@@ -2507,7 +2513,6 @@ def save_iv_data(data_dict):
         table_name=IVTable.__tablename__,
         table_rows=iv_record.id,
     )
-
 
 
 def save_sens_gluing(data_dict):
@@ -2554,7 +2559,6 @@ def save_sens_gluing(data_dict):
     )
 
 
-
 def save_needle_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
@@ -2575,7 +2579,7 @@ def save_needle_data(data_dict):
         bottom_csv_file=data_dict.get("bottom_csv_file"),
         files=data_dict.get("files"),
         comment=data_dict.get("comment", ""),
-        datetime_id=date_time_id, # Ensure this is correctly set
+        datetime_id=date_time_id,  # Ensure this is correctly set
         temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
         sensor_gluing_id=int(data_dict.get("bare_module_id")),  # Convert to int
         jig_id=int(data_dict.get("jig_id")),  # Convert to int
@@ -2591,7 +2595,6 @@ def save_needle_data(data_dict):
         table_name=NeedleMetrologyTable.__tablename__,
         table_rows=needle_metrology_record.id,
     )
-
 
 
 def save_skeleton_data(data_dict):
@@ -2631,7 +2634,6 @@ def save_skeleton_data(data_dict):
     )
 
 
-
 def save_skeleton_test_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
@@ -2664,7 +2666,6 @@ def save_skeleton_test_data(data_dict):
         table_name=SkeletonTestTable.__tablename__,
         table_rows=skeleton_test_record.id,
     )
-
 
 
 def save_hybrid_gluing_data(data_dict):
@@ -2702,7 +2703,6 @@ def save_hybrid_gluing_data(data_dict):
         table_name=HybridGluingTable.__tablename__,
         table_rows=hybrid_gluing_record.id,
     )
-
 
 
 def save_module_encapsulation_data(data_dict):
@@ -2745,7 +2745,6 @@ def save_module_encapsulation_data(data_dict):
     )
 
 
-
 def save_module_encapsulation_glue_height_test_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
@@ -2785,7 +2784,6 @@ def save_module_encapsulation_glue_height_test_data(data_dict):
     )
 
 
-
 def save_pull_test_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
@@ -2823,7 +2821,6 @@ def save_pull_test_data(data_dict):
     )
 
 
-
 def save_sensor_hv_tail_pull_test_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
@@ -2857,7 +2854,6 @@ def save_sensor_hv_tail_pull_test_data(data_dict):
         table_name=SensorHVTailPullTestTable.__tablename__,
         table_rows=pull_test_record.id,
     )
-
 
 
 def save_wire_bonding_data(data_dict):
@@ -2897,7 +2893,6 @@ def save_wire_bonding_data(data_dict):
     )
 
 
-
 def save_noise_Gipht_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
@@ -2935,7 +2930,6 @@ def save_noise_Gipht_data(data_dict):
     )
 
 
-
 def save_module_final_data(data_dict):
     date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
     user_id = get_current_user_id()
@@ -2960,7 +2954,6 @@ def save_module_final_data(data_dict):
         table_name=ModuleFinalTable.__tablename__,
         table_rows=module_final_record.id,
     )
-
 
 
 def save_station_to_db(form_dict):
@@ -2999,7 +2992,7 @@ def save_material_receiving_data_to_db(form_data_dict):
             )
     else:
         raise ValueError("The 'received_date' field is required.")
-    date_time_id =  save_datetime_to_db(form_data_dict["common_data"]["date"])
+    date_time_id = save_datetime_to_db(form_data_dict["common_data"]["date"])
     user_id = get_current_user_id()
     material_data = {
         "received_from": form_data_dict["common_data"]["received_from"],
@@ -3200,7 +3193,7 @@ def save_material_receiving_data_to_db(form_data_dict):
                 action="added",
                 table_name=material_record.__tablename__,
                 table_rows=material_record.id,
-                remarks_material_receiver=f"{len(materials)} {form_data_dict['material_type']} {from_id} - {to_id}"
+                remarks_material_receiver=f"{len(materials)} {form_data_dict['material_type']} {from_id} - {to_id}",
             )
 
     except Exception as e:
@@ -3254,7 +3247,6 @@ def save_burnin_test_data(data_dict):
         table_name=BurninTestTable.__tablename__,
         table_rows=burnin_test_record.id,
     )
-
 
     return burnin_test_record
 
