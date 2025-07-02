@@ -165,6 +165,10 @@
                     </li>
 
                     <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'elog' %}active{% endif %}" href="/show_database_table?table_name=ElogTable&invert=true">Elog</a>
+                    </li>
+
+                    <li class="nav-item">
                         <a class="nav-link {% if request.endpoint == 'show_database_table' %}active{% endif %}" href="{{ url_for('show_database_table') }}">Tables</a>
                     </li>
                     <!-- Sensor Summary (All Sensors) -->

@@ -19,6 +19,7 @@ from sqlalchemy.orm import aliased, relationship
 from sqlalchemy import Integer, String, Boolean, DateTime
 from flask_login import UserMixin, login_user, LoginManager, current_user, logout_user
 import os
+import re
 from werkzeug.utils import secure_filename
 from flask_bootstrap import Bootstrap5
 from flask_ckeditor import CKEditor
@@ -34,6 +35,7 @@ from sqlalchemy.exc import SQLAlchemyError
 import json
 import datetime
 import sqlite3
+import sqlparse
 from sqlalchemy import inspect
 import csv
 import json
@@ -486,30 +488,84 @@ def get_field_values_by_given_ids(Model, list_pks, field_name):
 
 
 # TABLES = {'Users': UserTable, "material_receiver" : MaterialReceivingCommonTable}
-@app.route("/show_database_table", methods=["GET", "POST"])
+@app.route('/show_database_table', methods=['GET', 'POST'])
 @login_required
 def show_database_table():
-    directory = app.config["UPLOADS"]
+    directory = app.config['UPLOADS']
     files = os.listdir(directory)
     files = [f for f in files if os.path.isfile(os.path.join(directory, f))]
-    selected_table = request.form.get("table_name", "Users")
+
+    # Use query args or form data to get selected table
+    selected_table = request.args.get('table_name') or request.form.get('table_name') or 'Users'
+
     model = TABLES.get(selected_table, ModuleFinalTable)
     columns = [column.name for column in model.__table__.columns]
     rows = model.query.all()
+
+    # Check if inversion requested
+    invert = request.args.get('invert', 'true').lower() == 'true'
+
     parents = get_table_data_dict_with_parent(model, db.session)
     rows_data = [{column: getattr(row, column) for column in columns} for row in rows]
+    final_rows_data = rows_data[::-1] if invert else rows_data
+
     return render_template(
-        "show_db_table.html",
+        'show_db_table.html',
         files=files,
         directory=directory,
         tables=TABLES.keys(),
         selected_table=selected_table,
         columns=columns,
-        rows=rows_data,
+        rows=final_rows_data,
         db_rows=rows,
         model=model,
         parents=parents,
+        invert=invert,
     )
+
+@app.route('/query_db', methods=['GET', 'POST'])
+@login_required
+def query_db():
+    BANNED_KEYWORDS = ['insert', 'update', 'delete', 'drop', 'pragma', 'attach', 'alter', 'create']
+
+    def is_safe_select_query(query: str) -> bool:
+        query = query.strip()
+        parsed = sqlparse.parse(query)
+
+        if len(parsed) != 1:
+            return False  # Only 1 statement allowed
+
+        if parsed[0].get_type() != 'SELECT':
+            return False  # Only SELECTs allowed
+
+        lowered = query.lower()
+        if any(keyword in lowered for keyword in BANNED_KEYWORDS):
+            return False
+
+        return True
+
+    result = None
+    columns = []
+    error = None
+    query = ""
+
+    if request.method == 'POST':
+        query = request.form.get('query', '')
+        if is_safe_select_query(query):
+            try:
+                db_path = os.path.join(db_dir, "nisers.db")
+                conn = sqlite3.connect(f'file:{db_path}?mode=ro', uri=True)
+                conn.row_factory = sqlite3.Row
+                cursor = conn.cursor()
+                cursor.execute(query)
+                result = cursor.fetchall()
+                columns = result[0].keys() if result else []
+            except Exception as e:
+                error = str(e)
+        else:
+            error = "Unsafe or invalid query. Only SELECT queries are allowed."
+
+    return render_template("query_db.html", result=result, columns=columns, query=query, error=error)
 
 
 @app.route("/download/<filename>")
@@ -567,17 +623,9 @@ This show_form functions adds the new station to the database and redirect to th
 def show_form():
     form = AddStationForm()
     if form.validate_on_submit():
-        time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S%.%f")
-        img_name = f"station_img_{time_stamp}.png"
         form_data_dict = get_add_station_form_data(form)
         save_station_to_db(form_data_dict)
         return redirect(url_for("stations"))
-
-    if current_user.is_authenticated:
-        form.station_operator.data = (
-            current_user.username
-        )  # Set station_operator to current user's name
-        form.station_operator.render_kw = {"readonly": True}
     return render_template("add_station_form.html", form=form)
 
 
@@ -1685,19 +1733,16 @@ def save_multi_request_files(request_files, sub_directory):
 def get_add_station_form_data(form):
     return {
         "station_name": form.station_name.data,
-        "station_img": save_single_file(
+        "files": save_single_file(
             form.station_img.data, sub_directory="station_resources"
         ),  # Station Image upload
-        "station_remarks": form.station_remarks.data,
-        "station_created_at": (
-            form.station_created_at.data.strftime("%Y-%m-%d %H:%M:%S")
+        "comment": form.station_remarks.data,
+        "working_datetime": (
+            form.station_created_at.data.strftime("%Y-%m-%dT%H:%M")
             if form.station_created_at.data
             else None
         ),
         "station_location": form.station_location.data,
-        "station_is_active": form.station_is_active.data,  # Boolean field
-        "station_operator": form.station_operator.data,
-        "station_iteration_number": form.station_iteration_number.data,
     }
 
 
@@ -2958,23 +3003,28 @@ def save_module_final_data(data_dict):
 
 
 def save_station_to_db(form_dict):
-    station_data = {
-        "station_name": form_dict["station_name"],
-        "station_location": form_dict["station_location"],
-        "remarks": form_dict["station_remarks"],
-        "img_path": form_dict["station_img"],
-        "iteration_number": form_dict["station_iteration_number"],
-        "operator_id": get_current_user_id(),  # Example user ID
-        "valid": True,
-    }
-    valid_fields = {column.name for column in StationTable.__table__.columns}
-    filtered_data = {k: v for k, v in station_data.items() if k in valid_fields}
-    station_record = StationTable(**filtered_data)
+    date_time_id = save_datetime_to_db(form_dict["working_datetime"])
+    user_id = get_current_user_id()
+    station_record = StationTable(
+        station_name=form_dict["station_name"],
+        station_location=form_dict["station_location"],
+        files=form_dict["files"],
+        comment=form_dict["comment"],
+        user_id=user_id,
+        date_time_id=date_time_id,
+    )
 
     try:
         db.session.add(station_record)
         db.session.commit()
-        return station_record
+
+        save_elog_to_db(
+            date_time_id=date_time_id,
+            user_id=user_id,
+            action="added",
+            table_name=StationTable.__tablename__,
+            table_rows=station_record.id,
+        )
     except Exception as e:
         db.session.rollback()
         raise e

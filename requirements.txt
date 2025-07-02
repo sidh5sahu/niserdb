@@ -16,5 +16,6 @@ Jinja2
 MarkupSafe
 psycopg2-binary
 SQLAlchemy
+sqlparse
 Werkzeug
 WTForms
