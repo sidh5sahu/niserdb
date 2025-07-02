@@ -19,6 +19,7 @@ from sqlalchemy.orm import aliased, relationship
 from sqlalchemy import Integer, String, Boolean, DateTime
 from flask_login import UserMixin, login_user, LoginManager, current_user, logout_user
 import os
+import re
 from werkzeug.utils import secure_filename
 from flask_bootstrap import Bootstrap5
 from flask_ckeditor import CKEditor
@@ -34,6 +35,7 @@ from sqlalchemy.exc import SQLAlchemyError
 import json
 import datetime
 import sqlite3
+import sqlparse
 from sqlalchemy import inspect
 import csv
 import json
@@ -519,6 +521,50 @@ def show_database_table():
         parents=parents,
         invert=invert,
     )
+
+@app.route('/query_db', methods=['GET', 'POST'])
+@login_required
+def query_db():
+    BANNED_KEYWORDS = ['insert', 'update', 'delete', 'drop', 'pragma', 'attach', 'alter', 'create']
+
+    def is_safe_select_query(query: str) -> bool:
+        query = query.strip()
+        parsed = sqlparse.parse(query)
+
+        if len(parsed) != 1:
+            return False  # Only 1 statement allowed
+
+        if parsed[0].get_type() != 'SELECT':
+            return False  # Only SELECTs allowed
+
+        lowered = query.lower()
+        if any(keyword in lowered for keyword in BANNED_KEYWORDS):
+            return False
+
+        return True
+
+    result = None
+    columns = []
+    error = None
+    query = ""
+
+    if request.method == 'POST':
+        query = request.form.get('query', '')
+        if is_safe_select_query(query):
+            try:
+                db_path = os.path.join(db_dir, "nisers.db")
+                conn = sqlite3.connect(f'file:{db_path}?mode=ro', uri=True)
+                conn.row_factory = sqlite3.Row
+                cursor = conn.cursor()
+                cursor.execute(query)
+                result = cursor.fetchall()
+                columns = result[0].keys() if result else []
+            except Exception as e:
+                error = str(e)
+        else:
+            error = "Unsafe or invalid query. Only SELECT queries are allowed."
+
+    return render_template("query_db.html", result=result, columns=columns, query=query, error=error)
 
 
 @app.route("/download/<filename>")
