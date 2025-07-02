@@ -72,7 +72,14 @@
 
     <div class="container">
         <h2>Stations</h2>
-
+        <!-- Add and Update Buttons -->
+        <div class="d-flex justify-content-end mb-4">
+            <a
+              class="btn btn-primary text-uppercase  float-right"
+              href="{{url_for('show_form')}}"
+              >Add station
+            </a>
+        </div>
         {% if all_stations %}
             {% for station in all_stations %}
                 <div class="station-card">
@@ -85,7 +92,7 @@
                         <h3>{{ station.station_name }}</h3>
                         <p class="datetime"> {{ station.working_datetime }} </p>
                         <p class="location">Location: {{ station.station_location }}</p>
-                        <p>Remarks: {{ station.remarks }}</p>
+                        <p>Comment: {{ station.comment }}</p>
                         <p class="is_active">Is Active: {{ station.is_active }}</p>
                     </div>
                 </div>
@@ -93,17 +100,7 @@
         {% else %}
             <p class="no-stations">No stations available.</p>
         {% endif %}
-
-        <!-- Add and Update Buttons -->
-<div class="d-flex justify-content-end mb-4">
-        <a class="btn btn-secondary text-uppercase" href="#!">Update Station →</a>
-        <a
-          class="btn btn-primary text-uppercase  float-right"
-          href="{{url_for('show_form')}}"
-          >Add station →</a
-        >
-    </div>
-    </div>
+</div>
 
 </body>
 </html>

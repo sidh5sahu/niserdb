@@ -566,17 +566,9 @@ This show_form functions adds the new station to the database and redirect to th
 def show_form():
     form = AddStationForm()
     if form.validate_on_submit():
-        time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S%.%f")
-        img_name = f"station_img_{time_stamp}.png"
         form_data_dict = get_add_station_form_data(form)
         save_station_to_db(form_data_dict)
         return redirect(url_for("stations"))
-
-    if current_user.is_authenticated:
-        form.station_operator.data = (
-            current_user.username
-        )  # Set station_operator to current user's name
-        form.station_operator.render_kw = {"readonly": True}
     return render_template("add_station_form.html", form=form)
 
 
@@ -1684,19 +1676,16 @@ def save_multi_request_files(request_files, sub_directory):
 def get_add_station_form_data(form):
     return {
         "station_name": form.station_name.data,
-        "station_img": save_single_file(
+        "files": save_single_file(
             form.station_img.data, sub_directory="station_resources"
         ),  # Station Image upload
-        "station_remarks": form.station_remarks.data,
-        "station_created_at": (
-            form.station_created_at.data.strftime("%Y-%m-%d %H:%M:%S")
+        "comment": form.station_remarks.data,
+        "working_datetime": (
+            form.station_created_at.data.strftime("%Y-%m-%dT%H:%M")
             if form.station_created_at.data
             else None
         ),
         "station_location": form.station_location.data,
-        "station_is_active": form.station_is_active.data,  # Boolean field
-        "station_operator": form.station_operator.data,
-        "station_iteration_number": form.station_iteration_number.data,
     }
 
 
@@ -2957,23 +2946,28 @@ def save_module_final_data(data_dict):
 
 
 def save_station_to_db(form_dict):
-    station_data = {
-        "station_name": form_dict["station_name"],
-        "station_location": form_dict["station_location"],
-        "remarks": form_dict["station_remarks"],
-        "img_path": form_dict["station_img"],
-        "iteration_number": form_dict["station_iteration_number"],
-        "operator_id": get_current_user_id(),  # Example user ID
-        "valid": True,
-    }
-    valid_fields = {column.name for column in StationTable.__table__.columns}
-    filtered_data = {k: v for k, v in station_data.items() if k in valid_fields}
-    station_record = StationTable(**filtered_data)
+    date_time_id = save_datetime_to_db(form_dict["working_datetime"])
+    user_id = get_current_user_id()
+    station_record = StationTable(
+        station_name=form_dict["station_name"],
+        station_location=form_dict["station_location"],
+        files=form_dict["files"],
+        comment=form_dict["comment"],
+        user_id=user_id,
+        date_time_id=date_time_id,
+    )
 
     try:
         db.session.add(station_record)
         db.session.commit()
-        return station_record
+
+        save_elog_to_db(
+            date_time_id=date_time_id,
+            user_id=user_id,
+            action="added",
+            table_name=StationTable.__tablename__,
+            table_rows=station_record.id,
+        )
     except Exception as e:
         db.session.rollback()
         raise e

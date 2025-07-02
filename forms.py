@@ -53,11 +53,6 @@ class AddStationForm(FlaskForm):
         "Created At", format="%Y-%m-%dT%H:%M"
     )
     station_location = StringField("Station Location", validators=[DataRequired()])
-    station_is_active = BooleanField("Is station active in this status")
-    station_operator = StringField("Operator", validators=[DataRequired()])
-    station_iteration_number = StringField(
-        "Iteration Number", validators=[DataRequired()]
-    )
     station_remarks = TextAreaField("Remarks", validators=[Optional()])
     submit = SubmitField("Save Station")
 
