@@ -42,7 +42,7 @@ from routes.resources_endpoints import endpoints_bp
 from workflow_viewer import workflow_viewer
 from save_form_database import SaveToDataBase
 from utilities.calculate_dew_point import calculate_dew_point
-from utilities.tools import get_sensor_process_summary, get_module_process_summary
+from utilities.tools import get_sensor_process_summary, get_module_process_summary, get_station_info_for_viewer
 
 # below  import all the forms required , which is defined in the forms.py
 from forms import (
@@ -547,8 +547,7 @@ def module_report():
 @login_required
 def stations():
     with app.app_context():
-        result = db.session.execute(db.select(StationTable).order_by(StationTable.id))
-        all_stations = result.scalars().all()
+        all_stations = get_station_info_for_viewer()
         return render_template(
             "all_stations.html",
             all_stations=all_stations,
@@ -570,7 +569,6 @@ def show_form():
         time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S%.%f")
         img_name = f"station_img_{time_stamp}.png"
         form_data_dict = get_add_station_form_data(form)
-        print(form_data_dict)
         save_station_to_db(form_data_dict)
         return redirect(url_for("stations"))
 

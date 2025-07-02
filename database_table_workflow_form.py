@@ -102,6 +102,7 @@ class DateTimeTable(db.Model):
         DateTime, default=datetime.datetime.now
     )
     # ------------------------- Child Tables ------------------------------------------
+    station = relationship("StationTable", back_populates="date_time")
     elog = relationship("ElogTable", back_populates="date_time")
     material_receiver_common = relationship(
         "MaterialReceivingCommonTable", back_populates="date_time"
@@ -148,17 +149,16 @@ class StationTable(db.Model):
     station_name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     station_location: Mapped[str] = mapped_column(String(100), nullable=False)
     remarks: Mapped[str] = mapped_column(String(4000))
-    created_at: Mapped[datetime.datetime] = mapped_column(
-        DateTime, default=datetime.datetime.utcnow, nullable=False
-    )  # Timestamp
-    img_path: Mapped[str] = mapped_column(String(1000), nullable=False)
+    date_time_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
+    date_time = relationship("DateTimeTable", back_populates="station")
+    files: Mapped[str] = mapped_column(String(4000), nullable=False)
     is_active: Mapped[bool] = mapped_column(
         Boolean, default=True
     )  # Boolean field for active status
     iteration_number: Mapped[int] = mapped_column(Integer, nullable=False)
     status: Mapped[str] = mapped_column(String(255), nullable=False)
     # ----------------------------- Parent Tables ---------------------------------
-    operator_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
+    user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="station")
     # ----------------------------- Child Tables ----------------------------------
     material_receiver_common = relationship(
