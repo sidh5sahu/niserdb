@@ -485,29 +485,39 @@ def get_field_values_by_given_ids(Model, list_pks, field_name):
 
 
 # TABLES = {'Users': UserTable, "material_receiver" : MaterialReceivingCommonTable}
-@app.route("/show_database_table", methods=["GET", "POST"])
+@app.route('/show_database_table', methods=['GET', 'POST'])
 @login_required
 def show_database_table():
-    directory = app.config["UPLOADS"]
+    directory = app.config['UPLOADS']
     files = os.listdir(directory)
     files = [f for f in files if os.path.isfile(os.path.join(directory, f))]
-    selected_table = request.form.get("table_name", "Users")
+
+    # Use query args or form data to get selected table
+    selected_table = request.args.get('table_name') or request.form.get('table_name') or 'Users'
+
     model = TABLES.get(selected_table, ModuleFinalTable)
     columns = [column.name for column in model.__table__.columns]
     rows = model.query.all()
+
+    # Check if inversion requested
+    invert = request.args.get('invert', 'true').lower() == 'true'
+
     parents = get_table_data_dict_with_parent(model, db.session)
     rows_data = [{column: getattr(row, column) for column in columns} for row in rows]
+    final_rows_data = rows_data[::-1] if invert else rows_data
+
     return render_template(
-        "show_db_table.html",
+        'show_db_table.html',
         files=files,
         directory=directory,
         tables=TABLES.keys(),
         selected_table=selected_table,
         columns=columns,
-        rows=rows_data,
+        rows=final_rows_data,
         db_rows=rows,
         model=model,
         parents=parents,
+        invert=invert,
     )
 
 

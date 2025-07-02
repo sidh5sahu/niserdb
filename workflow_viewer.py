@@ -1,5 +1,5 @@
 import sqlite3
-from flask import render_template, request
+from flask import render_template, request, redirect, url_for
 from utilities.tools import (
     get_material_images,
     get_sensor_iv_tests,
@@ -292,7 +292,7 @@ def workflow_viewer():
         )
 
     elif workflow_name == "Sensor HV Tail Pull Test":
-
+        return redirect("/show_database_table?table_name=SensorHVTailPullTestTable&invert=true") # redirect to /show_database_table
         sensor_hv_tail_pull_test = query_db(
             """
             SELECT k.*,
@@ -684,6 +684,7 @@ def workflow_viewer():
         )
 
     elif workflow_name == "Module Encapsulation":
+        return redirect("/show_database_table?table_name=ModuleEncapsulationTable&invert=true")
         module_encapsulation = query_db(
             """
             SELECT m.*,
@@ -699,7 +700,11 @@ def workflow_viewer():
             module_encapsulation=module_encapsulation,
         )
 
+    elif workflow_name == "Module Encapsulation Glue Height Test":
+        return redirect("/show_database_table?table_name=ModuleEncapsulationGlueHeightTestTable&invert=true")
+
     elif workflow_name == "Wire Bonding":
+        return redirect("/show_database_table?table_name=WireBondingTable&invert=true")
         wire_bonding = query_db(
             """
             SELECT w.*,
@@ -758,7 +763,11 @@ def workflow_viewer():
             custom_sort_fields=["module_id"],
         )
 
+    elif workflow_name == "Module Final":
+        return redirect("/show_database_table?table_name=ModuleFinalTable&invert=true")
+
     elif workflow_name == "Burnin Test":
+        return redirect("/show_database_table?table_name=BurninTestTable&invert=true")
         burnin_test = query_db(
             """
             SELECT b.*,
