@@ -1030,6 +1030,75 @@ def download_pull_test_file(filename):
     else:
         return "File Not Found", 404
 
+def get_module_encapsulation_data():
+    """
+    Fetch Module Encapsulation data from ModuleEncapsulationTable and return it as a list of dictionaries.
+    """
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    module_encapsulation_data = []
+
+    cursor.execute(
+        """
+        SELECT
+            me.id AS test_id,
+            me.glue_prepared_at,
+            me.comment as test_comment,
+            me.files AS test_files,
+            me.valid,
+            me.encapsulation_side,
+
+            COALESCE(u.username, 'Unknown User') AS username,
+            COALESCE(th.temperature, 'N/A') AS temperature,
+            COALESCE(th.humidity, 'N/A') AS humidity,
+            COALESCE(th.dew_point, 'N/A') AS dew_point,
+            COALESCE(hg.module_id, 'Unknown Module') AS module_id,
+            COALESCE(j.name, 'Unknown Jig') AS jig_name,
+            COALESCE(st.station_name, 'Unknown Station') AS station_name,
+            COALESCE(gA.glue_batch_id, 'Unknown Glue Batch A') AS glue_part_A_batch,
+            COALESCE(gB.glue_batch_id, 'Unknown Glue Batch B') AS glue_part_B_batch,
+            COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
+            COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
+
+        FROM ModuleEncapsulationTable me
+        LEFT JOIN DateTimeTable d ON me.date_time_id = d.id
+        LEFT JOIN UserTable u ON me.user_id = u.id
+        LEFT JOIN TempHumiDewTable th ON me.temp_humi_dew_id = th.id
+        LEFT JOIN HybridGluingTable hg ON me.hybrid_gluing_id = hg.id
+        LEFT JOIN JigTable j ON me.jig_id = j.id
+        LEFT JOIN StationTable st ON me.station_id = st.id
+        LEFT JOIN GlueTable gA ON me.glue_part_A_id = gA.id
+        LEFT JOIN GlueTable gB ON me.glue_part_B_id = gB.id
+        ORDER BY d.working_datetime DESC
+    """
+    )
+
+    results = cursor.fetchall()
+    columns = [desc[0] for desc in cursor.description]
+
+    for row in results:
+        data = dict(zip(columns, row))
+        data["all_files"] = process_uploaded_files(data.get("test_files"), base_url="/download_module_encapsulation_file")
+        module_encapsulation_data.append(data)
+
+    cursor.close()
+    conn.close()
+
+    return module_encapsulation_data
+
+def download_module_encapsulation_file(filename):
+    """
+    Route to download files from the Module Encapsulation upload folder.
+    """
+    file_path = os.path.join(MODULE_ENCAPSULATION_UPLOAD_FOLDER, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            MODULE_ENCAPSULATION_UPLOAD_FOLDER, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404
+
+
 
 def get_module_final_data():
     """

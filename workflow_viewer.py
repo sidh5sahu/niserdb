@@ -13,6 +13,7 @@ from utilities.tools import (
     get_hybrid_gluing,
     get_sensor_gluing_data,
     get_pull_test_data,
+    get_module_encapsulation_data,
 )
 from operator import itemgetter
 from datetime import datetime
@@ -684,19 +685,42 @@ def workflow_viewer():
         )
 
     elif workflow_name == "Module Encapsulation":
-        module_encapsulation = query_db(
-            """
-            SELECT m.*,
-                COALESCE(d.working_datetime, 'N/A') AS working_datetime,
-                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
-            FROM ModuleEncapsulationTable m
-            LEFT JOIN DateTimeTable d ON m.datetime_id = d.id;
-        """
-        )
+        module_id = request.args.get("module_id")
+        sort_by = request.args.get("sort_by")
+        order = request.args.get("order", "asc")
+        module_encapsulation = get_module_encapsulation_data()
+        module_encapsulation = [
+            m for m in module_encapsulation if m.get("valid", True) == True
+        ]
+
+        for entry in module_encapsulation:
+            hybrid = query_db(
+                "SELECT valid FROM HybridGluingTable WHERE module_id = ?",
+                (entry["module_id"],),
+                one=True,
+            )
+            entry["hybrid_gluing_invalidated"] = (
+                hybrid is not None and hybrid["valid"] == 0
+            )
+
+        if module_id:
+            module_encapsulation = [
+                m for m in module_encapsulation if m.get("module_id") == module_id
+            ]
+
+        if sort_by == "date":
+            module_encapsulation = sort_by_datetime(module_encapsulation, order)
+        elif sort_by == "insertion":
+            module_encapsulation = sort_by_insertion_datetime(module_encapsulation, order)
+        if sort_by == "module_id":
+            module_encapsulation = sort_by_field(module_encapsulation, "module_id", order)
+
         return render_template(
             "viewer_template/module_encapsulation_viewer.html",
             workflow_name=workflow_name,
             module_encapsulation=module_encapsulation,
+            sort_enabled=True,
+            custom_sort_fields=["module_id"],
         )
 
     elif workflow_name == "Wire Bonding":

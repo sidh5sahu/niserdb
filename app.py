@@ -343,6 +343,7 @@ def download_file(folder_name, filename):
         "sensor_hv_tail_encapsulation": SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER,
         "noise_test": NOISE_TEST_UPLOAD_FOLDER,
         "pull_test": PULL_TEST_UPLOAD_FOLDER,
+        "module_encapsulation": MODULE_ENCAPSULATION_UPLOAD_FOLDER,
     }
 
     # Get the folder path from the mapping
