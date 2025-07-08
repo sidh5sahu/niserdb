@@ -15,7 +15,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy import ForeignKey
-from sqlalchemy.orm import aliased, relationship
+from sqlalchemy.orm import aliased, relationship, joinedload
 from sqlalchemy import Integer, String, Boolean, DateTime
 from flask_login import UserMixin, login_user, LoginManager, current_user, logout_user
 import os
@@ -315,6 +315,90 @@ def work_flow():
 def workflow_viewer_route():
     return workflow_viewer()
 
+material_category_model_mapping = {
+    "sensor": SensorTable,
+    "feh": FEHTable,
+    "seh": SEHTable,
+    "glue": GlueTable,
+    "kapton strips": KaptonStripsTable,
+    "bond wire": BondWireTable,
+    "wire bonder wedge tool": WireBonderWedgeToolTable,
+    "jig": JigTable,
+    "main bridge": MainBridgeTable,
+    "stump bridge": StumpBridgeTable,
+    "module carrier": ModuleCarrierTable,
+    "ground balancer": GroundBalancerTable,
+    "vtrx": VTRxTable,
+    "others": OtherTable,
+}
+
+category_display_names = {
+    "feh": "FEH",
+    "seh": "SEH",
+    "sensor": "Sensor",
+    "glue": "Glue",
+    "kapton": "Kapton strips",
+    "bond_wire": "Bond wire",
+    "wire_bonder_wedge_tool": "Wire bonder wedge tool",
+    "jig": "Jig",
+    "main_bridge": "Main bridge",
+    "stump_bridge": "Stump bridge",
+    "module_carrier": "Module carrier"
+}
+
+@app.route("/material-viewer/<category>")
+def material_receiver_category_route(category):
+    category_lower = category.lower()
+    model = material_category_model_mapping.get(category_lower)
+    category_display_name = category_display_names.get(category_lower, category_lower.replace("_", " ").capitalize())
+    if not model:
+        return render_template("error.html", message=f"No data found for category '{category}'")
+
+    entries = (
+        db.session.query(model)
+        .options(joinedload(model.material_receiver_common))
+        .filter_by(valid=True)
+        .all()
+    )
+
+    material_data = []
+    category_id_fields = {
+    "glue": "glue_batch_id",
+    "kapton strips": "kapton_id",
+    "bond wire": "spool_id",
+    "wire bonder wedge tool": "wedge_tool_id",
+    "jig": "name",
+    "module carrier": "module_carrier_id",
+    "main bridge": "main_bridge_id",
+    "stump bridge": "stump_bridge_id",
+    "ground balancer": "ground_balancer_id"
+}
+
+    category_id_field = category_id_fields.get(category_lower, f"{category_lower}_id")
+    if not category_id_field:
+        return render_template("error.html", message=f"Unsupported category field for '{category}'")
+
+
+    for entry in entries:
+        row_data = {
+            "id": entry.id,
+            "Name": getattr(entry, category_id_field, None),
+            "material_receiver_common_id": entry.material_receiver_common_id
+        }
+
+
+        for extra_field in ["sensor_position", "sensor_orientation", "expiry_date"]:
+            if hasattr(entry, extra_field):
+                row_data[extra_field] = getattr(entry, extra_field)
+
+        material_data.append(row_data)
+
+    return render_template(
+        "viewer_template/category_material_viewer.html",
+        material_data=material_data,
+        category_selected=category_display_name,
+        workflow_name="Material Receiver"
+    )
 
 @app.route("/jsroot/<folder>/<filename>")
 @login_required
@@ -3443,3 +3527,5 @@ if __name__ == "__main__":
     port = get_port()
     print(f"\033[1mRunning the application on port: {port}\033[0m")
     app.run(host="0.0.0.0", port=port, debug=True)
+
+

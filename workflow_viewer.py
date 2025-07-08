@@ -1,7 +1,7 @@
 import sqlite3
 from flask import render_template, request, redirect, url_for
 from utilities.tools import (
-    get_material_images,
+    get_material_receiver_data,
     get_sensor_iv_tests,
     get_sensor_hv_isolation_tests,
     get_needle_metrology,
@@ -55,7 +55,7 @@ def sort_by_insertion_datetime(data, order="asc"):
             try:
                 return datetime.strptime(val, "%Y-%m-%d %H:%M")
             except:
-                return datetime.min  # or datetime.max depending on sort direction
+                return datetime.min
 
     try:
         return sorted(
@@ -70,17 +70,17 @@ def sort_by_insertion_datetime(data, order="asc"):
 def sort_by_field(data, field, order="asc", tiebreaker="record_insertion_datetime"):
     def natural_key(s):
         try:
-            s = str(s or "")  # ensure s is a string, even if None or int
+            s = str(s or "")
             return [int(text) if text.isdigit() else text.lower() for text in re.split(r'(\d+)', s)]
         except Exception as e:
             print(f"⚠️ natural_key error: {e} → value: {s}")
-            return [s]  # fallback to simple list with the raw string
+            return [s]  
 
     def parse_datetime_safe(entry):
         try:
             return datetime.strptime(entry.get(tiebreaker, ""), "%Y-%m-%d %H:%M")
         except Exception:
-            return datetime.min  # fallback for bad/missing date
+            return datetime.min
 
     try:
         return sorted(
@@ -104,7 +104,7 @@ def query_db(query, args=(), one=False):
         rv = cur.fetchall()
         return (rv[0] if rv else None) if one else rv
     except sqlite3.Error as e:
-        print(f"SQL Error: {e}")  # in case of some error check this message
+        print(f"SQL Error: {e}")
         return []
     finally:
         cur.close()
@@ -117,76 +117,33 @@ def workflow_viewer():
     inspections = []
 
     if workflow_name == "Material Receiver":
-        materials = query_db(
-            """
-            SELECT m.*,
-                   COALESCE(d.working_datetime, 'N/A') AS working_datetime,
-                   COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
-                   m.temp_humi_dew_id, m.station_id
-            FROM MaterialReceivingCommonTable m
-            LEFT JOIN DateTimeTable d ON m.datetime_id = d.id;
-        """
-        )
+        category = request.args.get("category")
+        sort_by = request.args.get("sort_by")
+        order = request.args.get("order", "asc")
+        username = request.args.get("username", "").lower()
 
-        categorized_materials = {
-            "Sensor": [],
-            "FEH": [],
-            "SEH": [],
-            "Main Bridge": [],
-            "Stump Bridge": [],
-            "Glue": [],
-            "Kapton Tapes": [],
-            "Optical Fibre": [],
-            "Wire Bonder": [],
-            "Add Jig Id": [],
-            "Others": [],
-            "VTRx": [],
-            "Ground Balancer": [],
-        }
+        material_data = get_material_receiver_data()
+        material_data = [t for t in material_data if t.get("valid", True) == True]
 
-        # Process and categorize materials with images
+        if username:
+            material_data = [t for t in material_data if t["username"].lower() == username]
 
-        for material in materials:
-            material_id = material["id"]
-            material_name = material["material_name"]
+        if category:
+            material_data = [t for t in material_data if t["material_name"].lower() == category.lower()]
 
-            images = get_material_images(material_id)
-            material_dict = dict(material)
-            material_dict["images"] = images
-
-            # Categorization
-            material_name_lower = material_name.lower()
-            if "sensor" in material_name_lower:
-                categorized_materials["Sensor"].append(material_dict)
-            elif "feh" in material_name_lower:
-                categorized_materials["FEH"].append(material_dict)
-            elif "seh" in material_name_lower:
-                categorized_materials["SEH"].append(material_dict)
-            elif "bridge" in material_name_lower:
-                categorized_materials["Main Bridge"].append(material_dict)
-            elif "glue" in material_name_lower:
-                categorized_materials["Glue"].append(material_dict)
-            elif "kapton" in material_name_lower:
-                categorized_materials["Kapton Tapes"].append(material_dict)
-            elif "optical" in material_name_lower:
-                categorized_materials["Optical Fibre"].append(material_dict)
-            elif "wire bonder" in material_name_lower:
-                categorized_materials["Wire Bonder"].append(material_dict)
-            elif "jig" in material_name_lower:
-                categorized_materials["Add Jig Id"].append(material_dict)
-            elif "vtrx" in material_name_lower:
-                categorized_materials["VTRx"].append(material_dict)
-            elif "ground balancer" in material_name_lower:
-                categorized_materials["Ground Balancer"].append(material_dict)
-            else:
-                categorized_materials["Others"].append(material_dict)
+        if sort_by == "date":
+            material_data = sort_by_datetime(material_data, order)
+        elif sort_by == "insertion":
+            material_data = sort_by_insertion_datetime(material_data, order)
 
         return render_template(
             "viewer_template/material_receiver_viewer.html",
-            workflow_name=workflow_name,
-            categorized_materials=categorized_materials,
-        )
-    # Define mapping of table names to their respective ID column names
+            workflow_name="Material Receiver",
+            material_data=material_data,
+            sort_enabled=True,
+            custom_sort_fields=["material_name"],
+            category_selected=category,
+            )
 
     elif workflow_name == "Visual Inspection":
         inspections = []

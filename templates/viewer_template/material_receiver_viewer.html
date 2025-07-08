@@ -1,219 +1,78 @@
-{% extends "postlogin_base.html" %} 
+{% extends "postlogin_base.html" %}
 {% block content %}
-<!DOCTYPE html>
-<html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Material Receiver Viewer</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: rgb(18, 62, 193);
-            margin: 0;
-            padding: 20px;
-        }
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            background-color: #fff;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-        }
-        .nav-tabs {
-            display: flex;
-            flex-wrap: wrap;
-            margin-bottom: 20px;
-            border-bottom: 2px solid #ddd;
-        }
-        .nav-tabs a {
-            padding: 10px 15px;
-            text-decoration: none;
-            color: #007bff;
-            border: 1px solid #ddd;
-            margin-right: 5px;
-            border-bottom: none;
-            background-color: #f8f9fa;
-            border-radius: 5px 5px 0 0;
-        }
-        .nav-tabs a.active {
-            background-color: white;
-            border-top: 2px solid #007bff;
-            font-weight: bold;
-        }
-        .tab-content {
-            padding: 20px;
-        }
-        .card {
-            border: 1px solid #ddd;
-            border-radius: 8px;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-            overflow: hidden;
-            text-align: center;
-            padding: 10px;
-        }
-        .image-gallery img {
-            width: 200px;
-            height: 200px;
-            margin: 5px;
-            border-radius: 5px;
-        }
-        .btn-view {
-            margin-top: 10px;
-            width: 100%;
-            background-color: #007bff;
-            color: white;
-            cursor: pointer;
-            border: none;
-            padding: 8px;
-            border-radius: 5px;
-        }
-        .modal {
-            display: none;
-            position: fixed;
-            z-index: 1000;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(0, 0, 0, 0.5);
-        }
-        .modal-content {
-            background-color: #fff;
-            margin: 10% auto;
-            padding: 20px;
-            width: 50%;
-            border-radius: 10px;
-            text-align: left;
-            position: relative;
-        }
-        .modal-close {
-            position: absolute;
-            top: 10px;
-            right: 20px;
-            font-size: 24px;
-            cursor: pointer;
-        }
-    </style>
+    {% include "common_styles.html" %}
+    {% import "common_styles.html" as file_utils %}
 </head>
+
 <body>
 
-<div class="container">
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-          <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
-          <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
-          <li class="breadcrumb-item">
-            <a href="{{ url_for('workflow_viewer_route', workflow_name='Material Receiver') }}">Material Receiver Viewer</a>
-          </li>
-        </ol>
-    </nav>
-    <h2 class="text-center">Material Receiver Viewer</h2>
+<nav aria-label="breadcrumb" class="breadcrumb-container">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Material Receiver Viewer</li>
+    </ol>
+</nav>
 
-    <!-- Material Category Links -->
-    <div class="nav-tabs">
-        {% for category in categorized_materials.keys() %}
-            <a href="#" class="tab-link {% if loop.first %}active{% endif %}" data-tab="{{ category }}">{{ category }}</a>
-        {% endfor %}
-    </div>
+<div class="viewer-wrapper">
+    <div class="tile-section">
+        <h2 class="custom-heading text-center">Material Receiver Viewer</h2>
 
-    <!-- Material Cards -->
-    <div class="tab-content">
-        {% for category, materials_list in categorized_materials.items() %}
-        <div id="{{ category }}" class="tab-section" style="{% if not loop.first %}display: none;{% endif %}">
-            <div class="row row-cols-1 row-cols-md-3 row-cols-lg-4 g-4">
-                {% for material in materials_list %}
-                <div class="col">
-                    <div class="card">
-                        <div class="image-gallery">
-                            {% for img_url in material.images %}
-                                <img src="{{ img_url }}" alt="Material Image">
-                            {% endfor %}
-                        </div>
-                        <h5 class="card-title">{{ material.material_name }}</h5>
-                        <p class="card-text">Received From: {{ material.received_from }}</p>
-                        <p class="card-text">PO Number: {{ material.po_number }}</p>
-                        <button class="btn btn-primary btn-view" 
-                                data-id="{{ material.id }}"
-                                data-name="{{ material.material_name }}" 
-                                data-received="{{ material.received_from }}"
-                                data-po="{{ material.po_number }}"
-                                data-files="{{ material.files }}"
-                                data-comment="{{ material.comment }}"
-                                data-user="{{ material.user_id }}"
-                                data-working_datetime="{{ material.working_datetime }}"
-                                data-record_insertion_datetime="{{ material.record_insertion_datetime }}"
-                                data-tempid="{{ material.temp_humi_dew_id }}"
-                                data-station="{{ material.station_id }}">
-                            View Details
-                        </button>
+        {% if material_data %}
+            <div class="tile-container">
+                {% for test in material_data %}
+                <div class="tile" data-category="Category: {{ test.material_name }}">
+                    <!-- Tile Left -->
+                    <div class="tile-content">
+                        <h4>ID: {{ test.test_id }}</h4>
+                        <p><strong>Material Name:</strong> {{ test.material_name }}</p>
+                        <p><strong>PO Number:</strong> {{ test.po_number }}</p>
+                        <p><strong>Station:</strong> {{ test.station_name }}</p>
+                        <p><strong>Date:</strong> {{ test.working_datetime }}</p>
+                    </div>
+
+                    <!-- Middle Column -->
+                    <div class="tile-content">
+                        <p><strong>Received From:</strong> {{ test.received_from }}</p>
+                        <p><strong>User:</strong> {{ test.username }}</p>
+                        {{ file_utils.render_files(test.all_files) }}
+                        <p><strong>Comment:</strong>
+                            <span class="{% if not test.test_comment %}text-light-gray{% endif %}">
+                                {{ test.test_comment if test.test_comment else "No Comment" }}
+                            </span>
+                        </p>
                     </div>
                 </div>
                 {% endfor %}
             </div>
-        </div>
+        {% else %}
+            <p>No Material Receiver Records Found.</p>
+        {% endif %}
+    </div>
+
+    <div class="category-panel">
+        <h5>Categories</h5>
+        {% set current_cat = category_selected|lower %}
+        {% for cat in [
+            'Sensor', 'FEH', 'SEH', 'Glue', 'Kapton Strips',
+            'Bond Wire', 'Wire Bonder Wedge Tool', 'Jig',
+            'Main Bridge', 'Stump Bridge', 'Module Carrier',
+            'Ground Balancer', 'VTRx'
+        ] %}
+            {% set is_active = (current_cat == cat.lower()) %}
+            <a href="{{ url_for('material_receiver_category_route', category=cat.lower()) }}"
+               class="btn w-100 mb-2 {% if is_active %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                {{ cat }}
+            </a>
         {% endfor %}
     </div>
 </div>
 
-<!-- Modal for View Details -->
-<div id="detailsModal" class="modal">
-    <div class="modal-content">
-        <span class="modal-close">&times;</span>
-        <h2 class="modal-header">Material Details</h2>
-        <p><strong>ID:</strong> <span id="modal-id"></span></p>
-        <p><strong>Material Name:</strong> <span id="modal-name"></span></p>
-        <p><strong>Received From:</strong> <span id="modal-received"></span></p>
-        <p><strong>PO Number:</strong> <span id="modal-po"></span></p>
-        <p><strong>Files:</strong> <span id="modal-files"></span></p>
-        <p><strong>Comment:</strong> <span id="modal-comment"></span></p>
-        <p><strong>User ID:</strong> <span id="modal-user"></span></p>
-        <p><strong>Working Datetime:</strong> <span id="modal-working_datetime"></span></p>
-        <p><strong>Record Insertion Datetime:</strong> <span id="modal-record_insertion_datetime"></span></p>
-        <p><strong>Temp/Humidity/Dew ID:</strong> <span id="modal-tempid"></span></p>
-        <p><strong>Station ID:</strong> <span id="modal-station"></span></p>
-    </div>
-</div>
-
-<script>
-    // Tab Navigation
-    document.querySelectorAll('.tab-link').forEach(tab => {
-        tab.addEventListener('click', function() {
-            document.querySelectorAll('.tab-link').forEach(t => t.classList.remove('active'));
-            document.querySelectorAll('.tab-section').forEach(section => section.style.display = 'none');
-
-            document.getElementById(this.dataset.tab).style.display = 'block';
-            this.classList.add('active');
-        });
-    });
-
-    // Modal Handling
-    const modal = document.getElementById("detailsModal");
-    const closeModal = document.querySelector(".modal-close");
-
-    document.querySelectorAll(".btn-view").forEach(button => {
-        button.addEventListener("click", function() {
-            modal.style.display = "block";
-            document.getElementById("modal-id").textContent = this.getAttribute("data-id");
-            document.getElementById("modal-name").textContent = this.getAttribute("data-name");
-            document.getElementById("modal-received").textContent = this.getAttribute("data-received");
-            document.getElementById("modal-po").textContent = this.getAttribute("data-po");
-            document.getElementById("modal-files").textContent = this.getAttribute("data-files");
-            document.getElementById("modal-comment").textContent = this.getAttribute("data-comment");
-            document.getElementById("modal-user").textContent = this.getAttribute("data-user");
-            document.getElementById("modal-working_datetime").textContent = this.getAttribute("data-working_datetime");
-            document.getElementById("modal-record_insertion_datetime").textContent = this.getAttribute("data-record_insertion_datetime");
-            document.getElementById("modal-tempid").textContent = this.getAttribute("data-tempid");
-            document.getElementById("modal-station").textContent = this.getAttribute("data-station");
-        });
-    });
-
-    closeModal.addEventListener("click", function() {
-        modal.style.display = "none";
-    });
-</script>
-
 </body>
-</html>
+
 {% endblock %}
