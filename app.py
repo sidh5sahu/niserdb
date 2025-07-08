@@ -2123,7 +2123,6 @@ def get_hybrid_gluing_form_data(form):
     filenames_cs = save_multi_files(
         form.files.data, sub_directory="hybrid_gluing_resources"
     )
-    print(dict(form.module_id.choices))
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
@@ -2134,7 +2133,7 @@ def get_hybrid_gluing_form_data(form):
             else None
         ),
         "module_id": dict(form.module_id.choices)[int(form.module_id.data)],
-        "module_id": form.module_id.data,
+        "sensor_gluing_id": form.module_id.data,
         "skeleton_id": form.skeleton_id.data,
         "module_carrier_id": form.module_carrier_id.data,
         "part_A_batch_no": form.part_A_batch_no.data,
@@ -2826,7 +2825,7 @@ def save_hybrid_gluing_data(data_dict):
         files=data_dict.get("files", None),
         comment=data_dict.get("comment", ""),
         module_id=data_dict.get("module_id"),  # If module_id should be module_id
-        sensor_gluing_id=data_dict.get("module_id"),
+        sensor_gluing_id=data_dict.get("sensor_gluing_id"),
         skeleton_id=data_dict.get("skeleton_id"),
         module_carrier_id=data_dict.get("module_carrier_id"),
         glue_part_A_id=int(data_dict.get("part_A_batch_no", 0)),  # Convert to int
