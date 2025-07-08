@@ -1989,7 +1989,6 @@ def get_dict_sensor_gluing_form(form):
     module_id = form.module_id.data
 
     is_valid_module_id = bool(re.match(r"^2S_18_[56]_NIS-1\d{4}$", module_id))
-    print(module_id, is_valid_module_id)
     if not is_valid_module_id:
         form.module_id.errors.append(f"Invalid id format. It should be of type 2S_18_C_NIS-1XXXX. While currently id is {module_id}. C is 5 or 6")
         return None
