@@ -18,20 +18,20 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+
 def process_uploaded_files(file_string, base_url):
 
-    file_entries = [
-        f.strip() for f in (file_string or "").split(",") if f.strip()
-    ]
+    file_entries = [f.strip() for f in (file_string or "").split(",") if f.strip()]
     return [
         {
             "url": f"{base_url}/{fname}",
             "name": fname,
             # "ext": Path(fname).suffix.lower(),
-            "mime": mimetypes.guess_type(fname)[0] or "application/octet-stream"
+            "mime": mimetypes.guess_type(fname)[0] or "application/octet-stream",
         }
         for fname in file_entries
     ]
+
 
 MATERIAL_UPLOAD_FOLDER = "DATABASE/UPLOADS/material_receiver_resources/"
 IV_UPLOAD_FOLDER = "DATABASE/UPLOADS/iv_form_resources/"
@@ -97,6 +97,7 @@ def get_material_images(material_id):
             )
         ]
     )
+
 
 def get_station_info_for_viewer():
     import sqlite3
@@ -172,10 +173,17 @@ def get_sensor_iv_tests():
             data["named_files"] = []
             data["all_files"] = []
             if data["iv_csv"]:
-                data["named_files"].append({"label": "IV CSV File","url": f"/download_sensor_iv_file/{data['iv_csv']}"})
+                data["named_files"].append(
+                    {
+                        "label": "IV CSV File",
+                        "url": f"/download_sensor_iv_file/{data['iv_csv']}",
+                    }
+                )
                 data["all_files"].append(data["iv_csv"])
 
-            data["all_files"] = process_uploaded_files(data.get("files"), base_url="/download_sensor_iv_file")
+            data["all_files"] = process_uploaded_files(
+                data.get("files"), base_url="/download_sensor_iv_file"
+            )
             iv_tests.append(data)
     except sqlite3.Error as e:
         print(f"Database Error: {e}")
@@ -237,10 +245,17 @@ def get_sensor_hv_isolation_tests():
             data["named_files"] = []
             data["all_files"] = []
             if data["hv_csv"]:
-                data["named_files"].append({"label": "HV CSV File","url": f"/download_sensor_hv_isolation_file/{data['hv_csv']}"})
+                data["named_files"].append(
+                    {
+                        "label": "HV CSV File",
+                        "url": f"/download_sensor_hv_isolation_file/{data['hv_csv']}",
+                    }
+                )
                 data["all_files"].append(data["hv_csv"])
 
-            data["all_files"] = process_uploaded_files(data.get("files"), base_url="/download_sensor_hv_isolation_file")
+            data["all_files"] = process_uploaded_files(
+                data.get("files"), base_url="/download_sensor_hv_isolation_file"
+            )
             hv_tests.append(data)
 
     except sqlite3.Error as e:
@@ -307,16 +322,22 @@ def get_needle_metrology():
             # Handle named files
             for key in ["top_csv_file", "bottom_csv_file"]:
                 if data.get(key):
-                    named_files.append({
-                        "label": key.replace('_', ' ').title(),
-                        "url": f"{base_url}/{data[key]}"
-                    })
+                    named_files.append(
+                        {
+                            "label": key.replace("_", " ").title(),
+                            "url": f"{base_url}/{data[key]}",
+                        }
+                    )
                     named_file_names.add(data[key])
 
             # Handle additional uploaded files
             extra_files = []
             if data.get("files"):
-                extra_files = [f.strip() for f in data["files"].split(",") if f.strip() and f.strip() not in named_file_names]
+                extra_files = [
+                    f.strip()
+                    for f in data["files"].split(",")
+                    if f.strip() and f.strip() not in named_file_names
+                ]
 
             data["named_files"] = named_files
             data["all_files"] = [
@@ -324,7 +345,8 @@ def get_needle_metrology():
                     "url": f"{base_url}/{fname}",
                     "name": fname,
                     "ext": os.path.splitext(fname)[1].lower(),
-                    "mime": mimetypes.guess_type(fname)[0] or "application/octet-stream"
+                    "mime": mimetypes.guess_type(fname)[0]
+                    or "application/octet-stream",
                 }
                 for fname in extra_files
             ]
@@ -454,7 +476,6 @@ def get_skeleton_tests(fetch_only_skeleton=False):
         results = cursor.fetchall()
         columns = [desc[0] for desc in cursor.description]
 
-
         # file_keys = ["arduino_yml_file", "lv_yml_file", "root_file"]
 
         for row in results:
@@ -462,22 +483,29 @@ def get_skeleton_tests(fetch_only_skeleton=False):
 
             base_url = "/download_skeleton_test_file"
             file_keys = ["arduino_yml_file", "lv_yml_file", "root_file"]
-            named_files = [{"label": key, "url": f"{base_url}/{data[key]}","mime": mimetypes.guess_type(data[key])[0] or "application/octet-stream"}
-                for key in file_keys if data.get(key)]
+            named_files = [
+                {
+                    "label": key,
+                    "url": f"{base_url}/{data[key]}",
+                    "mime": mimetypes.guess_type(data[key])[0]
+                    or "application/octet-stream",
+                }
+                for key in file_keys
+                if data.get(key)
+            ]
 
             named_file_names = {data[key] for key in file_keys if data.get(key)}
-
 
             # Remaining files parsed with reusable function
             raw_file_string = data.get("test_files", "")
             all_files = [
-                file for file in process_uploaded_files(raw_file_string, base_url)
+                file
+                for file in process_uploaded_files(raw_file_string, base_url)
                 if file["name"] not in named_file_names
             ]
 
             data["named_files"] = named_files
             data["all_files"] = all_files
-
 
             skeleton_tests.append(data)
 
@@ -545,7 +573,9 @@ def get_kapton_gluing_data():
 
         for row in results:
             data = dict(zip(columns, row))
-            data["all_files"] = process_uploaded_files(data.get("files"), base_url="/download_kapton_gluing_file")
+            data["all_files"] = process_uploaded_files(
+                data.get("files"), base_url="/download_kapton_gluing_file"
+            )
             kapton_gluing_tests.append(data)
 
     except sqlite3.Error as e:
@@ -613,7 +643,9 @@ def get_sensor_hv_tail_bonding():
 
         for row in results:
             data = dict(zip(columns, row))
-            data["all_files"] = process_uploaded_files(data.get("test_files"), base_url="/download_sensor_hv_tail_bonding_file")
+            data["all_files"] = process_uploaded_files(
+                data.get("test_files"), base_url="/download_sensor_hv_tail_bonding_file"
+            )
             sensor_hv_tail_bonding.append(data)
 
     except sqlite3.Error as e:
@@ -623,7 +655,8 @@ def get_sensor_hv_tail_bonding():
         conn.close()
 
     print(
-        f"Total Sensor HV Tail Bonding Records Retrieved: {len(sensor_hv_tail_bonding)}")  # Debugging statement
+        f"Total Sensor HV Tail Bonding Records Retrieved: {len(sensor_hv_tail_bonding)}"
+    )  # Debugging statement
     return sensor_hv_tail_bonding
 
 
@@ -693,8 +726,9 @@ def get_sensor_hv_tail_encapsulation():
         for row in results:
             data = dict(zip(columns, row))
             data["all_files"] = process_uploaded_files(
-            data.get("test_files"), base_url = "/download_sensor_hv_tail_encapsulation_file"
-        )
+                data.get("test_files"),
+                base_url="/download_sensor_hv_tail_encapsulation_file",
+            )
 
             sensor_hv_tail_encapsulations.append(data)
 
@@ -763,11 +797,23 @@ def get_noise_test():
             data = dict(zip(columns, row))
 
             base_url = "/download_noise_test_file"
-            file_keys = ["arduino_yml_file", "hv_yml_file", "lv_yml_file", "iv_yml_file", "root_file"]
+            file_keys = [
+                "arduino_yml_file",
+                "hv_yml_file",
+                "lv_yml_file",
+                "iv_yml_file",
+                "root_file",
+            ]
 
             named_files = [
-                {"label": key, "url": f"{base_url}/{data[key]}","mime": mimetypes.guess_type(data[key])[0] or "application/octet-stream"}
-                for key in file_keys if data.get(key)
+                {
+                    "label": key,
+                    "url": f"{base_url}/{data[key]}",
+                    "mime": mimetypes.guess_type(data[key])[0]
+                    or "application/octet-stream",
+                }
+                for key in file_keys
+                if data.get(key)
             ]
             # Exclude already handled file names
             named_file_names = {data[key] for key in file_keys if data.get(key)}
@@ -775,7 +821,8 @@ def get_noise_test():
             # Remaining files parsed with reusable function
             raw_file_string = data.get("test_files", "")
             all_files = [
-                file for file in process_uploaded_files(raw_file_string, base_url)
+                file
+                for file in process_uploaded_files(raw_file_string, base_url)
                 if file["name"] not in named_file_names
             ]
 
@@ -869,15 +916,14 @@ def get_hybrid_gluing():
     for row in results:
         data = dict(zip(columns, row))
         data["all_files"] = process_uploaded_files(
-        data.get("test_files"), base_url="/download_hybrid_gluing_file")
+            data.get("test_files"), base_url="/download_hybrid_gluing_file"
+        )
         hybrid_gluing.append(data)
 
     cursor.close()
     conn.close()
 
-    print(
-        f"Total Hybrid Gluing Records Retrieved: {len(hybrid_gluing)}"
-    )
+    print(f"Total Hybrid Gluing Records Retrieved: {len(hybrid_gluing)}")
     return hybrid_gluing
 
 
@@ -937,7 +983,9 @@ def get_sensor_gluing_data():
 
     for row in results:
         data = dict(zip(columns, row))
-        data["all_files"] = process_uploaded_files(data.get("test_files"), base_url="/download_sensor_gluing_file")
+        data["all_files"] = process_uploaded_files(
+            data.get("test_files"), base_url="/download_sensor_gluing_file"
+        )
         sensor_gluing_tests.append(data)
 
     cursor.close()
@@ -999,14 +1047,19 @@ def get_pull_test_data():
         data["named_files"] = []
         data["all_files"] = []
         if data["excel_file"]:
-            data["named_files"].append({
-                "label": "Excel File",
-                "url": f"/download_pull_test_file/{data['excel_file']}",
-                "mime": mimetypes.guess_type(data['excel_file'])[0] or "application/octet-stream"
-            })
+            data["named_files"].append(
+                {
+                    "label": "Excel File",
+                    "url": f"/download_pull_test_file/{data['excel_file']}",
+                    "mime": mimetypes.guess_type(data["excel_file"])[0]
+                    or "application/octet-stream",
+                }
+            )
             data["all_files"].append(data["excel_file"])
 
-        data["all_files"] = process_uploaded_files(data.get("files"), base_url="/download_pull_test_file")
+        data["all_files"] = process_uploaded_files(
+            data.get("files"), base_url="/download_pull_test_file"
+        )
         pull_test.append(data)
 
     cursor.close()
@@ -1026,6 +1079,7 @@ def download_pull_test_file(filename):
         )
     else:
         return "File Not Found", 404
+
 
 def get_module_encapsulation_data():
     """
@@ -1075,13 +1129,16 @@ def get_module_encapsulation_data():
 
     for row in results:
         data = dict(zip(columns, row))
-        data["all_files"] = process_uploaded_files(data.get("test_files"), base_url="/download_module_encapsulation_file")
+        data["all_files"] = process_uploaded_files(
+            data.get("test_files"), base_url="/download_module_encapsulation_file"
+        )
         module_encapsulation_data.append(data)
 
     cursor.close()
     conn.close()
 
     return module_encapsulation_data
+
 
 def download_module_encapsulation_file(filename):
     """
@@ -1094,7 +1151,6 @@ def download_module_encapsulation_file(filename):
         )
     else:
         return "File Not Found", 404
-
 
 
 def get_module_final_data():
@@ -1202,7 +1258,10 @@ def get_sensor_process_summary(sensor_name):
 
     try:
         # Step 1: Get sensor_id from sensor_name
-        cursor.execute("SELECT id FROM SensorTable WHERE sensor_id = ? AND sensor_orientation IS NOT NULL", (sensor_name,))
+        cursor.execute(
+            "SELECT id FROM SensorTable WHERE sensor_id = ? AND sensor_orientation IS NOT NULL",
+            (sensor_name,),
+        )
 
         result = cursor.fetchone()
         if not result:
@@ -1372,7 +1431,6 @@ def get_module_process_summary(module_id):
                     )
                 )
             """,
-
             "Kapton Gluing": """
                 SELECT kg.id, d.working_datetime
             FROM KaptonGluingTable kg
@@ -1382,7 +1440,7 @@ def get_module_process_summary(module_id):
 )
 
             """,
-            "Noise Test GIPHT" : """
+            "Noise Test GIPHT": """
                 SELECT nt.id, d.working_datetime
                 FROM NoiseTestGIPHTTable nt
                 LEFT JOIN DateTimeTable d ON nt.date_time_id = d.id
@@ -1425,12 +1483,13 @@ def get_module_process_summary(module_id):
                     SELECT id FROM SensorGluingTable WHERE bare_module_id = ?
                 )
             """,
-
         }
 
         for process, query in queries.items():
             if process == "Sensor IV Test":
-                cursor.execute(query, (module_id, module_id))  # for both top and bottom sensor check
+                cursor.execute(
+                    query, (module_id, module_id)
+                )  # for both top and bottom sensor check
             else:
                 cursor.execute(query, (module_id,))
 
