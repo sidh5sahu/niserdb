@@ -1225,7 +1225,7 @@ class SensorGluingTable(db.Model):
     __tablename__ = "SensorGluingTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
-    bare_module_id: Mapped[str] = mapped_column(String(1000), nullable=False)
+    module_id: Mapped[str] = mapped_column(String(1000), nullable=False)
     module_spacing: Mapped[float] = mapped_column(Integer, nullable=False)
     cooling_point: Mapped[int] = mapped_column(Integer, nullable=False)
     glue_prepared_at: Mapped[datetime.datetime] = mapped_column(

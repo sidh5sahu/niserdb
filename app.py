@@ -506,7 +506,7 @@ def module_summary_viewer(module_id=None):
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
     cursor = conn.cursor()
     cursor.execute(
-        "SELECT DISTINCT bare_module_id FROM SensorGluingTable WHERE bare_module_id IS NOT NULL"
+        "SELECT DISTINCT module_id FROM SensorGluingTable WHERE module_id IS NOT NULL"
     )
     all_modules = [row[0] for row in cursor.fetchall()]
     conn.close()
@@ -1137,12 +1137,12 @@ def add_data():
 
     elif workflow_name == "Needle Metrology":
         form = NeedleMetrologyForm()
-        form.bare_module_id.choices = get_field_values_with_id(
-            SensorGluingTable, "bare_module_id"
+        form.module_id.choices = get_field_values_with_id(
+            SensorGluingTable, "module_id"
         )
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
         form.station_id.choices = get_station_info()
-        # form.bare_module_id.choices = [(bare_module.bare_module_id, bare_module.bare_module_id) for bare_module in bare_module_ids]
+        # form.module_id.choices = [(module.module_id, module.module_id) for module in module_ids]
         if form.validate_on_submit():
             data_needle_form = get_dict_needle_metrology(form)
             print(data_needle_form)
@@ -1272,8 +1272,8 @@ def add_data():
         ]
 
         form = HybridGluingForm()
-        form.bare_module_id.choices = get_field_values_by_given_ids(
-            SensorGluingTable, selected_module_ids, "bare_module_id"
+        form.module_id.choices = get_field_values_by_given_ids(
+            SensorGluingTable, selected_module_ids, "module_id"
         )
         form.skeleton_id.choices = get_field_values_with_id(
             SkeletonTable, "skeleton_id"
@@ -1695,7 +1695,7 @@ def is_choice_empty(workflow_name: str, form: object) -> bool:
             "stump_bridge_id",
             "station",
         ],
-        "Needle Metrology": ["bare_module_id", "station"],
+        "Needle Metrology": ["module_id", "station"],
         "Skeleton Test": [
             "FEH_L",
             "FEH_R",
@@ -1705,7 +1705,7 @@ def is_choice_empty(workflow_name: str, form: object) -> bool:
             "station",
         ],
         "Hybrid Gluing": [
-            "bare_module_id",
+            "module_id",
             "skeleton_id",
             "part_A_batch_no",
             "part_B_batch_no",
@@ -1986,11 +1986,11 @@ def get_dict_iv_form(form):
 
 
 def get_dict_sensor_gluing_form(form):
-    bare_module_id = form.bare_module_id.data
+    module_id = form.module_id.data
 
-    is_valid_bare_module_id = bool(re.match(r"^2S_18_[56]_NIS-1\d{3}$", bare_module_id))
-    if not is_valid_bare_module_id:
-        form.bare_module_id.errors.append(f"Invalid id format. It should be of type 2S_18_C_NIS-1XXXX. While currently id is {bare_module_id}. C is 5 or 6")
+    is_valid_module_id = bool(re.match(r"^2S_18_[56]_NIS-1\d{3}$", module_id))
+    if not is_valid_module_id:
+        form.module_id.errors.append(f"Invalid id format. It should be of type 2S_18_C_NIS-1XXXX. While currently id is {module_id}. C is 5 or 6")
         return None
 
     filenames_cs = save_multi_files(
@@ -2005,7 +2005,7 @@ def get_dict_sensor_gluing_form(form):
             if form.working_datetime.data
             else None
         ),
-        "bare_module_id": bare_module_id,
+        "module_id": module_id,
         "top_sensor_id": form.top_sensor_id.data,
         "bottom_sensor_id": form.bottom_sensor_id.data,
         "main_bridge_L_id": form.main_bridge_L_id.data,
@@ -2035,7 +2035,7 @@ def get_dict_needle_metrology(form):
             if form.working_datetime.data
             else None
         ),
-        "bare_module_id": form.bare_module_id.data,
+        "module_id": form.module_id.data,
         "station_id": int(form.station_id.data),
         "jig_id": form.jig_id.data,
         "delta_x": form.delta_x.data,
@@ -2123,7 +2123,7 @@ def get_hybrid_gluing_form_data(form):
     filenames_cs = save_multi_files(
         form.files.data, sub_directory="hybrid_gluing_resources"
     )
-    print(dict(form.bare_module_id.choices))
+    print(dict(form.module_id.choices))
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
@@ -2133,8 +2133,8 @@ def get_hybrid_gluing_form_data(form):
             if form.working_datetime.data
             else None
         ),
-        "module_id": dict(form.bare_module_id.choices)[int(form.bare_module_id.data)],
-        "bare_module_id": form.bare_module_id.data,
+        "module_id": dict(form.module_id.choices)[int(form.module_id.data)],
+        "module_id": form.module_id.data,
         "skeleton_id": form.skeleton_id.data,
         "module_carrier_id": form.module_carrier_id.data,
         "part_A_batch_no": form.part_A_batch_no.data,
@@ -2671,7 +2671,7 @@ def save_sens_gluing(data_dict):
     date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
     user_id = get_current_user_id()
     sensor_gluing_record = SensorGluingTable(
-        bare_module_id=data_dict.get("bare_module_id"),
+        module_id=data_dict.get("module_id"),
         module_spacing=module_spacing,
         cooling_point=data_dict.get("cooling_point"),
         files=data_dict.get("files"),
@@ -2725,7 +2725,7 @@ def save_needle_data(data_dict):
         comment=data_dict.get("comment", ""),
         date_time_id=date_time_id,  # Ensure this is correctly set
         temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
-        sensor_gluing_id=int(data_dict.get("bare_module_id")),  # Convert to int
+        sensor_gluing_id=int(data_dict.get("module_id")),  # Convert to int
         jig_id=int(data_dict.get("jig_id")),  # Convert to int
         station_id=int(data_dict.get("station_id")),  # Convert to int
     )
@@ -2825,8 +2825,8 @@ def save_hybrid_gluing_data(data_dict):
     hybrid_gluing_record = HybridGluingTable(
         files=data_dict.get("files", None),
         comment=data_dict.get("comment", ""),
-        module_id=data_dict.get("module_id"),  # If module_id should be bare_module_id
-        sensor_gluing_id=data_dict.get("bare_module_id"),
+        module_id=data_dict.get("module_id"),  # If module_id should be module_id
+        sensor_gluing_id=data_dict.get("module_id"),
         skeleton_id=data_dict.get("skeleton_id"),
         module_carrier_id=data_dict.get("module_carrier_id"),
         glue_part_A_id=int(data_dict.get("part_A_batch_no", 0)),  # Convert to int

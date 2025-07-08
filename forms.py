@@ -292,7 +292,7 @@ class SensorGluing(FlaskForm):
     )
     station_id = SelectField("Station ID", validators=[DataRequired()])
     jig_id = SelectField("Jig ID", validators=[DataRequired()])
-    bare_module_id = StringField(
+    module_id = StringField(
         "Module Name (2S_18_C_NIS_1XXXX)", validators=[DataRequired()]
     )
     top_sensor_id = SelectField("Top Sensor ID", validators=[DataRequired()])
@@ -327,7 +327,7 @@ class NeedleMetrologyForm(FlaskForm):
     working_datetime = DateTimeLocalField(
         "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
-    bare_module_id = SelectField("Bare_Module ID", validators=[DataRequired()])
+    module_id = SelectField("module ID", validators=[DataRequired()])
     station_id = SelectField("Station ID", validators=[DataRequired()])
     jig_id = SelectField("Jig ID", validators=[DataRequired()])
     delta_x = StringField("Δx (μm), along strip length", validators=[DataRequired()])
@@ -393,7 +393,7 @@ class HybridGluingForm(FlaskForm):
     working_datetime = DateTimeLocalField(
         "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
-    bare_module_id = SelectField("Module Name", validators=[DataRequired()])
+    module_id = SelectField("Module Name", validators=[DataRequired()])
     skeleton_id = SelectField("Skeleton ID", validators=[DataRequired()])
     module_carrier_id = SelectField("Module Carrier ID", validators=[DataRequired()])
     part_A_batch_no = SelectField("Polytec TC437 partA / Batch No :")
