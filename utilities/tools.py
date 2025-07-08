@@ -554,7 +554,7 @@ def get_sensor_gluing_data():
     cursor.execute(
         """
         SELECT
-            sg.id AS test_id, sg.bare_module_id, sg.module_spacing, sg.cooling_point, strftime('%Y-%m-%d %H:%M', sg.glue_prepared_at) AS glue_prepared_at, sg.files AS test_files, sg.valid,
+            sg.id AS test_id, sg.module_id, sg.module_spacing, sg.cooling_point, strftime('%Y-%m-%d %H:%M', sg.glue_prepared_at) AS glue_prepared_at, sg.files AS test_files, sg.valid,
             sg.comment AS test_comment, sg.user_id, sg.date_time_id AS test_date_time_id,
             sg.temp_humi_dew_id AS test_temp_humi_dew_id, sg.top_sensor_id, sg.bottom_sensor_id,
             sg.main_bridge_R_id, sg.main_bridge_L_id, sg.stump_bridge_seh_id, sg.stump_bridge_gb_id,
@@ -620,7 +620,7 @@ def get_needle_metrology():
             """
             SELECT n.id, n.user_id, n.delta_x, n.delta_y, n.rotation, n.top_csv_file, n.bottom_csv_file, n.files, n.comment, n.valid,
                    n.date_time_id, n.temp_humi_dew_id, n.sensor_gluing_id, n.jig_id, n.station_id,
-                   th.temperature, th.dew_point, th.humidity, sg.bare_module_id,
+                   th.temperature, th.dew_point, th.humidity, sg.module_id,
                    COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
                    COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
                    COALESCE(j.name, 'Unknown Jig') AS jig_name,
@@ -874,7 +874,7 @@ def get_hybrid_gluing():
 
 
             st.station_name, u.username, th.temperature, th.dew_point, th.humidity,
-            sk.skeleton_id,sk.vtrx_id AS sk_vtrx_id,sk.carrier_id,sk.bending_tool_seh_id,sk.bending_tool_gb_id,sk.ground_balancer_id AS sk_ground_balancer_id,sk.feh_R_id AS sk_feh_r_id,sk.feh_L_id AS sk_feh_l_id,sk.seh_id AS sk_seh_id,j.name, sg.bare_module_id,
+            sk.skeleton_id,sk.vtrx_id AS sk_vtrx_id,sk.carrier_id,sk.bending_tool_seh_id,sk.bending_tool_gb_id,sk.ground_balancer_id AS sk_ground_balancer_id,sk.feh_R_id AS sk_feh_r_id,sk.feh_L_id AS sk_feh_l_id,sk.seh_id AS sk_seh_id,j.name, sg.module_id,
 
             COALESCE(top_sensor.sensor_id, 'Unknown Top Sensor') AS top_sensor_name,
             COALESCE(bottom_sensor.sensor_id, 'Unknown Bottom Sensor') AS bottom_sensor_name,
@@ -1214,7 +1214,7 @@ def get_module_final_data():
             hg.sensor_gluing_id, hg.skeleton_id, hg.jig_id, hg.station_id,
 
             -- Sensor Gluing Details
-            sg.bare_module_id, sg.module_spacing, sg.cooling_point, sg.glue_prepared_at AS sensor_glue_prepared_at,
+            sg.module_id, sg.module_spacing, sg.cooling_point, sg.glue_prepared_at AS sensor_glue_prepared_at,
             sg.files AS sensor_gluing_files, sg.comment AS sensor_gluing_comment,
             sg.user_id AS sensor_gluing_user_id, sg.temp_humi_dew_id AS sensor_temp_humi_dew_id,
             sg.top_sensor_id, sg.bottom_sensor_id, sg.main_bridge_R_id, sg.main_bridge_L_id,
@@ -1305,16 +1305,16 @@ def get_sensor_process_summary(sensor_name):
             return []
         sensor_id = result[0]
 
-        # Step 2: Get bare_module_id from SensorGluingTable
+        # Step 2: Get module_id from SensorGluingTable
         cursor.execute(
             """
-            SELECT bare_module_id FROM SensorGluingTable
+            SELECT module_id FROM SensorGluingTable
             WHERE top_sensor_id = ? OR bottom_sensor_id = ?
         """,
             (sensor_id, sensor_id),
         )
         module_result = cursor.fetchone()
-        bare_module_id = module_result[0] if module_result else None
+        module_id = module_result[0] if module_result else None
 
         # Step 3: Get skeleton_id from HybridGluingTable → SensorGluingTable
         cursor.execute(
@@ -1381,9 +1381,9 @@ def get_sensor_process_summary(sensor_name):
                 SELECT sg.id, d.working_datetime
                 FROM SensorGluingTable sg
                 LEFT JOIN DateTimeTable d ON sg.date_time_id = d.id
-                WHERE sg.bare_module_id = ?
+                WHERE sg.module_id = ?
             """,
-                bare_module_id,
+                module_id,
             ),
         }
 
@@ -1422,14 +1422,14 @@ def get_module_process_summary(module_id):
                 SELECT sg.id, d.working_datetime
                 FROM SensorGluingTable sg
                 LEFT JOIN DateTimeTable d ON sg.date_time_id = d.id
-                WHERE sg.bare_module_id = ?
+                WHERE sg.module_id = ?
             """,
             "Needle Metrology": """
                 SELECT nm.id, d.working_datetime
                 FROM NeedleMetrologyTable nm
                 LEFT JOIN DateTimeTable d ON nm.date_time_id = d.id
                 WHERE nm.sensor_gluing_id = (
-                    SELECT id FROM SensorGluingTable WHERE bare_module_id = ?
+                    SELECT id FROM SensorGluingTable WHERE module_id = ?
                 )
             """,
             "Hybrid Gluing": """
@@ -1472,7 +1472,7 @@ def get_module_process_summary(module_id):
             FROM KaptonGluingTable kg
             LEFT JOIN DateTimeTable d ON kg.date_time_id = d.id
             WHERE kg.sensor_id IN (
-                SELECT id FROM SensorGluingTable WHERE bare_module_id = ?)
+                SELECT id FROM SensorGluingTable WHERE module_id = ?)
             """,
             "Noise Test GIPHT": """
                 SELECT nt.id, d.working_datetime
@@ -1487,9 +1487,9 @@ def get_module_process_summary(module_id):
                 FROM IVTable i
                 LEFT JOIN DateTimeTable d ON i.date_time_id = d.id
                 WHERE i.sensor_id IN (
-                    SELECT top_sensor_id FROM SensorGluingTable WHERE bare_module_id = ?
+                    SELECT top_sensor_id FROM SensorGluingTable WHERE module_id = ?
                     UNION
-                    SELECT bottom_sensor_id FROM SensorGluingTable WHERE bare_module_id = ?
+                    SELECT bottom_sensor_id FROM SensorGluingTable WHERE module_id = ?
 
                 )
             """,
@@ -1498,7 +1498,7 @@ def get_module_process_summary(module_id):
                 FROM SensorHVTailBondingTable b
                 LEFT JOIN DateTimeTable d ON b.date_time_id = d.id
                 WHERE b.sensor_id IN (
-                    SELECT id FROM SensorGluingTable WHERE bare_module_id = ?
+                    SELECT id FROM SensorGluingTable WHERE module_id = ?
                 )
             """,
             "Sensor HV Tail Encapsulation": """
@@ -1506,7 +1506,7 @@ def get_module_process_summary(module_id):
                 FROM SensorHVTailEncapsulationTable e
                 LEFT JOIN DateTimeTable d ON e.date_time_id = d.id
                 WHERE e.sensor_id IN (
-                    SELECT id FROM SensorGluingTable WHERE bare_module_id = ?
+                    SELECT id FROM SensorGluingTable WHERE module_id = ?
                 )
             """,
             "Sensor-Kapton HV Isolation Test": """
@@ -1514,7 +1514,7 @@ def get_module_process_summary(module_id):
                 FROM HVTable h
                 LEFT JOIN DateTimeTable d ON h.date_time_id = d.id
                 WHERE h.sensor_id IN (
-                    SELECT id FROM SensorGluingTable WHERE bare_module_id = ?
+                    SELECT id FROM SensorGluingTable WHERE module_id = ?
                 )
             """,
         }

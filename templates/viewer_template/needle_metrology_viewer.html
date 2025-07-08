@@ -8,8 +8,8 @@
     const dependencyStatus = {
     "Sensor Gluing": {
         {% for test in needle_metrology %}
-        {% if test.bare_module_id %}
-            "{{ test.bare_module_id }}": "{{ 'true' if test.sensor_gluing_invalidated else 'false' }}"{% if not loop.last %},{% endif %}
+        {% if test.module_id %}
+            "{{ test.module_id }}": "{{ 'true' if test.sensor_gluing_invalidated else 'false' }}"{% if not loop.last %},{% endif %}
         {% endif %}
         {% endfor %}
     }
@@ -47,8 +47,8 @@
                     <div class="tile-content">
                         <h4>
                             Module ID:
-                            <a href="{{ url_for('module_summary', module_id=metrology.bare_module_id) }}">
-                                {{ metrology.bare_module_id }}
+                            <a href="{{ url_for('module_summary', module_id=metrology.module_id) }}">
+                                {{ metrology.module_id }}
                             </a>
                         </h4>
                         <p><strong>User:</strong> {{ metrology.username }}</p>
@@ -83,7 +83,7 @@
                             <!-- Invalidate Button -->
                                 <form method="POST"
                                     class="invalidate-form"
-                                    data-module-id="{{ metrology.bare_module_id }}"
+                                    data-module-id="{{ metrology.module_id }}"
                                     action="{{ url_for('invalidate_entry', workflow_name=workflow_name, entry_id=metrology.id) }}"
                                     onsubmit="return confirm('Are you sure you want to invalidate this entry?');"
                                     style="display:inline;">

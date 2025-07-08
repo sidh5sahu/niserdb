@@ -1225,7 +1225,7 @@ class SensorGluingTable(db.Model):
     __tablename__ = "SensorGluingTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
-    bare_module_id: Mapped[str] = mapped_column(String(1000), nullable=False)
+    module_id: Mapped[str] = mapped_column(String(1000), nullable=False)
     module_spacing: Mapped[float] = mapped_column(Integer, nullable=False)
     cooling_point: Mapped[int] = mapped_column(Integer, nullable=False)
     glue_prepared_at: Mapped[datetime.datetime] = mapped_column(
@@ -1238,7 +1238,7 @@ class SensorGluingTable(db.Model):
     dca_upload_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
     # ------------------------- Parent Tables ------------------------------
-    datetimeid: Mapped[int] = mapped_column(
+    date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
     )
     date_time = relationship("DateTimeTable", back_populates="sensor_gluing")

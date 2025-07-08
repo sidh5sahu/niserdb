@@ -1,4 +1,4 @@
-{% extends "postlogin_base.html" %} 
+{% extends "postlogin_base.html" %}
 
 {% block content %}
 
@@ -61,7 +61,7 @@
             background-color: #f2f2f2;
         }
     </style>
-    
+
 </head>
 <body>
 
@@ -76,7 +76,7 @@
             </ol>
           </nav>
         <h3>Visual Inspection Information</h3>
-    
+
         <table id="inspectionTable" class="table table-bordered table-striped">
             <thead>
                 <tr>
@@ -100,7 +100,7 @@
                     <td>{{ inspection.files }}</td>
                     <td>{{ inspection.material_id }}</td>
                     <td>{{ inspection.station_id }}</td>
-                    <td>{{ inspection.temp_humi_dewid }}</td>
+                    <td>{{ inspection.temp_humi_dew_id }}</td>
                     <td>{{ inspection.working_datetime }}</td>
                     <td>{{ inspection.record_insertion_datetime }}</td>
                 </tr>
@@ -108,7 +108,7 @@
             </tbody>
         </table>
     </div>
-    
+
 </body>
 </html>
 
