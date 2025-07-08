@@ -53,85 +53,50 @@ PULL_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/pull_test_resources/"
 
 DB_PATH = "DATABASE/DB/nisers.db"
 
-def get_material_receiver_data():
+
+def get_material_images(material_id):
     """
-    Fetch material receiver data from MaterialReceivingCommonTable and return it as a list of dictionaries.
+    Get image filenames for a given material_id from the database
+    and check if they exist in the folder.
     """
+    logger.info(f"Fetching material images for material_id: {material_id}")
+    image_list = []
+    valid_extensions = ["jpg", "png", "jpeg", "gif"]
+
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
-    material_receivers = []
-
     try:
         cursor.execute(
-            """
-            SELECT
-                i.id AS test_id,
-                i.received_from,
-                i.po_number,
-                i.material_name,
-                i.files AS test_files,
-                i.comment as test_comment,
-                i.valid,
-
-                COALESCE(u.username, 'Unknown User') AS username,
-                COALESCE(th.temperature, 'N/A') AS temperature,
-                COALESCE(th.humidity, 'N/A') AS humidity,
-                COALESCE(th.dew_point, 'N/A') AS dew_point,
-                COALESCE(st.station_name, 'Unknown Station') AS station_name,
-                COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
-                COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
-
-                CASE
-                    WHEN EXISTS (SELECT 1 FROM SensorTable s WHERE s.material_receiver_common_id = i.id) THEN 'Sensor'
-                    WHEN EXISTS (SELECT 1 FROM FEHTable f WHERE f.material_receiver_common_id = i.id) THEN 'FEH'
-                    WHEN EXISTS (SELECT 1 FROM SEHTable s WHERE s.material_receiver_common_id = i.id) THEN 'SEH'
-                    WHEN EXISTS (SELECT 1 FROM GlueTable g WHERE g.material_receiver_common_id = i.id) THEN 'Glue'
-                    WHEN EXISTS (SELECT 1 FROM VTRxTable v WHERE v.material_receiver_common_id = i.id) THEN 'VTRx'
-                    WHEN EXISTS (SELECT 1 FROM MainBridgeTable m WHERE m.material_receiver_common_id = i.id) THEN 'Main Bridge'
-                    WHEN EXISTS (SELECT 1 FROM StumpBridgeTable sb WHERE sb.material_receiver_common_id = i.id) THEN 'Stump Bridge'
-                    WHEN EXISTS (SELECT 1 FROM KaptonStripsTable k WHERE k.material_receiver_common_id = i.id) THEN 'Kapton Tapes'
-                    WHEN EXISTS (SELECT 1 FROM WireBonderWedgeToolTable w WHERE w.material_receiver_common_id = i.id) THEN 'Wire Bonder'
-                    WHEN EXISTS (SELECT 1 FROM JigTable j WHERE j.material_receiver_common_id = i.id) THEN 'Add Jig Id'
-                    WHEN EXISTS (SELECT 1 FROM GroundBalancerTable gb WHERE gb.material_receiver_common_id = i.id) THEN 'Ground Balancer'
-                    WHEN EXISTS (SELECT 1 FROM OtherTable o WHERE o.material_receiver_common_id = i.id) THEN 'Others'
-                    ELSE 'Unknown'
-                END AS category
-
-            FROM MaterialReceivingCommonTable i
-            LEFT JOIN DateTimeTable d ON i.datetime_id = d.id
-            LEFT JOIN UserTable u ON i.user_id = u.id
-            LEFT JOIN TempHumiDewTable th ON i.temp_humi_dew_id = th.id
-            LEFT JOIN StationTable st ON i.station_id = st.id
-            WHERE i.valid = 1
-            ORDER BY d.working_datetime DESC
-            """
+            "SELECT files FROM MaterialReceivingCommonTable WHERE id = ?",
+            (material_id,),
         )
+        result = cursor.fetchone()
 
-        results = cursor.fetchall()
-        columns = [desc[0] for desc in cursor.description]
-
-        for row in results:
-            data = dict(zip(columns, row))
-            data["all_files"] = process_uploaded_files(data.get("test_files"), base_url="/download_material_file")
-            material_receivers.append(data)
-
+        if result and result[0]:
+            filenames = result[0].split(",")
+        else:
+            filenames = []
     except sqlite3.Error as e:
         print(f"Database Error: {e}")
+        filenames = []
     finally:
         cursor.close()
         conn.close()
 
-    return material_receivers
+    for filename in filenames:
+        filepath = os.path.join(MATERIAL_UPLOAD_FOLDER, filename.strip())
+        if os.path.exists(filepath) and filename.split(".")[-1] in valid_extensions:
+            image_list.append(f"/get_image/{filename.strip()}")  # URL to serve file
 
-def download_material_receiver_file(filename):
-    """
-    Route to download files from the Material Receiver upload folder.
-    """
-    file_path = os.path.join(MATERIAL_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(MATERIAL_UPLOAD_FOLDER, filename, as_attachment=True)
-    else:
-        return "File Not Found", 404
+    return (
+        image_list
+        if image_list
+        else [
+            url_for(
+                "static", filename="uploads/material_receiver_resources/placeholder.jpg"
+            )
+        ]
+    )
 
 def get_station_info_for_viewer():
     import sqlite3
@@ -1065,75 +1030,6 @@ def download_pull_test_file(filename):
     else:
         return "File Not Found", 404
 
-def get_module_encapsulation_data():
-    """
-    Fetch Module Encapsulation data from ModuleEncapsulationTable and return it as a list of dictionaries.
-    """
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-    module_encapsulation_data = []
-
-    cursor.execute(
-        """
-        SELECT
-            me.id AS test_id,
-            me.glue_prepared_at,
-            me.comment as test_comment,
-            me.files AS test_files,
-            me.valid,
-            me.encapsulation_side,
-
-            COALESCE(u.username, 'Unknown User') AS username,
-            COALESCE(th.temperature, 'N/A') AS temperature,
-            COALESCE(th.humidity, 'N/A') AS humidity,
-            COALESCE(th.dew_point, 'N/A') AS dew_point,
-            COALESCE(hg.module_id, 'Unknown Module') AS module_id,
-            COALESCE(j.name, 'Unknown Jig') AS jig_name,
-            COALESCE(st.station_name, 'Unknown Station') AS station_name,
-            COALESCE(gA.glue_batch_id, 'Unknown Glue Batch A') AS glue_part_A_batch,
-            COALESCE(gB.glue_batch_id, 'Unknown Glue Batch B') AS glue_part_B_batch,
-            COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
-            COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
-
-        FROM ModuleEncapsulationTable me
-        LEFT JOIN DateTimeTable d ON me.date_time_id = d.id
-        LEFT JOIN UserTable u ON me.user_id = u.id
-        LEFT JOIN TempHumiDewTable th ON me.temp_humi_dew_id = th.id
-        LEFT JOIN HybridGluingTable hg ON me.hybrid_gluing_id = hg.id
-        LEFT JOIN JigTable j ON me.jig_id = j.id
-        LEFT JOIN StationTable st ON me.station_id = st.id
-        LEFT JOIN GlueTable gA ON me.glue_part_A_id = gA.id
-        LEFT JOIN GlueTable gB ON me.glue_part_B_id = gB.id
-        ORDER BY d.working_datetime DESC
-    """
-    )
-
-    results = cursor.fetchall()
-    columns = [desc[0] for desc in cursor.description]
-
-    for row in results:
-        data = dict(zip(columns, row))
-        data["all_files"] = process_uploaded_files(data.get("test_files"), base_url="/download_module_encapsulation_file")
-        module_encapsulation_data.append(data)
-
-    cursor.close()
-    conn.close()
-
-    return module_encapsulation_data
-
-def download_module_encapsulation_file(filename):
-    """
-    Route to download files from the Module Encapsulation upload folder.
-    """
-    file_path = os.path.join(MODULE_ENCAPSULATION_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            MODULE_ENCAPSULATION_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
-
-
 
 def get_module_final_data():
     """
@@ -1488,4 +1384,3 @@ def get_module_process_summary(module_id):
         conn.close()
 
     return summary
-

@@ -1117,12 +1117,15 @@ def add_data():
         form.station_id.choices = get_station_info()
         if form.validate_on_submit():
             dict_sensor_gluing_data = get_dict_sensor_gluing_form(form)
-            print(dict_sensor_gluing_data)
-            save_sens_gluing(dict_sensor_gluing_data)
-            # SaveToDataBase().save_sensor_gluing_form(form, db, app.config['UPLOADS'])
-            return redirect(
-                url_for("workflow_viewer_route", workflow_name="Sensor Gluing")
-            )
+
+            if dict_sensor_gluing_data: # i.e dict_sensor_gluing_data is not empty
+                save_sens_gluing(dict_sensor_gluing_data)
+                # SaveToDataBase().save_sensor_gluing_form(form, db, app.config['UPLOADS'])
+                return redirect(
+                    url_for("workflow_viewer_route", workflow_name="Sensor Gluing")
+                )
+            else:
+                flash("Some error occured, kindly re-check the form", "danger")
         elif form.view.data:
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Sensor Gluing")
@@ -1979,6 +1982,13 @@ def get_dict_iv_form(form):
 
 
 def get_dict_sensor_gluing_form(form):
+    bare_module_id = form.bare_module_id.data
+
+    is_valid_bare_module_id = bool(re.match(r"^2S_18_[56]_NIS-1\d{3}$", bare_module_id))
+    if not is_valid_bare_module_id:
+        form.bare_module_id.errors.append(f"Invalid id format. It should be of type 2S_18_C_NIS-1XXXX. While currently id is {bare_module_id}. C is 5 or 6")
+        return None
+
     filenames_cs = save_multi_files(
         form.multi_file.data, sub_directory="sensor_gluing_resources"
     )
@@ -1991,7 +2001,7 @@ def get_dict_sensor_gluing_form(form):
             if form.working_datetime.data
             else None
         ),
-        "bare_module_id": form.bare_module_id.data,
+        "bare_module_id": bare_module_id,
         "top_sensor_id": form.top_sensor_id.data,
         "bottom_sensor_id": form.bottom_sensor_id.data,
         "main_bridge_L_id": form.main_bridge_L_id.data,

@@ -119,22 +119,23 @@
 
                         {% for column in columns %}
                             {% if parents and column in parents.keys() %}
+                                <!-- Invert the row_idx if invert is true, default table is oldest first -->
+                                {% set parent_idx = (rows|length - 1 - row_idx) if invert else row_idx %}
                                 <tr id="parent-row-{{ row_idx }}_{{ column|replace(" ", "_") }}" style="display: none; background-color: #f9f9f9;">
                                     <td colspan="{{ columns|length }}">
                                         <strong>Parent Details ({{ column }}):</strong>
-					<table class="table table-sm table-bordered mt-2 mb-0 w-100" style="background-color: #eaf4fc;">
-
+                                        <table class="table table-sm table-bordered mt-2 mb-0 w-100" style="background-color: #eaf4fc;">
                                             <thead>
                                                 <tr>
-                                                    {% for p_col in parents[column].keys() %}
+                                                    {% for p_col in parents[column].keys() if p_col != '__table_name__' %}
                                                         <th>{{ p_col }}</th>
                                                     {% endfor %}
                                                 </tr>
                                             </thead>
                                             <tbody>
                                                 <tr>
-                                                    {% for p_col in parents[column].keys() %}
-                                                        <td>{{ parents[column][p_col][row_idx] }}</td>
+                                                    {% for p_col in parents[column].keys() if p_col != '__table_name__' %}
+                                                        <td>{{ parents[column][p_col][parent_idx] }}</td>
                                                     {% endfor %}
                                                 </tr>
                                             </tbody>
@@ -168,4 +169,3 @@
 </body>
 
 {% endblock %}
-
