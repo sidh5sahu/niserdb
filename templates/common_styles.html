@@ -139,6 +139,7 @@
   gap: 10px;
   align-items: flex-start;
 }
+
 /* Styling for Lists & Tables */
     .file-list, .image-container, .text-container {
         margin-top: 5px;
@@ -212,7 +213,8 @@
         }
     }
 
-/* Outer modal container */
+/* For Modal */
+
   #imageModal {
   display: none;
   position: fixed;
@@ -266,6 +268,7 @@
   right: 40px;
   top: 45%;
 }
+
     /* Footer Styling */
     .footer {
         background: #007bff;
@@ -323,7 +326,9 @@
     .icon-button:hover {
         background-color: #d0e7ff;
     }
-/* styles for sort button*/
+
+/* styles for sort*/
+
 .sort-wrapper {
   position: relative;
   margin: 20px 0 10px 10px;
@@ -401,12 +406,46 @@
   visibility: hidden;
   line-height: 1;
   transform: scale(1.1);
-  display: inline-block;
 }
 
 .sort-dropdown li.selected .tick {
   visibility: visible !important;
 }
+
+  .viewer-wrapper {
+    display: grid;
+    grid-template-columns: 1fr 0.20fr;
+    gap: 20px;
+    padding: 20px;
+  }
+
+ .category-panel {
+  position: sticky;
+  top: 90px;
+  overflow-y: auto;
+  max-height: 100vh;
+  padding-right: 4px;
+}
+
+ .category-panel h5 {
+   margin-bottom: 8px;
+ }
+
+ .category-panel a.btn {
+   font-size: 1rem;
+   padding: 4px 8px;
+   margin-bottom: 6px;
+   line-height: 1.2;
+ }
+
+  .tile-section {
+    overflow-x: hidden;
+  }
+
+  .back-button {
+  margin-bottom: 20px;
+}
+
 </style>
 
 
@@ -615,9 +654,9 @@ function closeTextModal(event) {
     }
 }
 
-// JScript for sort button
-const dropdown = document.getElementById('sortDropdown');
+//Script for sort button
 
+const dropdown = document.getElementById('sortDropdown');
 function toggleDropdown() {
   dropdown.classList.toggle('show');
 }
