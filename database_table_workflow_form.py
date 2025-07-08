@@ -1238,7 +1238,7 @@ class SensorGluingTable(db.Model):
     dca_upload_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
     # ------------------------- Parent Tables ------------------------------
-    datetimeid: Mapped[int] = mapped_column(
+    date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
     )
     date_time = relationship("DateTimeTable", back_populates="sensor_gluing")
