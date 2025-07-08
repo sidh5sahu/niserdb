@@ -293,7 +293,7 @@ class SensorGluing(FlaskForm):
     station_id = SelectField("Station ID", validators=[DataRequired()])
     jig_id = SelectField("Jig ID", validators=[DataRequired()])
     module_id = StringField(
-        "Module Name (2S_18_C_NIS_1XXXX)", validators=[DataRequired()]
+        "Module Name (2S_18_C_NIS-1XXXX)", validators=[DataRequired()]
     )
     top_sensor_id = SelectField("Top Sensor ID", validators=[DataRequired()])
     bottom_sensor_id = SelectField("Bottom Sensor ID", validators=[DataRequired()])
