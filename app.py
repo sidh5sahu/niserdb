@@ -2432,11 +2432,11 @@ def save_visual_data_to_db(form_dict, material_list):
     visual_data = {
         "files": form_dict.get("files", None),
         "comment": form_dict.get("comment", ""),
-        "datetime_id": save_datetime_to_db(form_dict.get("working_datetime")),
+        "date_time_id": save_datetime_to_db(form_dict.get("working_datetime")),
         "user_id": get_current_user_id(),
         material_list[1]: form_dict.get("material_id"),
         "station_id": form_dict.get("station"),
-        "temp_humi_dewid": save_temp_humi_dew_to_db(
+        "temp_humi_dew_id": save_temp_humi_dew_to_db(
             {
                 "temperature": form_dict.get("temp", 0.0),
                 "humidity": form_dict.get("humidity", 0.0),
@@ -2447,7 +2447,7 @@ def save_visual_data_to_db(form_dict, material_list):
         ),
         "valid": True,
     }
-    print(visual_data["temp_humi_dewid"])
+    print(visual_data["temp_humi_dew_id"])
     print(save_datetime_to_db(form_dict.get("working_datetime")))
     valid_fields = {column.name for column in material_list[3].__table__.columns}
     print(valid_fields)
@@ -2609,11 +2609,11 @@ def save_hv_data(data_dict):
         hv_csv=data_dict.get("hv_csv", None),
         files=data_dict.get("files", None),  # Mapping 'image' to 'optional_file'
         comment=data_dict.get("comment", ""),
-        datetime_id=date_time_id,
+        date_time_id=date_time_id,
         user_id=user_id,
         station_id=int(data_dict.get("station_id")),
         sensor_id=int(data_dict.get("sensor_id")),
-        temp_humi_dewid=temp_humi_dew_id,
+        temp_humi_dew_id=temp_humi_dew_id,
     )
 
     db.session.add(hv_record)
@@ -2641,11 +2641,11 @@ def save_iv_data(data_dict):
         iv_csv=data_dict.get("iv_csv"),
         files=data_dict.get("files"),
         comment=data_dict.get("comment", ""),
-        datetime_id=date_time_id,
+        date_time_id=date_time_id,
         user_id=user_id,
         sensor_id=int(data_dict.get("sensor_id")),
         station_id=int(data_dict.get("station_id")),
-        temp_humi_dewid=temp_humi_dew_id,
+        temp_humi_dew_id=temp_humi_dew_id,
     )
 
     db.session.add(iv_record)
@@ -2687,9 +2687,9 @@ def save_sens_gluing(data_dict):
         glue_part_A_id=int(data_dict.get("part_A_batch_no")),  # Convert to int
         glue_part_B_id=int(data_dict.get("part_B_batch_no")),  # Convert to int
         glue_prepared_at=data_dict.get("glue_prepared_at"),
-        datetimeid=date_time_id,  # Ensure this is correctly set
+        date_time_id=date_time_id,  # Ensure this is correctly set
         user_id=user_id,  # Ensure this is correctly set
-        temp_humi_dewid=temp_humi_dew_id,  # Ensure this is correctly set
+        temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
     )
 
     db.session.add(sensor_gluing_record)  # Add record to session
@@ -2723,7 +2723,7 @@ def save_needle_data(data_dict):
         bottom_csv_file=data_dict.get("bottom_csv_file"),
         files=data_dict.get("files"),
         comment=data_dict.get("comment", ""),
-        datetime_id=date_time_id,  # Ensure this is correctly set
+        date_time_id=date_time_id,  # Ensure this is correctly set
         temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
         sensor_gluing_id=int(data_dict.get("bare_module_id")),  # Convert to int
         jig_id=int(data_dict.get("jig_id")),  # Convert to int
@@ -2763,8 +2763,8 @@ def save_skeleton_data(data_dict):
         bending_tool_seh_id=int(data_dict.get("bending_tool_seh_id")),
         bending_tool_gb_id=int(data_dict.get("bending_tool_gb_id")),
         files=data_dict.get("files"),
-        datetime_id=date_time_id,  # Ensure this is correctly set
-        temp_humi_id=temp_humi_dew_id,  # Ensure this is correctly set
+        date_time_id=date_time_id,  # Ensure this is correctly set
+        temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
         user_id=user_id,  # Ensure this is correctly set
     )
     db.session.add(skeleton_record)  # Add to session
@@ -2797,8 +2797,8 @@ def save_skeleton_test_data(data_dict):
         lv_yml_file=data_dict.get("lv_yml_file"),
         root_file=data_dict.get("root_file"),
         files=data_dict.get("files"),
-        datetime_id=date_time_id,  # Ensure this is correctly set
-        temp_humi_id=temp_humi_dew_id,  # Ensure this is correctly set
+        date_time_id=date_time_id,  # Ensure this is correctly set
+        temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
         user_id=user_id,  # Ensure this is correctly set
     )
     db.session.add(skeleton_test_record)  # Add to session
@@ -2834,7 +2834,7 @@ def save_hybrid_gluing_data(data_dict):
         glue_prepared_at=data_dict.get("glue_prepared_at"),
         station_id=int(data_dict.get("station_id")),
         jig_id=int(data_dict.get("jig_id")),
-        datetime_id=date_time_id,  # Ensure datetime_id is correctly set
+        date_time_id=date_time_id,  # Ensure date_time_id is correctly set
         temp_humi_dew_id=temp_humi_dew_id,  # Ensure tempid is correctly set
         user_id=user_id,  # Ensure user_id is correctly set
     )
@@ -3150,7 +3150,7 @@ def save_material_receiving_data_to_db(form_data_dict):
         "files": form_data_dict["common_data"]["files"],
         "comment": form_data_dict["common_data"]["material_comment"],
         "user_id": user_id,
-        "datetime_id": date_time_id,
+        "date_time_id": date_time_id,
         "temp_humi_dew_id": save_temp_humi_dew_to_db(
             {
                 "temperature": (
