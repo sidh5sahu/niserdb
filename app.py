@@ -256,6 +256,10 @@ def allowed_file(filename):
 with app.app_context():
     db.create_all()
 
+@app.context_processor
+def inject_port():
+    return {'port': request.environ.get('SERVER_PORT')}
+
 
 @app.route("/")
 def home():
