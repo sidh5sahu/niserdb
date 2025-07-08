@@ -281,7 +281,7 @@ class MaterialReceivingCommonTable(db.Model):
         ForeignKey("UserTable.id"), nullable=False
     )  # Link to User table
     user = relationship("UserTable", back_populates="material_receiver_common")
-    datetime_id: Mapped[int] = mapped_column(
+    date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
     )  # Link to DateTime table
     date_time = relationship("DateTimeTable", back_populates="material_receiver_common")
@@ -785,7 +785,7 @@ class VSensorTable(db.Model):
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     # --------------------------- Parent Tables -------------------------------
-    datetime_id: Mapped[int] = mapped_column(
+    date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
     )
     date_time = relationship("DateTimeTable", back_populates="v_sensor")
@@ -799,7 +799,7 @@ class VSensorTable(db.Model):
         ForeignKey("StationTable.id"), nullable=False
     )
     station = relationship("StationTable", back_populates="v_sensor")
-    temp_humi_dewid: Mapped[int] = mapped_column(
+    temp_humi_dew_id: Mapped[int] = mapped_column(
         ForeignKey("TempHumiDewTable.id"), nullable=False
     )
     temp_humi_dew = relationship("TempHumiDewTable", back_populates="v_sensor")
@@ -818,7 +818,7 @@ class VFEHTable(db.Model):
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     # --------------------------------- Parent Tables --------------------------
-    datetime_id: Mapped[int] = mapped_column(
+    date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
     )
     date_time = relationship("DateTimeTable", back_populates="v_feh")
@@ -830,7 +830,7 @@ class VFEHTable(db.Model):
         ForeignKey("StationTable.id"), nullable=False
     )
     station = relationship("StationTable", back_populates="v_feh")
-    temp_humi_dewid: Mapped[int] = mapped_column(
+    temp_humi_dew_id: Mapped[int] = mapped_column(
         ForeignKey("TempHumiDewTable.id"), nullable=False
     )
     temp_humi_dew = relationship("TempHumiDewTable", back_populates="v_feh")
@@ -849,7 +849,7 @@ class VSEHTable(db.Model):
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     # -------------------------------- Parent Tables -------------------------
-    datetime_id: Mapped[int] = mapped_column(
+    date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
     )
     date_time = relationship("DateTimeTable", back_populates="v_seh")
@@ -862,7 +862,7 @@ class VSEHTable(db.Model):
         ForeignKey("StationTable.id"), nullable=False
     )
     station = relationship("StationTable", back_populates="v_seh")
-    temp_humi_dewid: Mapped[int] = mapped_column(
+    temp_humi_dew_id: Mapped[int] = mapped_column(
         ForeignKey("TempHumiDewTable.id"), nullable=False
     )
     temp_humi_dew = relationship("TempHumiDewTable", back_populates="v_seh")
@@ -881,7 +881,7 @@ class VMainBridgeTable(db.Model):
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     # ---------------------- Parent Tables ----------------------------------
-    datetime_id: Mapped[int] = mapped_column(
+    date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
     )
     date_time = relationship("DateTimeTable", back_populates="v_main_bridge")
@@ -896,7 +896,7 @@ class VMainBridgeTable(db.Model):
         ForeignKey("StationTable.id"), nullable=False
     )
     station = relationship("StationTable", back_populates="v_main_bridge")
-    temp_humi_dewid: Mapped[int] = mapped_column(
+    temp_humi_dew_id: Mapped[int] = mapped_column(
         ForeignKey("TempHumiDewTable.id"), nullable=False
     )
     temp_humi_dew = relationship("TempHumiDewTable", back_populates="v_main_bridge")
@@ -915,7 +915,7 @@ class VStumpBridgeTable(db.Model):
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     # ---------------------------- Parent Tables --------------------------------
-    datetime_id: Mapped[int] = mapped_column(
+    date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
     )
     date_time = relationship("DateTimeTable", back_populates="v_stump_bridge")
@@ -930,7 +930,7 @@ class VStumpBridgeTable(db.Model):
         ForeignKey("StationTable.id"), nullable=False
     )
     station = relationship("StationTable", back_populates="v_stump_bridge")
-    temp_humi_dewid: Mapped[int] = mapped_column(
+    temp_humi_dew_id: Mapped[int] = mapped_column(
         ForeignKey("TempHumiDewTable.id"), nullable=False
     )
     temp_humi_dew = relationship("TempHumiDewTable", back_populates="v_stump_bridge")
@@ -1159,7 +1159,7 @@ class HVTable(db.Model):
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     # ----------------------------- Parent Tables ------------------------------
-    datetime_id: Mapped[int] = mapped_column(
+    date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
     )
     date_time = relationship("DateTimeTable", back_populates="hv")
@@ -1175,7 +1175,7 @@ class HVTable(db.Model):
     )
     station = relationship("StationTable", back_populates="hv")
 
-    temp_humi_dewid: Mapped[int] = mapped_column(
+    temp_humi_dew_id: Mapped[int] = mapped_column(
         ForeignKey("TempHumiDewTable.id"), nullable=False
     )
     temp_humi_dew = relationship("TempHumiDewTable", back_populates="hv")
@@ -1198,7 +1198,7 @@ class IVTable(db.Model):
     dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
     dca_comment: Mapped[str] = mapped_column(Text, nullable=True)
     # ----------------------------------- Parent Tables ---------------------------
-    datetime_id: Mapped[int] = mapped_column(
+    date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
     )
     date_time = relationship("DateTimeTable", back_populates="iv")
@@ -1213,7 +1213,7 @@ class IVTable(db.Model):
         ForeignKey("StationTable.id"), nullable=False
     )
     station = relationship("StationTable", back_populates="iv")
-    temp_humi_dewid: Mapped[int] = mapped_column(
+    temp_humi_dew_id: Mapped[int] = mapped_column(
         ForeignKey("TempHumiDewTable.id"), nullable=False
     )
     temp_humi_dew = relationship("TempHumiDewTable", back_populates="iv")
@@ -1225,7 +1225,7 @@ class SensorGluingTable(db.Model):
     __tablename__ = "SensorGluingTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
-    bare_module_id: Mapped[str] = mapped_column(String(1000), nullable=False)
+    module_id: Mapped[str] = mapped_column(String(1000), nullable=False)
     module_spacing: Mapped[float] = mapped_column(Integer, nullable=False)
     cooling_point: Mapped[int] = mapped_column(Integer, nullable=False)
     glue_prepared_at: Mapped[datetime.datetime] = mapped_column(
@@ -1238,7 +1238,7 @@ class SensorGluingTable(db.Model):
     dca_upload_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
     # ------------------------- Parent Tables ------------------------------
-    datetimeid: Mapped[int] = mapped_column(
+    date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
     )
     date_time = relationship("DateTimeTable", back_populates="sensor_gluing")
@@ -1246,7 +1246,7 @@ class SensorGluingTable(db.Model):
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="sensor_gluing")
 
-    temp_humi_dewid: Mapped[int] = mapped_column(
+    temp_humi_dew_id: Mapped[int] = mapped_column(
         ForeignKey("TempHumiDewTable.id"), nullable=False
     )
     temp_humi_dew = relationship("TempHumiDewTable", back_populates="sensor_gluing")
@@ -1353,7 +1353,7 @@ class NeedleMetrologyTable(db.Model):
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="needle_metrology")
 
-    datetime_id: Mapped[int] = mapped_column(
+    date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
     )
     date_time = relationship("DateTimeTable", back_populates="needle_metrology")
@@ -1389,12 +1389,12 @@ class SkeletonTable(db.Model):
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="skeleton")
 
-    datetime_id: Mapped[int] = mapped_column(
+    date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
     )
     date_time = relationship("DateTimeTable", back_populates="skeleton")
 
-    temp_humi_id: Mapped[int] = mapped_column(
+    temp_humi_dew_id: Mapped[int] = mapped_column(
         ForeignKey("TempHumiDewTable.id"), nullable=False
     )
     temp_humi_dew = relationship("TempHumiDewTable", back_populates="skeleton")
@@ -1461,12 +1461,12 @@ class SkeletonTestTable(db.Model):
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="skeleton_test")
 
-    datetime_id: Mapped[int] = mapped_column(
+    date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
     )
     date_time = relationship("DateTimeTable", back_populates="skeleton_test")
 
-    temp_humi_id: Mapped[int] = mapped_column(
+    temp_humi_dew_id: Mapped[int] = mapped_column(
         ForeignKey("TempHumiDewTable.id"), nullable=False
     )
     temp_humi_dew = relationship("TempHumiDewTable", back_populates="skeleton_test")
@@ -1500,7 +1500,7 @@ class HybridGluingTable(db.Model):
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="hybrid_gluing")
 
-    datetime_id: Mapped[int] = mapped_column(
+    date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
     )
     date_time = relationship("DateTimeTable", back_populates="hybrid_gluing")

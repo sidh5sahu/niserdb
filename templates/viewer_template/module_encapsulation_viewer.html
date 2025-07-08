@@ -3,99 +3,98 @@
 {% block content %}
 <!DOCTYPE html>
 <html lang="en">
+<script>
+const dependencyStatus = {
+  "Hybrid Gluing": {
+    {% for test in module_encapsulation %}
+      "{{ test.module_id }}": "{{ 'true' if test.hybrid_gluing_invalidated else 'false' }}"{% if not loop.last %},{% endif %}
+    {% endfor %}
+  }
+};
+</script>
+<script src="{{ url_for('static', filename='js/dependency_checker.js') }}"></script>
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Module Encapsulation Information</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            padding: 20px;
-            background-color: rgb(18, 62, 193);
-        }
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            background-color: #fff;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-        }
-        h3 {
-            color: #333;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-        }
-        th, td {
-            border: 1px solid #ddd;
-            padding: 8px;
-            text-align: left;
-        }
-        th {
-            background-color: #f2f2f2;
-        }
-    </style>
+    <title>Module Encapsulation Viewer</title>
+    {% include "common_styles.html" %}
+    {% import "common_styles.html" as file_utils %}
 </head>
 <body>
 
-    <div class="container">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb">
-              <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
-              <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
-              <li class="breadcrumb-item">
-                <a href="{{ url_for('workflow_viewer_route', workflow_name='Module Encapsulation') }}">Module Encapsulation Information</a>
-              </li>
-            </ol>
-          </nav>
-        <h2 class="custom-heading">Module Encapsulation Information</h2>
-        <table class="table table-bordered table-striped">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Glue Prepared At</th>
-                    <th>Comment</th>
-                    <th>Files</th>
-                    <th>DateTime ID</th>
-                    <th>User ID</th>
-                    <th>Temp/Humidity/Dew ID</th>
-                    <th>Hybrid Gluing ID</th>
-                    <th>Jig ID</th>
-                    <th>Glue Part A ID</th>
-                    <th>Glue Part B ID</th>
-                    <th>Station ID</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for hv in hv_forms %}
-                <tr>
-                    <td>{{ hv.id }}</td>
-                    <td>{{ hv.glue_prepared_at }}</td>
-                    <td>{{ hv.comment }}</td>
-                    <td>
-                        {% if hv.files %}
-                            <a href="{{ url_for('static', filename='uploads/module_encapsulation/' + hv.files) }}" target="_blank">Download</a>
-                        {% else %}
-                            No Files
-                        {% endif %}
-                    </td>
-                    <td>{{ hv.datetime_id }}</td>
-                    <td>{{ hv.user_id }}</td>
-                    <td>{{ hv.temp_humi_dew_id }}</td>
-                    <td>{{ hv.hybrid_gluing_id }}</td>
-                    <td>{{ hv.jig_id }}</td>
-                    <td>{{ hv.glue_part_A_id }}</td>
-                    <td>{{ hv.glue_part_B_id }}</td>
-                    <td>{{ hv.station_id }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+  <div class="container">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+          <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
+          <li class="breadcrumb-item active" aria-current="page">Module Encapsulation Viewer</li>
+      </ol>
+    </nav>
+
+    <div class="container content-container">
+      <h2 class="custom-heading">Module Encapsulation Viewer</h2>
+
+      {% if module_encapsulation %}
+        <div class="tile-container">
+          {% for test in module_encapsulation %}
+          <div class="tile">
+            <!-- Left Side -->
+            <div class="tile-content">
+              <h4>
+                Module ID:
+                <a href="{{ url_for('module_summary', module_id=test.module_id) }}">
+                  {{ test.module_id }}
+                </a>
+              </h4>
+              <p><strong>Encapsulation Side:</strong> {{ test.encapsulation_side }}</p>
+              <p><strong>Glue Prepared At:</strong> {{ test.glue_prepared_at }}</p>
+              <p><strong>Glue Part A Batch:</strong> {{ test.glue_part_A_batch }}</p>
+              <p><strong>Glue Part B Batch:</strong> {{ test.glue_part_B_batch }}</p>
+              <p><strong>Temperature/Humidity/Dew Point:</strong>
+                {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
+              <p><strong>Comment:</strong>
+                <span class="{% if not test.test_comment %}text-light-gray{% endif %}">
+                  {{ test.test_comment if test.test_comment else "No Comment" }}
+                </span>
+              </p>
+            </div>
+
+            <!-- Middle Side -->
+            <div class="tile-content">
+              <p><strong>Jig Name:</strong> {{ test.jig_name }}</p>
+              <p><strong>User Name:</strong> {{ test.username }}</p>
+              <p><strong>Station Name:</strong> {{ test.station_name }}</p>
+              <p><strong>Working Date:</strong> {{ test.working_datetime }}</p>
+              <p><strong>ID: </strong> {{test.test_id}} </p>
+
+              {{ file_utils.render_files(test.all_files) }}
+            </div>
+
+            <!-- Right Side -->
+            <div class="tile-content">
+              <div class="button-column">
+                <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=test.test_id) }}"
+                  class="btn btn-primary me-2">Update</a>
+
+                <form method="POST"
+                      class="invalidate-form"
+                      data-module-id="{{ test.module_id }}"
+                      action="{{ url_for('invalidate_entry', workflow_name=workflow_name, entry_id=test.test_id) }}"
+                      onsubmit="return confirm('Are you sure you want to invalidate this entry?');"
+                      style="display:inline;">
+                  <input type="hidden" name="next" value="{{ request.full_path }}">
+                  <button type="submit" class="btn btn-danger">Invalidate</button>
+                </form>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p>⚠️ No Module Encapsulation records found.</p>
+      {% endif %}
     </div>
+  </div>
 
 </body>
 </html>

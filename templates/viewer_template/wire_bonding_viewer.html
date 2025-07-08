@@ -1,4 +1,4 @@
-{% extends "postlogin_base.html" %} 
+{% extends "postlogin_base.html" %}
 
 {% block content %}
 <!DOCTYPE html>
@@ -124,7 +124,7 @@
                                 <td>{{ wb.cooling_point }}</td>
                                 <td>
                                     {% if wb.image %}
-                                        <img src="{{ url_for('static', filename='uploads/station_image/' + wb.image) }}" 
+                                        <img src="{{ url_for('static', filename='uploads/station_image/' + wb.image) }}"
                                              alt="wb Form Image">
                                     {% else %}
                                         No Image
@@ -140,7 +140,7 @@
                                 <td>{{ wb.working_datetime }}</td>
                                 <td>{{ wb.record_insertion_datetime }}</td>
                                 <td>{{ wb.station_id }}</td>
-                                <td>{{ wb.temp_humi_dewid }}</td>
+                                <td>{{ wb.temp_humi_dew_id }}</td>
                                 <td>{{ wb.hybrid_gluing_id }}</td>
                             </tr>
                             {% endfor %}

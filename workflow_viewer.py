@@ -1,7 +1,7 @@
 import sqlite3
 from flask import render_template, request, redirect, url_for
 from utilities.tools import (
-    get_material_images,
+    get_material_receiver_data,
     get_sensor_iv_tests,
     get_sensor_hv_isolation_tests,
     get_needle_metrology,
@@ -13,6 +13,7 @@ from utilities.tools import (
     get_hybrid_gluing,
     get_sensor_gluing_data,
     get_pull_test_data,
+    get_module_encapsulation_data,
 )
 from operator import itemgetter
 from datetime import datetime
@@ -54,7 +55,7 @@ def sort_by_insertion_datetime(data, order="asc"):
             try:
                 return datetime.strptime(val, "%Y-%m-%d %H:%M")
             except:
-                return datetime.min  # or datetime.max depending on sort direction
+                return datetime.min
 
     try:
         return sorted(
@@ -69,17 +70,17 @@ def sort_by_insertion_datetime(data, order="asc"):
 def sort_by_field(data, field, order="asc", tiebreaker="record_insertion_datetime"):
     def natural_key(s):
         try:
-            s = str(s or "")  # ensure s is a string, even if None or int
+            s = str(s or "")
             return [int(text) if text.isdigit() else text.lower() for text in re.split(r'(\d+)', s)]
         except Exception as e:
             print(f"⚠️ natural_key error: {e} → value: {s}")
-            return [s]  # fallback to simple list with the raw string
+            return [s]
 
     def parse_datetime_safe(entry):
         try:
             return datetime.strptime(entry.get(tiebreaker, ""), "%Y-%m-%d %H:%M")
         except Exception:
-            return datetime.min  # fallback for bad/missing date
+            return datetime.min
 
     try:
         return sorted(
@@ -103,7 +104,7 @@ def query_db(query, args=(), one=False):
         rv = cur.fetchall()
         return (rv[0] if rv else None) if one else rv
     except sqlite3.Error as e:
-        print(f"SQL Error: {e}")  # in case of some error check this message
+        print(f"SQL Error: {e}")
         return []
     finally:
         cur.close()
@@ -116,76 +117,33 @@ def workflow_viewer():
     inspections = []
 
     if workflow_name == "Material Receiver":
-        materials = query_db(
-            """
-            SELECT m.*,
-                   COALESCE(d.working_datetime, 'N/A') AS working_datetime,
-                   COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
-                   m.temp_humi_dew_id, m.station_id
-            FROM MaterialReceivingCommonTable m
-            LEFT JOIN DateTimeTable d ON m.datetime_id = d.id;
-        """
-        )
+        category = request.args.get("category")
+        sort_by = request.args.get("sort_by")
+        order = request.args.get("order", "asc")
+        username = request.args.get("username", "").lower()
 
-        categorized_materials = {
-            "Sensor": [],
-            "FEH": [],
-            "SEH": [],
-            "Main Bridge": [],
-            "Stump Bridge": [],
-            "Glue": [],
-            "Kapton Tapes": [],
-            "Optical Fibre": [],
-            "Wire Bonder": [],
-            "Add Jig Id": [],
-            "Others": [],
-            "VTRx": [],
-            "Ground Balancer": [],
-        }
+        material_data = get_material_receiver_data()
+        material_data = [t for t in material_data if t.get("valid", True) == True]
 
-        # Process and categorize materials with images
+        if username:
+            material_data = [t for t in material_data if t["username"].lower() == username]
 
-        for material in materials:
-            material_id = material["id"]
-            material_name = material["material_name"]
+        if category:
+            material_data = [t for t in material_data if t["material_name"].lower() == category.lower()]
 
-            images = get_material_images(material_id)
-            material_dict = dict(material)
-            material_dict["images"] = images
-
-            # Categorization
-            material_name_lower = material_name.lower()
-            if "sensor" in material_name_lower:
-                categorized_materials["Sensor"].append(material_dict)
-            elif "feh" in material_name_lower:
-                categorized_materials["FEH"].append(material_dict)
-            elif "seh" in material_name_lower:
-                categorized_materials["SEH"].append(material_dict)
-            elif "bridge" in material_name_lower:
-                categorized_materials["Main Bridge"].append(material_dict)
-            elif "glue" in material_name_lower:
-                categorized_materials["Glue"].append(material_dict)
-            elif "kapton" in material_name_lower:
-                categorized_materials["Kapton Tapes"].append(material_dict)
-            elif "optical" in material_name_lower:
-                categorized_materials["Optical Fibre"].append(material_dict)
-            elif "wire bonder" in material_name_lower:
-                categorized_materials["Wire Bonder"].append(material_dict)
-            elif "jig" in material_name_lower:
-                categorized_materials["Add Jig Id"].append(material_dict)
-            elif "vtrx" in material_name_lower:
-                categorized_materials["VTRx"].append(material_dict)
-            elif "ground balancer" in material_name_lower:
-                categorized_materials["Ground Balancer"].append(material_dict)
-            else:
-                categorized_materials["Others"].append(material_dict)
+        if sort_by == "date":
+            material_data = sort_by_datetime(material_data, order)
+        elif sort_by == "insertion":
+            material_data = sort_by_insertion_datetime(material_data, order)
 
         return render_template(
             "viewer_template/material_receiver_viewer.html",
-            workflow_name=workflow_name,
-            categorized_materials=categorized_materials,
-        )
-    # Define mapping of table names to their respective ID column names
+            workflow_name="Material Receiver",
+            material_data=material_data,
+            sort_enabled=True,
+            custom_sort_fields=["material_name"],
+            category_selected=category,
+            )
 
     elif workflow_name == "Visual Inspection":
         inspections = []
@@ -204,12 +162,12 @@ def workflow_viewer():
             if selected_material_id:
                 query = f"""
                     SELECT v.id, v.files, v.comment, v.user_id, v.{id_column} AS material_id,
-                        v.station_id, v.temp_humi_dewid,
+                        v.station_id, v.temp_humi_dew_id,
                         COALESCE(d.working_datetime, 'N/A') AS working_datetime,
                         COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
                         '{table}' AS material_type
                     FROM {table} v
-                    LEFT JOIN DateTimeTable d ON v.datetime_id = d.id
+                    LEFT JOIN DateTimeTable d ON v.date_time_id = d.id
                     WHERE v.{id_column} = ?;  -- Filter by selected material ID
                 """
                 print(
@@ -219,12 +177,12 @@ def workflow_viewer():
             else:
                 query = f"""
                     SELECT v.id, v.files, v.comment, v.user_id, v.{id_column} AS material_id,
-                        v.station_id, v.temp_humi_dewid,
+                        v.station_id, v.temp_humi_dew_id,
                         COALESCE(d.working_datetime, 'N/A') AS working_datetime,
                         COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
                         '{table}' AS material_type
                     FROM {table} v
-                    LEFT JOIN DateTimeTable d ON v.datetime_id = d.id;
+                    LEFT JOIN DateTimeTable d ON v.date_time_id = d.id;
                 """
                 print(f"Executing query: {query}")
                 inspections.extend(query_db(query))
@@ -299,7 +257,7 @@ def workflow_viewer():
                 COALESCE(d.working_datetime, 'N/A') AS working_datetime,
                 COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
             FROM KaptonGluingTable k
-            LEFT JOIN DateTimeTable d ON k.datetime_id = d.id;
+            LEFT JOIN DateTimeTable d ON k.date_time_id = d.id;
         """
         )
         return render_template(
@@ -383,7 +341,7 @@ def workflow_viewer():
             sensor = iv.get("sensor_name")
             cursor.execute(
                 """
-                SELECT bare_module_id FROM SensorGluingTable
+                SELECT module_id FROM SensorGluingTable
                 WHERE top_sensor_id = ? OR bottom_sensor_id = ?
                 """,
                 (sensor, sensor),
@@ -427,7 +385,7 @@ def workflow_viewer():
             hybrid = query_db(
                 "SELECT valid FROM HybridGluingTable "
                 "WHERE module_id = ? AND valid = 1 LIMIT 1",
-                (row["bare_module_id"],),
+                (row["module_id"],),
                 one=True,
             )
             row["hybrid_gluing_invalidated"] = hybrid is None
@@ -445,7 +403,7 @@ def workflow_viewer():
                 AND  valid = 1
                 LIMIT 1
                 """,
-                (row["bare_module_id"],),
+                (row["module_id"],),
                 one=True,
             )
             row["pull_test_invalidated"] = pull is None
@@ -460,21 +418,21 @@ def workflow_viewer():
 
         if module_id:
             sensor_gluing = [
-                t for t in sensor_gluing if t.get("bare_module_id") == module_id
+                t for t in sensor_gluing if t.get("module_id") == module_id
             ]
         if sort_by == "date":
             sensor_gluing = sort_by_datetime(sensor_gluing, order)
         elif sort_by == "insertion":
             sensor_gluing = sort_by_insertion_datetime(sensor_gluing, order)
-        if sort_by == "bare_module_id":
-            sensor_gluing = sort_by_field(sensor_gluing, "bare_module_id", order)
+        if sort_by == "module_id":
+            sensor_gluing = sort_by_field(sensor_gluing, "module_id", order)
 
         return render_template(
             "viewer_template/sensor_gluing_viewer.html",
             workflow_name=workflow_name,
             sensor_gluing=sensor_gluing,
             sort_enabled=True,
-            custom_sort_fields=["bare_module_id"],
+            custom_sort_fields=["module_id"],
         )
 
     elif workflow_name == "Needle Metrology":
@@ -488,7 +446,7 @@ def workflow_viewer():
             conn = sqlite3.connect("DATABASE/DB/nisers.db")
             cursor = conn.cursor()
             cursor.execute(
-                "SELECT id FROM SensorGluingTable WHERE bare_module_id = ?",
+                "SELECT id FROM SensorGluingTable WHERE module_id = ?",
                 (module_id,),
             )
             result = cursor.fetchone()
@@ -507,15 +465,15 @@ def workflow_viewer():
             needle_metrology = sort_by_datetime(needle_metrology, order)
         elif sort_by == "insertion":
             needle_metrology = sort_by_insertion_datetime(needle_metrology, order)
-        if sort_by == "bare_module_id":
-            needle_metrology = sort_by_field(needle_metrology, "bare_module_id", order)
+        if sort_by == "module_id":
+            needle_metrology = sort_by_field(needle_metrology, "module_id", order)
 
         return render_template(
             "viewer_template/needle_metrology_viewer.html",
             workflow_name=workflow_name,
             needle_metrology=needle_metrology,
             sort_enabled=True,
-            custom_sort_fields=["bare_module_id"],
+            custom_sort_fields=["module_id"],
         )
 
     elif workflow_name == "Skeleton Preparation":
@@ -684,20 +642,42 @@ def workflow_viewer():
         )
 
     elif workflow_name == "Module Encapsulation":
-        return redirect("/show_database_table?table_name=ModuleEncapsulationTable&invert=true")
-        module_encapsulation = query_db(
-            """
-            SELECT m.*,
-                COALESCE(d.working_datetime, 'N/A') AS working_datetime,
-                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
-            FROM ModuleEncapsulationTable m
-            LEFT JOIN DateTimeTable d ON m.datetime_id = d.id;
-        """
-        )
+        module_id = request.args.get("module_id")
+        sort_by = request.args.get("sort_by")
+        order = request.args.get("order", "asc")
+        module_encapsulation = get_module_encapsulation_data()
+        module_encapsulation = [
+            m for m in module_encapsulation if m.get("valid", True) == True
+        ]
+
+        for entry in module_encapsulation:
+            hybrid = query_db(
+                "SELECT valid FROM HybridGluingTable WHERE module_id = ?",
+                (entry["module_id"],),
+                one=True,
+            )
+            entry["hybrid_gluing_invalidated"] = (
+                hybrid is not None and hybrid["valid"] == 0
+            )
+
+        if module_id:
+            module_encapsulation = [
+                m for m in module_encapsulation if m.get("module_id") == module_id
+            ]
+
+        if sort_by == "date":
+            module_encapsulation = sort_by_datetime(module_encapsulation, order)
+        elif sort_by == "insertion":
+            module_encapsulation = sort_by_insertion_datetime(module_encapsulation, order)
+        if sort_by == "module_id":
+            module_encapsulation = sort_by_field(module_encapsulation, "module_id", order)
+
         return render_template(
             "viewer_template/module_encapsulation_viewer.html",
             workflow_name=workflow_name,
             module_encapsulation=module_encapsulation,
+            sort_enabled=True,
+            custom_sort_fields=["module_id"],
         )
 
     elif workflow_name == "Module Encapsulation Glue Height Test":
@@ -711,7 +691,7 @@ def workflow_viewer():
                 COALESCE(d.working_datetime, 'N/A') AS working_datetime,
                 COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
             FROM WireBondingTable w
-            LEFT JOIN DateTimeTable d ON w.datetime_id = d.id;
+            LEFT JOIN DateTimeTable d ON w.date_time_id = d.id;
         """
         )
         return render_template(
@@ -774,7 +754,7 @@ def workflow_viewer():
                 COALESCE(d.working_datetime, 'N/A') AS working_datetime,
                 COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
             FROM BurninTestTable b
-            LEFT JOIN DateTimeTable d ON b.datetime_id = d.id;
+            LEFT JOIN DateTimeTable d ON b.date_time_id = d.id;
         """
         )
         return render_template(

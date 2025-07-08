@@ -1,0 +1,99 @@
+{% extends "postlogin_base.html" %}
+{% block content %}
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ workflow_name }} - {{ category_selected.title() }}</title>
+  {% include "common_styles.html" %}
+</head>
+
+<body>
+<nav aria-label="breadcrumb" class="breadcrumb-container">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+    <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
+    <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route', workflow_name=workflow_name) }}">{{ workflow_name }} Viewer</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ category_selected.title() }}</li>
+  </ol>
+</nav>
+
+<div class="viewer-wrapper">
+  <div class="tile-section">
+    <h2 class="custom-heading text-center">{{ category_selected }} </h2>
+
+    {% if material_data %}
+      <div class="tile-container">
+        {% for row in material_data %}
+          <div class="tile d-flex justify-content-between align-items-center">
+            <div><strong>ID:</strong> {{ row.id }}</div>
+            <div><strong>Name:</strong> {{ row.Name }}</div>
+
+            {% for key, value in row.items() %}
+              {% if key not in ['id', 'Name', 'material_receiver_common_id'] %}
+                <div><strong>{{ key.replace('_', ' ').title() }}:</strong> {{ value }}</div>
+              {% endif %}
+            {% endfor %}
+
+            <div><strong>Material Receiver ID:</strong> {{ row.material_receiver_common_id }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="text-center text-muted">No {{ category_selected.lower() }} records found.</p>
+    {% endif %}
+  </div>
+
+  <div class="category-panel">
+    {% set current_cat = 'material_receiver' %}
+    <a href="{{ url_for('workflow_viewer_route', workflow_name=workflow_name) }}"
+    class="btn btn-primary w-100 back-button">← Material Receiver</a>
+
+
+
+    <h5>Categories</h5>
+    {% set current_cat = category_selected|lower %}
+    {% for cat in [
+        'Sensor', 'FEH', 'SEH', 'Glue', 'Kapton Strips',
+        'Bond Wire', 'Wire Bonder Wedge Tool', 'Jig',
+        'Main Bridge', 'Stump Bridge', 'Module Carrier',
+        'Ground Balancer', 'VTRx'
+    ] %}
+      {% set is_active = (current_cat == cat.lower()) %}
+      <a href="{{ url_for('material_receiver_category_route', category=cat.lower()) }}"
+         class="btn w-100 mb-2 {% if is_active %}btn-primary{% else %}btn-outline-primary{% endif %}">
+        {{ cat }}
+      </a>
+    {% endfor %}
+  </div>
+</div>
+
+<style>
+  .viewer-wrapper {
+    display: grid;
+    grid-template-columns: 1fr 0.20fr;
+    gap: 20px;
+    padding: 20px;
+  }
+
+  .tile-container {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .tile {
+    background: white;
+    border-radius: 6px;
+    padding: 10px 15px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    font-size: 14px;
+  }
+
+</style>
+</body>
+{% endblock %}
