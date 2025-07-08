@@ -17,17 +17,17 @@
     window.dependencyStatus = {
       "Hybrid Gluing": {
         {% for test in sensor_gluing %}
-          "{{ test.bare_module_id }}": "{{ 'true' if test.hybrid_gluing_invalidated else 'false' }}"{% if not loop.last %},{% endif %}
+          "{{ test.module_id }}": "{{ 'true' if test.hybrid_gluing_invalidated else 'false' }}"{% if not loop.last %},{% endif %}
         {% endfor %}
       },
       "Needle Metrology": {
         {% for test in sensor_gluing %}
-          "{{ test.bare_module_id }}": "{{ 'true' if test.needle_metrology_invalidated else 'false' }}"{% if not loop.last %},{% endif %}
+          "{{ test.module_id }}": "{{ 'true' if test.needle_metrology_invalidated else 'false' }}"{% if not loop.last %},{% endif %}
         {% endfor %}
       },
       "Pull Test": {
         {% for test in sensor_gluing %}
-          "{{ test.bare_module_id }}": "{{ 'true' if test.pull_test_invalidated else 'false' }}"{% if not loop.last %},{% endif %}
+          "{{ test.module_id }}": "{{ 'true' if test.pull_test_invalidated else 'false' }}"{% if not loop.last %},{% endif %}
         {% endfor %}
       }
     };
@@ -61,8 +61,8 @@
                   <div class="tile-content">
                       <h4>
                         Module ID:
-                        <a href="{{ url_for('module_summary', module_id=test.bare_module_id) }}">
-                            {{ test.bare_module_id }}
+                        <a href="{{ url_for('module_summary', module_id=test.module_id) }}">
+                            {{ test.module_id }}
                         </a>
                     </h4>
 
@@ -111,7 +111,7 @@
                             <!-- Invalidate Button -->
                             <form method="POST"
                                     class="invalidate-form"
-                                    data-module-id="{{ test.bare_module_id }}"
+                                    data-module-id="{{ test.module_id }}"
                                     action="{{ url_for('invalidate_entry',
                                                     workflow_name=workflow_name,
                                                     entry_id=test.test_id) }}">

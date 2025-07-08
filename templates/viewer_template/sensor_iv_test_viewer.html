@@ -45,8 +45,8 @@
                     <!-- Middle Content -->
                     <div class="tile-content">
                         <p><strong>Module ID:</strong>
-                            {% if iv.bare_module_id %}
-                        <a href="{{ url_for('module_summary', module_id=iv.bare_module_id) }}">{{ iv.bare_module_id }}</a>
+                            {% if iv.module_id %}
+                        <a href="{{ url_for('module_summary', module_id=iv.module_id) }}">{{ iv.module_id }}</a>
                         {% else %}
                            <span>No Module ID</span>
                         {% endif %}</p>
