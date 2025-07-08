@@ -134,7 +134,7 @@ def get_material_receiver_data():
                 END AS category
 
             FROM MaterialReceivingCommonTable i
-            LEFT JOIN DateTimeTable d ON i.datetime_id = d.id
+            LEFT JOIN DateTimeTable d ON i.date_time_id = d.id
             LEFT JOIN UserTable u ON i.user_id = u.id
             LEFT JOIN TempHumiDewTable th ON i.temp_humi_dew_id = th.id
             LEFT JOIN StationTable st ON i.station_id = st.id
@@ -180,7 +180,7 @@ def get_kapton_gluing_data():
         cursor.execute(
             """
             SELECT kg.id, strftime('%Y-%m-%d %H:%M', kg.glue_prepared_at) AS glue_prepared_at, kg.cooling_point, kg.files, kg.comment,
-                   kg.date_time_id AS test_datetime_id, kg.user_id, kg.temp_humi_dew_id,
+                   kg.date_time_id AS test_date_time_id, kg.user_id, kg.temp_humi_dew_id,
                    kg.sensor_id, kg.glue_part_A_id, kg.glue_part_B_id,
                    kg.kapton_long_strips_id, kg.kapton_short_strips_id,
                    kg.jig_id, kg.station_id, kg.valid,
@@ -256,7 +256,7 @@ def get_sensor_hv_tail_bonding():
             """
             SELECT
                 sb.id AS test_id, sb.comment , sb.files AS test_files,
-                sb.user_id AS test_user_id, sb.date_time_id AS test_datetime_id,
+                sb.user_id AS test_user_id, sb.date_time_id AS test_date_time_id,
                 sb.temp_humi_dew_id AS test_temp_humi_dew_id, sb.sensor_id AS test_sensor_id,
                 sb.jig_id AS test_jig_id, sb.bond_wire_id AS test_bond_wire_id, sb.valid,
                 sb.wire_bonder_wedge_tool_id AS test_wire_bonder_wedge_tool_id, sb.station_id AS test_station_id,
@@ -331,7 +331,7 @@ def get_sensor_hv_tail_encapsulation():
                 se."id" AS test_id, strftime('%Y-%m-%d %H:%M', se.glue_prepared_at) AS glue_prepared_at,
                 COALESCE(se.comment, 'No Comment') AS test_comment,
                 COALESCE(se.files, '') AS test_files,
-                se.date_time_id AS test_datetime_id, se.user_id AS test_user_id,
+                se.date_time_id AS test_date_time_id, se.user_id AS test_user_id,
                 se.temp_humi_dew_id AS test_temp_humi_dew_id,
                 se.sensor_id AS test_sensor_id, se.jig_id AS test_jig_id,
                 se.glue_part_A_id AS test_glue_part_A_id, se.valid,
@@ -409,7 +409,7 @@ def get_sensor_hv_isolation_tests():
     try:
         cursor.execute(
             """
-            SELECT i.id, i.hv_csv, i.files, i.comment, i.datetime_id, i.user_id, i.sensor_id, i.station_id, i.temp_humi_dewid, i.valid,
+            SELECT i.id, i.hv_csv, i.files, i.comment, i.date_time_id, i.user_id, i.sensor_id, i.station_id, i.temp_humi_dew_id, i.valid,
             s.sensor_position, s.sensor_orientation,
                    COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
                    COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
@@ -420,11 +420,11 @@ def get_sensor_hv_isolation_tests():
                    COALESCE(th.humidity, 'N/A') AS humidity,
                    COALESCE(th.dew_point, 'N/A') AS dew_point
             FROM HVTable i
-            LEFT JOIN DateTimeTable d ON i.datetime_id = d.id
+            LEFT JOIN DateTimeTable d ON i.date_time_id = d.id
             LEFT JOIN SensorTable s ON i.sensor_id = s.id
             LEFT JOIN UserTable u ON i.user_id = u.id
             LEFT JOIN StationTable st ON i.station_id = st.id
-            LEFT JOIN TempHumiDewTable th ON i.temp_humi_dewid = th.id
+            LEFT JOIN TempHumiDewTable th ON i.temp_humi_dew_id = th.id
             ORDER BY d.working_datetime DESC
         """
         )
@@ -480,7 +480,7 @@ def get_sensor_iv_tests():
     try:
         cursor.execute(
             """
-            SELECT i.id, i.iv_csv, i.files, i.comment, i.datetime_id, i.user_id, i.sensor_id, i.station_id, i.temp_humi_dewid, i.valid,
+            SELECT i.id, i.iv_csv, i.files, i.comment, i.date_time_id, i.user_id, i.sensor_id, i.station_id, i.temp_humi_dew_id, i.valid,
             s.sensor_position, s.sensor_orientation,
 
                    COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
@@ -492,14 +492,14 @@ def get_sensor_iv_tests():
                    COALESCE(th.humidity, 'N/A') AS humidity,
                    COALESCE(th.dew_point, 'N/A') AS dew_point
             FROM IVTable i
-            LEFT JOIN DateTimeTable d ON i.datetime_id = d.id
+            LEFT JOIN DateTimeTable d ON i.date_time_id = d.id
             LEFT JOIN SensorTable s ON i.sensor_id = s.id
             LEFT JOIN SensorGluingTable sg ON s.id = sg.top_sensor_id OR s.id = sg.bottom_sensor_id
             LEFT JOIN HybridGluingTable hg ON sg.id = hg.sensor_gluing_id
             LEFT JOIN ModuleFinalTable mf ON hg.id = mf.hybrid_gluing_id
             LEFT JOIN UserTable u ON i.user_id = u.id
             LEFT JOIN StationTable st ON i.station_id = st.id
-            LEFT JOIN TempHumiDewTable th ON i.temp_humi_dewid = th.id
+            LEFT JOIN TempHumiDewTable th ON i.temp_humi_dew_id = th.id
             ORDER BY d.working_datetime DESC
             """
         )
@@ -555,8 +555,8 @@ def get_sensor_gluing_data():
         """
         SELECT
             sg.id AS test_id, sg.bare_module_id, sg.module_spacing, sg.cooling_point, strftime('%Y-%m-%d %H:%M', sg.glue_prepared_at) AS glue_prepared_at, sg.files AS test_files, sg.valid,
-            sg.comment AS test_comment, sg.user_id, sg.datetimeid AS test_datetime_id,
-            sg.temp_humi_dewid AS test_temp_humi_dew_id, sg.top_sensor_id, sg.bottom_sensor_id,
+            sg.comment AS test_comment, sg.user_id, sg.date_time_id AS test_date_time_id,
+            sg.temp_humi_dew_id AS test_temp_humi_dew_id, sg.top_sensor_id, sg.bottom_sensor_id,
             sg.main_bridge_R_id, sg.main_bridge_L_id, sg.stump_bridge_seh_id, sg.stump_bridge_gb_id,
             sg.jig_id, sg.glue_part_A_id, sg.glue_part_B_id, sg.station_id, s.sensor_position AS top_sensor_position, s.sensor_orientation AS top_sensor_orientation,s2.sensor_position AS bottom_sensor_position, s2.sensor_orientation AS bottom_sensor_orientation,
 
@@ -568,7 +568,7 @@ def get_sensor_gluing_data():
             COALESCE(gB.glue_batch_id, 'Unknown Glue Batch B') AS glue_part_B_batch
 
         FROM SensorGluingTable sg
-        LEFT JOIN DateTimeTable d ON sg.datetimeid = d.id
+        LEFT JOIN DateTimeTable d ON sg.date_time_id = d.id
         LEFT JOIN StationTable st ON sg.station_id = st.id
         LEFT JOIN UserTable u ON sg.user_id = u.id
         LEFT JOIN GlueTable gA ON sg.glue_part_A_id = gA.id
@@ -576,7 +576,7 @@ def get_sensor_gluing_data():
         LEFT JOIN SensorTable s ON sg.top_sensor_id = s.id
         LEFT JOIN SensorTable s2 ON sg.bottom_sensor_id = s2.id
         LEFT JOIN JigTable j ON sg.jig_id = j.id
-        LEFT JOIN TempHumiDewTable th ON sg.temp_humi_dewid = th.id
+        LEFT JOIN TempHumiDewTable th ON sg.temp_humi_dew_id = th.id
         ORDER BY d.working_datetime DESC
     """
     )
@@ -619,7 +619,7 @@ def get_needle_metrology():
         cursor.execute(
             """
             SELECT n.id, n.user_id, n.delta_x, n.delta_y, n.rotation, n.top_csv_file, n.bottom_csv_file, n.files, n.comment, n.valid,
-                   n.datetime_id, n.temp_humi_dew_id, n.sensor_gluing_id, n.jig_id, n.station_id,
+                   n.date_time_id, n.temp_humi_dew_id, n.sensor_gluing_id, n.jig_id, n.station_id,
                    th.temperature, th.dew_point, th.humidity, sg.bare_module_id,
                    COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
                    COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
@@ -627,7 +627,7 @@ def get_needle_metrology():
                    COALESCE(st.station_name, 'Unknown Station') AS station_name,
                    COALESCE(u.username, 'Unknown User') AS username
             FROM NeedleMetrologyTable n
-            LEFT JOIN DateTimeTable d ON n.datetime_id = d.id
+            LEFT JOIN DateTimeTable d ON n.date_time_id = d.id
             LEFT JOIN JigTable j ON n.jig_id = j.id
             LEFT JOIN StationTable st ON n.station_id = st.id
             LEFT JOIN UserTable u ON n.user_id = u.id
@@ -719,7 +719,7 @@ def get_skeleton_tests(fetch_only_skeleton=False):
                     s.id AS skeleton_id,
                     s.skeleton_id AS skeleton_skeleton_id,
                     s.comment AS skeleton_comment, s.user_id AS skeleton_user_id,
-                    s.datetime_id AS skeleton_datetime_id, s.temp_humi_id AS skeleton_temp_humi_id,
+                    s.date_time_id AS skeleton_date_time_id, s.temp_humi_dew_id AS skeleton_temp_humi_dew_id,
                     s.vtrx_id, s.carrier_id, s.bending_tool_seh_id, s.bending_tool_gb_id,
                     s.ground_balancer_id, s.feh_R_id, s.feh_L_id, s.seh_id,s.valid,
                     th.temperature, th.dew_point, th.humidity, hg.module_id,
@@ -738,14 +738,14 @@ def get_skeleton_tests(fetch_only_skeleton=False):
 
 
                 FROM SkeletonTable s
-                LEFT JOIN DateTimeTable d2 ON s.datetime_id = d2.id
+                LEFT JOIN DateTimeTable d2 ON s.date_time_id = d2.id
                 LEFT JOIN UserTable u ON s.user_id = u.id
                 LEFT JOIN FEHTable fehL ON s.feh_L_id = fehL.id
                 LEFT JOIN FEHTable fehR ON s.feh_R_id = fehR.id
                 LEFT JOIN SEHTable seh ON s.seh_id = seh.id
                 LEFT JOIN VTRXTable vtrx ON s.vtrx_id = vtrx.id
                 LEFT JOIN GroundBalancerTable gb ON s.ground_balancer_id = gb.id
-                LEFT JOIN TempHumiDewTable th ON s.temp_humi_id = th.id
+                LEFT JOIN TempHumiDewTable th ON s.temp_humi_dew_id = th.id
                 LEFT JOIN HybridGluingTable hg ON s.id = hg.skeleton_id
                 LEFT JOIN JigTable carrier ON s.carrier_id = carrier.id
                 LEFT JOIN JigTable sehtool ON s.bending_tool_seh_id = sehtool.id
@@ -761,13 +761,13 @@ def get_skeleton_tests(fetch_only_skeleton=False):
                     st.id AS test_id, st.gipht_version,
                     st.lv_yml_file, st.arduino_yml_file, st.root_file,
                     st.files AS test_files, st.comment AS test_comment,
-                    st.user_id AS test_user_id, st.datetime_id AS test_datetime_id,
-                    st.temp_humi_id AS test_temp_humi_id, st.skeleton_id AS test_skeleton_id,
+                    st.user_id AS test_user_id, st.date_time_id AS test_date_time_id,
+                    st.temp_humi_dew_id AS test_temp_humi_dew_id, st.skeleton_id AS test_skeleton_id,
                     st.station_id AS test_station_id,st.valid,
 
                     s.id AS skeleton_id, s.skeleton_id AS skeleton_skeleton_id,
                     s.comment AS skeleton_comment, s.user_id AS skeleton_user_id,
-                    s.datetime_id AS skeleton_datetime_id, s.temp_humi_id AS skeleton_temp_humi_id,
+                    s.date_time_id AS skeleton_date_time_id, s.temp_humi_dew_id AS skeleton_temp_humi_dew_id,
                     s.vtrx_id, s.carrier_id, s.bending_tool_seh_id, s.bending_tool_gb_id,
                     s.ground_balancer_id, s.feh_R_id, s.feh_L_id, s.seh_id,
                     th.temperature, th.dew_point, th.humidity, hg.module_id,
@@ -788,8 +788,8 @@ def get_skeleton_tests(fetch_only_skeleton=False):
 
                 FROM SkeletonTestTable st
                 LEFT JOIN SkeletonTable s ON st.skeleton_id = s.id
-                LEFT JOIN DateTimeTable d1 ON st.datetime_id = d1.id
-                LEFT JOIN DateTimeTable d2 ON s.datetime_id = d2.id
+                LEFT JOIN DateTimeTable d1 ON st.date_time_id = d1.id
+                LEFT JOIN DateTimeTable d2 ON s.date_time_id = d2.id
                 LEFT JOIN UserTable u ON st.user_id = u.id
                 LEFT JOIN StationTable station ON st.station_id = station.id
                 LEFT JOIN FEHTable fehL ON s.feh_L_id = fehL.id
@@ -797,7 +797,7 @@ def get_skeleton_tests(fetch_only_skeleton=False):
                 LEFT JOIN SEHTable seh ON s.seh_id = seh.id
                 LEFT JOIN VTRXTable vtrx ON s.vtrx_id = vtrx.id
                 LEFT JOIN GroundBalancerTable gb ON s.ground_balancer_id = gb.id
-                LEFT JOIN TempHumiDewTable th ON st.temp_humi_id = th.id
+                LEFT JOIN TempHumiDewTable th ON st.temp_humi_dew_id = th.id
                 LEFT JOIN HybridGluingTable hg ON s.id = hg.skeleton_id
 
                 ORDER BY d1.working_datetime DESC
@@ -868,7 +868,7 @@ def get_hybrid_gluing():
         """
         SELECT
             hg.id AS test_id, hg.module_id, strftime('%Y-%m-%d %H:%M', hg.glue_prepared_at) AS glue_prepared_at, hg.files AS test_files,
-            hg.comment AS test_comment, hg.user_id, hg.datetime_id, hg.valid,
+            hg.comment AS test_comment, hg.user_id, hg.date_time_id, hg.valid,
             hg.temp_humi_dew_id AS test_temp_humi_dew_id, hg.glue_part_A_id, hg.glue_part_B_id,
             hg.sensor_gluing_id, hg.skeleton_id, hg.jig_id, hg.station_id, s.sensor_position, s.sensor_orientation, hg.module_carrier_id,
 
@@ -891,7 +891,7 @@ def get_hybrid_gluing():
             COALESCE(groundb.ground_balancer_id, 'Unknown Ground Balancer') AS ground_balancer_name
 
             FROM HybridGluingTable hg
-            LEFT JOIN DateTimeTable d ON hg.datetime_id = d.id
+            LEFT JOIN DateTimeTable d ON hg.date_time_id = d.id
             LEFT JOIN SensorTable s ON hg.sensor_gluing_id = s.id
             LEFT JOIN StationTable st ON hg.station_id = st.id
             LEFT JOIN UserTable u ON hg.user_id = u.id
@@ -958,7 +958,7 @@ def get_pull_test_data():
         """
         SELECT
             pt.id AS test_id,
-            pt.comment AS test_comment, pt.user_id, pt.date_time_id AS test_datetime_id, pt.quadrant AS quadrant, pt.excel_file AS excel_file, pt.valid,
+            pt.comment AS test_comment, pt.user_id, pt.date_time_id AS test_date_time_id, pt.quadrant AS quadrant, pt.excel_file AS excel_file, pt.valid,
             pt.temp_humi_dew_id AS test_temp_humi_dew_id, pt.files, j.name AS jig_name, hg.id AS hybrid_gluing,
             pt.station_id, th.temperature, th.dew_point, th.humidity,hg.module_id,
             COALESCE(st.station_name, 'Unknown Station') AS station_name,
@@ -1108,7 +1108,7 @@ def get_noise_test():
             SELECT
                 nt.id AS test_id, nt.arduino_yml_file, nt.hv_yml_file, nt.lv_yml_file, nt.iv_yml_file, nt.root_file, nt.gipht_version, nt.run_type, nt.valid,
                 nt.comment AS test_comment, nt.files AS test_files,
-                nt.user_id AS test_user_id, nt.date_time_id AS test_datetime_id,
+                nt.user_id AS test_user_id, nt.date_time_id AS test_date_time_id,
                 nt.temp_humi_dew_id AS test_temp_humi_dew_id, nt.hybrid_gluing_id AS test_hybrid_gluing_id,
                 nt.station_id AS test_station_id,
 
@@ -1216,7 +1216,7 @@ def get_module_final_data():
             -- Sensor Gluing Details
             sg.bare_module_id, sg.module_spacing, sg.cooling_point, sg.glue_prepared_at AS sensor_glue_prepared_at,
             sg.files AS sensor_gluing_files, sg.comment AS sensor_gluing_comment,
-            sg.user_id AS sensor_gluing_user_id, sg.temp_humi_dewid AS sensor_temp_humi_dew_id,
+            sg.user_id AS sensor_gluing_user_id, sg.temp_humi_dew_id AS sensor_temp_humi_dew_id,
             sg.top_sensor_id, sg.bottom_sensor_id, sg.main_bridge_R_id, sg.main_bridge_L_id,
             sg.stump_bridge_seh_id, sg.stump_bridge_gb_id, sg.jig_id AS sensor_jig_id,
             sg.glue_part_A_id AS sensor_glue_part_A_id, sg.glue_part_B_id AS sensor_glue_part_B_id, sg.station_id AS sensor_station_id,
@@ -1225,7 +1225,7 @@ def get_module_final_data():
 
             -- Skeleton Table
             sk.skeleton_id, sk.files AS skeleton_files, sk.comment AS skeleton_comment, sk.user_id AS skeleton_user_id,
-            sk.datetime_id AS skeleton_datetime_id, sk.temp_humi_id AS skeleton_temp_humi_id, sk.vtrx_id, sk.carrier_id,
+            sk.date_time_id AS skeleton_date_time_id, sk.temp_humi_dew_id AS skeleton_temp_humi_dew_id, sk.vtrx_id, sk.carrier_id,
             sk.bending_tool_seh_id, sk.bending_tool_gb_id, sk.ground_balancer_id, sk.feh_R_id, sk.feh_L_id, sk.seh_id,
 
             -- FEH Table
@@ -1362,7 +1362,7 @@ def get_sensor_process_summary(sensor_name):
                 """
                 SELECT h.id, d.working_datetime
                 FROM HVTable h
-                LEFT JOIN DateTimeTable d ON h.datetime_id = d.id
+                LEFT JOIN DateTimeTable d ON h.date_time_id = d.id
                 WHERE h.sensor_id = ?
             """,
                 sensor_id,
@@ -1371,7 +1371,7 @@ def get_sensor_process_summary(sensor_name):
                 """
                 SELECT i.id, d.working_datetime
                 FROM IVTable i
-                LEFT JOIN DateTimeTable d ON i.datetime_id = d.id
+                LEFT JOIN DateTimeTable d ON i.date_time_id = d.id
                 WHERE i.sensor_id = ?
             """,
                 sensor_id,
@@ -1380,7 +1380,7 @@ def get_sensor_process_summary(sensor_name):
                 """
                 SELECT sg.id, d.working_datetime
                 FROM SensorGluingTable sg
-                LEFT JOIN DateTimeTable d ON sg.datetimeid = d.id
+                LEFT JOIN DateTimeTable d ON sg.date_time_id = d.id
                 WHERE sg.bare_module_id = ?
             """,
                 bare_module_id,
@@ -1421,13 +1421,13 @@ def get_module_process_summary(module_id):
             "Sensor Gluing": """
                 SELECT sg.id, d.working_datetime
                 FROM SensorGluingTable sg
-                LEFT JOIN DateTimeTable d ON sg.datetimeid = d.id
+                LEFT JOIN DateTimeTable d ON sg.date_time_id = d.id
                 WHERE sg.bare_module_id = ?
             """,
             "Needle Metrology": """
                 SELECT nm.id, d.working_datetime
                 FROM NeedleMetrologyTable nm
-                LEFT JOIN DateTimeTable d ON nm.datetime_id = d.id
+                LEFT JOIN DateTimeTable d ON nm.date_time_id = d.id
                 WHERE nm.sensor_gluing_id = (
                     SELECT id FROM SensorGluingTable WHERE bare_module_id = ?
                 )
@@ -1435,7 +1435,7 @@ def get_module_process_summary(module_id):
             "Hybrid Gluing": """
                 SELECT hg.id, d.working_datetime
                 FROM HybridGluingTable hg
-                LEFT JOIN DateTimeTable d ON hg.datetime_id = d.id
+                LEFT JOIN DateTimeTable d ON hg.date_time_id = d.id
                 WHERE hg.module_id = ?
             """,
             "Pull Test": """
@@ -1449,7 +1449,7 @@ def get_module_process_summary(module_id):
             "Skeleton Preparation": """
                 SELECT sk.id, d.working_datetime
                 FROM SkeletonTable sk
-                LEFT JOIN DateTimeTable d ON sk.datetime_id = d.id
+                LEFT JOIN DateTimeTable d ON sk.date_time_id = d.id
                 WHERE sk.id = (
                     SELECT skeleton_id FROM HybridGluingTable
                     WHERE module_id = ?
@@ -1458,7 +1458,7 @@ def get_module_process_summary(module_id):
             "Skeleton Test": """
                 SELECT st.id, d.working_datetime
                 FROM SkeletonTestTable st
-                LEFT JOIN DateTimeTable d ON st.datetime_id = d.id
+                LEFT JOIN DateTimeTable d ON st.date_time_id = d.id
                 WHERE st.skeleton_id = (
                     SELECT id FROM SkeletonTable
                     WHERE id = (
@@ -1485,7 +1485,7 @@ def get_module_process_summary(module_id):
             "Sensor IV Test": """
                 SELECT i.id, d.working_datetime
                 FROM IVTable i
-                LEFT JOIN DateTimeTable d ON i.datetime_id = d.id
+                LEFT JOIN DateTimeTable d ON i.date_time_id = d.id
                 WHERE i.sensor_id IN (
                     SELECT top_sensor_id FROM SensorGluingTable WHERE bare_module_id = ?
                     UNION
@@ -1512,7 +1512,7 @@ def get_module_process_summary(module_id):
             "Sensor-Kapton HV Isolation Test": """
                 SELECT h.id, d.working_datetime
                 FROM HVTable h
-                LEFT JOIN DateTimeTable d ON h.datetime_id = d.id
+                LEFT JOIN DateTimeTable d ON h.date_time_id = d.id
                 WHERE h.sensor_id IN (
                     SELECT id FROM SensorGluingTable WHERE bare_module_id = ?
                 )
