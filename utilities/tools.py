@@ -491,7 +491,6 @@ def get_skeleton_tests(fetch_only_skeleton=False):
 
 
 def download_skeleton_test_file(filename):
-
     file_path = os.path.join(SKELETON_TEST_UPLOAD_FOLDER, filename)
     if os.path.exists(file_path):
         return send_from_directory(
@@ -502,7 +501,6 @@ def download_skeleton_test_file(filename):
 
 
 def get_kapton_gluing_data():
-
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     kapton_gluing_tests = []
@@ -510,7 +508,7 @@ def get_kapton_gluing_data():
     try:
         cursor.execute(
             """
-            SELECT kg.id, kg.glue_prepared_at, kg.cooling_point, kg.files, kg.comment,
+            SELECT kg.id, strftime('%Y-%m-%d %H:%M', kg.glue_prepared_at) AS glue_prepared_at, kg.cooling_point, kg.files, kg.comment,
                    kg.date_time_id AS test_datetime_id, kg.user_id, kg.temp_humi_dew_id,
                    kg.sensor_id, kg.glue_part_A_id, kg.glue_part_B_id,
                    kg.kapton_long_strips_id, kg.kapton_short_strips_id,
@@ -654,7 +652,7 @@ def get_sensor_hv_tail_encapsulation():
         cursor.execute(
             """
             SELECT
-                se."id" AS test_id, se.glue_prepared_at,
+                se."id" AS test_id, strftime('%Y-%m-%d %H:%M', se.glue_prepared_at) AS glue_prepared_at,
                 COALESCE(se.comment, 'No Comment') AS test_comment,
                 COALESCE(se.files, '') AS test_files,
                 se.date_time_id AS test_datetime_id, se.user_id AS test_user_id,
@@ -809,7 +807,6 @@ def download_noise_test_file(filename):
 
 
 def get_hybrid_gluing():
-
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     hybrid_gluing = []
@@ -817,7 +814,7 @@ def get_hybrid_gluing():
     cursor.execute(
         """
         SELECT
-            hg.id AS test_id, hg.module_id, hg.glue_prepared_at, hg.files AS test_files,
+            hg.id AS test_id, hg.module_id, strftime('%Y-%m-%d %H:%M', hg.glue_prepared_at) AS glue_prepared_at, hg.files AS test_files,
             hg.comment AS test_comment, hg.user_id, hg.datetime_id, hg.valid,
             hg.temp_humi_dew_id AS test_temp_humi_dew_id, hg.glue_part_A_id, hg.glue_part_B_id,
             hg.sensor_gluing_id, hg.skeleton_id, hg.jig_id, hg.station_id, s.sensor_position, s.sensor_orientation, hg.module_carrier_id,
@@ -908,7 +905,7 @@ def get_sensor_gluing_data():
     cursor.execute(
         """
         SELECT
-            sg.id AS test_id, sg.bare_module_id, sg.module_spacing, sg.cooling_point, sg.glue_prepared_at, sg.files AS test_files, sg.valid,
+            sg.id AS test_id, sg.bare_module_id, sg.module_spacing, sg.cooling_point, strftime('%Y-%m-%d %H:%M', sg.glue_prepared_at) AS glue_prepared_at, sg.files AS test_files, sg.valid,
             sg.comment AS test_comment, sg.user_id, sg.datetimeid AS test_datetime_id,
             sg.temp_humi_dewid AS test_temp_humi_dew_id, sg.top_sensor_id, sg.bottom_sensor_id,
             sg.main_bridge_R_id, sg.main_bridge_L_id, sg.stump_bridge_seh_id, sg.stump_bridge_gb_id,
