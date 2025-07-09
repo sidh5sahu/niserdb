@@ -1,0 +1,104 @@
+{% extends "postlogin_base.html" %}
+
+{% block content %}
+<head>
+  <meta charset="UTF-8">
+  <title>ELog Viewer</title>
+  {% include "common_styles.html" %}
+</head>
+
+<body>
+  <nav aria-label="breadcrumb" class="breadcrumb-container">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
+      <li class="breadcrumb-item active" aria-current="page">ELog Viewer</li>
+    </ol>
+  </nav>
+
+<div class="elog-viewer-wrapper">
+  <h2 class="custom-heading text-center">ELog Entries</h2>
+
+  {% if elog_entries %}
+  <div class="tile-container">
+    {% for log in elog_entries %}
+    <div class="tile elog-tile">
+      <div class="elog-entry">
+        <span>{{ log.record_insertion_datetime or log.working_datetime or "—" }}</span>
+        <span><strong>:</strong></span>
+        <span>{{ log.username }}</span>
+        <span>{{ log.action.lower() }}</span>
+        <span>in</span>
+        <span>
+            <a href="{{ log.viewer_url }}" class="elog-link">
+            {{ log.table_name }}, {{ log.table_rows }}
+            </a>
+        </span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+    <p class="text-center text-muted">⚠️ No ELog entries found.</p>
+  {% endif %}
+</div>
+
+ <style>
+.elog-viewer-wrapper {
+  max-width: 1400px;
+  padding: 20px;
+}
+
+.tile-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.elog-entry span {
+  display: inline-block;
+  white-space: nowrap;
+  font-size: 16px;
+}
+.elog-link {
+  color: #0d6efd;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.elog-link:hover {
+  text-decoration: underline;
+}
+
+.elog-entry span:nth-child(1) { min-width: 150px; } /* Datetime */
+.elog-entry span:nth-child(2) { min-width: 15px; }   /* Colon */
+.elog-entry span:nth-child(3) { min-width: 100px; }  /* Username */
+.elog-entry span:nth-child(4) { min-width: 80px; }   /* Action */
+.elog-entry span:nth-child(5) { min-width: 20px; }   /* 'in' */
+.elog-entry span:nth-child(6) { min-width: 260px; }  /* Table Name + Row */
+
+.elog-tile {
+  background: white;
+  border-radius: 6px;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  overflow-x: auto;
+}
+
+.elog-entry {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  gap: 10px;
+}
+
+.breadcrumb-container {
+  padding: 20px;
+}
+</style>
+
+</body>
+{% endblock %}

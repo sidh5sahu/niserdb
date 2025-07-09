@@ -14,9 +14,11 @@ from utilities.tools import (
     get_sensor_gluing_data,
     get_pull_test_data,
     get_module_encapsulation_data,
+    get_elog_data,
 )
 from operator import itemgetter
 from datetime import datetime
+from urllib.parse import quote
 import re
 
 MATERIAL_ID_MAPPING = {
@@ -763,6 +765,84 @@ def workflow_viewer():
             burnin_test=burnin_test,
         )
 
+    elif workflow_name == "elog":
+        sort_by = request.args.get("sort_by", "date")
+        order = request.args.get("order", "asc")
+        username = request.args.get("username", "").lower()
+        elog_data = get_elog_data()
+
+        from app import elog_table_viewer_map, TABLES
+        from database_table_workflow_form import db, MaterialReceivingCommonTable, KaptonGluingTable, SensorTable, ModuleCarrierTable
+
+        for entry in elog_data:
+            for field in ["record_insertion_datetime", "working_datetime"]:
+                if isinstance(entry.get(field), datetime):
+                    entry[field] = entry[field].strftime("%Y-%m-%d %H:%M:%S")
+
+            table_name = entry.get("table_name")
+            row_id = entry.get("table_rows")
+
+            workflow_info = elog_table_viewer_map.get(table_name)
+            model = TABLES.get(table_name)
+
+            actual_id = None
+            if workflow_info and model:
+                actual_workflow_name, id_field = workflow_info
+                try:
+                    row_id = int(row_id)
+                    row = db.session.get(model, row_id)
+
+                    if row:
+                        if id_field == "sensor_id" and hasattr(row, "sensor_id"):
+                            sensor_obj = db.session.get(SensorTable, row.sensor_id)
+                            if sensor_obj and sensor_obj.sensor_id:
+                                actual_id = sensor_obj.sensor_id  # string sensor name
+                        elif id_field == "module_id" and hasattr(row, "module_id"):
+                            module_obj = db.session.get(ModuleCarrierTable, row.module_id)
+                            if module_obj and module_obj.module_id:
+                                 actual_id = module_obj.module_id  # string module ID
+                        else:
+                            actual_id = getattr(row, id_field, None)
+
+                        # Try fallback through material_receiver_common_id
+                        if actual_id is None and hasattr(row, "material_receiver_common_id"):
+                            common_row = db.session.get(MaterialReceivingCommonTable, row.material_receiver_common_id)
+                            if common_row:
+                                actual_id = getattr(common_row, id_field, None)
+
+                    if actual_id:
+                        entry["viewer_url"] = url_for(
+                            "workflow_viewer_route",
+                            workflow_name=actual_workflow_name,
+                            **{id_field: actual_id}
+                        )
+                    else:
+                        entry["viewer_url"] = "#"
+                except Exception as e:
+                    print(f"[ERROR] Failed to fetch {table_name} ID {row_id}: {e}")
+                    entry["viewer_url"] = "#"
+            else:
+                entry["viewer_url"] = "#"
+
+        # Filter by username
+        if username:
+            elog_data = [t for t in elog_data if t["username"].lower() == username]
+
+        # Sort
+        if sort_by == "date":
+            elog_data = sort_by_datetime(elog_data, order)
+        elif sort_by == "insertion":
+            elog_data = sort_by_insertion_datetime(elog_data, order)
+
+        return render_template(
+            "viewer_template/elog_viewer.html",
+            workflow_name=workflow_name,
+            elog_entries=elog_data,
+            sort_enabled=True,
+            custom_sort_fields=["username", "record_insertion_datetime"],
+        )
+
     return render_template(
         "viewer_template/workflow_viewer.html", workflow_name=workflow_name,
     )
+

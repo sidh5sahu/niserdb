@@ -142,6 +142,7 @@ workflow_model_map = {
     "Noise Test GIPHT": NoiseTestGiphtTable,
     "Module Final": ModuleFinalTable,
     "Burnin Test": BurninTestTable,
+    "Elog": ElogTable,
 }
 
 #  create the flask object and follow some rules
