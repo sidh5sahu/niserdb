@@ -115,24 +115,28 @@ def query_db(query, args=(), one=False):
 
 def workflow_viewer():
     workflow_name = request.args.get("workflow_name", "")
+    raw_id = request.args.get("id")
+    username = request.args.get("user", "").lower()
+    sort_by = request.args.get("sort_by")
+    order = request.args.get("order", "asc")
     materials = []
     inspections = []
 
     if workflow_name == "Material Receiver":
         category = request.args.get("category")
-        sort_by = request.args.get("sort_by")
-        order = request.args.get("order", "asc")
-        username = request.args.get("username", "").lower()
-
         material_data = get_material_receiver_data()
         material_data = [t for t in material_data if t.get("valid", True) == True]
 
+        if raw_id:
+            try:
+                raw_id = int(raw_id)
+                material_data = [t for t in material_data if t["test_id"] == raw_id]
+            except ValueError:
+                material_data = []
         if username:
-            material_data = [t for t in material_data if t["username"].lower() == username]
-
+            material_data = [t for t in material_data if t.get("username", "").lower() == username]
         if category:
             material_data = [t for t in material_data if t["material_name"].lower() == category.lower()]
-
         if sort_by == "date":
             material_data = sort_by_datetime(material_data, order)
         elif sort_by == "insertion":
@@ -203,10 +207,17 @@ def workflow_viewer():
 
     elif workflow_name == "Kapton Gluing":
         sensor_id = request.args.get("sensor_id")
-        sort_by = request.args.get("sort_by")
-        order = request.args.get("order", "asc")
         kapton_gluing = get_kapton_gluing_data()
         kapton_gluing = [t for t in kapton_gluing if t.get("valid", True) == True]
+
+        if raw_id:
+            try:
+                raw_id = int(raw_id)
+                kapton_gluing = [t for t in kapton_gluing if t["id"] == raw_id]
+            except ValueError:
+                kapton_gluing = []
+        if username:
+            kapton_gluing = [t for t in kapton_gluing if t.get("username", "").lower() == username]
         if sensor_id:
             kapton_gluing = [t for t in kapton_gluing if t["sensor_name"] == sensor_id]
         if sort_by == "date":
@@ -226,16 +237,19 @@ def workflow_viewer():
 
     elif workflow_name == "Sensor HV Tail Bonding":
         sensor_id = request.args.get("sensor_id")
-        sort_by = request.args.get("sort_by")
-        order = request.args.get("order", "asc")
         sensor_hv_tail_bonding = get_sensor_hv_tail_bonding()
-        sensor_hv_tail_bonding = [
-            t for t in sensor_hv_tail_bonding if t.get("valid", True) == True
-        ]
+        sensor_hv_tail_bonding = [t for t in sensor_hv_tail_bonding if t.get("valid", True) == True]
+
+        if raw_id:
+            try:
+                raw_id = int(raw_id)
+                sensor_hv_tail_bonding = [t for t in sensor_hv_tail_bonding if t["test_id"] == raw_id]
+            except ValueError:
+                sensor_hv_tail_bonding = []
+        if username:
+            sensor_hv_tail_bonding = [t for t in sensor_hv_tail_bonding if t.get("username", "").lower() == username]
         if sensor_id:
-            sensor_hv_tail_bonding = [
-                t for t in sensor_hv_tail_bonding if t["sensor_id"] == sensor_id
-            ]
+            sensor_hv_tail_bonding = [t for t in sensor_hv_tail_bonding if t["sensor_id"] == sensor_id ]
         if sort_by == "date":
             sensor_hv_tail_bonding = sort_by_datetime(sensor_hv_tail_bonding, order)
         elif sort_by == "insertion":
@@ -270,12 +284,17 @@ def workflow_viewer():
 
     elif workflow_name == "Sensor HV Tail Encapsulation":
         sensor_id = request.args.get("sensor_id")
-        sort_by = request.args.get("sort_by")
-        order = request.args.get("order", "asc")
         sensor_hv_tail_encapsulation = get_sensor_hv_tail_encapsulation()
-        sensor_hv_tail_encapsulation = [
-            t for t in sensor_hv_tail_encapsulation if t.get("valid", True) == True
-        ]
+        sensor_hv_tail_encapsulation = [t for t in sensor_hv_tail_encapsulation if t.get("valid", True) == True]
+
+        if raw_id:
+            try:
+                raw_id = int(raw_id)
+                sensor_hv_tail_encapsulation = [t for t in sensor_hv_tail_encapsulation if t["test_id"] == raw_id]
+            except ValueError:
+                sensor_hv_tail_encapsulation = []
+        if username:
+            sensor_hv_tail_encapsulation = [t for t in sensor_hv_tail_encapsulation if t.get("username", "").lower() == username]
         if sensor_id:
             sensor_hv_tail_encapsulation = [
                 t for t in sensor_hv_tail_encapsulation if t["sensor_name"] == sensor_id
@@ -298,10 +317,17 @@ def workflow_viewer():
     elif workflow_name == "Sensor-Kapton HV Isolation Test":
         hv_tests = []
         sensor_id = request.args.get("sensor_id")
-        sort_by = request.args.get("sort_by")
-        order = request.args.get("order", "asc")
         hv_tests = get_sensor_hv_isolation_tests()
         hv_tests = [t for t in hv_tests if t.get("valid", True) == True]
+
+        if raw_id:
+            try:
+                raw_id = int(raw_id)
+                hv_tests = [t for t in hv_tests if t["id"] == raw_id]
+            except ValueError:
+                hv_tests = []
+        if username:
+            hv_tests = [t for t in hv_tests if t.get("username", "").lower() == username]
         if sensor_id:
             hv_tests = [t for t in hv_tests if t["sensor_name"] == sensor_id]
         print(hv_tests)
@@ -322,14 +348,19 @@ def workflow_viewer():
 
     elif workflow_name == "Sensor IV Test":
         sensor_id = request.args.get("sensor_id")
-        sort_by = request.args.get("sort_by")
-        order = request.args.get("order", "asc")
         iv_tests = get_sensor_iv_tests()
         iv_tests = [t for t in iv_tests if t.get("valid", True) == True]
 
+        if raw_id:
+            try:
+                raw_id = int(raw_id)
+                iv_tests = [t for t in iv_tests if t["id"] == raw_id]
+            except ValueError:
+                iv_tests = []
+        if username:
+            iv_tests = [t for t in iv_tests if t.get("username", "").lower() == username]
         if sensor_id:
             iv_tests = [t for t in iv_tests if t["sensor_name"] == sensor_id]
-
         if sort_by == "date":
             iv_tests = sort_by_datetime(iv_tests, order)
         elif sort_by == "insertion":
@@ -367,8 +398,6 @@ def workflow_viewer():
 
     elif workflow_name == "Sensor Gluing":
         sensor_id = request.args.get("sensor_id")
-        sort_by = request.args.get("sort_by")
-        order = request.args.get("order", "asc")
         module_id = request.args.get("module_id")
         sensor_gluing = get_sensor_gluing_data()
         sensor_gluing = [t for t in sensor_gluing if t.get("valid", True) == True]
@@ -410,6 +439,14 @@ def workflow_viewer():
             )
             row["pull_test_invalidated"] = pull is None
 
+        if raw_id:
+            try:
+                raw_id = int(raw_id)
+                sensor_gluing = [t for t in sensor_gluing if t["test_id"] == raw_id]
+            except ValueError:
+                sensor_gluing = []
+        if username:
+            sensor_gluing = [t for t in sensor_gluing if t.get("username", "").lower() == username]
         if sensor_id:
             sensor_gluing = [
                 t
@@ -439,11 +476,17 @@ def workflow_viewer():
 
     elif workflow_name == "Needle Metrology":
         module_id = request.args.get("module_id")
-        sort_by = request.args.get("sort_by")
-        order = request.args.get("order", "asc")
         needle_metrology = get_needle_metrology()
         needle_metrology = [t for t in needle_metrology if t.get("valid", True) == True]
 
+        if raw_id:
+            try:
+                raw_id = int(raw_id)
+                needle_metrology = [t for t in needle_metrology if t["id"] == raw_id]
+            except ValueError:
+                needle_metrology = []
+        if username:
+                needle_metrology = [t for t in needle_metrology if t.get("username", "").lower() == username]
         if module_id:
             conn = sqlite3.connect("DATABASE/DB/nisers.db")
             cursor = conn.cursor()
@@ -480,8 +523,6 @@ def workflow_viewer():
 
     elif workflow_name == "Skeleton Preparation":
         module_id = request.args.get("module_id")
-        sort_by = request.args.get("sort_by")
-        order = request.args.get("order", "asc")
         skeleton_preparation = [
             p
             for p in get_skeleton_tests(fetch_only_skeleton=True)
@@ -512,6 +553,18 @@ def workflow_viewer():
             print("DBG field:", p.get("skeleton_id"), "→", type(p.get("skeleton_id")))
             print("DBG skeleton_skeleton_id:", p.get("skeleton_skeleton_id"))
 
+        if raw_id:
+            try:
+                raw_id = int(raw_id)
+                skeleton_preparation = [
+                    p for p in skeleton_preparation if p["skeleton_id"] == raw_id
+                ]
+            except ValueError:
+                skeleton_preparation = []
+        if username:
+            skeleton_preparation = [
+                p for p in skeleton_preparation if p.get("username", "").lower() == username
+            ]
         if module_id:
             skeleton_preparation = [
                 p for p in skeleton_preparation if p["module_id"] == module_id
@@ -534,8 +587,6 @@ def workflow_viewer():
 
     elif workflow_name == "Skeleton Test":
         module_id = request.args.get("module_id")
-        sort_by = request.args.get("sort_by")
-        order = request.args.get("order", "asc")
         skeleton_id = request.args.get("skeleton_id")
         skeleton_test = get_skeleton_tests(fetch_only_skeleton=False)
         skeleton_test = [nt for nt in skeleton_test if nt.get("valid", True)]
@@ -552,6 +603,16 @@ def workflow_viewer():
             if "test_record_insertion_datetime" in entry:
                 entry["record_insertion_datetime"] = entry["test_record_insertion_datetime"]
 
+        if raw_id:
+            try:
+                raw_id = int(raw_id)
+                skeleton_test = [nt for nt in skeleton_test if nt["test_id"] == raw_id]
+            except ValueError:
+                skeleton_test = []
+        if username:
+            skeleton_test = [
+                nt for nt in skeleton_test if nt.get("username", "").lower() == username
+            ]
         if module_id:
             skeleton_test = [nt for nt in skeleton_test if nt["module_id"] == module_id]
         elif skeleton_id:
@@ -576,8 +637,6 @@ def workflow_viewer():
 
     elif workflow_name == "Hybrid Gluing":
         module_id = request.args.get("module_id")
-        sort_by = request.args.get("sort_by")
-        order = request.args.get("order", "asc")
         hybrid_gluing = get_hybrid_gluing()
         hybrid_gluing = [t for t in hybrid_gluing if t.get("valid", True) == True]
         for entry in hybrid_gluing:
@@ -588,11 +647,18 @@ def workflow_viewer():
             )
             entry["noise_test_invalidated"] = noise is None
 
+        if raw_id:
+            try:
+                raw_id = int(raw_id)
+                hybrid_gluing = [nt for nt in hybrid_gluing if nt["test_id"] == raw_id]
+            except ValueError:
+                hybrid_gluing = []
+        if username:
+            hybrid_gluing = [nt for nt in hybrid_gluing if nt.get("username", "").lower() == username]
         if module_id:
             hybrid_gluing = [
                 nt for nt in hybrid_gluing if nt.get("module_id") == module_id
             ]
-
         if sort_by == "date":
             hybrid_gluing = sort_by_datetime(hybrid_gluing, order)
         elif sort_by == "insertion":
@@ -610,8 +676,6 @@ def workflow_viewer():
 
     elif workflow_name == "Pull Test":
         module_id = request.args.get("module_id")
-        sort_by = request.args.get("sort_by")
-        order = request.args.get("order", "asc")
         pull_test = get_pull_test_data()
         pull_test = [p for p in pull_test if p.get("valid", True) == True]
 
@@ -625,9 +689,16 @@ def workflow_viewer():
                 hybrid is not None and hybrid["valid"] == 0
             )
 
+        if raw_id:
+            try:
+                raw_id = int(raw_id)
+                pull_test = [p for p in pull_test if p["test_id"] == raw_id]
+            except ValueError:
+                pull_test = []
+        if username:
+            pull_test = [p for p in pull_test if p.get("username", "").lower() == username]
         if module_id:
             pull_test = [p for p in pull_test if p.get("module_id") == module_id]
-
         if sort_by == "date":
             pull_test = sort_by_datetime(pull_test, order)
         elif sort_by == "insertion":
@@ -645,8 +716,6 @@ def workflow_viewer():
 
     elif workflow_name == "Module Encapsulation":
         module_id = request.args.get("module_id")
-        sort_by = request.args.get("sort_by")
-        order = request.args.get("order", "asc")
         module_encapsulation = get_module_encapsulation_data()
         module_encapsulation = [
             m for m in module_encapsulation if m.get("valid", True) == True
@@ -662,11 +731,22 @@ def workflow_viewer():
                 hybrid is not None and hybrid["valid"] == 0
             )
 
+        if raw_id:
+            try:
+                raw_id = int(raw_id)
+                module_encapsulation = [
+                    m for m in module_encapsulation if m["test_id"] == raw_id
+                ]
+            except ValueError:
+                module_encapsulation = []
+        if username:
+            module_encapsulation = [
+                m for m in module_encapsulation if m.get("username", "").lower() == username
+            ]
         if module_id:
             module_encapsulation = [
                 m for m in module_encapsulation if m.get("module_id") == module_id
             ]
-
         if sort_by == "date":
             module_encapsulation = sort_by_datetime(module_encapsulation, order)
         elif sort_by == "insertion":
@@ -705,8 +785,6 @@ def workflow_viewer():
     elif workflow_name == "Noise Test GIPHT":
         module_id = request.args.get("module_id")
         record_id = request.args.get("record_id")
-        sort_by = request.args.get("sort_by")
-        order = request.args.get("order", "asc")
 
         noise_test_gipht = get_noise_test()
         noise_test_gipht = [n for n in noise_test_gipht if n.get("valid", True) == True]
@@ -721,16 +799,26 @@ def workflow_viewer():
                 hybrid is not None and hybrid["valid"] == 0
             )
 
+        if raw_id:
+            try:
+                raw_id = int(raw_id)
+                noise_test_gipht = [
+                    n for n in noise_test_gipht if n["test_id"] == raw_id
+                ]
+            except ValueError:
+                noise_test_gipht = []
+        if username:
+            noise_test_gipht = [
+                n for n in noise_test_gipht if n.get("username", "").lower() == username
+            ]
         if module_id:
             noise_test_gipht = [
                 n for n in noise_test_gipht if n["module_id"] == module_id
             ]
-
         if record_id:
             noise_test_gipht = [
                 n for n in noise_test_gipht if str(n["id"]) == str(record_id)
             ]
-
         if sort_by == "date":
             noise_test_gipht = sort_by_datetime(noise_test_gipht, order)
         elif sort_by == "insertion":
@@ -766,14 +854,11 @@ def workflow_viewer():
         )
 
     elif workflow_name == "elog":
-        sort_by = request.args.get("sort_by", "date")
-        order = request.args.get("order", "asc")
-        username = request.args.get("username", "").lower()
         elog_data = get_elog_data()
+        from app import workflow_model_map
+        from database_table_workflow_form import db
 
-        from app import elog_table_viewer_map, TABLES
-        from database_table_workflow_form import db, MaterialReceivingCommonTable, KaptonGluingTable, SensorTable, ModuleCarrierTable
-
+        model_to_workflow_name = {v.__name__: k for k, v in workflow_model_map.items()}
         for entry in elog_data:
             for field in ["record_insertion_datetime", "working_datetime"]:
                 if isinstance(entry.get(field), datetime):
@@ -781,54 +866,40 @@ def workflow_viewer():
 
             table_name = entry.get("table_name")
             row_id = entry.get("table_rows")
+            action = entry.get("action", "").lower()
 
-            workflow_info = elog_table_viewer_map.get(table_name)
-            model = TABLES.get(table_name)
+            workflow_display_name = model_to_workflow_name.get(table_name)
 
-            actual_id = None
-            if workflow_info and model:
-                actual_workflow_name, id_field = workflow_info
-                try:
-                    row_id = int(row_id)
-                    row = db.session.get(model, row_id)
+            try:
+                row_id = int(row_id)
+            except (ValueError, TypeError):
+                entry["viewer_url"] = "#"
+                continue
 
-                    if row:
-                        if id_field == "sensor_id" and hasattr(row, "sensor_id"):
-                            sensor_obj = db.session.get(SensorTable, row.sensor_id)
-                            if sensor_obj and sensor_obj.sensor_id:
-                                actual_id = sensor_obj.sensor_id  # string sensor name
-                        elif id_field == "module_id" and hasattr(row, "module_id"):
-                            module_obj = db.session.get(ModuleCarrierTable, row.module_id)
-                            if module_obj and module_obj.module_id:
-                                 actual_id = module_obj.module_id  # string module ID
-                        else:
-                            actual_id = getattr(row, id_field, None)
-
-                        # Try fallback through material_receiver_common_id
-                        if actual_id is None and hasattr(row, "material_receiver_common_id"):
-                            common_row = db.session.get(MaterialReceivingCommonTable, row.material_receiver_common_id)
-                            if common_row:
-                                actual_id = getattr(common_row, id_field, None)
-
-                    if actual_id:
-                        entry["viewer_url"] = url_for(
-                            "workflow_viewer_route",
-                            workflow_name=actual_workflow_name,
-                            **{id_field: actual_id}
-                        )
-                    else:
-                        entry["viewer_url"] = "#"
-                except Exception as e:
-                    print(f"[ERROR] Failed to fetch {table_name} ID {row_id}: {e}")
-                    entry["viewer_url"] = "#"
+            if action == "invalidated":
+                entry["viewer_url"] = url_for(
+                    "show_database_table",
+                    table_name=table_name,
+                    invert=True,
+                    id=row_id
+                )
+            elif workflow_display_name:
+                entry["viewer_url"] = url_for(
+                    "workflow_viewer_route",
+                    workflow_name=workflow_display_name,
+                    id=row_id
+                )
             else:
                 entry["viewer_url"] = "#"
 
-        # Filter by username
+        if raw_id:
+            try:
+                raw_id = int(raw_id)
+                elog_data = [e for e in elog_data if e["id"] == raw_id]
+            except ValueError:
+                elog_data = []
         if username:
-            elog_data = [t for t in elog_data if t["username"].lower() == username]
-
-        # Sort
+            elog_data = [e for e in elog_data if e.get("username", "").lower() == username]
         if sort_by == "date":
             elog_data = sort_by_datetime(elog_data, order)
         elif sort_by == "insertion":

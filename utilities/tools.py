@@ -1545,7 +1545,7 @@ def get_module_process_summary(module_id):
 
     return summary
 
-def get_elog_data(): at end
+def get_elog_data():
     """
     Fetch ELOG data from ElogTable and return it as a list of dictionaries.
     """
@@ -1557,7 +1557,7 @@ def get_elog_data(): at end
         cursor.execute(
             """
             SELECT
-                e.id AS elog_id,
+                e.id,
                 e.action,
                 e.date_time_id,
                 e.user_id,
@@ -1571,7 +1571,7 @@ def get_elog_data(): at end
             FROM ElogTable e
             LEFT JOIN DateTimeTable d ON e.date_time_id = d.id
             LEFT JOIN UserTable u ON e.user_id = u.id
-            ORDER BY d.working_datetime DESC
+            ORDER BY d.record_insertion_datetime DESC
         """
         )
 
