@@ -876,10 +876,6 @@ def add_data():
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
         form.station.choices = get_station_info()
 
-        if is_choice_empty(workflow_name, form):
-            workflow_name == "Material Receiver"
-            return redirect(url_for("add_data", workflow_name="Material Receiver"))
-
         if form.validate_on_submit():
             data_dict = get_dict_kapton_gluing_form(form)
             print(data_dict)
@@ -917,9 +913,6 @@ def add_data():
             WireBonderWedgeToolTable, "wedge_tool_id"
         )
         form.station_id.choices = get_station_info()
-        if is_choice_empty(workflow_name, form):
-            workflow_name == "Material Receiver"
-            return redirect(url_for("add_data", workflow_name="Material Receiver"))
 
         if form.validate_on_submit():
             data_dict = get_dict_sensor_hv_tail_bonding_form(form)
@@ -1696,88 +1689,6 @@ def get_field_values_by_given_ids(Model, list_pks, field_name):
     ]
 
     return [("", "")] + sort_by_alphabetical_order(records)
-
-
-def is_choice_empty(workflow_name: str, form: object) -> bool:
-    workflows_choices = {
-        "Visual Inspection": [
-            "sensor_id",
-            "feh_id",
-            "seh_id",
-            "main_bridge_id",
-            "stump_bridge_id",
-        ],
-        "Kapton Gluing": [
-            "sensor_id",
-            "part_A_batch_no",
-            "part_B_batch_no",
-            "jig_id",
-            "station",
-        ],
-        "Sensor HV Tail Bonding": [
-            "sensor_id",
-            "jig_id",
-            "bond_wire_id",
-            "wire_bonder_wedge_tool_id",
-            "station",
-        ],
-        "Sensor HV Tail Pull Test": ["module_id", "station", "jig"],
-        "Sensor HV Tail Encapsulation": [
-            "sensor_id",
-            "jig_id",
-            "glue_part_A_id",
-            "glue_part_B_id",
-            "station",
-        ],
-        "Sensor-Kapton HV Isolation Test": ["sensor_id", "station"],
-        "Sensor IV Test": ["sensor_id", "station"],
-        "Sensor Gluing": [
-            "part_A_batch_no",
-            "part_B_batch_no",
-            "jig_id",
-            "top_sensor_id",
-            "bottom_sensor_id",
-            "main_bridge_id",
-            "stump_bridge_id",
-            "station",
-        ],
-        "Needle Metrology": ["module_id", "station"],
-        "Skeleton Test": [
-            "FEH_L",
-            "FEH_R",
-            "SEH",
-            "VTRx",
-            "ground_balancer_id",
-            "station",
-        ],
-        "Hybrid Gluing": [
-            "module_id",
-            "skeleton_id",
-            "part_A_batch_no",
-            "part_B_batch_no",
-            "station",
-        ],
-        "Module Encapsulation": ["module_id", "glue_a", "glue_b", "jig", "station"],
-        "Wire Bonding": ["module_ids", "station_names"],
-        "Noise Test Gipht": ["module_id", "station"],
-        "Burnin Test": ["module_ids", "station_names"],
-    }
-    required_fields = workflows_choices.get(workflow_name)
-
-    if required_fields is None:
-        return True
-
-    if isinstance(required_fields, dict):
-        for field in required_fields:
-            if hasattr(form, field) and getattr(form, field).choices == []:
-                return True
-
-    if isinstance(required_fields, list):
-        for field in required_fields:
-            if hasattr(form, field) and getattr(form, field).choices == []:
-                return True
-
-    return False
 
 
 @app.route("/edit_entry/<workflow_name>/<int:entry_id>", methods=["GET", "POST"])
