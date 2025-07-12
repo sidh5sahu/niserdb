@@ -523,58 +523,6 @@ def api_module_summary(module_id):
     return jsonify(summary)
 
 
-def get_table_data_dict_with_parent(Model, session):
-    # Fetch all rows for the given model
-    rows = session.query(Model).all()
-
-    # Introspect model to get columns and relationships
-    mapper = inspect(Model)
-    relationships = mapper.relationships.values()
-    primary_keys = {col.name for col in mapper.primary_key}
-
-    # Map foreign key column names to their relationship names
-    parent_relationship_name_id = {}
-    for rel in relationships:
-        for fk in rel.local_columns:
-            if fk.name not in primary_keys:
-                parent_relationship_name_id[fk.name] = rel.key
-
-    # Prepare result structure: one entry per foreign key
-    result = {fk_name: {} for fk_name in parent_relationship_name_id.keys()}
-    for fk in result.keys():
-        # Get the related model class for the foreign key
-        related_model = getattr(
-            Model, parent_relationship_name_id[fk]
-        ).property.mapper.class_
-        # Initialize a list for each column in the related model
-        for col in related_model.__table__.columns:
-            result[fk][col.name] = []
-
-    # Fill in data from related (parent) objects
-    for row in rows:
-        for fk in result.keys():
-            parent_object = getattr(row, parent_relationship_name_id[fk])
-            if parent_object is None:
-                # If no related object, store None for each column
-                for col in result[fk]:
-                    result[fk][col].append(None)
-            else:
-                # Otherwise, store values from the related object
-                for col in result[fk]:
-                    result[fk][col].append(getattr(parent_object, col))
-
-    return result
-
-
-def get_field_values_by_given_ids(Model, list_pks, field_name):
-    records = [
-        (row.id, getattr(row, field_name))
-        for row in Model.query.filter(Model.id.in_(list_pks), Model.valid == True).all()
-    ]
-
-    return [("", "")] + records
-
-
 # TABLES = {'Users': UserTable, "material_receiver" : MaterialReceivingCommonTable}
 @app.route('/show_database_table', methods=['GET', 'POST'])
 @login_required
@@ -1542,12 +1490,15 @@ def visual_inspection_data():
     return render_template("visual_inspection.html", form=visual_material_form)
 
 
+def sort_by_alphabetical_order(list_of_tuples):
+    return sorted(list_of_tuples, key=lambda x: x[1])
+
 def get_station_info():
     stations = db.session.query(StationTable.id, StationTable.station_name).all()
     formatted_stations = [
         (station_id, station_name) for station_id, station_name in stations
     ]
-    return [("", "---")] + formatted_stations
+    return [("", "---")] + sort_by_alphabetical_order(formatted_stations)
 
 
 def get_field_values_with_constraint(model, field_name, constraint):
@@ -1566,7 +1517,9 @@ def get_field_values_with_constraint(model, field_name, constraint):
             .all()
         )
 
-        return [("", "---")] + [tuple(record) for record in query_results]
+        result_list = [tuple(record) for record in query_results]
+
+        return [("", "---")] + sort_by_alphabetical_order(result_list)
 
     except Exception as e:
         raise ValueError(f"Error retrieving data: {e}")
@@ -1587,7 +1540,9 @@ def get_field_values_with_id(model, *field_names):
             .all()
         )
 
-        return [("", "---")] + [tuple(record) for record in query_results]
+        result_list = [tuple(record) for record in query_results]
+
+        return [("", "---")] + sort_by_alphabetical_order(result_list)
 
     except AttributeError as e:
         raise ValueError(f"One or more fields do not exist in {model.__name__}: {e}")
@@ -1639,7 +1594,9 @@ def get_field_values_with_foreign_id(model, field_name, foreign_table_field_name
             .all()
         )
 
-        return [("", "---")] + [tuple(record) for record in query_results]
+        result_list = [tuple(record) for record in query_results]
+
+        return [("", "---")] + sort_by_alphabetical_order(result_list)
 
     except AttributeError as e:
         raise ValueError(f"Error accessing attributes: {e}")
@@ -1650,6 +1607,58 @@ def get_field_array_with_foreign_id(model, field_name, foreign_table_field_name)
         model, field_name, foreign_table_field_name
     )
     return [y for _, y in field_values[1:]]
+
+
+def get_table_data_dict_with_parent(Model, session):
+    # Fetch all rows for the given model
+    rows = session.query(Model).all()
+
+    # Introspect model to get columns and relationships
+    mapper = inspect(Model)
+    relationships = mapper.relationships.values()
+    primary_keys = {col.name for col in mapper.primary_key}
+
+    # Map foreign key column names to their relationship names
+    parent_relationship_name_id = {}
+    for rel in relationships:
+        for fk in rel.local_columns:
+            if fk.name not in primary_keys:
+                parent_relationship_name_id[fk.name] = rel.key
+
+    # Prepare result structure: one entry per foreign key
+    result = {fk_name: {} for fk_name in parent_relationship_name_id.keys()}
+    for fk in result.keys():
+        # Get the related model class for the foreign key
+        related_model = getattr(
+            Model, parent_relationship_name_id[fk]
+        ).property.mapper.class_
+        # Initialize a list for each column in the related model
+        for col in related_model.__table__.columns:
+            result[fk][col.name] = []
+
+    # Fill in data from related (parent) objects
+    for row in rows:
+        for fk in result.keys():
+            parent_object = getattr(row, parent_relationship_name_id[fk])
+            if parent_object is None:
+                # If no related object, store None for each column
+                for col in result[fk]:
+                    result[fk][col].append(None)
+            else:
+                # Otherwise, store values from the related object
+                for col in result[fk]:
+                    result[fk][col].append(getattr(parent_object, col))
+
+    return result
+
+
+def get_field_values_by_given_ids(Model, list_pks, field_name):
+    records = [
+        (row.id, getattr(row, field_name))
+        for row in Model.query.filter(Model.id.in_(list_pks), Model.valid == True).all()
+    ]
+
+    return [("", "")] + sort_by_alphabetical_order(records)
 
 
 def is_choice_empty(workflow_name: str, form: object) -> bool:
