@@ -1538,6 +1538,11 @@ def edit_entry(workflow_name, entry_id):
     )
 
 
+@app.route("/upload_dca/<workflow_name>/<int:entry_id>", methods=["GET", "POST"])
+def upload_dca(workflow_name, entry_id):
+    return "Trying to upload to DCA, yay!!!"
+
+
 @app.route("/invalidate_entry/<workflow_name>/<int:entry_id>", methods=["POST"])
 def invalidate_entry(workflow_name, entry_id):
     model_class = workflow_model_map.get(workflow_name)
