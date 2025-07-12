@@ -1,4 +1,5 @@
 import datetime
+from flask_login import current_user
 from database_table_workflow_form import (
     db,
     UserTable,
@@ -45,6 +46,32 @@ from database_table_workflow_form import (
     ModuleFinalTable,
     BurninTestTable,
 )
+from utilities.calculate_dew_point import calculate_dew_point
+
+
+def get_current_user_id():
+    if current_user.is_authenticated:
+        return current_user.id
+    else:
+        return None  # Or raise an exception if preferred
+
+
+def update_record(model, primary_id, field_name, new_value):
+    try:
+        record = db.session.get(model, primary_id)
+        if not record:
+            return None
+        if not hasattr(record, field_name):
+            raise AttributeError(
+                f"Field '{field_name}' does not exist in {model.__name__}"
+            )
+
+        setattr(record, field_name, new_value)
+        db.session.commit()
+        return record
+    except Exception as e:
+        db.session.rollback()
+        raise e
 
 
 def save_datetime_to_db(working_datetime):
@@ -83,13 +110,6 @@ def save_temp_humi_dew_to_db(temp_humi_dew_data: dict):
     except Exception as e:
         db.session.rollback()
         raise e
-
-
-def get_current_user_id():
-    if current_user.is_authenticated:
-        return current_user.id
-    else:
-        return None  # Or raise an exception if preferred
 
 
 def save_elog_to_db(

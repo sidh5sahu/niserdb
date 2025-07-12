@@ -1,4 +1,5 @@
 import datetime
+import os
 from werkzeug.utils import secure_filename
 
 SAVE_DIR = "DATABASE/UPLOADS"
@@ -21,8 +22,8 @@ def save_single_file(file, sub_directory):
         file_path = os.path.join(SAVE_DIR, sub_directory, filename)
         file.save(file_path)
         return filename
-    except:
-        print("Failed to save the file")
+    except Exception as e:
+        print(f"Failed to save the file: {e}")
         return None
 
 

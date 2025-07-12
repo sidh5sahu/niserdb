@@ -1,4 +1,5 @@
 from utilities.save_files import save_single_file, save_multi_files, save_multi_request_files
+from utilities.calculate_dew_point import calculate_dew_point
 
 def get_add_station_form_data(form):
     return {
@@ -16,7 +17,7 @@ def get_add_station_form_data(form):
     }
 
 
-def material_receiver_form_dict(form, filenames_cs):
+def material_receiver_form_dict(form, request_files):
     materials = {"material_type": None, "common_data": None, "material_data": None}
     materials["common_data"] = {
         "received_from": form.get("received_from", "Unknown"),
@@ -30,7 +31,9 @@ def material_receiver_form_dict(form, filenames_cs):
         "station_id": int(form.get("station_name", "Unknown")),
         "material_comment": form.get("material_comment", ""),
         "img_url": None,
-        "files": filenames_cs,
+        "files": save_multi_request_files(
+                request_files, sub_directory="material_receiver_resources"
+            )
     }
     material_data = {
         "Sensor": None,
@@ -60,6 +63,20 @@ def material_receiver_form_dict(form, filenames_cs):
     else:
         materials["material_data"] = {"material_ids": form.getlist("material_id[]")}
     return materials
+
+
+def get_dict_form_visual(form, filenames_cs, material_type):
+    return {
+        "material_type": material_type,
+        "material_id": int(form.material_id.data),
+        "station": int(form.station.data),
+        "temp": form.temp.data,
+        "humidity": form.humidity.data,
+        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
+        "working_datetime": form.working_datetime.data.strftime("%Y-%m-%dT%H:%M"),
+        "files": filenames_cs,
+        "comment": form.comment.data,
+    }
 
 
 def get_dict_kapton_gluing_form(form):

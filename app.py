@@ -114,7 +114,6 @@ from database_table_workflow_form import (
     ModuleFinalTable,
     BurninTestTable,
 )
-from utilities.calculate_dew_point import calculate_dew_point
 from utilities.tools import (
     get_sensor_process_summary,
     get_module_process_summary,
@@ -802,10 +801,7 @@ def add_data():
 
         if request.method == "POST":
             print("all files", request.files)
-            filenames_cs = save_multi_request_files(
-                request.files, sub_directory="material_receiver_resources"
-            )
-            form_data_dict = material_receiver_form_dict(request.form, filenames_cs)
+            form_data_dict = material_receiver_form_dict(request.form, request.files)
             print("form data dict", form_data_dict)
             save_material_receiving_data_to_db(form_data_dict)
             return redirect(url_for("work_flow"))
@@ -1503,19 +1499,6 @@ def add_data():
     )
 
 
-def get_dict_form_visual(form, filenames_cs, material_type):
-    return {
-        "material_type": material_type,
-        "material_id": int(form.material_id.data),
-        "station": int(form.station.data),
-        "temp": form.temp.data,
-        "humidity": form.humidity.data,
-        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
-        "working_datetime": form.working_datetime.data.strftime("%Y-%m-%dT%H:%M"),
-        "files": filenames_cs,
-        "comment": form.comment.data,
-    }
-
 
 # < ---------------------- Visual Inspection Part ------------------------------
 @app.route("/visual_inspection_data", methods=["GET", "POST"])
@@ -1795,24 +1778,6 @@ def is_choice_empty(workflow_name: str, form: object) -> bool:
                 return True
 
     return False
-
-
-def update_record(model, primary_id, field_name, new_value):
-    try:
-        record = db.session.get(model, primary_id)
-        if not record:
-            return None
-        if not hasattr(record, field_name):
-            raise AttributeError(
-                f"Field '{field_name}' does not exist in {model.__name__}"
-            )
-
-        setattr(record, field_name, new_value)
-        db.session.commit()
-        return record
-    except Exception as e:
-        db.session.rollback()
-        raise e
 
 
 @app.route("/edit_entry/<workflow_name>/<int:entry_id>", methods=["GET", "POST"])
