@@ -283,21 +283,6 @@ login_manager.init_app(app)
 def load_user(username):
     return db.get_or_404(UserTable, username)
 
-# upload folder for the images
-# Configuration
-UPLOAD_FOLDER = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)), "DATABASE", "UPLOADS"
-)
-ALLOWED_EXTENSIONS = {"txt", "pdf", "png", "jpg", "jpeg", "gif", "csv", "xlsx", "xls"}
-
-app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
-# Ensure upload directory exists
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-
-
-def allowed_file(filename):
-    return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
-
 
 with app.app_context():
     db.create_all()
