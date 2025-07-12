@@ -322,11 +322,6 @@ def login():
             if check_password_hash(user.password, password):
                 login_user(user)
                 return redirect(url_for("secrets"))
-            else:
-                flash("Incorrect password, please try again.")
-        else:
-            flash("User does not exist, please check your email.")
-
     return render_template("login.html")
 
 
