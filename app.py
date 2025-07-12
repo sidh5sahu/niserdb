@@ -689,8 +689,6 @@ def stations():
 This show_form functions adds the new station to the database and redirect to the the method stations page after successfull completion
 
 """
-
-
 @app.route("/station_form", methods=["GET", "POST"])
 @login_required
 def show_form():
@@ -709,21 +707,10 @@ def logout():
     return redirect(url_for("home"))
 
 
-# this part meant for downloding the report corresponding to a perticular module
-
-
-@app.route("/download_module_report")
-@login_required
-def download_module_report():
-    return send_from_directory("static", path="files/cheat_sheet.pdf")
-
-
 """
- here the main thing comes , in the workflow page when you select a process , the num gets it's value which is defined in the workflow.html have a look , that number will tell(see the logic below)  which form to show and after we have to save the data entered in the form to the database once the form is validated
-  Also the visual_inspection.html renders the form
+Here the main thing comes , in the workflow page when you select a process , the num gets it's value which is defined in the workflow.html have a look , that number will tell(see the logic below)  which form to show and after we have to save the data entered in the form to the database once the form is validated
+Also the visual_inspection.html renders the form
 """
-
-
 @app.route("/add_data", methods=["GET", "POST"])
 @login_required
 def add_data():
