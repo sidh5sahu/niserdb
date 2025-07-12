@@ -1,6 +1,5 @@
 import secrets
 import os
-import re
 import json
 import datetime
 import sqlite3
