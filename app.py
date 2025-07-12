@@ -9,38 +9,27 @@ from flask import (
     flash,
     send_from_directory,
 )
-from collections import defaultdict
 from flask_migrate import Migrate
-from werkzeug.security import generate_password_hash, check_password_hash
-from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-from sqlalchemy import ForeignKey
-from sqlalchemy.orm import aliased, relationship, joinedload
-from sqlalchemy import Integer, String, Boolean, DateTime
-from flask_login import UserMixin, login_user, LoginManager, current_user, logout_user
+from werkzeug.security import check_password_hash
+from sqlalchemy.orm import joinedload
 import os
 import re
 from flask_bootstrap import Bootstrap5
 from flask_ckeditor import CKEditor
 from flask_login import (
-    UserMixin,
     login_user,
     LoginManager,
     login_required,
     current_user,
     logout_user,
 )
-from sqlalchemy.exc import SQLAlchemyError
 import json
 import datetime
 import sqlite3
 import sqlparse
-import csv
-import json
 from sqlalchemy import func
 from routes.resources_endpoints import endpoints_bp
 from workflow_viewer import workflow_viewer
-from save_form_database import SaveToDataBase
 from forms import (
     AddStationForm,
     SensorVisualForm,
@@ -167,7 +156,15 @@ from utilities.save_dict_to_db import (
     save_material_receiving_data_to_db,
     save_burnin_test_data,
 )
-from utilities.fetch_list_from_db import get_station_info, get_field_values_with_constraint, get_field_values_with_id, get_field_values_with_foreign_id, get_field_array_with_foreign_id, get_table_data_dict_with_parent, get_field_values_by_given_ids
+from utilities.fetch_list_from_db import (
+    get_station_info,
+    get_field_values_with_constraint,
+    get_field_values_with_id,
+    get_field_values_with_foreign_id,
+    get_field_array_with_foreign_id,
+    get_table_data_dict_with_parent,
+    get_field_values_by_given_ids,
+)
 
 workflow_model_map = {
     "Kapton Gluing": KaptonGluingTable,
@@ -192,10 +189,6 @@ workflow_model_map = {
 
 #  create the flask object and follow some rules
 app = Flask(__name__)
-app.config["SECRET_KEY"] = "secret-key-goes-here_a"
-# define the Folder path here
-
-# app.config['UPLOAD_FOLDER'] = "static/uploads"
 
 app.config["UPLOADS"] = "DATABASE/UPLOADS"
 os.makedirs(app.config["UPLOADS"], exist_ok=True)
@@ -673,6 +666,8 @@ def process_data(data):
 """
 This portion is the activated when stations is clicked basically it shows all the stations that are available in the database and gives a options to add more stations
 """
+
+
 @app.route("/stations")
 @login_required
 def stations():
@@ -689,6 +684,8 @@ def stations():
 This show_form functions adds the new station to the database and redirect to the the method stations page after successfull completion
 
 """
+
+
 @app.route("/station_form", methods=["GET", "POST"])
 @login_required
 def show_form():
@@ -711,6 +708,8 @@ def logout():
 Here the main thing comes , in the workflow page when you select a process , the num gets it's value which is defined in the workflow.html have a look , that number will tell(see the logic below)  which form to show and after we have to save the data entered in the form to the database once the form is validated
 Also the visual_inspection.html renders the form
 """
+
+
 @app.route("/add_data", methods=["GET", "POST"])
 @login_required
 def add_data():
@@ -1086,7 +1085,6 @@ def add_data():
 
             if dict_sensor_gluing_data:  # i.e dict_sensor_gluing_data is not empty
                 save_sens_gluing(dict_sensor_gluing_data)
-                # SaveToDataBase().save_sensor_gluing_form(form, db, app.config['UPLOADS'])
                 return redirect(
                     url_for("workflow_viewer_route", workflow_name="Sensor Gluing")
                 )
@@ -1109,7 +1107,6 @@ def add_data():
             data_needle_form = get_dict_needle_metrology(form)
             print(data_needle_form)
             save_needle_data(data_needle_form)
-            # SaveToDataBase().save_needle_metrology_form( form, db, app.config['UPLOADS'])
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Needle Metrology")
             )
@@ -1173,7 +1170,6 @@ def add_data():
             skeleton_dict = get_skeleton_form_data(form)
             print(skeleton_dict)
             save_skeleton_data(skeleton_dict)
-            # SaveToDataBase().save_skeleton_test_form( form, db, app.config['UPLOADS'])
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Skeleton Preparation")
             )
@@ -1207,7 +1203,6 @@ def add_data():
             skeleton_test_dict = get_skeleton_test_form_data(form)
             print(skeleton_test_dict)
             save_skeleton_test_data(skeleton_test_dict)
-            # SaveToDataBase().save_skeleton_test_form( form, db, app.config['UPLOADS'])
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Skeleton Test")
             )
@@ -1255,7 +1250,6 @@ def add_data():
             hybrid_data_dict = get_hybrid_gluing_form_data(form)
             print(hybrid_data_dict)
             save_hybrid_gluing_data(hybrid_data_dict)
-            # SaveToDataBase().save_hybrid_gluing_form( form ,db ,app.config['UPLOADS'])
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Hybrid Gluing")
             )
