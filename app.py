@@ -190,7 +190,13 @@ workflow_model_map = {
 
 #  create the flask object and follow some rules
 app = Flask(__name__)
-app.config["SECRET_KEY"] = secrets.token_hex(32)
+
+try:
+    with open(".secret_key") as f:
+        app.config["SECRET_KEY"] = f.read()
+except:
+    app.config["SECRET_KEY"] = secrets.token_hex(32)
+
 app.config["UPLOADS"] = "DATABASE/UPLOADS"
 os.makedirs(app.config["UPLOADS"], exist_ok=True)
 ckeditor = CKEditor(app)
