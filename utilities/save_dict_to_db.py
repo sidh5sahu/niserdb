@@ -1,0 +1,1084 @@
+import datetime
+from database_table_workflow_form import (
+    db,
+    UserTable,
+    ElogTable,
+    DateTimeTable,
+    StationTable,
+    TempHumiDewTable,
+    MaterialReceivingCommonTable,
+    SensorTable,
+    FEHTable,
+    SEHTable,
+    MainBridgeTable,
+    StumpBridgeTable,
+    KaptonStripsTable,
+    OtherTable,
+    VTRxTable,
+    GroundBalancerTable,
+    GlueTable,
+    BondWireTable,
+    WireBonderWedgeToolTable,
+    ModuleCarrierTable,
+    JigTable,
+    VSensorTable,
+    VFEHTable,
+    VSEHTable,
+    VMainBridgeTable,
+    VStumpBridgeTable,
+    KaptonGluingTable,
+    SensorHVTailBondingTable,
+    SensorHVTailEncapsulationTable,
+    HVTable,
+    IVTable,
+    SensorGluingTable,
+    NeedleMetrologyTable,
+    SkeletonTable,
+    SkeletonTestTable,
+    SensorHVTailPullTestTable,
+    HybridGluingTable,
+    ModuleEncapsulationTable,
+    ModuleEncapsulationGlueHeightTestTable,
+    PullTestTable,
+    WireBondingTable,
+    NoiseTestGiphtTable,
+    ModuleFinalTable,
+    BurninTestTable,
+)
+
+
+def save_datetime_to_db(working_datetime):
+    working_datetime_value = working_datetime
+    if not working_datetime_value:
+        raise ValueError("The 'working_datetime' field is required.")
+    try:
+        if isinstance(working_datetime_value, str):
+            working_datetime_value = datetime.datetime.strptime(
+                working_datetime_value, "%Y-%m-%dT%H:%M"
+            )
+    except ValueError:
+        raise ValueError(
+            f"The 'working_datetime' must be in 'YYYY-MM-DD HH:MM' format. Current value: {working_datetime_value}"
+        )
+    new_record = DateTimeTable(working_datetime=working_datetime_value)
+    try:
+        db.session.add(new_record)
+        db.session.commit()
+        return new_record.id
+    except Exception as e:
+        db.session.rollback()
+        raise e
+
+
+def save_temp_humi_dew_to_db(temp_humi_dew_data: dict):
+    valid_fields = {column.name for column in TempHumiDewTable.__table__.columns}
+    filtered_data = {k: v for k, v in temp_humi_dew_data.items() if k in valid_fields}
+
+    temp_humi_dew_record = TempHumiDewTable(**filtered_data)
+
+    try:
+        db.session.add(temp_humi_dew_record)
+        db.session.commit()
+        return temp_humi_dew_record.id
+    except Exception as e:
+        db.session.rollback()
+        raise e
+
+
+def get_current_user_id():
+    if current_user.is_authenticated:
+        return current_user.id
+    else:
+        return None  # Or raise an exception if preferred
+
+
+def save_elog_to_db(
+    date_time_id, user_id, action, table_name, table_rows, remarks_material_receiver=""
+):
+    elog_record = ElogTable(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action=action,
+        table_name=table_name,
+        table_rows=table_rows,
+        remarks_material_receiver=remarks_material_receiver,
+    )
+    try:
+        db.session.add(elog_record)
+        db.session.commit()
+        return elog_record.id
+    except Exception as e:
+        db.session.rollback()
+        raise e
+
+
+def save_visual_data_to_db(form_dict, material_list):
+    visual_data = {
+        "files": form_dict.get("files", None),
+        "comment": form_dict.get("comment", ""),
+        "date_time_id": save_datetime_to_db(form_dict.get("working_datetime")),
+        "user_id": get_current_user_id(),
+        material_list[1]: form_dict.get("material_id"),
+        "station_id": form_dict.get("station"),
+        "temp_humi_dew_id": save_temp_humi_dew_to_db(
+            {
+                "temperature": form_dict.get("temp", 0.0),
+                "humidity": form_dict.get("humidity", 0.0),
+                "dew_point": calculate_dew_point(
+                    form_dict.get("temp", 0.0), form_dict.get("humidity", 0.0)
+                ),
+            }
+        ),
+        "valid": True,
+    }
+    print(visual_data["temp_humi_dew_id"])
+    print(save_datetime_to_db(form_dict.get("working_datetime")))
+    valid_fields = {column.name for column in material_list[3].__table__.columns}
+    print(valid_fields)
+    if material_list[1] not in valid_fields:
+        raise ValueError(
+            f"Invalid field name '{material_list[1]}' for table {material_list[3].__name__}"
+        )
+    filtered_data = {k: v for k, v in visual_data.items() if k in valid_fields}
+    visual_record = material_list[3](**filtered_data)
+
+    try:
+        db.session.add(visual_record)
+        db.session.commit()
+        return visual_record
+    except Exception as e:
+        db.session.rollback()
+        raise e
+
+
+def save_kapton_gluing_data(data_dict):
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    temp_humi_dew_id = save_temp_humi_dew_to_db(
+        {
+            "temperature": data_dict.get("temp", 0.0),
+            "dew_point": data_dict.get("dew_point", 0.0),
+            "humidity": data_dict.get("humidity", 0.0),
+        }
+    )
+    user_id = get_current_user_id()
+    kapton_gluing_record = KaptonGluingTable(
+        cooling_point=data_dict.get("cooling_point"),
+        files=data_dict.get("files"),
+        comment=data_dict.get("comment", ""),
+        glue_part_A_id=int(data_dict.get("part_A_batch_no")),  # Convert to int
+        glue_part_B_id=int(data_dict.get("part_B_batch_no")),  # Convert to int
+        glue_prepared_at=data_dict.get("glue_prepared_at"),
+        date_time_id=date_time_id,  # Ensure this is correctly set
+        user_id=user_id,  # Ensure this is correctly set
+        temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
+        sensor_id=int(data_dict.get("sensor_id")),  # Convert to int
+        kapton_long_strips_id=int(
+            data_dict.get("kapton_long_strips")
+        ),  # Convert to int
+        kapton_short_strips_id=int(
+            data_dict.get("kapton_short_strips")
+        ),  # Convert to int
+        jig_id=int(data_dict.get("jig_id")),  # Convert to int
+        station_id=int(data_dict.get("station_id")),  # Ensure correct type
+    )
+    try:
+        db.session.add(kapton_gluing_record)
+        db.session.commit()
+        update_record(
+            SensorTable,
+            kapton_gluing_record.sensor_id,
+            "sensor_position",
+            data_dict.get("sensor_position"),
+        )
+        update_record(
+            SensorTable,
+            kapton_gluing_record.sensor_id,
+            "sensor_orientation",
+            data_dict.get("sensor_orientation"),
+        )
+        save_elog_to_db(
+            date_time_id=date_time_id,
+            user_id=user_id,
+            action="added",
+            table_name=KaptonGluingTable.__tablename__,
+            table_rows=kapton_gluing_record.id,
+        )
+    except Exception as e:
+        db.session.rollback()
+        raise e
+
+
+def save_sensor_hv_tail_bonding_data(data_dict):
+    temp_humi_dew_id = save_temp_humi_dew_to_db(
+        {
+            "temperature": data_dict.get("temp", 0.0),
+            "dew_point": data_dict.get("dew_point", 0.0),
+            "humidity": data_dict.get("humidity", 0.0),
+        }
+    )
+
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
+
+    sensor_hv_tail_bonding_record = SensorHVTailBondingTable(
+        temp_humi_dew_id=temp_humi_dew_id,
+        date_time_id=date_time_id,
+        sensor_id=int(data_dict.get("sensor_id")),
+        jig_id=int(data_dict.get("jig_id")),
+        bond_wire_id=int(data_dict.get("bond_wire_id")),
+        wire_bonder_wedge_tool_id=int(data_dict.get("wire_bonder_wedge_tool_id")),
+        station_id=int(data_dict.get("station_id")),
+        comment=data_dict.get("comment", ""),
+        files=data_dict.get("files", None),
+        user_id=user_id,
+    )
+    db.session.add(sensor_hv_tail_bonding_record)
+    db.session.commit()
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=SensorHVTailBondingTable.__tablename__,
+        table_rows=sensor_hv_tail_bonding_record.id,
+    )
+
+
+def save_sensor_hv_tail_encapsulation_data(data_dict):
+    temp_humi_dew_id = save_temp_humi_dew_to_db(
+        {
+            "temperature": data_dict.get("temp", 0.0),
+            "dew_point": data_dict.get("dew_point", 0.0),
+            "humidity": data_dict.get("humidity", 0.0),
+        }
+    )
+
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
+
+    sensor_hv_tail_encapsulation_record = SensorHVTailEncapsulationTable(
+        comment=data_dict.get("comment", ""),
+        files=data_dict.get("files", None),
+        sensor_id=int(data_dict.get("sensor_id")),
+        jig_id=int(data_dict.get("jig_id")),
+        glue_part_A_id=int(data_dict.get("glue_part_A_id")),
+        glue_part_B_id=int(data_dict.get("glue_part_B_id")),
+        glue_prepared_at=data_dict.get("glue_prepared_at"),
+        station_id=int(data_dict.get("station_id")),
+        date_time_id=date_time_id,
+        temp_humi_dew_id=temp_humi_dew_id,
+        user_id=user_id,
+    )
+    db.session.add(sensor_hv_tail_encapsulation_record)
+    db.session.commit()
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=SensorHVTailEncapsulationTable.__tablename__,
+        table_rows=sensor_hv_tail_encapsulation_record.id,
+    )
+
+
+def save_hv_data(data_dict):
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
+    temp_humi_dew_id = save_temp_humi_dew_to_db(
+        {
+            "temperature": data_dict.get("temp", 0.0),
+            "dew_point": data_dict.get("dew_point", 0.0),
+            "humidity": data_dict.get("humidity", 0.0),
+        }
+    )
+    hv_record = HVTable(
+        hv_csv=data_dict.get("hv_csv", None),
+        files=data_dict.get("files", None),  # Mapping 'image' to 'optional_file'
+        comment=data_dict.get("comment", ""),
+        date_time_id=date_time_id,
+        user_id=user_id,
+        station_id=int(data_dict.get("station_id")),
+        sensor_id=int(data_dict.get("sensor_id")),
+        temp_humi_dew_id=temp_humi_dew_id,
+    )
+
+    db.session.add(hv_record)
+    db.session.commit()
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=HVTable.__tablename__,
+        table_rows=hv_record.id,
+    )
+
+
+def save_iv_data(data_dict):
+    temp_humi_dew_id = save_temp_humi_dew_to_db(
+        {
+            "temperature": data_dict.get("temp", 0.0),
+            "dew_point": data_dict.get("dew_point", 0.0),
+            "humidity": data_dict.get("humidity", 0.0),
+        }
+    )
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
+    iv_record = IVTable(
+        iv_csv=data_dict.get("iv_csv"),
+        files=data_dict.get("files"),
+        comment=data_dict.get("comment", ""),
+        date_time_id=date_time_id,
+        user_id=user_id,
+        sensor_id=int(data_dict.get("sensor_id")),
+        station_id=int(data_dict.get("station_id")),
+        temp_humi_dew_id=temp_humi_dew_id,
+    )
+
+    db.session.add(iv_record)
+    db.session.commit()
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=IVTable.__tablename__,
+        table_rows=iv_record.id,
+    )
+
+
+def save_sens_gluing(data_dict):
+    module_spacing = float(data_dict.get("module_spacing").replace("mm", ""))
+    temp_humi_dew_id = save_temp_humi_dew_to_db(
+        {
+            "temperature": data_dict.get("temp", 0.0),
+            "dew_point": data_dict.get("dew_point", 0.0),
+            "humidity": data_dict.get("humidity", 0.0),
+        }
+    )
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
+    sensor_gluing_record = SensorGluingTable(
+        module_id=data_dict.get("module_id"),
+        module_spacing=module_spacing,
+        cooling_point=data_dict.get("cooling_point"),
+        files=data_dict.get("files"),
+        comment=data_dict.get("comment", ""),
+        bottom_sensor_id=int(data_dict.get("bottom_sensor_id")),  # Convert to int
+        top_sensor_id=int(data_dict.get("top_sensor_id")),  # Convert to int
+        main_bridge_L_id=int(data_dict.get("main_bridge_L_id")),  # Convert to int
+        main_bridge_R_id=int(data_dict.get("main_bridge_R_id")),  # Convert to int
+        stump_bridge_seh_id=int(data_dict.get("stump_bridge_seh_id")),  # Convert to int
+        stump_bridge_gb_id=int(data_dict.get("stump_bridge_gb_id")),  # Convert to int
+        jig_id=int(data_dict.get("jig_id")),  # Convert to int
+        station_id=int(data_dict.get("station_id")),  # Convert to int
+        glue_part_A_id=int(data_dict.get("part_A_batch_no")),  # Convert to int
+        glue_part_B_id=int(data_dict.get("part_B_batch_no")),  # Convert to int
+        glue_prepared_at=data_dict.get("glue_prepared_at"),
+        date_time_id=date_time_id,  # Ensure this is correctly set
+        user_id=user_id,  # Ensure this is correctly set
+        temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
+    )
+
+    db.session.add(sensor_gluing_record)  # Add record to session
+    db.session.commit()  # Commit transaction
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=SensorGluingTable.__tablename__,
+        table_rows=sensor_gluing_record.id,
+    )
+
+
+def save_needle_data(data_dict):
+    temp_humi_dew_id = save_temp_humi_dew_to_db(
+        {
+            "temperature": data_dict.get("temp", 0.0),
+            "dew_point": data_dict.get("dew_point", 0.0),
+            "humidity": data_dict.get("humidity", 0.0),
+        }
+    )
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
+
+    needle_metrology_record = NeedleMetrologyTable(
+        user_id=user_id,  # Ensure this is correctly set
+        delta_x=float(data_dict.get("delta_x")),
+        delta_y=float(data_dict.get("delta_y")),
+        rotation=float(data_dict.get("rotation")),
+        top_csv_file=data_dict.get("top_csv_file"),
+        bottom_csv_file=data_dict.get("bottom_csv_file"),
+        files=data_dict.get("files"),
+        comment=data_dict.get("comment", ""),
+        date_time_id=date_time_id,  # Ensure this is correctly set
+        temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
+        sensor_gluing_id=int(data_dict.get("module_id")),  # Convert to int
+        jig_id=int(data_dict.get("jig_id")),  # Convert to int
+        station_id=int(data_dict.get("station_id")),  # Convert to int
+    )
+
+    db.session.add(needle_metrology_record)  # Add to session
+    db.session.commit()  # Commit transaction
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=NeedleMetrologyTable.__tablename__,
+        table_rows=needle_metrology_record.id,
+    )
+
+
+def save_skeleton_data(data_dict):
+    temp_humi_dew_id = save_temp_humi_dew_to_db(
+        {
+            "temperature": data_dict.get("temp", 0.0),
+            "dew_point": data_dict.get("dew_point", 0.0),
+            "humidity": data_dict.get("humidity", 0.0),
+        }
+    )
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
+    skeleton_record = SkeletonTable(
+        skeleton_id=data_dict.get("skeleton_id"),
+        comment=data_dict.get("comment", ""),
+        feh_L_id=int(data_dict.get("feh_L_id")),
+        feh_R_id=int(data_dict.get("feh_R_id")),
+        seh_id=int(data_dict.get("seh_id")),
+        vtrx_id=int(data_dict.get("vtrx_id")),
+        ground_balancer_id=int(data_dict.get("ground_balancer_id")),
+        carrier_id=int(data_dict.get("carrier_id")),
+        bending_tool_seh_id=int(data_dict.get("bending_tool_seh_id")),
+        bending_tool_gb_id=int(data_dict.get("bending_tool_gb_id")),
+        files=data_dict.get("files"),
+        date_time_id=date_time_id,  # Ensure this is correctly set
+        temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
+        user_id=user_id,  # Ensure this is correctly set
+    )
+    db.session.add(skeleton_record)  # Add to session
+    db.session.commit()
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=SkeletonTable.__tablename__,
+        table_rows=skeleton_record.id,
+    )
+
+
+def save_skeleton_test_data(data_dict):
+    temp_humi_dew_id = save_temp_humi_dew_to_db(
+        {
+            "temperature": data_dict.get("temp", 0.0),
+            "dew_point": data_dict.get("dew_point", 0.0),
+            "humidity": data_dict.get("humidity", 0.0),
+        }
+    )
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
+    skeleton_test_record = SkeletonTestTable(
+        skeleton_id=data_dict.get("skeleton_id"),
+        comment=data_dict.get("comment", ""),
+        station_id=int(data_dict.get("station_id")),
+        gipht_version=data_dict.get("gipht_version"),
+        arduino_yml_file=data_dict.get("arduino_yml_file"),
+        lv_yml_file=data_dict.get("lv_yml_file"),
+        root_file=data_dict.get("root_file"),
+        files=data_dict.get("files"),
+        date_time_id=date_time_id,  # Ensure this is correctly set
+        temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
+        user_id=user_id,  # Ensure this is correctly set
+    )
+    db.session.add(skeleton_test_record)  # Add to session
+    db.session.commit()
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=SkeletonTestTable.__tablename__,
+        table_rows=skeleton_test_record.id,
+    )
+
+
+def save_hybrid_gluing_data(data_dict):
+    temp_humi_dew_id = save_temp_humi_dew_to_db(
+        {
+            "temperature": data_dict.get("temp", 0.0),
+            "dew_point": data_dict.get("dew_point", 0.0),
+            "humidity": data_dict.get("humidity", 0.0),
+        }
+    )
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
+    hybrid_gluing_record = HybridGluingTable(
+        files=data_dict.get("files", None),
+        comment=data_dict.get("comment", ""),
+        module_id=data_dict.get("module_id"),  # If module_id should be module_id
+        sensor_gluing_id=data_dict.get("sensor_gluing_id"),
+        skeleton_id=data_dict.get("skeleton_id"),
+        module_carrier_id=data_dict.get("module_carrier_id"),
+        glue_part_A_id=int(data_dict.get("part_A_batch_no", 0)),  # Convert to int
+        glue_part_B_id=int(data_dict.get("part_B_batch_no", 0)),  # Convert to int
+        glue_prepared_at=data_dict.get("glue_prepared_at"),
+        station_id=int(data_dict.get("station_id")),
+        jig_id=int(data_dict.get("jig_id")),
+        date_time_id=date_time_id,  # Ensure date_time_id is correctly set
+        temp_humi_dew_id=temp_humi_dew_id,  # Ensure tempid is correctly set
+        user_id=user_id,  # Ensure user_id is correctly set
+    )
+    db.session.add(hybrid_gluing_record)  # Add to session
+    db.session.commit()  # Commit transaction
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=HybridGluingTable.__tablename__,
+        table_rows=hybrid_gluing_record.id,
+    )
+
+
+def save_module_encapsulation_data(data_dict):
+    temp_humi_dew_id = save_temp_humi_dew_to_db(
+        {
+            "temperature": data_dict.get("temp", -999),
+            "dew_point": data_dict.get("dew_point", -999),
+            "humidity": data_dict.get("humidity", -999),
+        }
+    )
+
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
+
+    # Create a new database entry for Module Encapsulation
+    module_encapsulation_record = ModuleEncapsulationTable(
+        temp_humi_dew_id=temp_humi_dew_id,
+        date_time_id=date_time_id,
+        user_id=user_id,
+        hybrid_gluing_id=int(data_dict.get("hybrid_gluing_id")),
+        glue_part_A_id=int(data_dict.get("glue_part_A_id")),
+        glue_part_B_id=int(data_dict.get("glue_part_B_id")),
+        glue_prepared_at=data_dict.get("glue_prepared_at"),
+        encapsulation_side=data_dict.get("encapsulation_side"),
+        jig_id=int(data_dict.get("jig_id")),
+        station_id=int(data_dict.get("station_id")),
+        files=data_dict.get("files"),
+        comment=data_dict.get("comment"),
+    )
+
+    # Add to session and commit
+    db.session.add(module_encapsulation_record)
+    db.session.commit()  # Commit transaction
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=ModuleEncapsulationTable.__tablename__,
+        table_rows=module_encapsulation_record.id,
+    )
+
+
+def save_module_encapsulation_glue_height_test_data(data_dict):
+    temp_humi_dew_id = save_temp_humi_dew_to_db(
+        {
+            "temperature": data_dict.get("temp", -999),
+            "dew_point": data_dict.get("dew_point", -999),
+            "humidity": data_dict.get("humidity", -999),
+        }
+    )
+
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
+
+    # Create a new database entry for Module Encapsulation
+    module_encapsulation_glue_height_test_record = (
+        ModuleEncapsulationGlueHeightTestTable(
+            temp_humi_dew_id=temp_humi_dew_id,
+            date_time_id=date_time_id,
+            user_id=user_id,
+            module_encapsulation_id=int(data_dict.get("module_encapsulation_id")),
+            test_side=data_dict.get("test_side"),
+            test_passed=bool(data_dict.get("test_passed")),
+            jig_id=int(data_dict.get("jig_id")),
+            files=data_dict.get("files"),
+            comment=data_dict.get("comment"),
+        )
+    )
+
+    # Add to session and commit
+    db.session.add(module_encapsulation_glue_height_test_record)
+    db.session.commit()  # Commit transaction
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=ModuleEncapsulationGlueHeightTestTable.__tablename__,
+        table_rows=module_encapsulation_glue_height_test_record.id,
+    )
+
+
+def save_pull_test_data(data_dict):
+    temp_humi_dew_id = save_temp_humi_dew_to_db(
+        {
+            "temperature": data_dict.get("temp", 0.0),
+            "dew_point": data_dict.get("dew_point", 0.0),
+            "humidity": data_dict.get("humidity", 0.0),
+        }
+    )
+
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
+
+    pull_test_record = PullTestTable(
+        temp_humi_dew_id=temp_humi_dew_id,
+        date_time_id=date_time_id,
+        hybrid_gluing_id=int(data_dict.get("hybrid_gluing_id")),
+        station_id=int(data_dict.get("station_id")),
+        jig_id=int(data_dict.get("jig_id")),
+        comment=data_dict.get("comment"),
+        quadrant=data_dict.get("quadrant"),
+        excel_file=data_dict.get("excel_file"),
+        files=data_dict.get("files"),
+        user_id=user_id,
+    )
+
+    # Add to session and commit
+    db.session.add(pull_test_record)
+    db.session.commit()  # Commit transaction
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=PullTestTable.__tablename__,
+        table_rows=pull_test_record.id,
+    )
+
+
+def save_sensor_hv_tail_pull_test_data(data_dict):
+    temp_humi_dew_id = save_temp_humi_dew_to_db(
+        {
+            "temperature": data_dict.get("temp", 0.0),
+            "dew_point": data_dict.get("dew_point", 0.0),
+            "humidity": data_dict.get("humidity", 0.0),
+        }
+    )
+
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
+    pull_test_record = SensorHVTailPullTestTable(
+        temp_humi_dew_id=temp_humi_dew_id,
+        date_time_id=date_time_id,
+        sensor_id=int(data_dict.get("sensor_id")),
+        station_id=data_dict.get("station_id"),
+        jig_id=data_dict.get("jig_id"),
+        comment=data_dict.get("comment"),
+        files=data_dict.get("files"),
+        excel_file=data_dict.get("excel_file"),
+        user_id=user_id,
+    )
+
+    # Add to session and commit
+    db.session.add(pull_test_record)
+    db.session.commit()  # Commit transaction
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=SensorHVTailPullTestTable.__tablename__,
+        table_rows=pull_test_record.id,
+    )
+
+
+def save_wire_bonding_data(data_dict):
+    temp_humi_dew_id = save_temp_humi_dew_to_db(
+        {
+            "temperature": data_dict.get("temperature", 0.0),
+            "dew_point": data_dict.get("dewpoint", 0.0),
+            "humidity": data_dict.get("humidity", 0.0),
+        }
+    )
+
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
+
+    wire_bonding_record = WireBondingTable(
+        hybrid_gluing_id=data_dict.get("hybrid_gluing_id"),
+        station_id=data_dict.get("station_id"),
+        temp_humi_dew_id=temp_humi_dew_id,
+        date_time_id=date_time_id,
+        comment=data_dict.get("comment"),
+        files=data_dict.get("files"),
+        top_jig_id=data_dict.get("top_jig_id"),
+        bottom_jig_id=data_dict.get("bottom_jig_id"),
+        bond_wire_id=data_dict.get("bond_wire_id"),
+        wire_bonder_wedge_tool_id=data_dict.get("wire_bonder_wedge_tool_id"),
+        user_id=user_id,
+    )
+
+    db.session.add(wire_bonding_record)
+    db.session.commit()
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=WireBondingTable.__tablename__,
+        table_rows=wire_bonding_record.id,
+    )
+
+
+def save_noise_Gipht_data(data_dict):
+    temp_humi_dew_id = save_temp_humi_dew_to_db(
+        {
+            "temperature": data_dict.get("temp", -999),
+            "dew_point": data_dict.get("dew_point", -999),
+            "humidity": data_dict.get("humidity", -999),
+        }
+    )
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
+    noise_test_Gipht_record = NoiseTestGiphtTable(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        temp_humi_dew_id=temp_humi_dew_id,
+        hybrid_gluing_id=data_dict.get("hybrid_gluing_id"),
+        station_id=data_dict.get("station_id"),
+        gipht_version=data_dict.get("gipht_version"),
+        run_type=data_dict.get("run_type"),
+        comment=data_dict.get("comment"),
+        files=data_dict.get("files"),
+        root_file=data_dict.get("root_file"),
+        arduino_yml_file=data_dict.get("arduino_yml_file"),
+        hv_yml_file=data_dict.get("hv_yml_file"),
+        lv_yml_file=data_dict.get("lv_yml_file"),
+        iv_yml_file=data_dict.get("iv_yml_file"),
+    )
+    db.session.add(noise_test_Gipht_record)
+    db.session.commit()
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=NoiseTestGiphtTable.__tablename__,
+        table_rows=noise_test_Gipht_record.id,
+    )
+
+
+def save_module_final_data(data_dict):
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+    user_id = get_current_user_id()
+    module_final_record = ModuleFinalTable(
+        module_name=data_dict.get("module_name"),
+        # "working_datetime" is string convert to datetime and get date
+        production_date=datetime.datetime.strptime(
+            data_dict.get("working_datetime"), "%Y-%m-%dT%H:%M"
+        ).date(),
+        files=data_dict.get("files"),
+        comment=data_dict.get("comment"),
+        user_id=user_id,
+        date_time_id=date_time_id,
+        hybrid_gluing_id=data_dict.get("hybrid_gluing_id"),
+    )
+    db.session.add(module_final_record)
+    db.session.commit()
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=ModuleFinalTable.__tablename__,
+        table_rows=module_final_record.id,
+    )
+
+
+def save_station_to_db(form_dict):
+    date_time_id = save_datetime_to_db(form_dict["working_datetime"])
+    user_id = get_current_user_id()
+    station_record = StationTable(
+        station_name=form_dict["station_name"],
+        station_location=form_dict["station_location"],
+        files=form_dict["files"],
+        comment=form_dict["comment"],
+        user_id=user_id,
+        date_time_id=date_time_id,
+    )
+
+    try:
+        db.session.add(station_record)
+        db.session.commit()
+
+        save_elog_to_db(
+            date_time_id=date_time_id,
+            user_id=user_id,
+            action="added",
+            table_name=StationTable.__tablename__,
+            table_rows=station_record.id,
+        )
+    except Exception as e:
+        db.session.rollback()
+        raise e
+
+
+def save_material_receiving_data_to_db(form_data_dict):
+    received_datetime_value = form_data_dict["common_data"].get("date")
+    if received_datetime_value:
+        try:
+            received_datetime_value = datetime.datetime.strptime(
+                received_datetime_value, "%Y-%m-%dT%H:%M"
+            )
+        except ValueError:
+            raise ValueError(
+                f"The 'received_date' must be in 'YYYY-MM-DD HH:MM AM' format. Current input: {received_datetime_value}"
+            )
+    else:
+        raise ValueError("The 'received_date' field is required.")
+    date_time_id = save_datetime_to_db(form_data_dict["common_data"]["date"])
+    user_id = get_current_user_id()
+    material_data = {
+        "received_from": form_data_dict["common_data"]["received_from"],
+        "po_number": form_data_dict["common_data"]["po_number"],
+        "material_name": form_data_dict["material_type"],
+        "files": form_data_dict["common_data"]["files"],
+        "comment": form_data_dict["common_data"]["material_comment"],
+        "user_id": user_id,
+        "date_time_id": date_time_id,
+        "temp_humi_dew_id": save_temp_humi_dew_to_db(
+            {
+                "temperature": (
+                    form_data_dict["common_data"]["temperature"]
+                    if form_data_dict["common_data"]["temperature"]
+                    else -999
+                ),
+                "dew_point": calculate_dew_point(
+                    form_data_dict["common_data"]["temperature"],
+                    form_data_dict["common_data"]["humidity"],
+                ),
+                "humidity": (
+                    form_data_dict["common_data"]["humidity"]
+                    if form_data_dict["common_data"]["humidity"]
+                    else -999
+                ),
+            }
+        ),
+        "station_id": form_data_dict["common_data"]["station_id"],
+        "valid": True,
+    }
+    print(material_data)
+    valid_fields = {
+        column.name for column in MaterialReceivingCommonTable.__table__.columns
+    }
+    filtered_data = {k: v for k, v in material_data.items() if k in valid_fields}
+    material_record = MaterialReceivingCommonTable(**filtered_data)
+    try:
+        db.session.add(material_record)
+        db.session.commit()
+        material_common_id = material_record.id
+        materials = None
+        if form_data_dict["material_type"] == "Sensor":
+            materials = [
+                SensorTable(
+                    sensor_id=sensor_id,
+                    sensor_position=None,
+                    sensor_orientation=None,
+                    material_receiver_common_id=material_common_id,
+                )
+                for sensor_id in form_data_dict["material_data"]["material_ids"]
+            ]
+
+        elif form_data_dict["material_type"] == "FEH":
+            materials = [
+                FEHTable(
+                    feh_id=feh_id,
+                    material_receiver_common_id=material_common_id,
+                )
+                for feh_id in form_data_dict["material_data"]["material_ids"]
+            ]
+
+        elif form_data_dict["material_type"] == "SEH":
+            materials = [
+                SEHTable(
+                    seh_id=seh_id,
+                    material_receiver_common_id=material_common_id,
+                )
+                for seh_id in form_data_dict["material_data"]["material_ids"]
+            ]
+
+        elif form_data_dict["material_type"] == "VTRx":
+            materials = [
+                VTRxTable(
+                    vtrx_id=vtrx_id,
+                    material_receiver_common_id=material_common_id,
+                )
+                for vtrx_id in form_data_dict["material_data"]["material_ids"]
+            ]
+
+        elif form_data_dict["material_type"] == "Module Carrier":
+            materials = [
+                ModuleCarrierTable(
+                    module_carrier_id=module_carrier_id,
+                    material_receiver_common_id=material_common_id,
+                )
+                for module_carrier_id in form_data_dict["material_data"]["material_ids"]
+            ]
+
+        elif form_data_dict["material_type"] == "Ground Balancer":
+            materials = [
+                GroundBalancerTable(
+                    ground_balancer_id=ground_balancer_id,
+                    material_receiver_common_id=material_common_id,
+                )
+                for ground_balancer_id in form_data_dict["material_data"][
+                    "material_ids"
+                ]
+            ]
+
+        elif form_data_dict["material_type"] == "Jig":
+            materials = [
+                JigTable(
+                    name=jig_name,
+                    material_receiver_common_id=material_common_id,
+                    user_id=get_current_user_id(),
+                )
+                for jig_name in form_data_dict["material_data"]["material_ids"]
+            ]
+
+        elif form_data_dict["material_type"] == "Main Bridge":
+            materials = [
+                MainBridgeTable(
+                    main_bridge_id=bridge_id,
+                    material_receiver_common_id=material_common_id,
+                )
+                for bridge_id in form_data_dict["material_data"]["material_ids"]
+            ]
+
+        elif form_data_dict["material_type"] == "Stump Bridge":
+            materials = [
+                StumpBridgeTable(
+                    stump_bridge_id=stump_id,
+                    material_receiver_common_id=material_common_id,
+                )
+                for stump_id in form_data_dict["material_data"]["material_ids"]
+            ]
+
+        elif form_data_dict["material_type"] == "Kapton Strips":
+            materials = [
+                KaptonStripsTable(
+                    kapton_id=kapton_id,
+                    material_receiver_common_id=material_common_id,
+                )
+                for kapton_id in form_data_dict["material_data"]["material_ids"]
+            ]
+
+        elif form_data_dict["material_type"] == "Glue":
+            materials = [
+                GlueTable(
+                    glue_batch_id=glue_id,
+                    expiry_date=datetime.datetime.strptime(
+                        expiry_date, "%Y-%m-%d"
+                    ).date(),
+                    material_receiver_common_id=material_common_id,
+                )
+                for glue_id, expiry_date in zip(
+                    form_data_dict["material_data"]["material_ids"],
+                    form_data_dict["material_data"]["expiry_dates"],
+                )
+            ]
+
+        elif form_data_dict["material_type"] == "Bond Wire":
+            materials = [
+                BondWireTable(
+                    expiry_date=datetime.datetime.strptime(
+                        expiry_date, "%Y-%m-%d"
+                    ).date(),
+                    spool_id=spool_id,
+                    material_receiver_common_id=material_common_id,
+                )
+                for spool_id, expiry_date in zip(
+                    form_data_dict["material_data"]["material_ids"],
+                    form_data_dict["material_data"]["expiry_dates"],
+                )
+            ]
+
+        elif form_data_dict["material_type"] == "Wire Bonder Wedge Tool":
+            materials = [
+                WireBonderWedgeToolTable(
+                    wedge_tool_id=wedge_tool_id,
+                    material_receiver_common_id=material_common_id,
+                )
+                for wedge_tool_id in form_data_dict["material_data"]["material_ids"]
+            ]
+
+        elif form_data_dict["material_type"] == "Other":
+            materials = [
+                OtherTable(
+                    material_id=other_id,
+                    material_receiver_common_id=material_common_id,
+                )
+                for other_id in form_data_dict["material_data"]["material_ids"]
+            ]
+
+        else:
+            print("Unknown material type")
+
+        if materials:
+            db.session.add_all(materials)
+            db.session.commit()
+            print("Materials added")
+            from_id = materials[0].id
+            to_id = materials[-1].id
+            print(f"Form ID: {from_id}, To ID: {to_id}")
+            save_elog_to_db(
+                date_time_id=date_time_id,
+                user_id=user_id,
+                action="added",
+                table_name=material_record.__tablename__,
+                table_rows=material_record.id,
+                remarks_material_receiver=f"{len(materials)} {form_data_dict['material_type']} {from_id} - {to_id}",
+            )
+
+    except Exception as e:
+        db.session.rollback()
+        raise e
+
+
+def save_burnin_test_data(data_dict):
+    working_datetime = data_dict.get("workingDate")
+    if not working_datetime:
+        raise ValueError("Working date is required!")
+    temp_humi_dew_id = save_temp_humi_dew_to_db(
+        {
+            "temperature": float(data_dict.get("temperature", -999)),
+            "dew_point": float(data_dict.get("dewPoint", -999)),
+            "humidity": float(data_dict.get("humidity", -999)),
+        }
+    )
+
+    date_time_id = save_datetime_to_db(working_datetime)
+    user_id = get_current_user_id()
+
+    module_id = (
+        int(data_dict["module_id"][0])
+        if isinstance(data_dict["module_id"], list)
+        else int(data_dict["module_id"])
+    )
+
+    # Create a new BurninTestTable record
+    burnin_test_record = BurninTestTable(
+        tracker_monitor_root_file=data_dict.get("tracker_monitor_root_file", None),
+        tracker_root_file=data_dict.get("tracker_root_file", None),
+        press_supply_root_file=data_dict.get("press_supply_root_file", None),
+        burnin_box_root_file=data_dict.get("burnnin_box_root_file", None),
+        comment=data_dict.get("comment", ""),
+        all_module=str(data_dict["module_id"]),
+        user_id=user_id,  # Function to fetch current user ID
+        date_time_id=date_time_id,
+        temp_humi_dew_id=temp_humi_dew_id,
+        hybri_gluing_id=module_id,  # Hybrid gluing foreign key
+        station_id=int(data_dict.get("station_id", 0)),  # Convert station name to ID
+    )
+
+    # Add to session and commit
+    db.session.add(burnin_test_record)
+    db.session.commit()
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=BurninTestTable.__tablename__,
+        table_rows=burnin_test_record.id,
+    )
+
+    return burnin_test_record
