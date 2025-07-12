@@ -508,12 +508,6 @@ def get_image(filename):
     return send_from_directory(MATERIAL_UPLOAD_FOLDER, filename)
 
 
-@app.route("/modules")
-@login_required
-def show_module():
-    return render_template("modules.html")
-
-
 @app.route("/sensor_summary_all", endpoint="sensor_summary_all")
 @app.route("/sensor_summary/<sensor_name>", endpoint="sensor_summary")
 def sensor_summary_viewer(sensor_name=None):
