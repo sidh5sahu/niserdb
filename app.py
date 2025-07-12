@@ -670,18 +670,9 @@ def process_data(data):
     return tables
 
 
-# when you click on a specific module id this method is executed and module_report.html corresponding to that module will# be rendered and it is under ..
-@app.route("/module_report")
-@login_required
-def module_report():
-    return render_template("module_report.html")
-
-
 """
- this portion is the activated when stations is clicked basically it shows all the stations that are available in the database and gives a options to add more stations
+This portion is the activated when stations is clicked basically it shows all the stations that are available in the database and gives a options to add more stations
 """
-
-
 @app.route("/stations")
 @login_required
 def stations():
