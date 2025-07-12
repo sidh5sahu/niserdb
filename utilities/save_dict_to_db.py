@@ -1,6 +1,6 @@
 import datetime
 from flask_login import current_user
-from database_table_workflow_form import (
+from database_tables import (
     db,
     UserTable,
     ElogTable,

@@ -1,3 +1,10 @@
+import secrets
+import os
+import re
+import json
+import datetime
+import sqlite3
+import sqlparse
 from flask import (
     Flask,
     session,
@@ -12,8 +19,6 @@ from flask import (
 from flask_migrate import Migrate
 from werkzeug.security import check_password_hash
 from sqlalchemy.orm import joinedload
-import os
-import re
 from flask_bootstrap import Bootstrap5
 from flask_ckeditor import CKEditor
 from flask_login import (
@@ -23,10 +28,6 @@ from flask_login import (
     current_user,
     logout_user,
 )
-import json
-import datetime
-import sqlite3
-import sqlparse
 from sqlalchemy import func
 from routes.resources_endpoints import endpoints_bp
 from workflow_viewer import workflow_viewer
@@ -56,7 +57,7 @@ from forms import (
     ModuleFinalForm,
     EditEntryForm,
 )
-from database_table_workflow_form import (
+from database_tables import (
     db,
     UserTable,
     ElogTable,
@@ -189,7 +190,7 @@ workflow_model_map = {
 
 #  create the flask object and follow some rules
 app = Flask(__name__)
-
+app.config["SECRET_KEY"] = secrets.token_hex(32)
 app.config["UPLOADS"] = "DATABASE/UPLOADS"
 os.makedirs(app.config["UPLOADS"], exist_ok=True)
 ckeditor = CKEditor(app)
