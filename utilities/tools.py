@@ -1259,6 +1259,11 @@ def get_noise_test():
 
             noise_test_gipht.append(data)
 
+            dca_logfiles = data.get("dca_logfiles")
+            if dca_logfiles:
+                logfiles = process_uploaded_logfiles(dca_logfiles, base_url="/download_noise_test_dca_logs")
+                data["dca_logfiles"] = logfiles
+
     except sqlite3.Error as e:
         print(f"Database Error: {e}")
     finally:
@@ -1276,6 +1281,19 @@ def download_noise_test_file(filename):
     if os.path.exists(file_path):
         return send_from_directory(
             NOISE_TEST_UPLOAD_FOLDER, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404
+
+
+def download_noise_test_dca_logs(filename):
+    """
+    Route to download files from the Noise Test GIPHT upload folder.
+    """
+    file_path = os.path.join(DCA_LOGS_NOISE_TEST, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            DCA_LOGS_NOISE_TEST, filename, as_attachment=True
         )
     else:
         return "File Not Found", 404

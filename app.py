@@ -1599,12 +1599,15 @@ def confirm_sensor_iv_upload():
 
     from format_py4db.IVcsvProbeStation import IVcsvProbeStation
 
+    dca_comment = request.form.get("dca_comment")
+
     dca_dict = IVcsvProbeStation(
         IVFile=data["iv_file"],
         SensorName=data["sensor_name"],
         temp=data["temp"],
         rh=data["rh"],
         logDirectory=DCA_LOGS_SENSOR_IV,
+        comment=dca_comment,
         upload=True,
     )
 
@@ -1914,6 +1917,132 @@ def confirm_hybrid_gluing_upload():
         flash(f"DCA upload failed for module {data['module_id']}", "danger")
 
     return redirect(url_for("workflow_viewer_route", workflow_name="Hybrid Gluing"))
+
+
+@app.route("/preview_noise_test_gipht/<int:entry_id>/<module_id>/<station>", methods=["GET", "POST"])
+def preview_noise_test_gipht(entry_id, module_id, station):
+    from format_py4db.moduleTestGiphtFormat import moduleTestGipht
+    from format_py4db.IVcsvGipht import IVcsvGipht
+
+    entry = db.session.get(NoiseTestGiphtTable, entry_id)
+    arduinoFile = os.path.join(NOISE_TEST_UPLOAD_FOLDER, entry.arduino_yml_file)
+    IVFile = os.path.join(NOISE_TEST_UPLOAD_FOLDER, entry.iv_yml_file)
+    rootFile = os.path.join(NOISE_TEST_UPLOAD_FOLDER, entry.root_file)
+    runType = entry.run_type
+
+    session["pending_upload_noise_test_gipht"] = {
+        "entry_id": entry_id,
+        "module_id": module_id,
+        "station": station,
+        "run_type": runType,
+        "arduino_file": arduinoFile,
+        "iv_file":IVFile,
+        "root_file": rootFile,
+    }
+
+    dca_dict_root = moduleTestGipht(
+        arduinoFile=arduinoFile,
+        rootFile=rootFile,
+        moduleName=module_id,
+        runType=runType,
+        logDirectory=DCA_LOGS_NOISE_TEST,
+    )
+
+    dca_dict_iv = IVcsvGipht(
+        arduinoFile=arduinoFile,
+        IVFile=IVFile,
+        moduleName=module_id,
+        runType=runType,
+        station=station,
+        logDirectory=DCA_LOGS_NOISE_TEST,
+    )
+
+    dca_dict = {}
+    dca_dict["csvFile"] = dca_dict_root["csvFile"] + "\n" + dca_dict_iv["csvFile"]
+
+    with open(dca_dict_root["csvFile"], "r") as f:
+        csv_data = f.read()
+
+    with open(dca_dict_iv["csvFile"], "r") as f:
+        csv_data = csv_data + "\n\n\n" + f.read()
+
+    return render_template(
+        "confirm_dca_upload_with_comment.html", dca_dict=dca_dict, csv_data=csv_data, confirm_endpoint="confirm_noise_test_gipht_upload"
+    )
+
+
+@app.route("/confirm_noise_test_gipht_upload", methods=["POST"])
+def confirm_noise_test_gipht_upload():
+    data = session.pop("pending_upload_noise_test_gipht", None)
+    if not data:
+        flash("No pending DCA upload found.")
+        return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+
+    from format_py4db.moduleTestGiphtFormat import moduleTestGipht
+    from format_py4db.IVcsvGipht import IVcsvGipht
+
+    dca_comment = request.form.get("dca_comment")
+
+    dca_dict_root = moduleTestGipht(
+        arduinoFile=data["arduino_file"],
+        rootFile=data["root_file"],
+        moduleName=data["module_id"],
+        runType=data["run_type"],
+        logDirectory=DCA_LOGS_NOISE_TEST,
+        comment=dca_comment,
+        upload=True,
+    )
+
+    dca_dict_iv = IVcsvGipht(
+        arduinoFile=data["arduino_file"],
+        IVFile=data["iv_file"],
+        moduleName=data["module_id"],
+        runType=data["run_type"],
+        station=data["station"],
+        logDirectory=DCA_LOGS_NOISE_TEST,
+        comment=dca_comment,
+        upload=True,
+    )
+
+    upload_successful_root = is_success(dca_dict_root["logFile"])
+    upload_successful_iv = is_success(dca_dict_iv["logFile"])
+
+    user_id = get_current_user_id()
+    current_datetime = datetime.datetime.now()
+    save_elog_to_db(
+        date_time_id=save_datetime_to_db(current_datetime),
+        user_id=user_id,
+        action="Successful DCA upload" if upload_successful_root and upload_successful_iv else "Failed DCA upload",
+        table_name=NoiseTestGiphtTable.__tablename__,
+        entry_id=data["entry_id"],
+        comment=dca_comment,
+    )
+
+    if upload_successful_root and upload_successful_iv:
+        update_record(NoiseTestGiphtTable, data["entry_id"], "dca_upload_flag", True)
+
+
+    all_entry = NoiseTestGiphtTable.query.get(data["entry_id"])
+    prior_dca_logfiles = all_entry.dca_logfiles
+    new_dca_logfiles = (
+        prior_dca_logfiles
+        + ","
+        + dca_dict_root["logFile"].replace(f"{DCA_LOGS_NOISE_TEST}/", "")
+        + ","
+        + dca_dict_iv["logFile"].replace(f"{DCA_LOGS_NOISE_TEST}/", "")
+        if prior_dca_logfiles
+        else dca_dict_root["logFile"].replace(f"{DCA_LOGS_HYBRID_GLUING}/", "")
+        + ","
+        + dca_dict_iv["logFile"].replace(f"{DCA_LOGS_HYBRID_GLUING}/", "")
+    )
+
+    update_record(NoiseTestGiphtTable, data["entry_id"], "dca_logfiles", new_dca_logfiles)
+    if upload_successful:
+        flash(f"DCA upload successful for module {data['module_id']}", "success")
+    else:
+        flash(f"DCA upload failed for module {data['module_id']}", "danger")
+
+    return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
 
 
 @app.route("/preview_dca_csv/<workflow_name>/<int:entry_id>", methods=["GET", "POST"])
