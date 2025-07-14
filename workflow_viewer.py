@@ -13,6 +13,7 @@ from utilities.tools import (
     get_hybrid_gluing,
     get_sensor_gluing_data,
     get_pull_test_data,
+    get_wire_bonding_data,
     get_module_encapsulation_data,
     get_elog_data,
 )
@@ -714,6 +715,61 @@ def workflow_viewer():
             custom_sort_fields=["module_id"],
         )
 
+    elif workflow_name == "Wire Bonding":
+        module_id = request.args.get("module_id")
+        record_id = request.args.get("record_id")
+
+        wire_bonding_data = get_wire_bonding_data()
+        wire_bonding_data = [w for w in wire_bonding_data if w.get("valid", True) == True]
+
+        for entry in wire_bonding_data:
+            hybrid = query_db(
+                "SELECT valid FROM HybridGluingTable WHERE module_id = ?",
+                (entry["module_id"],),
+                one=True,
+            )
+            entry["hybrid_gluing_invalidated"] = (
+            hybrid is not None and hybrid["valid"] == 0
+            )
+
+        if raw_id:
+            try:
+                raw_id = int(raw_id)
+                wire_bonding_data = [
+                    w for w in wire_bonding_data if w["test_id"] == raw_id
+                ]
+            except ValueError:
+                wire_bonding_data = []
+
+        if username:
+            wire_bonding_data = [
+                w for w in wire_bonding_data if w.get("username", "").lower() == username
+            ]
+
+        if module_id:
+            wire_bonding_data = [
+                w for w in wire_bonding_data if w["module_id"] == module_id
+            ]
+
+        if record_id:
+            wire_bonding_data = [
+                w for w in wire_bonding_data if str(w["test_id"]) == str(record_id)
+            ]
+
+        if sort_by == "date":
+            wire_bonding_data = sort_by_datetime(wire_bonding_data, order)
+        elif sort_by == "insertion":
+            wire_bonding_data = sort_by_insertion_datetime(wire_bonding_data, order)
+        elif sort_by == "module_id":
+            wire_bonding_data = sort_by_field(wire_bonding_data, "module_id", order)
+
+        return render_template(
+            "viewer_template/wire_bonding_viewer.html",
+            workflow_name=workflow_name,
+            wire_bonding_data=wire_bonding_data,
+            sort_enabled=True,
+        )
+    
     elif workflow_name == "Module Encapsulation":
         module_id = request.args.get("module_id")
         module_encapsulation = get_module_encapsulation_data()
@@ -764,23 +820,6 @@ def workflow_viewer():
 
     elif workflow_name == "Module Encapsulation Glue Height Test":
         return redirect("/show_database_table?table_name=ModuleEncapsulationGlueHeightTestTable&invert=true")
-
-    elif workflow_name == "Wire Bonding":
-        return redirect("/show_database_table?table_name=WireBondingTable&invert=true")
-        wire_bonding = query_db(
-            """
-            SELECT w.*,
-                COALESCE(d.working_datetime, 'N/A') AS working_datetime,
-                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
-            FROM WireBondingTable w
-            LEFT JOIN DateTimeTable d ON w.date_time_id = d.id;
-        """
-        )
-        return render_template(
-            "viewer_template/wire_bonding_viewer.html",
-            workflow_name=workflow_name,
-            wire_bonding=wire_bonding,
-        )
 
     elif workflow_name == "Noise Test GIPHT":
         module_id = request.args.get("module_id")

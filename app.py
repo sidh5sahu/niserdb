@@ -436,6 +436,7 @@ def download_file(folder_name, filename):
         "sensor_hv_tail_encapsulation": SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER,
         "noise_test": NOISE_TEST_UPLOAD_FOLDER,
         "pull_test": PULL_TEST_UPLOAD_FOLDER,
+        "wire_bonding": WIRE_BONDING_UPLOAD_FOLDER,
         "module_encapsulation": MODULE_ENCAPSULATION_UPLOAD_FOLDER,
     }
 
@@ -466,7 +467,7 @@ SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER = (
 )
 NOISE_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/noise_test_resources/"
 PULL_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/pull_test_resources/"
-
+WIRE_BONDING_UPLOAD_FOLDER = "DATABASE/UPLOADS/wire_bonding_resources"
 
 @app.route("/get_image/<filename>")
 def get_image(filename):
