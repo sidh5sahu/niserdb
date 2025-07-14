@@ -1758,8 +1758,6 @@ def preview_needle_metrology(entry_id, module_id, date_time, station):
         "delta_y": all_entry.delta_y,
     }
 
-    print(session["pending_dca_upload"])
-
     dca_dict = moduleMetrology(
         moduleName=module_id,
         dateTime=date_time + ":00",
