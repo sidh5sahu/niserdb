@@ -1,21 +1,10 @@
-from flask import (
-    Flask,
-    render_template,
-    request,
-    url_for,
-    redirect,
-    flash,
-    send_from_directory,
-)
-from werkzeug.security import generate_password_hash, check_password_hash
 from flask_sqlalchemy import SQLAlchemy
+from flask_login import UserMixin
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy import ForeignKey, MetaData
 from sqlalchemy.orm import relationship
 from sqlalchemy import Integer, String, Boolean, DateTime, Text, Float, Date, Enum
-from flask_login import UserMixin, login_user, LoginManager, current_user, logout_user
 import os
-from sqlalchemy.exc import IntegrityError
 import datetime
 
 

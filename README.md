@@ -32,10 +32,12 @@ cd module-production-db
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
+pip install -r format_py4db/py4dbupload/requirements.txt
 ```
 
 1. **Run the Application:**
 ```bash
+source setup.sh
 python3 app.py
 ```
 

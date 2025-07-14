@@ -20,7 +20,6 @@ logger = logging.getLogger(__name__)
 
 
 def process_uploaded_files(file_string, base_url):
-
     file_entries = [f.strip() for f in (file_string or "").split(",") if f.strip()]
     return [
         {
@@ -32,6 +31,17 @@ def process_uploaded_files(file_string, base_url):
         for fname in file_entries
     ]
 
+def process_uploaded_logfiles(file_string, base_url):
+    file_entries = [f.strip() for f in (file_string or "").split(",") if f.strip()]
+    return [
+        {
+            "url": f"{base_url}/{fname}",
+            "name": "",
+            # "ext": Path(fname).suffix.lower(),
+            "mime": mimetypes.guess_type(fname)[0] or "application/octet-stream",
+        }
+        for fname in file_entries
+    ]
 
 MATERIAL_UPLOAD_FOLDER = "DATABASE/UPLOADS/material_receiver_resources/"
 IV_UPLOAD_FOLDER = "DATABASE/UPLOADS/iv_form_resources/"
@@ -42,6 +52,7 @@ HYBRID_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/hybrid_gluing_resources/"
 MODULE_ENCAPSULATION_UPLOAD_FOLDER = "DATABASE/UPLOADS/module_encapsulation_resources/"
 SENSOR_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/sensor_gluing_resources/"
 KAPTON_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/kapton_gluing_resources/"
+ELOG_UPLOAD_FOLDER = "DATABASE/UPLOADS/elog_resources/"
 SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER = (
     "DATABASE/UPLOADS/sensor_hv_tail_bonding_resources/"
 )
@@ -49,10 +60,17 @@ SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER = (
     "DATABASE/UPLOADS/sensor_hv_tail_encapsulation_resources/"
 )
 NOISE_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/noise_test_resources/"
+WIRE_BONDING_UPLOAD_FOLDER = "DATABASE/UPLOADS/wire_bonding_resources"
 PULL_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/pull_test_resources/"
 
 DB_PATH = "DATABASE/DB/nisers.db"
 
+DCA_LOGS_SENSOR_IV = "DATABASE/UPLOADS/dca_logs/sensor_iv/"
+DCA_LOGS_SENSOR_GLUING = "DATABASE/UPLOADS/dca_logs/sensor_gluing/"
+DCA_LOGS_MODULE_METROLOGY = "DATABASE/UPLOADS/dca_logs/module_metrology/"
+DCA_LOGS_HYBRID_GLUING = "DATABASE/UPLOADS/dca_logs/hybrid_gluing/"
+DCA_LOGS_PULL_TEST = "DATABASE/UPLOADS/dca_logs/pull_test/"
+DCA_LOGS_NOISE_TEST = "DATABASE/UPLOADS/dca_logs/noise_test/"
 
 def get_station_info_for_viewer():
     import sqlite3
@@ -480,7 +498,7 @@ def get_sensor_iv_tests():
     try:
         cursor.execute(
             """
-            SELECT i.id, i.iv_csv, i.files, i.comment, i.date_time_id, i.user_id, i.sensor_id, i.station_id, i.temp_humi_dew_id, i.valid,
+            SELECT i.id, i.iv_csv, i.files, i.comment, i.date_time_id, i.user_id, i.sensor_id, i.station_id, i.temp_humi_dew_id, i.valid, i.dca_upload_flag, i.dca_logfiles,
             s.sensor_position, s.sensor_orientation,
 
                    COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
@@ -523,6 +541,12 @@ def get_sensor_iv_tests():
                 data.get("files"), base_url="/download_sensor_iv_file"
             )
             iv_tests.append(data)
+
+            dca_logfiles = data.get("dca_logfiles")
+            if dca_logfiles:
+                data["dca_logfiles"] = process_uploaded_logfiles(
+                    dca_logfiles, base_url="/download_sensor_iv_dca_logs"
+                )
     except sqlite3.Error as e:
         print(f"Database Error: {e}")
     finally:
@@ -543,6 +567,17 @@ def download_sensor_iv_file(filename):
         return "File Not Found", 404
 
 
+def download_sensor_iv_dca_logs(filename):
+    """
+    Route to download files from the IV test upload folder.
+    """
+    file_path = os.path.join(DCA_LOGS_SENSOR_IV, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(DCA_LOGS_SENSOR_IV, filename, as_attachment=True)
+    else:
+        return "File Not Found", 404
+
+
 def get_sensor_gluing_data():
     """
     Fetch Sensor Gluing data from SensorGluingTable and return it as a list of dictionaries.
@@ -558,7 +593,8 @@ def get_sensor_gluing_data():
             sg.comment AS test_comment, sg.user_id, sg.date_time_id AS test_date_time_id,
             sg.temp_humi_dew_id AS test_temp_humi_dew_id, sg.top_sensor_id, sg.bottom_sensor_id,
             sg.main_bridge_R_id, sg.main_bridge_L_id, sg.stump_bridge_seh_id, sg.stump_bridge_gb_id,
-            sg.jig_id, sg.glue_part_A_id, sg.glue_part_B_id, sg.station_id, s.sensor_position AS top_sensor_position, s.sensor_orientation AS top_sensor_orientation,s2.sensor_position AS bottom_sensor_position, s2.sensor_orientation AS bottom_sensor_orientation,
+            sg.jig_id, sg.glue_part_A_id, sg.glue_part_B_id, sg.station_id, sg.dca_upload_flag, sg.dca_logfiles,
+            s.sensor_position AS top_sensor_position, s.sensor_orientation AS top_sensor_orientation,s2.sensor_position AS bottom_sensor_position, s2.sensor_orientation AS bottom_sensor_orientation,
 
 
             st.station_name, u.username, s.sensor_id AS top_sensor_name, s2.sensor_id AS bottom_sensor_name,j.name AS jig_name, th.temperature, th.dew_point, th.humidity,
@@ -591,6 +627,12 @@ def get_sensor_gluing_data():
         )
         sensor_gluing_tests.append(data)
 
+        dca_logfiles = data.get("dca_logfiles")
+        # preview dca_logfiles
+        data["dca_logfiles"] = process_uploaded_logfiles(
+            dca_logfiles, base_url="/download_sensor_gluing_dca_logs"
+        )
+
     cursor.close()
     conn.close()
 
@@ -610,6 +652,19 @@ def download_sensor_gluing_file(filename):
         return "File Not Found", 404
 
 
+def download_sensor_gluing_dca_logs(filename):
+    """
+    Route to download files from the Sensor Gluing upload folder.
+    """
+    file_path = os.path.join(DCA_LOGS_SENSOR_GLUING, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            DCA_LOGS_SENSOR_GLUING, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404
+
+
 def get_needle_metrology():
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
@@ -619,7 +674,7 @@ def get_needle_metrology():
         cursor.execute(
             """
             SELECT n.id, n.user_id, n.delta_x, n.delta_y, n.rotation, n.top_csv_file, n.bottom_csv_file, n.files, n.comment, n.valid,
-                   n.date_time_id, n.temp_humi_dew_id, n.sensor_gluing_id, n.jig_id, n.station_id,
+                   n.date_time_id, n.temp_humi_dew_id, n.sensor_gluing_id, n.jig_id, n.station_id, n.dca_upload_flag, n.dca_logfiles,
                    th.temperature, th.dew_point, th.humidity, sg.module_id,
                    COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
                    COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
@@ -682,6 +737,12 @@ def get_needle_metrology():
                 for fname in extra_files
             ]
 
+            dca_logfiles = data.get("dca_logfiles")
+            # preview dca_logfiles
+            data["dca_logfiles"] = process_uploaded_logfiles(
+                dca_logfiles, base_url="/download_needle_metrology_dca_logs"
+            )
+
             needle_metrology_tests.append(data)
 
     except sqlite3.Error as e:
@@ -701,6 +762,19 @@ def download_needle_metrology_file(filename):
     if os.path.exists(file_path):
         return send_from_directory(
             NEEDLE_METROLOGY_UPLOAD_FOLDER, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404
+
+
+def download_needle_metrology_dca_logs(filename):
+    """
+    Route to download files from the Needle Metrology upload folder.
+    """
+    file_path = os.path.join(DCA_LOGS_NEEDLE_METROLOGY, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            DCA_LOGS_NEEDLE_METROLOGY, filename, as_attachment=True
         )
     else:
         return "File Not Found", 404
@@ -871,7 +945,7 @@ def get_hybrid_gluing():
             hg.comment AS test_comment, hg.user_id, hg.date_time_id, hg.valid,
             hg.temp_humi_dew_id AS test_temp_humi_dew_id, hg.glue_part_A_id, hg.glue_part_B_id,
             hg.sensor_gluing_id, hg.skeleton_id, hg.jig_id, hg.station_id, s.sensor_position, s.sensor_orientation, hg.module_carrier_id,
-
+            hg.dca_upload_flag, hg.dca_logfiles,
 
             st.station_name, u.username, th.temperature, th.dew_point, th.humidity,
             sk.skeleton_id,sk.vtrx_id AS sk_vtrx_id,sk.carrier_id,sk.bending_tool_seh_id,sk.bending_tool_gb_id,sk.ground_balancer_id AS sk_ground_balancer_id,sk.feh_R_id AS sk_feh_r_id,sk.feh_L_id AS sk_feh_l_id,sk.seh_id AS sk_seh_id,j.name, sg.module_id,
@@ -926,6 +1000,12 @@ def get_hybrid_gluing():
         )
         hybrid_gluing.append(data)
 
+        dca_logfiles = data.get("dca_logfiles")
+        if dca_logfiles:
+            data["dca_logfiles"] = process_uploaded_logfiles(
+                dca_logfiles, base_url="/download_hybrid_gluing_dca_logs"
+            )
+
     cursor.close()
     conn.close()
 
@@ -945,6 +1025,17 @@ def download_hybrid_gluing_file(filename):
     else:
         return "File Not Found", 404
 
+def download_hybrid_gluing_dca_logs(filename):
+    """
+    Route to download files from the Hybrid Gluing upload folder.
+    """
+    file_path = os.path.join(DCA_LOGS_HYBRID_GLUING, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            DCA_LOGS_HYBRID_GLUING, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404
 
 def get_pull_test_data():
     """
@@ -960,7 +1051,8 @@ def get_pull_test_data():
             pt.id AS test_id,
             pt.comment AS test_comment, pt.user_id, pt.date_time_id AS test_date_time_id, pt.quadrant AS quadrant, pt.excel_file AS excel_file, pt.valid,
             pt.temp_humi_dew_id AS test_temp_humi_dew_id, pt.files, j.name AS jig_name, hg.id AS hybrid_gluing,
-            pt.station_id, th.temperature, th.dew_point, th.humidity,hg.module_id,
+            pt.station_id, pt.dca_upload_flag, pt.dca_logfiles,
+            th.temperature, th.dew_point, th.humidity,hg.module_id,
             COALESCE(st.station_name, 'Unknown Station') AS station_name,
             COALESCE(u.username, 'Unknown User') AS username,
             COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
@@ -1001,6 +1093,12 @@ def get_pull_test_data():
         )
         pull_test.append(data)
 
+        dca_logfiles = data.get("dca_logfiles")
+        if dca_logfiles:
+            data["dca_logfiles"] = process_uploaded_logfiles(
+                dca_logfiles, base_url="/download_pull_test_dca_logs"
+            )
+
     cursor.close()
     conn.close()
 
@@ -1015,6 +1113,90 @@ def download_pull_test_file(filename):
     if os.path.exists(file_path):
         return send_from_directory(
             PULL_TEST_UPLOAD_FOLDER, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404
+
+def get_wire_bonding_data():
+    """
+    Fetch Wire Bonding data from WireBondingTable and return it as a list of dictionaries.
+    """
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    wire_bonding_data = []
+
+    cursor.execute(
+        """
+        SELECT
+            wb.id AS test_id,
+            wb.comment AS test_comment,
+            wb.files AS test_files,
+            wb.status,
+            wb.valid,
+
+            COALESCE(u.username, 'Unknown User') AS username,
+            COALESCE(th.temperature, 'N/A') AS temperature,
+            COALESCE(th.humidity, 'N/A') AS humidity,
+            COALESCE(th.dew_point, 'N/A') AS dew_point,
+            COALESCE(hg.module_id, 'Unknown Module') AS module_id,
+            COALESCE(topj.name, 'Unknown Top Jig') AS top_jig_name,
+            COALESCE(botj.name, 'Unknown Bottom Jig') AS bottom_jig_name,
+            COALESCE(bw.spool_id, 'Unknown Bond Wire') AS bond_wire_batch_id,
+            COALESCE(wt.wedge_tool_id, 'Unknown Wedge Tool') AS wedge_tool_id,
+            COALESCE(st.station_name, 'Unknown Station') AS station_name,
+            COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
+            COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
+
+        FROM WireBondingTable wb
+        LEFT JOIN UserTable u ON wb.user_id = u.id
+        LEFT JOIN DateTimeTable d ON wb.date_time_id = d.id
+        LEFT JOIN TempHumiDewTable th ON wb.temp_humi_dew_id = th.id
+        LEFT JOIN HybridGluingTable hg ON wb.hybrid_gluing_id = hg.id
+        LEFT JOIN JigTable topj ON wb.top_jig_id = topj.id
+        LEFT JOIN JigTable botj ON wb.bottom_jig_id = botj.id
+        LEFT JOIN BondWireTable bw ON wb.bond_wire_id = bw.id
+        LEFT JOIN WireBonderWedgeToolTable wt ON wb.wire_bonder_wedge_tool_id = wt.id
+        LEFT JOIN StationTable st ON wb.station_id = st.id
+        ORDER BY d.working_datetime DESC
+        """
+    )
+
+    results = cursor.fetchall()
+    columns = [desc[0] for desc in cursor.description]
+
+    for row in results:
+        data = dict(zip(columns, row))
+        data["all_files"] = process_uploaded_files(
+            data.get("test_files"), base_url="/download_wire_bonding_file"
+        )
+        wire_bonding_data.append(data)
+
+    cursor.close()
+    conn.close()
+
+    return wire_bonding_data
+
+def download_wire_bonding_file(filename):
+    """
+    Route to download files from the Wire Bonding upload folder.
+    """
+    file_path = os.path.join(WIRE_BONDING_UPLOAD_FOLDER, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            WIRE_BONDING_UPLOAD_FOLDER, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404
+
+
+def download_pull_test_dca_logs(filename):
+    """
+    Route to download files from the Pull Test upload folder.
+    """
+    file_path = os.path.join(DCA_LOGS_PULL_TEST, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            DCA_LOGS_PULL_TEST, filename, as_attachment=True
         )
     else:
         return "File Not Found", 404
@@ -1111,6 +1293,7 @@ def get_noise_test():
                 nt.user_id AS test_user_id, nt.date_time_id AS test_date_time_id,
                 nt.temp_humi_dew_id AS test_temp_humi_dew_id, nt.hybrid_gluing_id AS test_hybrid_gluing_id,
                 nt.station_id AS test_station_id,
+                nt.dca_upload_flag, nt.dca_logfiles,
 
                 st.station_name, u.username,th.temperature, th.dew_point, th.humidity, hg.module_id,
                 COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
@@ -1167,6 +1350,11 @@ def get_noise_test():
 
             noise_test_gipht.append(data)
 
+            dca_logfiles = data.get("dca_logfiles")
+            if dca_logfiles:
+                logfiles = process_uploaded_logfiles(dca_logfiles, base_url="/download_noise_test_dca_logs")
+                data["dca_logfiles"] = logfiles
+
     except sqlite3.Error as e:
         print(f"Database Error: {e}")
     finally:
@@ -1184,6 +1372,19 @@ def download_noise_test_file(filename):
     if os.path.exists(file_path):
         return send_from_directory(
             NOISE_TEST_UPLOAD_FOLDER, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404
+
+
+def download_noise_test_dca_logs(filename):
+    """
+    Route to download files from the Noise Test GIPHT upload folder.
+    """
+    file_path = os.path.join(DCA_LOGS_NOISE_TEST, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            DCA_LOGS_NOISE_TEST, filename, as_attachment=True
         )
     else:
         return "File Not Found", 404
@@ -1543,3 +1744,61 @@ def get_module_process_summary(module_id):
         conn.close()
 
     return summary
+
+def get_elog_data():
+    """
+    Fetch ELOG data from ElogTable and return it as a list of dictionaries.
+    """
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    elog_data = []
+
+    try:
+        cursor.execute(
+            """
+            SELECT
+                e.id,
+                e.action,
+                e.date_time_id,
+                e.user_id,
+                e.table_name,
+                e.table_rows,
+                e.remarks_material_receiver,
+
+                COALESCE(u.username, 'Unknown User') AS username,
+                COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
+                COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
+            FROM ElogTable e
+            LEFT JOIN DateTimeTable d ON e.date_time_id = d.id
+            LEFT JOIN UserTable u ON e.user_id = u.id
+            ORDER BY d.record_insertion_datetime DESC
+        """
+        )
+
+        results = cursor.fetchall()
+        columns = [desc[0] for desc in cursor.description]
+
+        for row in results:
+            data = dict(zip(columns, row))
+            elog_data.append(data)
+
+    except sqlite3.Error as e:
+        print(f"Database Error: {e}")
+    finally:
+        cursor.close()
+        conn.close()
+
+    print("Fetched ELog entries:", len(elog_data))
+    return elog_data
+
+def download_elog_file(filename):
+    """
+    Route to download files from the ELOG upload folder.
+    """
+    file_path = os.path.join(ELOG_UPLOAD_FOLDER, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            ELOG_UPLOAD_FOLDER, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404

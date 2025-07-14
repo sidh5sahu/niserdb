@@ -177,7 +177,7 @@
                     </li>
 
                     <li class="nav-item">
-                        <a class="nav-link {% if request.endpoint == 'elog' %}active{% endif %}" href="/show_database_table?table_name=ElogTable&invert=true">Elog</a>
+                        <a class="nav-link {% if request.view_args.workflow_name == 'elog' %}active{% endif %}" href="{{ url_for('workflow_viewer_route', workflow_name='elog') }}"> Elog </a>
                     </li>
 
                     <li class="nav-item">
@@ -241,8 +241,6 @@
       {% for field in custom_sort_fields | default([]) %}
         {% if field == "sensor_name" %}
           <li class="sort-field" data-sort="sensor_name">Sensor ID <span class="tick">&#x2713;</span></li>
-        {% elif field == "bare_module_id" %}
-          <li class="sort-field" data-sort="bare_module_id">Module ID <span class="tick">&#x2713;</span></li>
         {% elif field == "skeleton_id" %}
           <li class="sort-field" data-sort="skeleton_id">Skeleton ID <span class="tick">&#x2713;</span></li>
         {% elif field == "sensor_id" %}

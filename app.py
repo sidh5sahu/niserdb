@@ -1,3 +1,9 @@
+import secrets
+import os
+import json
+import datetime
+import sqlite3
+import sqlparse
 from flask import (
     Flask,
     session,
@@ -9,44 +15,21 @@ from flask import (
     flash,
     send_from_directory,
 )
-from collections import defaultdict
 from flask_migrate import Migrate
-from werkzeug.security import generate_password_hash, check_password_hash
-from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
-from sqlalchemy import ForeignKey
-from sqlalchemy.orm import aliased, relationship, joinedload
-from sqlalchemy import Integer, String, Boolean, DateTime
-from flask_login import UserMixin, login_user, LoginManager, current_user, logout_user
-import os
-import re
-from werkzeug.utils import secure_filename
+from werkzeug.security import check_password_hash
+from sqlalchemy.orm import joinedload
 from flask_bootstrap import Bootstrap5
 from flask_ckeditor import CKEditor
 from flask_login import (
-    UserMixin,
     login_user,
     LoginManager,
     login_required,
     current_user,
     logout_user,
 )
-from sqlalchemy.exc import SQLAlchemyError
-import json
-import datetime
-import sqlite3
-import sqlparse
-from sqlalchemy import inspect
-import csv
-import json
 from sqlalchemy import func
 from routes.resources_endpoints import endpoints_bp
 from workflow_viewer import workflow_viewer
-from save_form_database import SaveToDataBase
-from utilities.calculate_dew_point import calculate_dew_point
-from utilities.tools import get_sensor_process_summary, get_module_process_summary, get_station_info_for_viewer
-
-# below  import all the forms required , which is defined in the forms.py
 from forms import (
     AddStationForm,
     SensorVisualForm,
@@ -73,10 +56,7 @@ from forms import (
     ModuleFinalForm,
     EditEntryForm,
 )
-
-# from database_table import User , Station , db
-# TO DO: Need to change the import statement to import all the tables from database_table.py
-from database_table_workflow_form import (
+from database_tables import (
     db,
     UserTable,
     ElogTable,
@@ -122,8 +102,75 @@ from database_table_workflow_form import (
     ModuleFinalTable,
     BurninTestTable,
 )
+from utilities.tools import (
+    get_sensor_process_summary,
+    get_module_process_summary,
+    get_station_info_for_viewer,
+)
+from utilities.create_dict_using_forms import (
+    get_add_station_form_data,
+    material_receiver_form_dict,
+    get_dict_kapton_gluing_form,
+    get_dict_sensor_hv_tail_bonding_form,
+    get_dict_sensor_hv_tail_encapsulation_form,
+    get_dict_hv_form,
+    get_dict_iv_form,
+    get_dict_sensor_gluing_form,
+    get_dict_needle_metrology,
+    get_skeleton_form_data,
+    get_skeleton_test_form_data,
+    get_hybrid_gluing_form_data,
+    get_module_encapsulation_form_data,
+    get_module_encapsulation_glue_height_test_form_data,
+    get_pull_test_form_data,
+    get_sensor_hv_tail_pull_test_form_data,
+    get_noise_test_Gipht_form_data,
+    get_module_final_form_data,
+    wire_bonding_form_dict,
+    burnin_form_dict,
+)
+from utilities.save_dict_to_db import (
+    update_record,
+    save_datetime_to_db,
+    save_temp_humi_dew_to_db,
+    get_current_user_id,
+    save_elog_to_db,
+    save_visual_data_to_db,
+    save_kapton_gluing_data,
+    save_sensor_hv_tail_bonding_data,
+    save_sensor_hv_tail_encapsulation_data,
+    save_hv_data,
+    save_iv_data,
+    save_sens_gluing,
+    save_needle_data,
+    save_skeleton_data,
+    save_skeleton_test_data,
+    save_hybrid_gluing_data,
+    save_module_encapsulation_data,
+    save_module_encapsulation_glue_height_test_data,
+    save_pull_test_data,
+    save_sensor_hv_tail_pull_test_data,
+    save_wire_bonding_data,
+    save_noise_Gipht_data,
+    save_module_final_data,
+    save_station_to_db,
+    save_material_receiving_data_to_db,
+    save_burnin_test_data,
+)
+from utilities.fetch_list_from_db import (
+    get_station_info,
+    get_field_values_with_constraint,
+    get_field_values_with_id,
+    get_field_values_with_foreign_id,
+    get_field_array_with_foreign_id,
+    get_table_data_dict_with_parent,
+    get_field_values_by_given_ids,
+)
+from utilities.save_files import save_multi_files
+from utilities.dca_upload import is_success
 
 workflow_model_map = {
+    "Material Receiver": MaterialReceivingCommonTable,
     "Kapton Gluing": KaptonGluingTable,
     "Sensor HV Tail Bonding": SensorHVTailBondingTable,
     "Sensor HV Tail Pull Test": SensorHVTailPullTestTable,
@@ -142,14 +189,17 @@ workflow_model_map = {
     "Noise Test GIPHT": NoiseTestGiphtTable,
     "Module Final": ModuleFinalTable,
     "Burnin Test": BurninTestTable,
+    "Elog": ElogTable,
 }
 
 #  create the flask object and follow some rules
 app = Flask(__name__)
-app.config["SECRET_KEY"] = "secret-key-goes-here_a"
-# define the Folder path here
 
-# app.config['UPLOAD_FOLDER'] = "static/uploads"
+try:
+    with open(".secret_key") as f:
+        app.config["SECRET_KEY"] = f.read()
+except:
+    app.config["SECRET_KEY"] = secrets.token_hex(32)
 
 app.config["UPLOADS"] = "DATABASE/UPLOADS"
 os.makedirs(app.config["UPLOADS"], exist_ok=True)
@@ -237,28 +287,13 @@ def load_user(username):
     return db.get_or_404(UserTable, username)
 
 
-# upload folder for the images
-# Configuration
-UPLOAD_FOLDER = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)), "DATABASE", "UPLOADS"
-)
-ALLOWED_EXTENSIONS = {"txt", "pdf", "png", "jpg", "jpeg", "gif", "csv", "xlsx", "xls"}
-
-app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
-# Ensure upload directory exists
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-
-
-def allowed_file(filename):
-    return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
-
-
 with app.app_context():
     db.create_all()
 
+
 @app.context_processor
 def inject_port():
-    return {'port': request.environ.get('SERVER_PORT')}
+    return {"port": request.environ.get("SERVER_PORT")}
 
 
 @app.route("/")
@@ -291,11 +326,6 @@ def login():
             if check_password_hash(user.password, password):
                 login_user(user)
                 return redirect(url_for("secrets"))
-            else:
-                flash("Incorrect password, please try again.")
-        else:
-            flash("User does not exist, please check your email.")
-
     return render_template("login.html")
 
 
@@ -314,6 +344,7 @@ def work_flow():
 @app.route("/workflow_viewer")
 def workflow_viewer_route():
     return workflow_viewer()
+
 
 material_category_model_mapping = {
     "sensor": SensorTable,
@@ -343,49 +374,55 @@ category_display_names = {
     "jig": "Jig",
     "main_bridge": "Main bridge",
     "stump_bridge": "Stump bridge",
-    "module_carrier": "Module carrier"
+    "module_carrier": "Module carrier",
 }
+
 
 @app.route("/material-viewer/<category>")
 def material_receiver_category_route(category):
     category_lower = category.lower()
     model = material_category_model_mapping.get(category_lower)
-    category_display_name = category_display_names.get(category_lower, category_lower.replace("_", " ").capitalize())
+    category_display_name = category_display_names.get(
+        category_lower, category_lower.replace("_", " ").capitalize()
+    )
     if not model:
-        return render_template("error.html", message=f"No data found for category '{category}'")
+        return render_template(
+            "error.html", message=f"No data found for category '{category}'"
+        )
 
     entries = (
         db.session.query(model)
         .options(joinedload(model.material_receiver_common))
         .filter_by(valid=True)
+        .order_by(model.id.desc())
         .all()
     )
 
     material_data = []
     category_id_fields = {
-    "glue": "glue_batch_id",
-    "kapton strips": "kapton_id",
-    "bond wire": "spool_id",
-    "wire bonder wedge tool": "wedge_tool_id",
-    "jig": "name",
-    "module carrier": "module_carrier_id",
-    "main bridge": "main_bridge_id",
-    "stump bridge": "stump_bridge_id",
-    "ground balancer": "ground_balancer_id"
-}
+        "glue": "glue_batch_id",
+        "kapton strips": "kapton_id",
+        "bond wire": "spool_id",
+        "wire bonder wedge tool": "wedge_tool_id",
+        "jig": "name",
+        "module carrier": "module_carrier_id",
+        "main bridge": "main_bridge_id",
+        "stump bridge": "stump_bridge_id",
+        "ground balancer": "ground_balancer_id",
+    }
 
     category_id_field = category_id_fields.get(category_lower, f"{category_lower}_id")
     if not category_id_field:
-        return render_template("error.html", message=f"Unsupported category field for '{category}'")
-
+        return render_template(
+            "error.html", message=f"Unsupported category field for '{category}'"
+        )
 
     for entry in entries:
         row_data = {
             "id": entry.id,
             "Name": getattr(entry, category_id_field, None),
-            "material_receiver_common_id": entry.material_receiver_common_id
+            "material_receiver_common_id": entry.material_receiver_common_id,
         }
-
 
         for extra_field in ["sensor_position", "sensor_orientation", "expiry_date"]:
             if hasattr(entry, extra_field):
@@ -397,8 +434,9 @@ def material_receiver_category_route(category):
         "viewer_template/category_material_viewer.html",
         material_data=material_data,
         category_selected=category_display_name,
-        workflow_name="Material Receiver"
+        workflow_name="Material Receiver",
     )
+
 
 @app.route("/jsroot/<folder>/<filename>")
 @login_required
@@ -433,6 +471,7 @@ def download_file(folder_name, filename):
         "sensor_hv_tail_encapsulation": SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER,
         "noise_test": NOISE_TEST_UPLOAD_FOLDER,
         "pull_test": PULL_TEST_UPLOAD_FOLDER,
+        "wire_bonding": WIRE_BONDING_UPLOAD_FOLDER,
         "module_encapsulation": MODULE_ENCAPSULATION_UPLOAD_FOLDER,
     }
 
@@ -454,6 +493,7 @@ HYBRID_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/hybrid_gluing_resources/"
 MODULE_ENCAPSULATION_UPLOAD_FOLDER = "DATABASE/UPLOADS/module_encapsulation_resources/"
 SENSOR_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/sensor_gluing_resources/"
 KAPTON_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/kapton_gluing_resources/"
+ELOG_UPLOAD_FOLDER = "DATABASE/UPLOADS/elog_resources/"
 SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER = (
     "DATABASE/UPLOADS/sensor_hv_tail_bonding_resources/"
 )
@@ -462,18 +502,20 @@ SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER = (
 )
 NOISE_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/noise_test_resources/"
 PULL_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/pull_test_resources/"
+WIRE_BONDING_UPLOAD_FOLDER = "DATABASE/UPLOADS/wire_bonding_resources"
+
+DCA_LOGS_SENSOR_IV = "DATABASE/UPLOADS/dca_logs/sensor_iv/"
+DCA_LOGS_SENSOR_GLUING = "DATABASE/UPLOADS/dca_logs/sensor_gluing/"
+DCA_LOGS_MODULE_METROLOGY = "DATABASE/UPLOADS/dca_logs/module_metrology/"
+DCA_LOGS_HYBRID_GLUING = "DATABASE/UPLOADS/dca_logs/hybrid_gluing/"
+DCA_LOGS_PULL_TEST = "DATABASE/UPLOADS/dca_logs/pull_test/"
+DCA_LOGS_NOISE_TEST = "DATABASE/UPLOADS/dca_logs/noise_test/"
 
 
 @app.route("/get_image/<filename>")
 def get_image(filename):
     """Serve images from the MATERIAL_UPLOAD_FOLDER."""
     return send_from_directory(MATERIAL_UPLOAD_FOLDER, filename)
-
-
-@app.route("/modules")
-@login_required
-def show_module():
-    return render_template("modules.html")
 
 
 @app.route("/sensor_summary_all", endpoint="sensor_summary_all")
@@ -523,82 +565,41 @@ def api_module_summary(module_id):
     return jsonify(summary)
 
 
-def get_table_data_dict_with_parent(Model, session):
-    # Fetch all rows for the given model
-    rows = session.query(Model).all()
-
-    # Introspect model to get columns and relationships
-    mapper = inspect(Model)
-    relationships = mapper.relationships.values()
-    primary_keys = {col.name for col in mapper.primary_key}
-
-    # Map foreign key column names to their relationship names
-    parent_relationship_name_id = {}
-    for rel in relationships:
-        for fk in rel.local_columns:
-            if fk.name not in primary_keys:
-                parent_relationship_name_id[fk.name] = rel.key
-
-    # Prepare result structure: one entry per foreign key
-    result = {fk_name: {} for fk_name in parent_relationship_name_id.keys()}
-    for fk in result.keys():
-        # Get the related model class for the foreign key
-        related_model = getattr(
-            Model, parent_relationship_name_id[fk]
-        ).property.mapper.class_
-        # Initialize a list for each column in the related model
-        for col in related_model.__table__.columns:
-            result[fk][col.name] = []
-
-    # Fill in data from related (parent) objects
-    for row in rows:
-        for fk in result.keys():
-            parent_object = getattr(row, parent_relationship_name_id[fk])
-            if parent_object is None:
-                # If no related object, store None for each column
-                for col in result[fk]:
-                    result[fk][col].append(None)
-            else:
-                # Otherwise, store values from the related object
-                for col in result[fk]:
-                    result[fk][col].append(getattr(parent_object, col))
-
-    return result
-
-
-def get_field_values_by_given_ids(Model, list_pks, field_name):
-    records = [
-        (row.id, getattr(row, field_name))
-        for row in Model.query.filter(Model.id.in_(list_pks), Model.valid == True).all()
-    ]
-
-    return [("", "")] + records
-
-
 # TABLES = {'Users': UserTable, "material_receiver" : MaterialReceivingCommonTable}
-@app.route('/show_database_table', methods=['GET', 'POST'])
+@app.route("/show_database_table", methods=["GET", "POST"])
 @login_required
 def show_database_table():
-    directory = app.config['UPLOADS']
+    directory = app.config["UPLOADS"]
     files = os.listdir(directory)
     files = [f for f in files if os.path.isfile(os.path.join(directory, f))]
 
     # Use query args or form data to get selected table
-    selected_table = request.args.get('table_name') or request.form.get('table_name') or 'Users'
+    selected_table = (
+        request.args.get("table_name") or request.form.get("table_name") or "Users"
+    )
 
     model = TABLES.get(selected_table, ModuleFinalTable)
     columns = [column.name for column in model.__table__.columns]
     rows = model.query.all()
 
     # Check if inversion requested
-    invert = request.args.get('invert', 'true').lower() == 'true'
+    invert = request.args.get("invert", "true").lower() == "true"
 
     parents = get_table_data_dict_with_parent(model, db.session)
     rows_data = [{column: getattr(row, column) for column in columns} for row in rows]
+    raw_id = request.args.get('id')
+
+    if raw_id:
+        try:
+            raw_id = int(raw_id)
+            rows_data = [r for r in rows_data if r.get('id') == raw_id]
+        except ValueError:
+            rows_data = []
+
     final_rows_data = rows_data[::-1] if invert else rows_data
 
     return render_template(
-        'show_db_table.html',
+        "show_db_table.html",
         files=files,
         directory=directory,
         tables=TABLES.keys(),
@@ -611,10 +612,20 @@ def show_database_table():
         invert=invert,
     )
 
-@app.route('/query_db', methods=['GET', 'POST'])
+
+@app.route("/query_db", methods=["GET", "POST"])
 @login_required
 def query_db():
-    BANNED_KEYWORDS = ['insert', 'update', 'delete', 'drop', 'pragma', 'attach', 'alter', 'create']
+    BANNED_KEYWORDS = [
+        "insert",
+        "update",
+        "delete",
+        "drop",
+        "pragma",
+        "attach",
+        "alter",
+        "create",
+    ]
 
     def is_safe_select_query(query: str) -> bool:
         query = query.strip()
@@ -623,7 +634,7 @@ def query_db():
         if len(parsed) != 1:
             return False  # Only 1 statement allowed
 
-        if parsed[0].get_type() != 'SELECT':
+        if parsed[0].get_type() != "SELECT":
             return False  # Only SELECTs allowed
 
         lowered = query.lower()
@@ -637,12 +648,12 @@ def query_db():
     error = None
     query = ""
 
-    if request.method == 'POST':
-        query = request.form.get('query', '')
+    if request.method == "POST":
+        query = request.form.get("query", "")
         if is_safe_select_query(query):
             try:
                 db_path = os.path.join(db_dir, "nisers.db")
-                conn = sqlite3.connect(f'file:{db_path}?mode=ro', uri=True)
+                conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
                 conn.row_factory = sqlite3.Row
                 cursor = conn.cursor()
                 cursor.execute(query)
@@ -653,7 +664,9 @@ def query_db():
         else:
             error = "Unsafe or invalid query. Only SELECT queries are allowed."
 
-    return render_template("query_db.html", result=result, columns=columns, query=query, error=error)
+    return render_template(
+        "query_db.html", result=result, columns=columns, query=query, error=error
+    )
 
 
 @app.route("/download/<filename>")
@@ -676,15 +689,8 @@ def process_data(data):
     return tables
 
 
-# when you click on a specific module id this method is executed and module_report.html corresponding to that module will# be rendered and it is under ..
-@app.route("/module_report")
-@login_required
-def module_report():
-    return render_template("module_report.html")
-
-
 """
- this portion is the activated when stations is clicked basically it shows all the stations that are available in the database and gives a options to add more stations
+This portion is the activated when stations is clicked basically it shows all the stations that are available in the database and gives a options to add more stations
 """
 
 
@@ -724,18 +730,9 @@ def logout():
     return redirect(url_for("home"))
 
 
-# this part meant for downloding the report corresponding to a perticular module
-
-
-@app.route("/download_module_report")
-@login_required
-def download_module_report():
-    return send_from_directory("static", path="files/cheat_sheet.pdf")
-
-
 """
- here the main thing comes , in the workflow page when you select a process , the num gets it's value which is defined in the workflow.html have a look , that number will tell(see the logic below)  which form to show and after we have to save the data entered in the form to the database once the form is validated
-  Also the visual_inspection.html renders the form
+Here the main thing comes , in the workflow page when you select a process , the num gets it's value which is defined in the workflow.html have a look , that number will tell(see the logic below)  which form to show and after we have to save the data entered in the form to the database once the form is validated
+Also the visual_inspection.html renders the form
 """
 
 
@@ -801,10 +798,7 @@ def add_data():
 
         if request.method == "POST":
             print("all files", request.files)
-            filenames_cs = save_multi_request_files(
-                request.files, sub_directory="material_receiver_resources"
-            )
-            form_data_dict = material_receiver_form_dict(request.form, filenames_cs)
+            form_data_dict = material_receiver_form_dict(request.form, request.files)
             print("form data dict", form_data_dict)
             save_material_receiving_data_to_db(form_data_dict)
             return redirect(url_for("work_flow"))
@@ -879,10 +873,6 @@ def add_data():
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
         form.station.choices = get_station_info()
 
-        if is_choice_empty(workflow_name, form):
-            workflow_name == "Material Receiver"
-            return redirect(url_for("add_data", workflow_name="Material Receiver"))
-
         if form.validate_on_submit():
             data_dict = get_dict_kapton_gluing_form(form)
             print(data_dict)
@@ -920,9 +910,6 @@ def add_data():
             WireBonderWedgeToolTable, "wedge_tool_id"
         )
         form.station_id.choices = get_station_info()
-        if is_choice_empty(workflow_name, form):
-            workflow_name == "Material Receiver"
-            return redirect(url_for("add_data", workflow_name="Material Receiver"))
 
         if form.validate_on_submit():
             data_dict = get_dict_sensor_hv_tail_bonding_form(form)
@@ -1122,9 +1109,8 @@ def add_data():
         if form.validate_on_submit():
             dict_sensor_gluing_data = get_dict_sensor_gluing_form(form)
 
-            if dict_sensor_gluing_data: # i.e dict_sensor_gluing_data is not empty
+            if dict_sensor_gluing_data:  # i.e dict_sensor_gluing_data is not empty
                 save_sens_gluing(dict_sensor_gluing_data)
-                # SaveToDataBase().save_sensor_gluing_form(form, db, app.config['UPLOADS'])
                 return redirect(
                     url_for("workflow_viewer_route", workflow_name="Sensor Gluing")
                 )
@@ -1147,7 +1133,6 @@ def add_data():
             data_needle_form = get_dict_needle_metrology(form)
             print(data_needle_form)
             save_needle_data(data_needle_form)
-            # SaveToDataBase().save_needle_metrology_form( form, db, app.config['UPLOADS'])
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Needle Metrology")
             )
@@ -1211,7 +1196,6 @@ def add_data():
             skeleton_dict = get_skeleton_form_data(form)
             print(skeleton_dict)
             save_skeleton_data(skeleton_dict)
-            # SaveToDataBase().save_skeleton_test_form( form, db, app.config['UPLOADS'])
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Skeleton Preparation")
             )
@@ -1245,7 +1229,6 @@ def add_data():
             skeleton_test_dict = get_skeleton_test_form_data(form)
             print(skeleton_test_dict)
             save_skeleton_test_data(skeleton_test_dict)
-            # SaveToDataBase().save_skeleton_test_form( form, db, app.config['UPLOADS'])
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Skeleton Test")
             )
@@ -1293,7 +1276,6 @@ def add_data():
             hybrid_data_dict = get_hybrid_gluing_form_data(form)
             print(hybrid_data_dict)
             save_hybrid_gluing_data(hybrid_data_dict)
-            # SaveToDataBase().save_hybrid_gluing_form( form ,db ,app.config['UPLOADS'])
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Hybrid Gluing")
             )
@@ -1502,20 +1484,6 @@ def add_data():
     )
 
 
-def get_dict_form_visual(form, filenames_cs, material_type):
-    return {
-        "material_type": material_type,
-        "material_id": int(form.material_id.data),
-        "station": int(form.station.data),
-        "temp": form.temp.data,
-        "humidity": form.humidity.data,
-        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
-        "working_datetime": form.working_datetime.data.strftime("%Y-%m-%dT%H:%M"),
-        "files": filenames_cs,
-        "comment": form.comment.data,
-    }
-
-
 # < ---------------------- Visual Inspection Part ------------------------------
 @app.route("/visual_inspection_data", methods=["GET", "POST"])
 @login_required
@@ -1542,1884 +1510,8 @@ def visual_inspection_data():
     return render_template("visual_inspection.html", form=visual_material_form)
 
 
-def get_station_info():
-    stations = db.session.query(StationTable.id, StationTable.station_name).all()
-    formatted_stations = [
-        (station_id, station_name) for station_id, station_name in stations
-    ]
-    return [("", "---")] + formatted_stations
-
-
-def get_field_values_with_constraint(model, field_name, constraint):
-    try:
-        # Get the primary key field name dynamically
-        primary_key = inspect(model).primary_key[0].name
-
-        # Ensure the requested field exists in the model
-        if not hasattr(model, field_name):
-            raise ValueError(f"Field '{field_name}' does not exist in {model.__name__}")
-
-        # Query the database with the constraint
-        query_results = (
-            db.session.query(getattr(model, primary_key), getattr(model, field_name))
-            .filter(constraint, model.valid == True)
-            .all()
-        )
-
-        return [("", "---")] + [tuple(record) for record in query_results]
-
-    except Exception as e:
-        raise ValueError(f"Error retrieving data: {e}")
-
-
-def get_field_values_with_id(model, *field_names):
-    try:
-        # Get the primary key field name dynamically
-        primary_key = inspect(model).primary_key[0].name
-
-        # Ensure all requested fields exist in the model
-        fields = [getattr(model, field_name) for field_name in field_names]
-
-        # Query the database for the primary key and requested fields
-        query_results = (
-            db.session.query(getattr(model, primary_key), *fields)
-            .filter(model.valid == True)
-            .all()
-        )
-
-        return [("", "---")] + [tuple(record) for record in query_results]
-
-    except AttributeError as e:
-        raise ValueError(f"One or more fields do not exist in {model.__name__}: {e}")
-
-
-def get_field_values_with_foreign_id(model, field_name, foreign_table_field_name):
-    try:
-        # Get the foreign key column from the model
-        foreign_key_column = getattr(model, field_name)
-        if not foreign_key_column:
-            raise ValueError(f"Field '{field_name}' does not exist in {model.__name__}")
-        # print(f"foreign key column: {foreign_key_column}")
-
-        # Inspect relationships to find the referenced model
-        mapper = inspect(model)
-        relationships = {rel.key: rel for rel in mapper.relationships}
-
-        # Find the relationship that matches the given foreign key field
-        related_model = None
-        for rel in relationships.values():
-            if rel.local_columns and any(
-                col.name == field_name for col in rel.local_columns
-            ):
-                related_model = rel.mapper.class_
-                break
-
-        if not related_model:
-            raise ValueError(
-                f"Field '{field_name}' is not a foreign key in {model.__name__}"
-            )
-
-        # Ensure the requested column exists in the related model
-        if not hasattr(related_model, foreign_table_field_name):
-            raise ValueError(
-                f"Column '{foreign_table_field_name}' does not exist in {related_model.__name__}"
-            )
-
-        # Create an alias for the related table
-        related_alias = aliased(related_model)
-
-        # Query both the foreign key field from model and the requested field from the foreign table
-        # Query with valid == True filters on both sides
-        query_results = (
-            db.session.query(
-                foreign_key_column, getattr(related_alias, foreign_table_field_name)
-            )
-            .join(related_alias, foreign_key_column == related_alias.id)
-            .filter(model.valid == True, related_alias.valid == True)
-            .all()
-        )
-
-        return [("", "---")] + [tuple(record) for record in query_results]
-
-    except AttributeError as e:
-        raise ValueError(f"Error accessing attributes: {e}")
-
-
-def get_field_array_with_foreign_id(model, field_name, foreign_table_field_name):
-    field_values = get_field_values_with_foreign_id(
-        model, field_name, foreign_table_field_name
-    )
-    return [y for _, y in field_values[1:]]
-
-
-def is_choice_empty(workflow_name: str, form: object) -> bool:
-    workflows_choices = {
-        "Visual Inspection": [
-            "sensor_id",
-            "feh_id",
-            "seh_id",
-            "main_bridge_id",
-            "stump_bridge_id",
-        ],
-        "Kapton Gluing": [
-            "sensor_id",
-            "part_A_batch_no",
-            "part_B_batch_no",
-            "jig_id",
-            "station",
-        ],
-        "Sensor HV Tail Bonding": [
-            "sensor_id",
-            "jig_id",
-            "bond_wire_id",
-            "wire_bonder_wedge_tool_id",
-            "station",
-        ],
-        "Sensor HV Tail Pull Test": ["module_id", "station", "jig"],
-        "Sensor HV Tail Encapsulation": [
-            "sensor_id",
-            "jig_id",
-            "glue_part_A_id",
-            "glue_part_B_id",
-            "station",
-        ],
-        "Sensor-Kapton HV Isolation Test": ["sensor_id", "station"],
-        "Sensor IV Test": ["sensor_id", "station"],
-        "Sensor Gluing": [
-            "part_A_batch_no",
-            "part_B_batch_no",
-            "jig_id",
-            "top_sensor_id",
-            "bottom_sensor_id",
-            "main_bridge_id",
-            "stump_bridge_id",
-            "station",
-        ],
-        "Needle Metrology": ["module_id", "station"],
-        "Skeleton Test": [
-            "FEH_L",
-            "FEH_R",
-            "SEH",
-            "VTRx",
-            "ground_balancer_id",
-            "station",
-        ],
-        "Hybrid Gluing": [
-            "module_id",
-            "skeleton_id",
-            "part_A_batch_no",
-            "part_B_batch_no",
-            "station",
-        ],
-        "Module Encapsulation": ["module_id", "glue_a", "glue_b", "jig", "station"],
-        "Wire Bonding": ["module_ids", "station_names"],
-        "Noise Test Gipht": ["module_id", "station"],
-        "Burnin Test": ["module_ids", "station_names"],
-    }
-    required_fields = workflows_choices.get(workflow_name)
-
-    if required_fields is None:
-        return True
-
-    if isinstance(required_fields, dict):
-        for field in required_fields:
-            if hasattr(form, field) and getattr(form, field).choices == []:
-                return True
-
-    if isinstance(required_fields, list):
-        for field in required_fields:
-            if hasattr(form, field) and getattr(form, field).choices == []:
-                return True
-
-    return False
-
-
-def save_single_file(file, sub_directory):
-    if file.filename == "":
-        return None
-    print(f"File name: {file}")
-    time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
-    file.filename = secure_filename(file.filename)
-    filename_parts = file.filename.rsplit(".", 1)
-
-    if len(filename_parts) == 2:
-        original_filename, filename_extension = filename_parts
-        filename = f"{original_filename}_{time_stamp}.{filename_extension}"
-    else:
-        filename = f"{file.filename}_{time_stamp}"
-
-    try:
-        os.makedirs(os.path.join(app.config["UPLOADS"], sub_directory), exist_ok=True)
-        file_path = os.path.join(app.config["UPLOADS"], sub_directory, filename)
-        file.save(file_path)
-        return filename
-    except:
-        print("Failed to save the file")
-        return None
-
-
-def save_multi_files(files, sub_directory):
-    filenames = []
-    time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
-    try:
-        os.makedirs(os.path.join(app.config["UPLOADS"], sub_directory), exist_ok=True)
-        for file in files:
-            if file.filename:
-                file.filename = secure_filename(file.filename)
-                filename_parts = file.filename.rsplit(".", 1)
-                if len(filename_parts) == 2:
-                    original_filename, filename_extension = filename_parts
-                    filename = f"{original_filename}_{time_stamp}_{len(filenames)+1}.{filename_extension}"
-                else:
-                    filename = f"{file.filename}_{time_stamp}_{len(filenames)+1}"
-                file_path = os.path.join(app.config["UPLOADS"], sub_directory, filename)
-                file.save(file_path)
-                filenames.append(filename)
-
-        filename_cs = ",".join(filenames) if filenames else None
-        # print(f"comma separated filenames: {filename_cs}")
-        return filename_cs
-
-    except Exception as e:
-        print(f"Failed to save files: {e}")
-        return None
-
-    except Exception as e:
-        print(f"Failed to save files: {e}")
-        return None
-
-
-def save_multi_request_files(request_files, sub_directory):
-    filenames = []
-    time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
-    try:
-        os.makedirs(os.path.join(app.config["UPLOADS"], sub_directory), exist_ok=True)
-        # request_file is werkzeug.datastructures.structures.ImmutableMultiDict
-        for key in request_files:
-            files = request_files.getlist(key)
-            print(f"key: {key}, files: {files}")
-
-            for file in files:
-                if file.filename:
-                    file.filename = secure_filename(file.filename)
-                    filename_parts = file.filename.rsplit(".", 1)
-                    if len(filename_parts) == 2:
-                        original_filename, filename_extension = filename_parts
-                        filename = f"{original_filename}_{time_stamp}_{len(filenames)+1}.{filename_extension}"
-                    else:
-                        filename = f"{file.filename}_{time_stamp}_{len(filenames)+1}"
-                    file_path = os.path.join(
-                        app.config["UPLOADS"], sub_directory, filename
-                    )
-                    file.save(file_path)
-                    filenames.append(filename)
-
-        return ",".join(filenames) if filenames else None
-
-    except Exception as e:
-        print(f"Failed to save files: {e}")
-        return None
-
-
-def get_add_station_form_data(form):
-    return {
-        "station_name": form.station_name.data,
-        "files": save_single_file(
-            form.station_img.data, sub_directory="station_resources"
-        ),  # Station Image upload
-        "comment": form.station_remarks.data,
-        "working_datetime": (
-            form.station_created_at.data.strftime("%Y-%m-%dT%H:%M")
-            if form.station_created_at.data
-            else None
-        ),
-        "station_location": form.station_location.data,
-    }
-
-
-def material_receiver_form_dict(form, filenames_cs):
-    materials = {"material_type": None, "common_data": None, "material_data": None}
-    materials["common_data"] = {
-        "received_from": form.get("received_from", "Unknown"),
-        "po_number": form.get("po_number", "Unknown"),
-        "date": form.get("date", "Unknown"),
-        "temperature": form.get("temperature", "Unknown"),
-        "humidity": form.get("humidity", "Unknown"),
-        "dew_point": calculate_dew_point(
-            form.get("temperature", "Unknown"), form.get("humidity", "Unknown")
-        ),
-        "station_id": int(form.get("station_name", "Unknown")),
-        "material_comment": form.get("material_comment", ""),
-        "img_url": None,
-        "files": filenames_cs,
-    }
-    material_data = {
-        "Sensor": None,
-        "FEH": None,
-        "SEH": None,
-        "Main Bridge": None,
-        "Stump Bridge": None,
-        "Glue": None,
-        "Kapton Strips": None,
-        "Optical Fibre": None,
-        "Bond Wire": None,
-        "Other": [],
-    }
-    materials["material_type"] = form.getlist("material_type[]")[0]
-    if form.getlist("material_type[]")[0] == "Glue":
-        materials["material_data"] = {
-            "material_ids": form.getlist("material_id[]"),
-            "expiry_dates": form.getlist("expiry_date[]"),
-        }
-    elif form.getlist("material_type[]")[0] == "Bond Wire":
-        materials["material_data"] = {
-            "material_ids": form.getlist("material_id[]"),
-            "expiry_dates": form.getlist("expiry_date[]"),
-            "spool_numbers": form.getlist("spool_number[]"),
-            "wedge_tool_numbers": form.getlist("wedge_tool_no[]"),
-        }
-    else:
-        materials["material_data"] = {"material_ids": form.getlist("material_id[]")}
-    return materials
-
-
-def get_dict_kapton_gluing_form(form):
-    filenames_cs = save_multi_files(
-        form.files.data, sub_directory="kapton_gluing_resources"
-    )
-    return {
-        "temp": form.temp.data,
-        "humidity": form.humidity.data,
-        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
-        "working_datetime": form.working_datetime.data.strftime("%Y-%m-%dT%H:%M"),
-        "sensor_id": form.sensor_id.data,
-        "sensor_position": form.sensor_position.data,
-        "sensor_orientation": form.sensor_orientation.data,
-        "cooling_point": int(form.cooling_point.data),
-        "part_A_batch_no": form.part_A_batch_no.data,
-        "part_B_batch_no": form.part_B_batch_no.data,
-        "glue_prepared_at": form.glue_prepared_at.data,
-        "kapton_long_strips": form.kapton_long_strips.data,
-        "kapton_short_strips": form.kapton_short_strips.data,
-        "jig_id": form.jig_id.data,
-        "station_id": int(form.station.data),
-        "files": filenames_cs,
-        "comment": form.comment.data,
-    }
-
-
-def get_dict_sensor_hv_tail_bonding_form(form):
-    filenames_cs = save_multi_files(
-        form.files.data, sub_directory="sensor_hv_tail_bonding_resources"
-    )
-    return {
-        "temp": form.temp.data,
-        "humidity": form.humidity.data,
-        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
-        "working_datetime": form.working_datetime.data.strftime("%Y-%m-%dT%H:%M"),
-        "sensor_id": form.sensor_id.data,
-        "jig_id": form.jig_id.data,
-        "bond_wire_id": form.bond_wire_id.data,
-        "wire_bonder_wedge_tool_id": form.wire_bonder_wedge_tool_id.data,
-        "station_id": form.station_id.data,
-        "comment": form.comment.data,
-        "files": filenames_cs,
-    }
-
-
-def get_dict_sensor_hv_tail_encapsulation_form(form):
-    filenames_cs = save_multi_files(
-        form.files.data, sub_directory="sensor_hv_tail_encapsulation_resources"
-    )
-    return {
-        "temp": form.temp.data,
-        "humidity": form.humidity.data,
-        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
-        "working_datetime": form.working_datetime.data.strftime("%Y-%m-%dT%H:%M"),
-        "sensor_id": form.sensor_id.data,
-        "jig_id": form.jig_id.data,
-        "glue_part_A_id": form.glue_part_A_id.data,
-        "glue_part_B_id": form.glue_part_B_id.data,
-        "glue_prepared_at": form.glue_prepared_at.data,
-        "station_id": form.station_id.data,
-        "comment": form.comment.data,
-        "files": filenames_cs,
-    }
-
-
-def get_dict_hv_form(form):
-    hv_csv_filename = save_single_file(
-        form.hv_csv.data, sub_directory="hv_form_resources"
-    )
-    filenames_cs = save_multi_files(form.files.data, sub_directory="hv_form_resources")
-    data_dict = {
-        "temp": form.temp.data,
-        "humidity": form.humidity.data,
-        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
-        "working_datetime": form.working_datetime.data.strftime("%Y-%m-%dT%H:%M"),
-        "sensor_id": form.sensor_id.data,
-        "station_id": int(form.station_id.data),
-        "hv_csv": hv_csv_filename,  # CSV file upload
-        "files": filenames_cs,  # Optional image upload
-        "comment": form.comment.data,
-    }
-    return data_dict
-
-
-def get_dict_iv_form(form):
-    iv_csv_filename = save_single_file(
-        form.iv_csv.data, sub_directory="iv_form_resources"
-    )
-    filenames_cs = save_multi_files(form.files.data, sub_directory="iv_form_resources")
-    data_dict = {
-        "temp": form.temp.data,
-        "humidity": form.humidity.data,
-        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
-        "working_datetime": form.working_datetime.data.strftime("%Y-%m-%dT%H:%M"),
-        "sensor_id": form.sensor_id.data,
-        "station_id": int(form.station.data),
-        "iv_csv": iv_csv_filename,  # CSV file upload
-        "files": filenames_cs,
-        "comment": form.comment.data,
-    }
-    return data_dict
-
-
-def get_dict_sensor_gluing_form(form):
-    module_id = form.module_id.data
-
-    is_valid_module_id = bool(re.match(r"^2S_18_[56]_NIS-1\d{4}$", module_id))
-    if not is_valid_module_id:
-        form.module_id.errors.append(f"Invalid id format. It should be of type 2S_18_C_NIS-1XXXX. While currently id is {module_id}. C is 5 or 6")
-        return None
-
-    filenames_cs = save_multi_files(
-        form.multi_file.data, sub_directory="sensor_gluing_resources"
-    )
-    data_dict = {
-        "temp": form.temp.data,
-        "humidity": form.humidity.data,
-        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
-        "working_datetime": (
-            form.working_datetime.data.strftime("%Y-%m-%dT%H:%M")
-            if form.working_datetime.data
-            else None
-        ),
-        "module_id": module_id,
-        "top_sensor_id": form.top_sensor_id.data,
-        "bottom_sensor_id": form.bottom_sensor_id.data,
-        "main_bridge_L_id": form.main_bridge_L_id.data,
-        "main_bridge_R_id": form.main_bridge_R_id.data,
-        "stump_bridge_seh_id": form.stump_bridge_seh_id.data,
-        "stump_bridge_gb_id": form.stump_bridge_gb_id.data,
-        "module_spacing": form.module_spacing.data,
-        "cooling_point": int(form.cooling_point.data),
-        "jig_id": form.jig_id.data,
-        "station_id": int(form.station_id.data),
-        "part_A_batch_no": form.part_A_batch_no.data,
-        "part_B_batch_no": form.part_B_batch_no.data,
-        "glue_prepared_at": form.glue_prepared_at.data,
-        "files": filenames_cs,
-        "comment": form.comment.data,
-    }
-    return data_dict
-
-
-def get_dict_needle_metrology(form):
-    data_dict = {
-        "temp": form.temp.data,
-        "humidity": form.humidity.data,
-        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
-        "working_datetime": (
-            form.working_datetime.data.strftime("%Y-%m-%dT%H:%M")
-            if form.working_datetime.data
-            else None
-        ),
-        "module_id": form.module_id.data,
-        "station_id": int(form.station_id.data),
-        "jig_id": form.jig_id.data,
-        "delta_x": form.delta_x.data,
-        "delta_y": form.delta_y.data,
-        "rotation": form.rotation.data,
-        "top_csv_file": save_single_file(
-            form.top_csv_file.data, sub_directory="needle_metrology_resources"
-        ),
-        "bottom_csv_file": save_single_file(
-            form.bottom_csv_file.data, sub_directory="needle_metrology_resources"
-        ),
-        "files": save_multi_files(
-            form.files.data, sub_directory="needle_metrology_resources"
-        ),
-        "comment": form.comment.data,
-    }
-    return data_dict
-
-
-def get_skeleton_form_data(form):
-    skeleton_id = (
-        "GB"
-        + dict(form.ground_balancer_id.choices)[int(form.ground_balancer_id.data)][-3:]
-        + "_FEHR"
-        + dict(form.feh_R_id.choices)[int(form.feh_R_id.data)][-3:]
-        + "_FEHL"
-        + dict(form.feh_L_id.choices)[int(form.feh_L_id.data)][-3:]
-    )
-    # print(skeleton_id)
-    return {
-        "temp": form.temp.data,
-        "humidity": form.humidity.data,
-        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
-        "working_datetime": (
-            form.working_datetime.data.strftime("%Y-%m-%dT%H:%M")
-            if form.working_datetime.data
-            else None
-        ),
-        "skeleton_id": skeleton_id,
-        "feh_L_id": form.feh_L_id.data,
-        "feh_R_id": form.feh_R_id.data,
-        "seh_id": form.seh_id.data,
-        "vtrx_id": form.vtrx_id.data,
-        "ground_balancer_id": form.ground_balancer_id.data,
-        "carrier_id": form.carrier_id.data,
-        "bending_tool_seh_id": form.bending_tool_seh_id.data,
-        "bending_tool_gb_id": form.bending_tool_gb_id.data,
-        "files": save_multi_files(
-            form.files.data, sub_directory="skeleton_test_resources"
-        ),
-        "comment": form.comment.data,
-    }
-
-
-def get_skeleton_test_form_data(form):
-    return {
-        "temp": form.temp.data,
-        "humidity": form.humidity.data,
-        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
-        "working_datetime": (
-            form.working_datetime.data.strftime("%Y-%m-%dT%H:%M")
-            if form.working_datetime.data
-            else None
-        ),
-        "skeleton_id": form.skeleton_id.data,
-        "station_id": int(form.station_id.data),
-        "gipht_version": form.gipht_version.data,
-        "arduino_yml_file": save_single_file(
-            form.arduino_yml_file.data, sub_directory="skeleton_test_resources"
-        ),
-        "lv_yml_file": save_single_file(
-            form.lv_yml_file.data, sub_directory="skeleton_test_resources"
-        ),
-        "root_file": save_single_file(
-            form.root_file.data, sub_directory="skeleton_test_resources"
-        ),
-        "files": save_multi_files(
-            form.files.data, sub_directory="skeleton_test_resources"
-        ),
-        "comment": form.comment.data,
-    }
-
-
-def get_hybrid_gluing_form_data(form):
-    filenames_cs = save_multi_files(
-        form.files.data, sub_directory="hybrid_gluing_resources"
-    )
-    return {
-        "temp": form.temp.data,
-        "humidity": form.humidity.data,
-        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
-        "working_datetime": (
-            form.working_datetime.data.strftime("%Y-%m-%dT%H:%M")
-            if form.working_datetime.data
-            else None
-        ),
-        "module_id": dict(form.module_id.choices)[int(form.module_id.data)],
-        "sensor_gluing_id": form.module_id.data,
-        "skeleton_id": form.skeleton_id.data,
-        "module_carrier_id": form.module_carrier_id.data,
-        "part_A_batch_no": form.part_A_batch_no.data,
-        "part_B_batch_no": form.part_B_batch_no.data,
-        "glue_prepared_at": form.glue_prepared_at.data,
-        "station_id": int(form.station_id.data),
-        "jig_id": form.jig_id.data,
-        "files": filenames_cs,
-        "comment": form.comment.data,
-    }
-
-
-def get_module_encapsulation_form_data(form):
-    return {
-        "temp": form.temp.data,
-        "humidity": form.humidity.data,
-        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
-        "working_datetime": (
-            form.working_datetime.data.strftime("%Y-%m-%dT%H:%M")
-            if form.working_datetime.data
-            else None
-        ),
-        "hybrid_gluing_id": form.hybrid_gluing_id.data,
-        "glue_part_A_id": form.glue_part_A_id.data,
-        "glue_part_B_id": form.glue_part_B_id.data,
-        "glue_prepared_at": form.glue_prepared_at.data,
-        "encapsulation_side": form.encapsulation_side.data,
-        "jig_id": form.jig_id.data,
-        "station_id": form.station_id.data,
-        "files": save_multi_files(
-            form.files.data, sub_directory="module_encapsulation_resources"
-        ),
-        "comment": form.comment.data,
-    }
-
-
-def get_module_encapsulation_glue_height_test_form_data(form):
-    return {
-        "temp": form.temp.data,
-        "humidity": form.humidity.data,
-        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
-        "working_datetime": (
-            form.working_datetime.data.strftime("%Y-%m-%dT%H:%M")
-            if form.working_datetime.data
-            else None
-        ),
-        "module_encapsulation_id": form.module_encapsulation_id.data,
-        "test_side": form.test_side.data,
-        "test_result": bool(form.test_result.data),
-        "jig_id": form.jig_id.data,
-        "files": save_multi_files(
-            form.files.data,
-            sub_directory="module_encapsulation_glue_height_test_resources",
-        ),
-        "comment": form.comment.data,
-    }
-
-
-def get_pull_test_form_data(form):
-    return {
-        "temp": form.temp.data,
-        "humidity": form.humidity.data,
-        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
-        "working_datetime": (
-            form.working_datetime.data.strftime("%Y-%m-%dT%H:%M")
-            if form.working_datetime.data
-            else None
-        ),
-        "hybrid_gluing_id": form.hybrid_gluing_id.data,
-        "station_id": form.station_id.data,
-        "jig_id": form.jig_id.data,
-        "quadrant": form.quadrant.data,
-        "excel_file": save_single_file(
-            form.excel_file.data, sub_directory="pull_test_resources"
-        ),
-        "files": save_multi_files(form.files.data, sub_directory="pull_test_resources"),
-        "comment": form.comment.data,
-    }
-
-
-def get_sensor_hv_tail_pull_test_form_data(form):
-    filenames_cs = save_multi_files(
-        form.multi_file.data, sub_directory="sensor_hv_tail_pull_test_resources"
-    )
-    excel_file = save_single_file(
-        form.excel_file.data, sub_directory="sensor_hv_tail_pull_test_resources"
-    )
-
-    return {
-        "temp": form.temp.data,
-        "humidity": form.humidity.data,
-        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
-        "working_datetime": (
-            form.working_datetime.data.strftime("%Y-%m-%dT%H:%M")
-            if form.working_datetime.data
-            else None
-        ),
-        "sensor_id": form.sensor_id.data,
-        "station_id": form.station_id.data,
-        "jig_id": form.jig_id.data,
-        "excel_file": excel_file,
-        "files": filenames_cs,
-        "comment": form.comment.data,
-    }
-
-
-def get_noise_test_Gipht_form_data(form):
-    return {
-        "temp": form.temp.data,
-        "humidity": form.humidity.data,
-        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
-        "working_datetime": (
-            form.working_datetime.data.strftime("%Y-%m-%dT%H:%M")
-            if form.working_datetime.data
-            else None
-        ),
-        "hybrid_gluing_id": form.hybrid_gluing_id.data,
-        "station_id": int(form.station_id.data),
-        "gipht_version": form.gipht_version.data,
-        "run_type": form.run_type.data,
-        "arduino_yml_file": save_single_file(
-            form.arduino_yml_file.data, sub_directory="noise_test_resources"
-        ),
-        "lv_yml_file": save_single_file(
-            form.lv_yml_file.data, sub_directory="noise_test_resources"
-        ),
-        "hv_yml_file": save_single_file(
-            form.hv_yml_file.data, sub_directory="noise_test_resources"
-        ),
-        "iv_yml_file": save_single_file(
-            form.iv_yml_file.data, sub_directory="noise_test_resources"
-        ),
-        "root_file": save_single_file(
-            form.root_file.data, sub_directory="noise_test_resources"
-        ),
-        "files": save_multi_files(
-            form.files.data, sub_directory="noise_test_resources"
-        ),
-        "comment": form.comment.data,
-    }
-
-
-def get_module_final_form_data(form):
-    module_name = dict(form.hybrid_gluing_id.choices)[int(form.hybrid_gluing_id.data)]
-    return {
-        "working_datetime": (
-            form.working_datetime.data.strftime("%Y-%m-%dT%H:%M")
-            if form.working_datetime.data
-            else None
-        ),
-        "module_name": module_name,
-        "hybrid_gluing_id": form.hybrid_gluing_id.data,
-        "files": save_multi_files(
-            form.files.data, sub_directory="module_final_resources"
-        ),
-        "comment": form.comment.data,
-    }
-
-
-def wire_bonding_form_dict(form):
-    return {
-        "hybrid_gluing_id": form.hybrid_gluing_id.data,
-        "station_id": form.station_id.data,
-        "temperature": form.temperature.data,
-        "dewpoint": calculate_dew_point(form.temperature.data, form.humidity.data),
-        "humidity": form.humidity.data,
-        "working_datetime": (
-            form.working_datetime.data.strftime("%Y-%m-%dT%H:%M")
-            if form.working_datetime.data
-            else None
-        ),
-        "files": save_multi_files(
-            form.files.data, sub_directory="wire_bonding_resources"
-        ),
-        "top_jig_id": form.top_jig_id.data,
-        "bottom_jig_id": form.bottom_jig_id.data,
-        "wire_bonder_wedge_tool_id": form.wire_bonder_wedge_tool_id.data,
-        "bond_wire_id": form.bond_wire_id.data,
-        "comment": form.comment.data,
-    }
-
-
-def burnin_form_dict(form):
-    data_dict = {
-        "temperature": form.get("temperature"),
-        "humidity": form.get("humidity"),
-        "dewPoint": form.get("dewPoint"),
-        "workingDate": form.get("workingDate"),
-        "station_name": form.get("station_id"),
-        "module_id": form.getlist("module_id_left[]")
-        + form.getlist("module_id_right[]"),
-        "comment": form.get("comments"),
-        "tracker_root_file": None,
-        "tracker_monitor_root_file": None,
-        "press_supply_root_file": None,
-        "burnnin_box_root_file": None,
-    }
-
-    if "Tracker ROOT File" in request.files:
-        tracker_root = request.files["Tracker ROOT File"]
-        if tracker_root:
-            data_dict["tracker_root_file"] = save_multi_request_files(
-                tracker_root, sub_directory="burnin_test_resources"
-            )
-
-    if "Tracker Monitor ROOT File" in request.files:
-        tracker_monitor_file = request.files["Tracker Monitor ROOT File"]
-        if tracker_monitor_file:
-            data_dict["tracker_monitor_root_file"] = save_multi_request_files(
-                tracker_monitor_file, sub_directory="burnin_test_resources"
-            )
-    if "Press Supply ROOT File" in request.files:
-        press_supply_file = request.files["Press Supply ROOT File"]
-        if press_supply_file:
-            data_dict["press_supply_root_file"] = save_multi_request_files(
-                press_supply_file, sub_directory="burnin_test_resources"
-            )
-
-    if "Press Supply ROOT File" in request.files:
-        burnin_box_file = request.files["Press Supply ROOT File"]
-        if burnin_box_file:
-            data_dict["burnnin_box_root_file"] = save_multi_request_files(
-                burnin_box_file, sub_directory="burnin_test_resources"
-            )
-
-    return data_dict
-
-
-def save_datetime_to_db(working_datetime):
-    working_datetime_value = working_datetime
-    if not working_datetime_value:
-        raise ValueError("The 'working_datetime' field is required.")
-    try:
-        if isinstance(working_datetime_value, str):
-            working_datetime_value = datetime.datetime.strptime(
-                working_datetime_value, "%Y-%m-%dT%H:%M"
-            )
-    except ValueError:
-        raise ValueError(
-            f"The 'working_datetime' must be in 'YYYY-MM-DD HH:MM' format. Current value: {working_datetime_value}"
-        )
-    new_record = DateTimeTable(working_datetime=working_datetime_value)
-    try:
-        db.session.add(new_record)
-        db.session.commit()
-        return new_record.id
-    except Exception as e:
-        db.session.rollback()
-        raise e
-
-
-def save_temp_humi_dew_to_db(temp_humi_dew_data: dict):
-    valid_fields = {column.name for column in TempHumiDewTable.__table__.columns}
-    filtered_data = {k: v for k, v in temp_humi_dew_data.items() if k in valid_fields}
-
-    temp_humi_dew_record = TempHumiDewTable(**filtered_data)
-
-    try:
-        db.session.add(temp_humi_dew_record)
-        db.session.commit()
-        return temp_humi_dew_record.id
-    except Exception as e:
-        db.session.rollback()
-        raise e
-
-
-def get_current_user_id():
-    if current_user.is_authenticated:
-        return current_user.id
-    else:
-        return None  # Or raise an exception if preferred
-
-
-def save_elog_to_db(
-    date_time_id, user_id, action, table_name, table_rows, remarks_material_receiver=""
-):
-    elog_record = ElogTable(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action=action,
-        table_name=table_name,
-        table_rows=table_rows,
-        remarks_material_receiver=remarks_material_receiver,
-    )
-    try:
-        db.session.add(elog_record)
-        db.session.commit()
-        return elog_record.id
-    except Exception as e:
-        db.session.rollback()
-        raise e
-
-
-def save_visual_data_to_db(form_dict, material_list):
-    visual_data = {
-        "files": form_dict.get("files", None),
-        "comment": form_dict.get("comment", ""),
-        "date_time_id": save_datetime_to_db(form_dict.get("working_datetime")),
-        "user_id": get_current_user_id(),
-        material_list[1]: form_dict.get("material_id"),
-        "station_id": form_dict.get("station"),
-        "temp_humi_dew_id": save_temp_humi_dew_to_db(
-            {
-                "temperature": form_dict.get("temp", 0.0),
-                "humidity": form_dict.get("humidity", 0.0),
-                "dew_point": calculate_dew_point(
-                    form_dict.get("temp", 0.0), form_dict.get("humidity", 0.0)
-                ),
-            }
-        ),
-        "valid": True,
-    }
-    print(visual_data["temp_humi_dew_id"])
-    print(save_datetime_to_db(form_dict.get("working_datetime")))
-    valid_fields = {column.name for column in material_list[3].__table__.columns}
-    print(valid_fields)
-    if material_list[1] not in valid_fields:
-        raise ValueError(
-            f"Invalid field name '{material_list[1]}' for table {material_list[3].__name__}"
-        )
-    filtered_data = {k: v for k, v in visual_data.items() if k in valid_fields}
-    visual_record = material_list[3](**filtered_data)
-
-    try:
-        db.session.add(visual_record)
-        db.session.commit()
-        return visual_record
-    except Exception as e:
-        db.session.rollback()
-        raise e
-
-
-def save_kapton_gluing_data(data_dict):
-    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
-    temp_humi_dew_id = save_temp_humi_dew_to_db(
-        {
-            "temperature": data_dict.get("temp", 0.0),
-            "dew_point": data_dict.get("dew_point", 0.0),
-            "humidity": data_dict.get("humidity", 0.0),
-        }
-    )
-    user_id = get_current_user_id()
-    kapton_gluing_record = KaptonGluingTable(
-        cooling_point=data_dict.get("cooling_point"),
-        files=data_dict.get("files"),
-        comment=data_dict.get("comment", ""),
-        glue_part_A_id=int(data_dict.get("part_A_batch_no")),  # Convert to int
-        glue_part_B_id=int(data_dict.get("part_B_batch_no")),  # Convert to int
-        glue_prepared_at=data_dict.get("glue_prepared_at"),
-        date_time_id=date_time_id,  # Ensure this is correctly set
-        user_id=user_id,  # Ensure this is correctly set
-        temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
-        sensor_id=int(data_dict.get("sensor_id")),  # Convert to int
-        kapton_long_strips_id=int(
-            data_dict.get("kapton_long_strips")
-        ),  # Convert to int
-        kapton_short_strips_id=int(
-            data_dict.get("kapton_short_strips")
-        ),  # Convert to int
-        jig_id=int(data_dict.get("jig_id")),  # Convert to int
-        station_id=int(data_dict.get("station_id")),  # Ensure correct type
-    )
-    try:
-        db.session.add(kapton_gluing_record)
-        db.session.commit()
-        update_record(
-            SensorTable,
-            kapton_gluing_record.sensor_id,
-            "sensor_position",
-            data_dict.get("sensor_position"),
-        )
-        update_record(
-            SensorTable,
-            kapton_gluing_record.sensor_id,
-            "sensor_orientation",
-            data_dict.get("sensor_orientation"),
-        )
-        save_elog_to_db(
-            date_time_id=date_time_id,
-            user_id=user_id,
-            action="added",
-            table_name=KaptonGluingTable.__tablename__,
-            table_rows=kapton_gluing_record.id,
-        )
-    except Exception as e:
-        db.session.rollback()
-        raise e
-
-
-def save_sensor_hv_tail_bonding_data(data_dict):
-    temp_humi_dew_id = save_temp_humi_dew_to_db(
-        {
-            "temperature": data_dict.get("temp", 0.0),
-            "dew_point": data_dict.get("dew_point", 0.0),
-            "humidity": data_dict.get("humidity", 0.0),
-        }
-    )
-
-    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
-    user_id = get_current_user_id()
-
-    sensor_hv_tail_bonding_record = SensorHVTailBondingTable(
-        temp_humi_dew_id=temp_humi_dew_id,
-        date_time_id=date_time_id,
-        sensor_id=int(data_dict.get("sensor_id")),
-        jig_id=int(data_dict.get("jig_id")),
-        bond_wire_id=int(data_dict.get("bond_wire_id")),
-        wire_bonder_wedge_tool_id=int(data_dict.get("wire_bonder_wedge_tool_id")),
-        station_id=int(data_dict.get("station_id")),
-        comment=data_dict.get("comment", ""),
-        files=data_dict.get("files", None),
-        user_id=user_id,
-    )
-    db.session.add(sensor_hv_tail_bonding_record)
-    db.session.commit()
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=SensorHVTailBondingTable.__tablename__,
-        table_rows=sensor_hv_tail_bonding_record.id,
-    )
-
-
-def save_sensor_hv_tail_encapsulation_data(data_dict):
-    temp_humi_dew_id = save_temp_humi_dew_to_db(
-        {
-            "temperature": data_dict.get("temp", 0.0),
-            "dew_point": data_dict.get("dew_point", 0.0),
-            "humidity": data_dict.get("humidity", 0.0),
-        }
-    )
-
-    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
-    user_id = get_current_user_id()
-
-    sensor_hv_tail_encapsulation_record = SensorHVTailEncapsulationTable(
-        comment=data_dict.get("comment", ""),
-        files=data_dict.get("files", None),
-        sensor_id=int(data_dict.get("sensor_id")),
-        jig_id=int(data_dict.get("jig_id")),
-        glue_part_A_id=int(data_dict.get("glue_part_A_id")),
-        glue_part_B_id=int(data_dict.get("glue_part_B_id")),
-        glue_prepared_at=data_dict.get("glue_prepared_at"),
-        station_id=int(data_dict.get("station_id")),
-        date_time_id=date_time_id,
-        temp_humi_dew_id=temp_humi_dew_id,
-        user_id=user_id,
-    )
-    db.session.add(sensor_hv_tail_encapsulation_record)
-    db.session.commit()
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=SensorHVTailEncapsulationTable.__tablename__,
-        table_rows=sensor_hv_tail_encapsulation_record.id,
-    )
-
-
-def save_hv_data(data_dict):
-    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
-    user_id = get_current_user_id()
-    temp_humi_dew_id = save_temp_humi_dew_to_db(
-        {
-            "temperature": data_dict.get("temp", 0.0),
-            "dew_point": data_dict.get("dew_point", 0.0),
-            "humidity": data_dict.get("humidity", 0.0),
-        }
-    )
-    hv_record = HVTable(
-        hv_csv=data_dict.get("hv_csv", None),
-        files=data_dict.get("files", None),  # Mapping 'image' to 'optional_file'
-        comment=data_dict.get("comment", ""),
-        date_time_id=date_time_id,
-        user_id=user_id,
-        station_id=int(data_dict.get("station_id")),
-        sensor_id=int(data_dict.get("sensor_id")),
-        temp_humi_dew_id=temp_humi_dew_id,
-    )
-
-    db.session.add(hv_record)
-    db.session.commit()
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=HVTable.__tablename__,
-        table_rows=hv_record.id,
-    )
-
-
-def save_iv_data(data_dict):
-    temp_humi_dew_id = save_temp_humi_dew_to_db(
-        {
-            "temperature": data_dict.get("temp", 0.0),
-            "dew_point": data_dict.get("dew_point", 0.0),
-            "humidity": data_dict.get("humidity", 0.0),
-        }
-    )
-    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
-    user_id = get_current_user_id()
-    iv_record = IVTable(
-        iv_csv=data_dict.get("iv_csv"),
-        files=data_dict.get("files"),
-        comment=data_dict.get("comment", ""),
-        date_time_id=date_time_id,
-        user_id=user_id,
-        sensor_id=int(data_dict.get("sensor_id")),
-        station_id=int(data_dict.get("station_id")),
-        temp_humi_dew_id=temp_humi_dew_id,
-    )
-
-    db.session.add(iv_record)
-    db.session.commit()
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=IVTable.__tablename__,
-        table_rows=iv_record.id,
-    )
-
-
-def save_sens_gluing(data_dict):
-    module_spacing = float(data_dict.get("module_spacing").replace("mm", ""))
-    temp_humi_dew_id = save_temp_humi_dew_to_db(
-        {
-            "temperature": data_dict.get("temp", 0.0),
-            "dew_point": data_dict.get("dew_point", 0.0),
-            "humidity": data_dict.get("humidity", 0.0),
-        }
-    )
-    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
-    user_id = get_current_user_id()
-    sensor_gluing_record = SensorGluingTable(
-        module_id=data_dict.get("module_id"),
-        module_spacing=module_spacing,
-        cooling_point=data_dict.get("cooling_point"),
-        files=data_dict.get("files"),
-        comment=data_dict.get("comment", ""),
-        bottom_sensor_id=int(data_dict.get("bottom_sensor_id")),  # Convert to int
-        top_sensor_id=int(data_dict.get("top_sensor_id")),  # Convert to int
-        main_bridge_L_id=int(data_dict.get("main_bridge_L_id")),  # Convert to int
-        main_bridge_R_id=int(data_dict.get("main_bridge_R_id")),  # Convert to int
-        stump_bridge_seh_id=int(data_dict.get("stump_bridge_seh_id")),  # Convert to int
-        stump_bridge_gb_id=int(data_dict.get("stump_bridge_gb_id")),  # Convert to int
-        jig_id=int(data_dict.get("jig_id")),  # Convert to int
-        station_id=int(data_dict.get("station_id")),  # Convert to int
-        glue_part_A_id=int(data_dict.get("part_A_batch_no")),  # Convert to int
-        glue_part_B_id=int(data_dict.get("part_B_batch_no")),  # Convert to int
-        glue_prepared_at=data_dict.get("glue_prepared_at"),
-        date_time_id=date_time_id,  # Ensure this is correctly set
-        user_id=user_id,  # Ensure this is correctly set
-        temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
-    )
-
-    db.session.add(sensor_gluing_record)  # Add record to session
-    db.session.commit()  # Commit transaction
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=SensorGluingTable.__tablename__,
-        table_rows=sensor_gluing_record.id,
-    )
-
-
-def save_needle_data(data_dict):
-    temp_humi_dew_id = save_temp_humi_dew_to_db(
-        {
-            "temperature": data_dict.get("temp", 0.0),
-            "dew_point": data_dict.get("dew_point", 0.0),
-            "humidity": data_dict.get("humidity", 0.0),
-        }
-    )
-    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
-    user_id = get_current_user_id()
-
-    needle_metrology_record = NeedleMetrologyTable(
-        user_id=user_id,  # Ensure this is correctly set
-        delta_x=float(data_dict.get("delta_x")),
-        delta_y=float(data_dict.get("delta_y")),
-        rotation=float(data_dict.get("rotation")),
-        top_csv_file=data_dict.get("top_csv_file"),
-        bottom_csv_file=data_dict.get("bottom_csv_file"),
-        files=data_dict.get("files"),
-        comment=data_dict.get("comment", ""),
-        date_time_id=date_time_id,  # Ensure this is correctly set
-        temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
-        sensor_gluing_id=int(data_dict.get("module_id")),  # Convert to int
-        jig_id=int(data_dict.get("jig_id")),  # Convert to int
-        station_id=int(data_dict.get("station_id")),  # Convert to int
-    )
-
-    db.session.add(needle_metrology_record)  # Add to session
-    db.session.commit()  # Commit transaction
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=NeedleMetrologyTable.__tablename__,
-        table_rows=needle_metrology_record.id,
-    )
-
-
-def save_skeleton_data(data_dict):
-    temp_humi_dew_id = save_temp_humi_dew_to_db(
-        {
-            "temperature": data_dict.get("temp", 0.0),
-            "dew_point": data_dict.get("dew_point", 0.0),
-            "humidity": data_dict.get("humidity", 0.0),
-        }
-    )
-    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
-    user_id = get_current_user_id()
-    skeleton_record = SkeletonTable(
-        skeleton_id=data_dict.get("skeleton_id"),
-        comment=data_dict.get("comment", ""),
-        feh_L_id=int(data_dict.get("feh_L_id")),
-        feh_R_id=int(data_dict.get("feh_R_id")),
-        seh_id=int(data_dict.get("seh_id")),
-        vtrx_id=int(data_dict.get("vtrx_id")),
-        ground_balancer_id=int(data_dict.get("ground_balancer_id")),
-        carrier_id=int(data_dict.get("carrier_id")),
-        bending_tool_seh_id=int(data_dict.get("bending_tool_seh_id")),
-        bending_tool_gb_id=int(data_dict.get("bending_tool_gb_id")),
-        files=data_dict.get("files"),
-        date_time_id=date_time_id,  # Ensure this is correctly set
-        temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
-        user_id=user_id,  # Ensure this is correctly set
-    )
-    db.session.add(skeleton_record)  # Add to session
-    db.session.commit()
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=SkeletonTable.__tablename__,
-        table_rows=skeleton_record.id,
-    )
-
-
-def save_skeleton_test_data(data_dict):
-    temp_humi_dew_id = save_temp_humi_dew_to_db(
-        {
-            "temperature": data_dict.get("temp", 0.0),
-            "dew_point": data_dict.get("dew_point", 0.0),
-            "humidity": data_dict.get("humidity", 0.0),
-        }
-    )
-    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
-    user_id = get_current_user_id()
-    skeleton_test_record = SkeletonTestTable(
-        skeleton_id=data_dict.get("skeleton_id"),
-        comment=data_dict.get("comment", ""),
-        station_id=int(data_dict.get("station_id")),
-        gipht_version=data_dict.get("gipht_version"),
-        arduino_yml_file=data_dict.get("arduino_yml_file"),
-        lv_yml_file=data_dict.get("lv_yml_file"),
-        root_file=data_dict.get("root_file"),
-        files=data_dict.get("files"),
-        date_time_id=date_time_id,  # Ensure this is correctly set
-        temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
-        user_id=user_id,  # Ensure this is correctly set
-    )
-    db.session.add(skeleton_test_record)  # Add to session
-    db.session.commit()
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=SkeletonTestTable.__tablename__,
-        table_rows=skeleton_test_record.id,
-    )
-
-
-def save_hybrid_gluing_data(data_dict):
-    temp_humi_dew_id = save_temp_humi_dew_to_db(
-        {
-            "temperature": data_dict.get("temp", 0.0),
-            "dew_point": data_dict.get("dew_point", 0.0),
-            "humidity": data_dict.get("humidity", 0.0),
-        }
-    )
-    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
-    user_id = get_current_user_id()
-    hybrid_gluing_record = HybridGluingTable(
-        files=data_dict.get("files", None),
-        comment=data_dict.get("comment", ""),
-        module_id=data_dict.get("module_id"),  # If module_id should be module_id
-        sensor_gluing_id=data_dict.get("sensor_gluing_id"),
-        skeleton_id=data_dict.get("skeleton_id"),
-        module_carrier_id=data_dict.get("module_carrier_id"),
-        glue_part_A_id=int(data_dict.get("part_A_batch_no", 0)),  # Convert to int
-        glue_part_B_id=int(data_dict.get("part_B_batch_no", 0)),  # Convert to int
-        glue_prepared_at=data_dict.get("glue_prepared_at"),
-        station_id=int(data_dict.get("station_id")),
-        jig_id=int(data_dict.get("jig_id")),
-        date_time_id=date_time_id,  # Ensure date_time_id is correctly set
-        temp_humi_dew_id=temp_humi_dew_id,  # Ensure tempid is correctly set
-        user_id=user_id,  # Ensure user_id is correctly set
-    )
-    db.session.add(hybrid_gluing_record)  # Add to session
-    db.session.commit()  # Commit transaction
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=HybridGluingTable.__tablename__,
-        table_rows=hybrid_gluing_record.id,
-    )
-
-
-def save_module_encapsulation_data(data_dict):
-    temp_humi_dew_id = save_temp_humi_dew_to_db(
-        {
-            "temperature": data_dict.get("temp", -999),
-            "dew_point": data_dict.get("dew_point", -999),
-            "humidity": data_dict.get("humidity", -999),
-        }
-    )
-
-    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
-    user_id = get_current_user_id()
-
-    # Create a new database entry for Module Encapsulation
-    module_encapsulation_record = ModuleEncapsulationTable(
-        temp_humi_dew_id=temp_humi_dew_id,
-        date_time_id=date_time_id,
-        user_id=user_id,
-        hybrid_gluing_id=int(data_dict.get("hybrid_gluing_id")),
-        glue_part_A_id=int(data_dict.get("glue_part_A_id")),
-        glue_part_B_id=int(data_dict.get("glue_part_B_id")),
-        glue_prepared_at=data_dict.get("glue_prepared_at"),
-        encapsulation_side=data_dict.get("encapsulation_side"),
-        jig_id=int(data_dict.get("jig_id")),
-        station_id=int(data_dict.get("station_id")),
-        files=data_dict.get("files"),
-        comment=data_dict.get("comment"),
-    )
-
-    # Add to session and commit
-    db.session.add(module_encapsulation_record)
-    db.session.commit()  # Commit transaction
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=ModuleEncapsulationTable.__tablename__,
-        table_rows=module_encapsulation_record.id,
-    )
-
-
-def save_module_encapsulation_glue_height_test_data(data_dict):
-    temp_humi_dew_id = save_temp_humi_dew_to_db(
-        {
-            "temperature": data_dict.get("temp", -999),
-            "dew_point": data_dict.get("dew_point", -999),
-            "humidity": data_dict.get("humidity", -999),
-        }
-    )
-
-    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
-    user_id = get_current_user_id()
-
-    # Create a new database entry for Module Encapsulation
-    module_encapsulation_glue_height_test_record = (
-        ModuleEncapsulationGlueHeightTestTable(
-            temp_humi_dew_id=temp_humi_dew_id,
-            date_time_id=date_time_id,
-            user_id=user_id,
-            module_encapsulation_id=int(data_dict.get("module_encapsulation_id")),
-            test_side=data_dict.get("test_side"),
-            test_passed=bool(data_dict.get("test_passed")),
-            jig_id=int(data_dict.get("jig_id")),
-            files=data_dict.get("files"),
-            comment=data_dict.get("comment"),
-        )
-    )
-
-    # Add to session and commit
-    db.session.add(module_encapsulation_glue_height_test_record)
-    db.session.commit()  # Commit transaction
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=ModuleEncapsulationGlueHeightTestTable.__tablename__,
-        table_rows=module_encapsulation_glue_height_test_record.id,
-    )
-
-
-def save_pull_test_data(data_dict):
-    temp_humi_dew_id = save_temp_humi_dew_to_db(
-        {
-            "temperature": data_dict.get("temp", 0.0),
-            "dew_point": data_dict.get("dew_point", 0.0),
-            "humidity": data_dict.get("humidity", 0.0),
-        }
-    )
-
-    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
-    user_id = get_current_user_id()
-
-    pull_test_record = PullTestTable(
-        temp_humi_dew_id=temp_humi_dew_id,
-        date_time_id=date_time_id,
-        hybrid_gluing_id=int(data_dict.get("hybrid_gluing_id")),
-        station_id=int(data_dict.get("station_id")),
-        jig_id=int(data_dict.get("jig_id")),
-        comment=data_dict.get("comment"),
-        quadrant=data_dict.get("quadrant"),
-        excel_file=data_dict.get("excel_file"),
-        files=data_dict.get("files"),
-        user_id=user_id,
-    )
-
-    # Add to session and commit
-    db.session.add(pull_test_record)
-    db.session.commit()  # Commit transaction
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=PullTestTable.__tablename__,
-        table_rows=pull_test_record.id,
-    )
-
-
-def save_sensor_hv_tail_pull_test_data(data_dict):
-    temp_humi_dew_id = save_temp_humi_dew_to_db(
-        {
-            "temperature": data_dict.get("temp", 0.0),
-            "dew_point": data_dict.get("dew_point", 0.0),
-            "humidity": data_dict.get("humidity", 0.0),
-        }
-    )
-
-    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
-    user_id = get_current_user_id()
-    pull_test_record = SensorHVTailPullTestTable(
-        temp_humi_dew_id=temp_humi_dew_id,
-        date_time_id=date_time_id,
-        sensor_id=int(data_dict.get("sensor_id")),
-        station_id=data_dict.get("station_id"),
-        jig_id=data_dict.get("jig_id"),
-        comment=data_dict.get("comment"),
-        files=data_dict.get("files"),
-        excel_file=data_dict.get("excel_file"),
-        user_id=user_id,
-    )
-
-    # Add to session and commit
-    db.session.add(pull_test_record)
-    db.session.commit()  # Commit transaction
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=SensorHVTailPullTestTable.__tablename__,
-        table_rows=pull_test_record.id,
-    )
-
-
-def save_wire_bonding_data(data_dict):
-    temp_humi_dew_id = save_temp_humi_dew_to_db(
-        {
-            "temperature": data_dict.get("temperature", 0.0),
-            "dew_point": data_dict.get("dewpoint", 0.0),
-            "humidity": data_dict.get("humidity", 0.0),
-        }
-    )
-
-    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
-    user_id = get_current_user_id()
-
-    wire_bonding_record = WireBondingTable(
-        hybrid_gluing_id=data_dict.get("hybrid_gluing_id"),
-        station_id=data_dict.get("station_id"),
-        temp_humi_dew_id=temp_humi_dew_id,
-        date_time_id=date_time_id,
-        comment=data_dict.get("comment"),
-        files=data_dict.get("files"),
-        top_jig_id=data_dict.get("top_jig_id"),
-        bottom_jig_id=data_dict.get("bottom_jig_id"),
-        bond_wire_id=data_dict.get("bond_wire_id"),
-        wire_bonder_wedge_tool_id=data_dict.get("wire_bonder_wedge_tool_id"),
-        user_id=user_id,
-    )
-
-    db.session.add(wire_bonding_record)
-    db.session.commit()
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=WireBondingTable.__tablename__,
-        table_rows=wire_bonding_record.id,
-    )
-
-
-def save_noise_Gipht_data(data_dict):
-    temp_humi_dew_id = save_temp_humi_dew_to_db(
-        {
-            "temperature": data_dict.get("temp", -999),
-            "dew_point": data_dict.get("dew_point", -999),
-            "humidity": data_dict.get("humidity", -999),
-        }
-    )
-    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
-    user_id = get_current_user_id()
-    noise_test_Gipht_record = NoiseTestGiphtTable(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        temp_humi_dew_id=temp_humi_dew_id,
-        hybrid_gluing_id=data_dict.get("hybrid_gluing_id"),
-        station_id=data_dict.get("station_id"),
-        gipht_version=data_dict.get("gipht_version"),
-        run_type=data_dict.get("run_type"),
-        comment=data_dict.get("comment"),
-        files=data_dict.get("files"),
-        root_file=data_dict.get("root_file"),
-        arduino_yml_file=data_dict.get("arduino_yml_file"),
-        hv_yml_file=data_dict.get("hv_yml_file"),
-        lv_yml_file=data_dict.get("lv_yml_file"),
-        iv_yml_file=data_dict.get("iv_yml_file"),
-    )
-    db.session.add(noise_test_Gipht_record)
-    db.session.commit()
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=NoiseTestGiphtTable.__tablename__,
-        table_rows=noise_test_Gipht_record.id,
-    )
-
-
-def save_module_final_data(data_dict):
-    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
-    user_id = get_current_user_id()
-    module_final_record = ModuleFinalTable(
-        module_name=data_dict.get("module_name"),
-        # "working_datetime" is string convert to datetime and get date
-        production_date=datetime.datetime.strptime(
-            data_dict.get("working_datetime"), "%Y-%m-%dT%H:%M"
-        ).date(),
-        files=data_dict.get("files"),
-        comment=data_dict.get("comment"),
-        user_id=user_id,
-        date_time_id=date_time_id,
-        hybrid_gluing_id=data_dict.get("hybrid_gluing_id"),
-    )
-    db.session.add(module_final_record)
-    db.session.commit()
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=ModuleFinalTable.__tablename__,
-        table_rows=module_final_record.id,
-    )
-
-
-def save_station_to_db(form_dict):
-    date_time_id = save_datetime_to_db(form_dict["working_datetime"])
-    user_id = get_current_user_id()
-    station_record = StationTable(
-        station_name=form_dict["station_name"],
-        station_location=form_dict["station_location"],
-        files=form_dict["files"],
-        comment=form_dict["comment"],
-        user_id=user_id,
-        date_time_id=date_time_id,
-    )
-
-    try:
-        db.session.add(station_record)
-        db.session.commit()
-
-        save_elog_to_db(
-            date_time_id=date_time_id,
-            user_id=user_id,
-            action="added",
-            table_name=StationTable.__tablename__,
-            table_rows=station_record.id,
-        )
-    except Exception as e:
-        db.session.rollback()
-        raise e
-
-
-def save_material_receiving_data_to_db(form_data_dict):
-    received_datetime_value = form_data_dict["common_data"].get("date")
-    if received_datetime_value:
-        try:
-            received_datetime_value = datetime.datetime.strptime(
-                received_datetime_value, "%Y-%m-%dT%H:%M"
-            )
-        except ValueError:
-            raise ValueError(
-                f"The 'received_date' must be in 'YYYY-MM-DD HH:MM AM' format. Current input: {received_datetime_value}"
-            )
-    else:
-        raise ValueError("The 'received_date' field is required.")
-    date_time_id = save_datetime_to_db(form_data_dict["common_data"]["date"])
-    user_id = get_current_user_id()
-    material_data = {
-        "received_from": form_data_dict["common_data"]["received_from"],
-        "po_number": form_data_dict["common_data"]["po_number"],
-        "material_name": form_data_dict["material_type"],
-        "files": form_data_dict["common_data"]["files"],
-        "comment": form_data_dict["common_data"]["material_comment"],
-        "user_id": user_id,
-        "date_time_id": date_time_id,
-        "temp_humi_dew_id": save_temp_humi_dew_to_db(
-            {
-                "temperature": (
-                    form_data_dict["common_data"]["temperature"]
-                    if form_data_dict["common_data"]["temperature"]
-                    else -999
-                ),
-                "dew_point": calculate_dew_point(
-                    form_data_dict["common_data"]["temperature"],
-                    form_data_dict["common_data"]["humidity"],
-                ),
-                "humidity": (
-                    form_data_dict["common_data"]["humidity"]
-                    if form_data_dict["common_data"]["humidity"]
-                    else -999
-                ),
-            }
-        ),
-        "station_id": form_data_dict["common_data"]["station_id"],
-        "valid": True,
-    }
-    print(material_data)
-    valid_fields = {
-        column.name for column in MaterialReceivingCommonTable.__table__.columns
-    }
-    filtered_data = {k: v for k, v in material_data.items() if k in valid_fields}
-    material_record = MaterialReceivingCommonTable(**filtered_data)
-    try:
-        db.session.add(material_record)
-        db.session.commit()
-        material_common_id = material_record.id
-        materials = None
-        if form_data_dict["material_type"] == "Sensor":
-            materials = [
-                SensorTable(
-                    sensor_id=sensor_id,
-                    sensor_position=None,
-                    sensor_orientation=None,
-                    material_receiver_common_id=material_common_id,
-                )
-                for sensor_id in form_data_dict["material_data"]["material_ids"]
-            ]
-
-        elif form_data_dict["material_type"] == "FEH":
-            materials = [
-                FEHTable(
-                    feh_id=feh_id,
-                    material_receiver_common_id=material_common_id,
-                )
-                for feh_id in form_data_dict["material_data"]["material_ids"]
-            ]
-
-        elif form_data_dict["material_type"] == "SEH":
-            materials = [
-                SEHTable(
-                    seh_id=seh_id,
-                    material_receiver_common_id=material_common_id,
-                )
-                for seh_id in form_data_dict["material_data"]["material_ids"]
-            ]
-
-        elif form_data_dict["material_type"] == "VTRx":
-            materials = [
-                VTRxTable(
-                    vtrx_id=vtrx_id,
-                    material_receiver_common_id=material_common_id,
-                )
-                for vtrx_id in form_data_dict["material_data"]["material_ids"]
-            ]
-
-        elif form_data_dict["material_type"] == "Module Carrier":
-            materials = [
-                ModuleCarrierTable(
-                    module_carrier_id=module_carrier_id,
-                    material_receiver_common_id=material_common_id,
-                )
-                for module_carrier_id in form_data_dict["material_data"]["material_ids"]
-            ]
-
-        elif form_data_dict["material_type"] == "Ground Balancer":
-            materials = [
-                GroundBalancerTable(
-                    ground_balancer_id=ground_balancer_id,
-                    material_receiver_common_id=material_common_id,
-                )
-                for ground_balancer_id in form_data_dict["material_data"][
-                    "material_ids"
-                ]
-            ]
-
-        elif form_data_dict["material_type"] == "Jig":
-            materials = [
-                JigTable(
-                    name=jig_name,
-                    material_receiver_common_id=material_common_id,
-                    user_id=get_current_user_id(),
-                )
-                for jig_name in form_data_dict["material_data"]["material_ids"]
-            ]
-
-        elif form_data_dict["material_type"] == "Main Bridge":
-            materials = [
-                MainBridgeTable(
-                    main_bridge_id=bridge_id,
-                    material_receiver_common_id=material_common_id,
-                )
-                for bridge_id in form_data_dict["material_data"]["material_ids"]
-            ]
-
-        elif form_data_dict["material_type"] == "Stump Bridge":
-            materials = [
-                StumpBridgeTable(
-                    stump_bridge_id=stump_id,
-                    material_receiver_common_id=material_common_id,
-                )
-                for stump_id in form_data_dict["material_data"]["material_ids"]
-            ]
-
-        elif form_data_dict["material_type"] == "Kapton Strips":
-            materials = [
-                KaptonStripsTable(
-                    kapton_id=kapton_id,
-                    material_receiver_common_id=material_common_id,
-                )
-                for kapton_id in form_data_dict["material_data"]["material_ids"]
-            ]
-
-        elif form_data_dict["material_type"] == "Glue":
-            materials = [
-                GlueTable(
-                    glue_batch_id=glue_id,
-                    expiry_date=datetime.datetime.strptime(
-                        expiry_date, "%Y-%m-%d"
-                    ).date(),
-                    material_receiver_common_id=material_common_id,
-                )
-                for glue_id, expiry_date in zip(
-                    form_data_dict["material_data"]["material_ids"],
-                    form_data_dict["material_data"]["expiry_dates"],
-                )
-            ]
-
-        elif form_data_dict["material_type"] == "Bond Wire":
-            materials = [
-                BondWireTable(
-                    expiry_date=datetime.datetime.strptime(
-                        expiry_date, "%Y-%m-%d"
-                    ).date(),
-                    spool_id=spool_id,
-                    material_receiver_common_id=material_common_id,
-                )
-                for spool_id, expiry_date in zip(
-                    form_data_dict["material_data"]["material_ids"],
-                    form_data_dict["material_data"]["expiry_dates"],
-                )
-            ]
-
-        elif form_data_dict["material_type"] == "Wire Bonder Wedge Tool":
-            materials = [
-                WireBonderWedgeToolTable(
-                    wedge_tool_id=wedge_tool_id,
-                    material_receiver_common_id=material_common_id,
-                )
-                for wedge_tool_id in form_data_dict["material_data"]["material_ids"]
-            ]
-
-        elif form_data_dict["material_type"] == "Other":
-            materials = [
-                OtherTable(
-                    material_id=other_id,
-                    material_receiver_common_id=material_common_id,
-                )
-                for other_id in form_data_dict["material_data"]["material_ids"]
-            ]
-
-        else:
-            print("Unknown material type")
-
-        if materials:
-            db.session.add_all(materials)
-            db.session.commit()
-            print("Materials added")
-            from_id = materials[0].id
-            to_id = materials[-1].id
-            print(f"Form ID: {from_id}, To ID: {to_id}")
-            save_elog_to_db(
-                date_time_id=date_time_id,
-                user_id=user_id,
-                action="added",
-                table_name=material_record.__tablename__,
-                table_rows=material_record.id,
-                remarks_material_receiver=f"{len(materials)} {form_data_dict['material_type']} {from_id} - {to_id}",
-            )
-
-    except Exception as e:
-        db.session.rollback()
-        raise e
-
-
-def save_burnin_test_data(data_dict):
-    working_datetime = data_dict.get("workingDate")
-    if not working_datetime:
-        raise ValueError("Working date is required!")
-    temp_humi_dew_id = save_temp_humi_dew_to_db(
-        {
-            "temperature": float(data_dict.get("temperature", -999)),
-            "dew_point": float(data_dict.get("dewPoint", -999)),
-            "humidity": float(data_dict.get("humidity", -999)),
-        }
-    )
-
-    date_time_id = save_datetime_to_db(working_datetime)
-    user_id = get_current_user_id()
-
-    module_id = (
-        int(data_dict["module_id"][0])
-        if isinstance(data_dict["module_id"], list)
-        else int(data_dict["module_id"])
-    )
-
-    # Create a new BurninTestTable record
-    burnin_test_record = BurninTestTable(
-        tracker_monitor_root_file=data_dict.get("tracker_monitor_root_file", None),
-        tracker_root_file=data_dict.get("tracker_root_file", None),
-        press_supply_root_file=data_dict.get("press_supply_root_file", None),
-        burnin_box_root_file=data_dict.get("burnnin_box_root_file", None),
-        comment=data_dict.get("comment", ""),
-        all_module=str(data_dict["module_id"]),
-        user_id=user_id,  # Function to fetch current user ID
-        date_time_id=date_time_id,
-        temp_humi_dew_id=temp_humi_dew_id,
-        hybri_gluing_id=module_id,  # Hybrid gluing foreign key
-        station_id=int(data_dict.get("station_id", 0)),  # Convert station name to ID
-    )
-
-    # Add to session and commit
-    db.session.add(burnin_test_record)
-    db.session.commit()
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=BurninTestTable.__tablename__,
-        table_rows=burnin_test_record.id,
-    )
-
-    return burnin_test_record
-
-
-def update_record(model, primary_id, field_name, new_value):
-    try:
-        record = db.session.get(model, primary_id)
-        if not record:
-            return None
-        if not hasattr(record, field_name):
-            raise AttributeError(
-                f"Field '{field_name}' does not exist in {model.__name__}"
-            )
-
-        setattr(record, field_name, new_value)
-        db.session.commit()
-        return record
-    except Exception as e:
-        db.session.rollback()
-        raise e
-
-
 @app.route("/edit_entry/<workflow_name>/<int:entry_id>", methods=["GET", "POST"])
 def edit_entry(workflow_name, entry_id):
-
     model_class = workflow_model_map.get(workflow_name)
     if not model_class:
         flash(f"Workflow '{workflow_name}' not recognized.", "danger")
@@ -3462,7 +1554,6 @@ def edit_entry(workflow_name, entry_id):
             table_rows=entry.id,
         )
 
-
         flash(f"{workflow_name} entry updated successfully!", "success")
         return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
 
@@ -3471,9 +1562,576 @@ def edit_entry(workflow_name, entry_id):
     )
 
 
+@app.route("/preview_sensor_iv/<int:entry_id>/<date_time>/<sensor_name>/<temp>/<rh>", methods=["GET", "POST"])
+def preview_sensor_iv(entry_id, date_time, sensor_name, temp, rh):
+    from format_py4db.IVcsvProbeStation import IVcsvProbeStation
+
+    entry = db.session.get(IVTable, entry_id)
+    IVFile = os.path.join(IV_UPLOAD_FOLDER, entry.iv_csv)
+    # Store necessary info in session for confirmation step
+    session["pending_upload_sensor_iv"] = {
+        "entry_id": entry_id,
+        "date_time": date_time,
+        "sensor_name": sensor_name,
+        "temp": temp,
+        "rh": rh,
+        "iv_file": IVFile
+    }
+
+    dca_dict = IVcsvProbeStation(
+        IVFile=IVFile,
+        SensorName=sensor_name,
+        temp=temp,
+        rh=rh,
+        logDirectory=DCA_LOGS_SENSOR_IV,
+    )
+
+    with open(dca_dict["csvFile"], "r") as f:
+        csv_data = f.read()
+
+    return render_template("confirm_dca_upload_with_comment.html", dca_dict=dca_dict, csv_data=csv_data, confirm_endpoint="confirm_sensor_iv_upload")
+
+
+@app.route("/confirm_sensor_iv_upload", methods=["POST"])
+def confirm_sensor_iv_upload():
+    data = session.pop("pending_upload_sensor_iv", None)
+    if not data:
+        flash("No pending DCA upload found.")
+        return redirect(url_for("workflow_viewer_route", workflow_name="Sensor IV Test"))
+
+    from format_py4db.IVcsvProbeStation import IVcsvProbeStation
+
+    dca_comment = request.form.get("dca_comment")
+
+    dca_dict = IVcsvProbeStation(
+        IVFile=data["iv_file"],
+        SensorName=data["sensor_name"],
+        temp=data["temp"],
+        rh=data["rh"],
+        logDirectory=DCA_LOGS_SENSOR_IV,
+        comment=dca_comment,
+        upload=True,
+    )
+
+    upload_successful = is_success(dca_dict["logFile"])
+
+    user_id = get_current_user_id()
+    current_datetime = datetime.datetime.now()
+    save_elog_to_db(
+        date_time_id=save_datetime_to_db(current_datetime),
+        user_id=user_id,
+        action="Successful DCA upload" if upload_successful else "Failed DCA upload",
+        table_name=IVTable.__tablename__,
+        table_rows=data["entry_id"],
+    )
+
+
+    if upload_successful:
+        update_record(IVTable, data["entry_id"], "dca_upload_flag", True)
+
+    all_entry = IVTable.query.get(data["entry_id"])
+    prior_dca_logfiles = all_entry.dca_logfiles
+    new_dca_logfiles = (
+        prior_dca_logfiles
+        + ","
+        + dca_dict["logFile"].replace(f"{DCA_LOGS_SENSOR_IV}/", "")
+        if prior_dca_logfiles
+        else dca_dict["logFile"].replace(f"{DCA_LOGS_SENSOR_IV}/", "")
+    )
+
+
+    update_record(IVTable, data["entry_id"], "dca_logfiles", new_dca_logfiles)
+    if upload_successful:
+        flash(f"DCA upload successful for sensor {data['sensor_name']}", "success")
+    else:
+        flash(f"DCA upload failed for sensor {data['sensor_name']}", "danger")
+
+    return redirect(url_for("workflow_viewer_route", workflow_name="Sensor IV Test"))
+
+
+@app.route(
+    "/preview_sensor_gluing/<int:entry_id>/<module_id>/<top_sensor_name>/<top_sensor_orientation>/<bottom_sensor_name>/<bottom_sensor_orientation>/",
+    methods=["GET", "POST"],
+)
+def preview_sensor_gluing(
+    entry_id,
+    module_id,
+    top_sensor_name,
+    top_sensor_orientation,
+    bottom_sensor_name,
+    bottom_sensor_orientation,
+):
+    from format_py4db.sensorGluing import sensorGluing
+
+    # Store necessary info in session for confirmation step
+    session["pending_upload_sensor_gluing"] = {
+        "entry_id": entry_id,
+        "module_id": module_id,
+        "top_sensor": top_sensor_name,
+        "top_orientation": top_sensor_orientation,
+        "bottom_sensor": bottom_sensor_name,
+        "bottom_orientation": bottom_sensor_orientation,
+    }
+
+    dca_dict = sensorGluing(
+        moduleName=module_id,
+        topSensor=top_sensor_name,
+        topSensorOrientation=top_sensor_orientation,
+        bottomSensor=bottom_sensor_name,
+        bottomSensorOrientation=bottom_sensor_orientation,
+        logDirectory=DCA_LOGS_SENSOR_GLUING,
+    )
+
+    with open(dca_dict["csvFile"], "r") as f:
+        csv_data = f.read()
+
+    return render_template(
+        "confirm_dca_upload.html", dca_dict=dca_dict, csv_data=csv_data, confirm_endpoint="confirm_sensor_gluing_upload"
+    )
+
+
+@app.route("/confirm_sensor_gluing_upload", methods=["POST"])
+def confirm_sensor_gluing_upload():
+    data = session.pop("pending_upload_sensor_gluing", None)
+    if not data:
+        flash("No pending DCA upload found.")
+        return redirect(url_for("workflow_viewer_route", workflow_name="Sensor Gluing"))
+
+    from format_py4db.sensorGluing import sensorGluing
+
+    dca_dict = sensorGluing(
+        moduleName=data["module_id"],
+        topSensor=data["top_sensor"],
+        topSensorOrientation=data["top_orientation"],
+        bottomSensor=data["bottom_sensor"],
+        bottomSensorOrientation=data["bottom_orientation"],
+        logDirectory=DCA_LOGS_SENSOR_GLUING,
+        upload=True,
+    )
+
+    upload_successful = is_success(dca_dict["logFile"])
+
+    user_id = get_current_user_id()
+    current_datetime = datetime.datetime.now()
+    save_elog_to_db(
+        date_time_id=save_datetime_to_db(current_datetime),
+        user_id=user_id,
+        action="Successful DCA upload" if upload_successful else "Failed DCA upload",
+        table_name=SensorGluingTable.__tablename__,
+        table_rows=data["entry_id"],
+    )
+
+    if upload_successful:
+        update_record(SensorGluingTable, data["entry_id"], "dca_upload_flag", True)
+
+    all_entry = SensorGluingTable.query.get(data["entry_id"])
+    prior_dca_logfiles = all_entry.dca_logfiles
+    new_dca_logfiles = (
+        prior_dca_logfiles
+        + ","
+        + dca_dict["logFile"].replace(f"{DCA_LOGS_SENSOR_GLUING}/", "")
+        if prior_dca_logfiles
+        else dca_dict["logFile"].replace(f"{DCA_LOGS_SENSOR_GLUING}/", "")
+    )
+
+    update_record(SensorGluingTable, data["entry_id"], "dca_logfiles", new_dca_logfiles)
+    if upload_successful:
+        flash(f"DCA upload successful for module {data['module_id']}", "success")
+    else:
+        flash(f"DCA upload failed for module {data['module_id']}", "danger")
+    return redirect(url_for("workflow_viewer_route", workflow_name="Sensor Gluing"))
+
+
+@app.route("/preview_needle_metrology/<int:entry_id>/<module_id>/<date_time>/<station>", methods=["GET", "POST"])
+def preview_needle_metrology(entry_id, module_id, date_time, station):
+    from format_py4db.moduleMetrology import moduleMetrology
+
+    all_entry = NeedleMetrologyTable.query.get(entry_id)
+
+    session["pending_upload_needle_metrology"] = {
+        "entry_id": entry_id,
+        "module_id": module_id,
+        "date_time": date_time + ":00",
+        "station": station,
+        "rotation": all_entry.rotation,
+        "delta_x": all_entry.delta_x,
+        "delta_y": all_entry.delta_y,
+    }
+
+    print(session["pending_dca_upload"])
+
+    dca_dict = moduleMetrology(
+        moduleName=module_id,
+        dateTime=date_time + ":00",
+        station=station,
+        rotation=all_entry.rotation,
+        deltaX=all_entry.delta_x,
+        deltaY=all_entry.delta_y,
+        logDirectory=DCA_LOGS_MODULE_METROLOGY,
+    )
+
+    with open(dca_dict["csvFile"], "r") as f:
+        csv_data = f.read()
+
+    return render_template(
+        "confirm_dca_upload_with_comment.html", dca_dict=dca_dict, csv_data=csv_data, confirm_endpoint="confirm_needle_metrology_upload"
+    )
+
+
+@app.route("/confirm_needle_metrology_upload", methods=["POST"])
+def confirm_needle_metrology_upload():
+    data = session.pop("pending_upload_needle_metrology", None)
+    if not data:
+        flash("No pending DCA upload found.")
+        return redirect(url_for("workflow_viewer_route", workflow_name="Needle Metrology"))
+
+    from format_py4db.moduleMetrology import moduleMetrology
+
+    dca_comment = request.form.get("dca_comment")
+
+    dca_dict = moduleMetrology(
+        moduleName=data["module_id"],
+        dateTime=data["date_time"],
+        station=data["station"],
+        rotation=data["rotation"],
+        deltaX=data["delta_x"],
+        deltaY=data["delta_y"],
+        logDirectory=DCA_LOGS_MODULE_METROLOGY,
+        comment=dca_comment,
+        upload=True,
+    )
+
+    upload_successful = is_success(dca_dict["logFile"])
+
+    user_id = get_current_user_id()
+    current_datetime = datetime.datetime.now()
+    save_elog_to_db(
+        date_time_id=save_datetime_to_db(current_datetime),
+        user_id=user_id,
+        action="Successful DCA upload" if upload_successful else "Failed DCA upload",
+        table_name=NeedleMetrologyTable.__tablename__,
+        table_rows=data["entry_id"],
+    )
+
+    if upload_successful:
+        update_record(NeedleMetrologyTable, data["entry_id"], "dca_upload_flag", True)
+
+    all_entry = NeedleMetrologyTable.query.get(data["entry_id"])
+    prior_dca_logfiles = all_entry.dca_logfiles
+    new_dca_logfiles = (
+        prior_dca_logfiles
+        + ","
+        + dca_dict["logFile"].replace(f"{DCA_LOGS_MODULE_METROLOGY}/", "")
+        if prior_dca_logfiles
+        else dca_dict["logFile"].replace(f"{DCA_LOGS_MODULE_METROLOGY}/", "")
+    )
+
+    update_record(NeedleMetrologyTable, data["entry_id"], "dca_logfiles", new_dca_logfiles)
+    if upload_successful:
+        flash(f"DCA upload successful for module {data['module_id']}", "success")
+    else:
+        flash(f"DCA upload failed for module {data['module_id']}", "danger")
+
+    return redirect(url_for("workflow_viewer_route", workflow_name="Needle Metrology"))
+
+
+@app.route("/preview_hybrid_gluing/<int:entry_id>/<module_id>/<feh_right>/<feh_left>/<seh>/<vtrx>/<carrier>", methods=["GET", "POST"])
+def preview_hybrid_gluing(entry_id, module_id, feh_right, feh_left, seh, vtrx, carrier):
+    from format_py4db.hybridGluing import hybridGluing
+
+    session["pending_upload_hybrid_gluing"] = {
+        "entry_id": entry_id,
+        "module_id": module_id,
+        "feh_right": feh_right,
+        "feh_left": feh_left,
+        "seh": seh,
+        "vtrx": vtrx,
+        "carrier": carrier,
+    }
+
+    dca_dict = hybridGluing(
+        moduleName=module_id,
+        fehRight=feh_right,
+        fehLeft=feh_left,
+        seh=seh,
+        vtrx=vtrx,
+        carrier=carrier,
+        logDirectory=DCA_LOGS_HYBRID_GLUING,
+    )
+
+    with open(dca_dict["csvFile"], "r") as f:
+        csv_data = f.read()
+
+    return render_template(
+        "confirm_dca_upload.html", dca_dict=dca_dict, csv_data=csv_data, confirm_endpoint="confirm_hybrid_gluing_upload"
+    )
+
+
+@app.route("/confirm_hybrid_gluing_upload", methods=["POST"])
+def confirm_hybrid_gluing_upload():
+    data = session.pop("pending_upload_hybrid_gluing", None)
+    if not data:
+        flash("No pending DCA upload found.")
+        return redirect(url_for("workflow_viewer_route", workflow_name="Hybrid Gluing"))
+
+    from format_py4db.hybridGluing import hybridGluing
+
+    dca_dict = hybridGluing(
+        moduleName=data["module_id"],
+        fehRight=data["feh_right"],
+        fehLeft=data["feh_left"],
+        seh=data["seh"],
+        vtrx=data["vtrx"],
+        carrier=data["carrier"],
+        logDirectory=DCA_LOGS_HYBRID_GLUING,
+        upload=True,
+    )
+
+    upload_successful = is_success(dca_dict["logFile"])
+
+    user_id = get_current_user_id()
+    current_datetime = datetime.datetime.now()
+    save_elog_to_db(
+        date_time_id=save_datetime_to_db(current_datetime),
+        user_id=user_id,
+        action="Successful DCA upload" if upload_successful else "Failed DCA upload",
+        table_name=HybridGluingTable.__tablename__,
+        table_rows=data["entry_id"],
+    )
+
+    if upload_successful:
+        update_record(HybridGluingTable, data["entry_id"], "dca_upload_flag", True)
+
+    all_entry = HybridGluingTable.query.get(data["entry_id"])
+    prior_dca_logfiles = all_entry.dca_logfiles
+    new_dca_logfiles = (
+        prior_dca_logfiles
+        + ","
+        + dca_dict["logFile"].replace(f"{DCA_LOGS_HYBRID_GLUING}/", "")
+        if prior_dca_logfiles
+        else dca_dict["logFile"].replace(f"{DCA_LOGS_HYBRID_GLUING}/", "")
+    )
+
+    update_record(HybridGluingTable, data["entry_id"], "dca_logfiles", new_dca_logfiles)
+    if upload_successful:
+        flash(f"DCA upload successful for module {data['module_id']}", "success")
+    else:
+        flash(f"DCA upload failed for module {data['module_id']}", "danger")
+
+    return redirect(url_for("workflow_viewer_route", workflow_name="Hybrid Gluing"))
+
+
+@app.route("/preview_pull_test/<int:entry_id>/<module_id>/<date_time>", methods=["GET", "POST"])
+def preview_pull_test(entry_id, module_id, date_time):
+    from format_py4db.wireBondPulltestFormat import wireBondPulltestFormat
+
+    entry = db.session.get(PullTestTable, entry_id)
+    excelFile = os.path.join(PULL_TEST_UPLOAD_FOLDER, entry.excel_file)
+
+    session["pending_upload_pull_test"] = {
+        "entry_id": entry_id,
+        "module_id": module_id,
+        "date_time": date_time + ":00",
+        "excelFile": excelFile,
+    }
+
+    dca_dict = wireBondPulltestFormat(
+        excelFile=excelFile,
+        moduleName=module_id,
+        dateTime=date_time + ":00",
+        logDirectory=DCA_LOGS_PULL_TEST,
+    )
+
+    with open(dca_dict["csvFile"], "r") as f:
+        csv_data = f.read()
+
+    return render_template(
+        "confirm_dca_upload_with_comment.html", dca_dict=dca_dict, csv_data=csv_data, confirm_endpoint="confirm_pull_test_upload"
+    )
+
+
+@app.route("/confirm_pull_test_upload", methods=["POST"])
+def confirm_pull_test_upload():
+    data = session.pop("pending_upload_pull_test", None)
+    if not data:
+        flash("No pending DCA upload found.")
+        return redirect(url_for("workflow_viewer_route", workflow_name="Pull Test"))
+
+    from format_py4db.wireBondPulltestFormat import wireBondPulltestFormat
+
+    dca_comment = request.form.get("dca_comment")
+
+    dca_dict = wireBondPulltestFormat(
+        excelFile=data["excelFile"],
+        moduleName=data["module_id"],
+        dateTime=data["date_time"],
+        logDirectory=DCA_LOGS_PULL_TEST,
+        comment=dca_comment,
+        upload=True,
+    )
+
+    upload_successful = is_success(dca_dict["logFile"])
+
+    user_id = get_current_user_id()
+    current_datetime = datetime.datetime.now()
+    save_elog_to_db(
+        date_time_id=save_datetime_to_db(current_datetime),
+        user_id=user_id,
+        action="Successful DCA upload" if upload_successful else "Failed DCA upload",
+        table_name=PullTestTable.__tablename__,
+        table_rows=data["entry_id"],
+    )
+
+    if upload_successful:
+        update_record(PullTestTable, data["entry_id"], "dca_upload_flag", True)
+
+    all_entry = PullTestTable.query.get(data["entry_id"])
+    prior_dca_logfiles = all_entry.dca_logfiles
+    new_dca_logfiles = (
+        prior_dca_logfiles
+        + ","
+        + dca_dict["logFile"].replace(f"{DCA_LOGS_PULL_TEST}/", "")
+        if prior_dca_logfiles
+        else dca_dict["logFile"].replace(f"{DCA_LOGS_PULL_TEST}/", "")
+    )
+
+    update_record(PullTestTable, data["entry_id"], "dca_logfiles", new_dca_logfiles)
+    if upload_successful:
+        flash(f"DCA upload successful for module {data['module_id']}", "success")
+    else:
+        flash(f"DCA upload failed for module {data['module_id']}", "danger")
+
+    return redirect(url_for("workflow_viewer_route", workflow_name="Pull Test"))
+
+
+@app.route("/preview_noise_test_gipht/<int:entry_id>/<module_id>/<station>", methods=["GET", "POST"])
+def preview_noise_test_gipht(entry_id, module_id, station):
+    from format_py4db.moduleTestGiphtFormat import moduleTestGipht
+    from format_py4db.IVcsvGipht import IVcsvGipht
+
+    entry = db.session.get(NoiseTestGiphtTable, entry_id)
+    arduinoFile = os.path.join(NOISE_TEST_UPLOAD_FOLDER, entry.arduino_yml_file)
+    IVFile = os.path.join(NOISE_TEST_UPLOAD_FOLDER, entry.iv_yml_file)
+    rootFile = os.path.join(NOISE_TEST_UPLOAD_FOLDER, entry.root_file)
+    runType = entry.run_type
+
+    session["pending_upload_noise_test_gipht"] = {
+        "entry_id": entry_id,
+        "module_id": module_id,
+        "station": station,
+        "run_type": runType,
+        "arduino_file": arduinoFile,
+        "iv_file":IVFile,
+        "root_file": rootFile,
+    }
+
+    dca_dict_root = moduleTestGipht(
+        arduinoFile=arduinoFile,
+        rootFile=rootFile,
+        moduleName=module_id,
+        runType=runType,
+        logDirectory=DCA_LOGS_NOISE_TEST,
+    )
+
+    dca_dict_iv = IVcsvGipht(
+        arduinoFile=arduinoFile,
+        IVFile=IVFile,
+        moduleName=module_id,
+        runType=runType,
+        station=station,
+        logDirectory=DCA_LOGS_NOISE_TEST,
+    )
+
+    dca_dict = {}
+    dca_dict["csvFile"] = dca_dict_root["csvFile"] + "\n" + dca_dict_iv["csvFile"]
+
+    with open(dca_dict_root["csvFile"], "r") as f:
+        csv_data = f.read()
+
+    with open(dca_dict_iv["csvFile"], "r") as f:
+        csv_data = csv_data + "\n\n\n" + f.read()
+
+    return render_template(
+        "confirm_dca_upload_with_comment.html", dca_dict=dca_dict, csv_data=csv_data, confirm_endpoint="confirm_noise_test_gipht_upload"
+    )
+
+
+@app.route("/confirm_noise_test_gipht_upload", methods=["POST"])
+def confirm_noise_test_gipht_upload():
+    data = session.pop("pending_upload_noise_test_gipht", None)
+    if not data:
+        flash("No pending DCA upload found.")
+        return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+
+    from format_py4db.moduleTestGiphtFormat import moduleTestGipht
+    from format_py4db.IVcsvGipht import IVcsvGipht
+
+    dca_comment = request.form.get("dca_comment")
+
+    dca_dict_root = moduleTestGipht(
+        arduinoFile=data["arduino_file"],
+        rootFile=data["root_file"],
+        moduleName=data["module_id"],
+        runType=data["run_type"],
+        logDirectory=DCA_LOGS_NOISE_TEST,
+        comment=dca_comment,
+        upload=True,
+    )
+
+    dca_dict_iv = IVcsvGipht(
+        arduinoFile=data["arduino_file"],
+        IVFile=data["iv_file"],
+        moduleName=data["module_id"],
+        runType=data["run_type"],
+        station=data["station"],
+        logDirectory=DCA_LOGS_NOISE_TEST,
+        comment=dca_comment,
+        upload=True,
+    )
+
+    upload_successful_root = is_success(dca_dict_root["logFile"])
+    upload_successful_iv = is_success(dca_dict_iv["logFile"])
+
+    user_id = get_current_user_id()
+    current_datetime = datetime.datetime.now()
+    save_elog_to_db(
+        date_time_id=save_datetime_to_db(current_datetime),
+        user_id=user_id,
+        action="Successful DCA upload" if upload_successful_root and upload_successful_iv else "Failed DCA upload",
+        table_name=NoiseTestGiphtTable.__tablename__,
+        entry_id=data["entry_id"],
+        comment=dca_comment,
+    )
+
+    if upload_successful_root and upload_successful_iv:
+        update_record(NoiseTestGiphtTable, data["entry_id"], "dca_upload_flag", True)
+
+
+    all_entry = NoiseTestGiphtTable.query.get(data["entry_id"])
+    prior_dca_logfiles = all_entry.dca_logfiles
+    new_dca_logfiles = (
+        prior_dca_logfiles
+        + ","
+        + dca_dict_root["logFile"].replace(f"{DCA_LOGS_NOISE_TEST}/", "")
+        + ","
+        + dca_dict_iv["logFile"].replace(f"{DCA_LOGS_NOISE_TEST}/", "")
+        if prior_dca_logfiles
+        else dca_dict_root["logFile"].replace(f"{DCA_LOGS_HYBRID_GLUING}/", "")
+        + ","
+        + dca_dict_iv["logFile"].replace(f"{DCA_LOGS_HYBRID_GLUING}/", "")
+    )
+
+    update_record(NoiseTestGiphtTable, data["entry_id"], "dca_logfiles", new_dca_logfiles)
+    if upload_successful:
+        flash(f"DCA upload successful for module {data['module_id']}", "success")
+    else:
+        flash(f"DCA upload failed for module {data['module_id']}", "danger")
+
+    return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+
+
 @app.route("/invalidate_entry/<workflow_name>/<int:entry_id>", methods=["POST"])
 def invalidate_entry(workflow_name, entry_id):
-
     model_class = workflow_model_map.get(workflow_name)
     if not model_class:
         flash(f"Workflow '{workflow_name}' not recognized.", "danger")
@@ -3494,7 +2152,7 @@ def invalidate_entry(workflow_name, entry_id):
         action="Invalidated",
         table_name=model_class.__tablename__,
         table_rows=entry.id,
-        )
+    )
 
     flash(
         f"Entry with ID {entry_id} in {workflow_name} has been invalidated.",
@@ -3526,5 +2184,3 @@ if __name__ == "__main__":
     port = get_port()
     print(f"\033[1mRunning the application on port: {port}\033[0m")
     app.run(host="0.0.0.0", port=port, debug=True)
-
-

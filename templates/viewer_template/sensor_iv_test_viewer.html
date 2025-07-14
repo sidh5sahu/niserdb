@@ -40,7 +40,7 @@
                         <p><strong>User:</strong> {{ iv.username }}</p>
                         <p><strong>Station:</strong> {{ iv.station_name }}</p>
                         <p><strong>Temperature/Humidity/Dew Point:</strong> {{ iv.temperature }}°C / {{ iv.humidity }}% / {{ iv.dew_point }}°C</p>
-			<p><strong>ID:</strong> {{ iv.id }}</p>
+                        <p><strong>ID:</strong> {{ iv.id }}</p>
                     </div>
                     <!-- Middle Content -->
                     <div class="tile-content">
@@ -59,18 +59,42 @@
 
                         </div>
                     </div>
-                    <!--Right side content-->
+
+                    <!-- Right side content -->
                     <div class="tile-content">
-                        <div class="button-column">
-                            <!-- Update Button -->
-                            <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=iv.id) }}" class="btn btn-primary me-2">
+                        <div class="button-column d-grid gap-2">
+                            <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=iv.id) }}"
+                               class="btn btn-primary w-100">
                                 Update
                             </a>
 
-                            <!-- Invalidate Button -->
-                            <form method="POST" action="{{ url_for('invalidate_entry', workflow_name=workflow_name, entry_id=iv.id) }}" onsubmit="return confirm('Are you sure you want to invalidate this entry?');" style="display:inline;">
-                                <button type="submit" class="btn btn-danger">Invalidate</button>
+                            <form method="POST"
+                                  action="{{ url_for('invalidate_entry', workflow_name=workflow_name, entry_id=iv.id) }}"
+                                  onsubmit="return confirm('Are you sure you want to invalidate this entry?');">
+                                <button type="submit" class="btn btn-danger w-100">Invalidate</button>
                             </form>
+
+                            <!-- if test.dca_upload_flag is false, show the upload button, else show inactive button -->
+                            {% if iv.dca_upload_flag %}
+                            <button type="button" class="btn btn-secondary w-100" disabled>
+                                <i class="bi bi-cloud-upload"></i> DCA
+                            </button>
+                            {% else %}
+                            <a href="{{ url_for('preview_sensor_iv',
+                               entry_id=iv.id,
+                               date_time=iv.working_datetime,
+                               sensor_name=iv.sensor_name,
+                               temp=iv.temperature,
+                               rh=iv.humidity) }}"
+                               class="btn btn-info">
+                                <i class="bi bi-cloud-upload"></i> DCA
+                            </a>
+                            {% endif %}
+
+                            {% if iv.dca_logfiles %}
+                            <strong>DCA logs</strong>
+                              {{ file_utils.render_files(iv.dca_logfiles) }}
+                            {% endif %}
                         </div>
                     </div>
                 </div>
