@@ -134,15 +134,11 @@
                             class="btn btn-info">
                             <i class="bi bi-cloud-upload"></i> DCA
                         </a>
-
                         {% endif %}
+
                         {% if test.dca_logfiles %}
                         <strong>DCA logs</strong>
-                        <ul>
-                            {% for log in test.dca_logfiles.split(',') %}
-                            <li>file1</li>
-                            {% endfor %}
-                        </ul>
+                          {{ file_utils.render_files(test.dca_logfiles) }}
                         {% endif %}
 
                     </div>

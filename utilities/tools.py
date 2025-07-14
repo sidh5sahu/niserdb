@@ -20,7 +20,6 @@ logger = logging.getLogger(__name__)
 
 
 def process_uploaded_files(file_string, base_url):
-
     file_entries = [f.strip() for f in (file_string or "").split(",") if f.strip()]
     return [
         {
@@ -32,6 +31,17 @@ def process_uploaded_files(file_string, base_url):
         for fname in file_entries
     ]
 
+def process_uploaded_logfiles(file_string, base_url):
+    file_entries = [f.strip() for f in (file_string or "").split(",") if f.strip()]
+    return [
+        {
+            "url": f"{base_url}/{fname}",
+            "name": "",
+            # "ext": Path(fname).suffix.lower(),
+            "mime": mimetypes.guess_type(fname)[0] or "application/octet-stream",
+        }
+        for fname in file_entries
+    ]
 
 MATERIAL_UPLOAD_FOLDER = "DATABASE/UPLOADS/material_receiver_resources/"
 IV_UPLOAD_FOLDER = "DATABASE/UPLOADS/iv_form_resources/"
@@ -52,7 +62,7 @@ NOISE_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/noise_test_resources/"
 PULL_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/pull_test_resources/"
 
 DB_PATH = "DATABASE/DB/nisers.db"
-
+DCA_LOGS_SENSOR_GLUING = "DATABASE/UPLOADS/dca_logs/sensor_gluing/"
 
 def get_station_info_for_viewer():
     import sqlite3
@@ -592,6 +602,12 @@ def get_sensor_gluing_data():
         )
         sensor_gluing_tests.append(data)
 
+        dca_logfiles = data.get("dca_logfiles")
+        # preview dca_logfiles
+        data["dca_logfiles"] = process_uploaded_logfiles(
+            dca_logfiles, base_url="/download_sensor_gluing_dca_logs"
+        )
+
     cursor.close()
     conn.close()
 
@@ -606,6 +622,19 @@ def download_sensor_gluing_file(filename):
     if os.path.exists(file_path):
         return send_from_directory(
             SENSOR_GLUING_UPLOAD_FOLDER, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404
+
+
+def download_sensor_gluing_dca_logs(filename):
+    """
+    Route to download files from the Sensor Gluing upload folder.
+    """
+    file_path = os.path.join(DCA_LOGS_SENSOR_GLUING, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            DCA_LOGS_SENSOR_GLUING, filename, as_attachment=True
         )
     else:
         return "File Not Found", 404
