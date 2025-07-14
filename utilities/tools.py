@@ -60,6 +60,7 @@ SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER = (
     "DATABASE/UPLOADS/sensor_hv_tail_encapsulation_resources/"
 )
 NOISE_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/noise_test_resources/"
+WIRE_BONDING_UPLOAD_FOLDER = "DATABASE/UPLOADS/wire_bonding_resources"
 PULL_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/pull_test_resources/"
 
 DB_PATH = "DATABASE/DB/nisers.db"
@@ -1112,6 +1113,77 @@ def download_pull_test_file(filename):
     if os.path.exists(file_path):
         return send_from_directory(
             PULL_TEST_UPLOAD_FOLDER, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404
+
+def get_wire_bonding_data():
+    """
+    Fetch Wire Bonding data from WireBondingTable and return it as a list of dictionaries.
+    """
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    wire_bonding_data = []
+
+    cursor.execute(
+        """
+        SELECT
+            wb.id AS test_id,
+            wb.comment AS test_comment,
+            wb.files AS test_files,
+            wb.status,
+            wb.valid,
+
+            COALESCE(u.username, 'Unknown User') AS username,
+            COALESCE(th.temperature, 'N/A') AS temperature,
+            COALESCE(th.humidity, 'N/A') AS humidity,
+            COALESCE(th.dew_point, 'N/A') AS dew_point,
+            COALESCE(hg.module_id, 'Unknown Module') AS module_id,
+            COALESCE(topj.name, 'Unknown Top Jig') AS top_jig_name,
+            COALESCE(botj.name, 'Unknown Bottom Jig') AS bottom_jig_name,
+            COALESCE(bw.spool_id, 'Unknown Bond Wire') AS bond_wire_batch_id,
+            COALESCE(wt.wedge_tool_id, 'Unknown Wedge Tool') AS wedge_tool_id,
+            COALESCE(st.station_name, 'Unknown Station') AS station_name,
+            COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
+            COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
+
+        FROM WireBondingTable wb
+        LEFT JOIN UserTable u ON wb.user_id = u.id
+        LEFT JOIN DateTimeTable d ON wb.date_time_id = d.id
+        LEFT JOIN TempHumiDewTable th ON wb.temp_humi_dew_id = th.id
+        LEFT JOIN HybridGluingTable hg ON wb.hybrid_gluing_id = hg.id
+        LEFT JOIN JigTable topj ON wb.top_jig_id = topj.id
+        LEFT JOIN JigTable botj ON wb.bottom_jig_id = botj.id
+        LEFT JOIN BondWireTable bw ON wb.bond_wire_id = bw.id
+        LEFT JOIN WireBonderWedgeToolTable wt ON wb.wire_bonder_wedge_tool_id = wt.id
+        LEFT JOIN StationTable st ON wb.station_id = st.id
+        ORDER BY d.working_datetime DESC
+        """
+    )
+
+    results = cursor.fetchall()
+    columns = [desc[0] for desc in cursor.description]
+
+    for row in results:
+        data = dict(zip(columns, row))
+        data["all_files"] = process_uploaded_files(
+            data.get("test_files"), base_url="/download_wire_bonding_file"
+        )
+        wire_bonding_data.append(data)
+
+    cursor.close()
+    conn.close()
+
+    return wire_bonding_data
+
+def download_wire_bonding_file(filename):
+    """
+    Route to download files from the Wire Bonding upload folder.
+    """
+    file_path = os.path.join(WIRE_BONDING_UPLOAD_FOLDER, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            WIRE_BONDING_UPLOAD_FOLDER, filename, as_attachment=True
         )
     else:
         return "File Not Found", 404

@@ -1,232 +1,87 @@
 {% extends "postlogin_base.html" %}
-
 {% block content %}
-<!DOCTYPE html>
-<html lang="en">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Wire Bonding Information</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            padding: 20px;
-            background-color: rgb(239, 241, 246);
-        }
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-        }
-        .table-container {
-            margin-top: 30px;
-            overflow-x: auto;  /* Enables horizontal scrolling */
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 20px;
-        }
-        table, th, td {
-            border: 1px solid #ddd;
-        }
-        th, td {
-            padding: 12px;
-            text-align: left;
-        }
-        th {
-            background-color: #f2f2f2;
-        }
-        tr:nth-child(even) {
-            background-color: #f9f9f9;
-        }
-        tr:hover {
-            background-color: #f1f1f1;
-        }
-        img {
-            width: 100px;
-            height: auto;
-        }
-        .nav-tabs {
-            display: flex;
-            margin-bottom: 20px;
-            border-bottom: 2px solid #ddd;
-        }
-        .nav-tabs a {
-            padding: 10px 20px;
-            text-decoration: none;
-            color: #007bff;
-            border: 1px solid #ddd;
-            margin-right: 5px;
-            border-bottom: none;
-            background-color: #f8f9fa;
-        }
-        .nav-tabs a.active {
-            background-color: white;
-            border-top: 2px solid #007bff;
-        }
-        .tab-content {
-            padding: 20px;
-            border: 1px solid #ddd;
-            background-color: white;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <title>Wire Bonding Viewer</title>
+  {% include "common_styles.html" %}
+  {% import "common_styles.html" as file_utils %}
 </head>
+
 <body>
+  <div class="container">
+    <nav aria-label="breadcrumb">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+        <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Wire Bonding Viewer</li>
+      </ol>
+    </nav>
 
-    <div class="container">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb">
-              <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
-              <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
-              <li class="breadcrumb-item">
-                <a href="{{ url_for('workflow_viewer_route', workflow_name='Wire Bonding') }}">Wire Bonding Information</a>
-              </li>
-            </ol>
-          </nav>
-        <h3>Wire Bonding Information</h3>
+    <div class="container content-container">
+      <h2 class="custom-heading">Wire Bonding Viewer</h2>
 
-        <!-- Tab Navigation -->
-        <div class="nav-tabs">
-            <a href="#" class="tab-link active" data-tab="general-info">General Info</a>
-            <a href="#" class="tab-link" data-tab="measurements">Measurements</a>
-            <a href="#" class="tab-link" data-tab="corrections">Corrections</a>
+      {% if wire_bonding_data %}
+      <div class="tile-container">
+        {% for test in wire_bonding_data %}
+        <div class="tile">
+          <!-- Left -->
+          <div class="tile-content">
+            <h4>
+              Module ID:
+              <a href="{{ url_for('module_summary', module_id=test.module_id) }}">
+                {{ test.module_id }}
+              </a>
+            </h4>
+            <p><strong>Top Jig:</strong> {{ test.top_jig_name }}</p>
+            <p><strong>Bottom Jig:</strong> {{ test.bottom_jig_name }}</p>
+            <p><strong>Bond Wire Batch:</strong> {{ test.bond_wire_batch_id }}</p>
+            <p><strong>Wedge Tool:</strong> {{ test.wedge_tool_id }}</p>
+            <p><strong>Temperature/Humidity/Dew Point:</strong>
+              {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
+            <p><strong>Comment:</strong>
+              <span class="{% if not test.test_comment %}text-light-gray{% endif %}">
+                {{ test.test_comment if test.test_comment else "No Comment" }}
+              </span>
+            </p>
+          </div>
+
+          <!-- Middle -->
+          <div class="tile-content">
+            <p><strong>Station:</strong> {{ test.station_name }}</p>
+            <p><strong>User:</strong> {{ test.username }}</p>
+            <p><strong>Status:</strong> {{ test.status }}</p>
+            <p><strong>Working Date:</strong> {{ test.working_datetime }}</p>
+            <p><strong>ID:</strong> {{ test.test_id }}</p>
+
+            {{ file_utils.render_files(test.all_files) }}
+          </div>
+
+          <!-- Right -->
+          <div class="tile-content">
+            <div class="button-column">
+              <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=test.test_id) }}"
+                 class="btn btn-primary me-2">Update</a>
+
+              <form method="POST"
+                    class="invalidate-form"
+                    data-module-id="{{ test.module_id }}"
+                    action="{{ url_for('invalidate_entry', workflow_name=workflow_name, entry_id=test.test_id) }}"
+                    onsubmit="return confirm('Are you sure you want to invalidate this entry?');"
+                    style="display:inline;">
+                <input type="hidden" name="next" value="{{ request.full_path }}">
+                <button type="submit" class="btn btn-danger">Invalidate</button>
+              </form>
+            </div>
+          </div>
         </div>
-
-        <div class="tab-content">
-            <!-- General Info Section -->
-            <div id="general-info" class="tab-section active">
-                <div class="table-container">
-                    <table class="table table-bordered">
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Cooling Point</th>
-                                <th>Image</th>
-                                <th>Excel File</th>
-                                <th>Comments</th>
-                                <th>Glue ID A</th>
-                                <th>Glue ID B</th>
-                                <th>Sensor ID</th>
-                                <th>Jig ID</th>
-                                <th>User ID</th>
-                                <th> Working DateTime</th>
-                                <th>Record Insertion DateTime</th>
-                                <th>Station ID</th>
-                                <th>Temp/Humidity/Dew</th>
-                                <th>Hybrid Gluing ID</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for wb in wirebond_forms %}
-                            <tr>
-                                <td>{{ wb.id }}</td>
-                                <td>{{ wb.cooling_point }}</td>
-                                <td>
-                                    {% if wb.image %}
-                                        <img src="{{ url_for('static', filename='uploads/station_image/' + wb.image) }}"
-                                             alt="wb Form Image">
-                                    {% else %}
-                                        No Image
-                                    {% endif %}
-                                </td>
-                                <td>{{ wb.excel_file }}</td>
-                                <td>{{ wb.comment }}</td>
-                                <td>{{ wb.glue_idA }}</td>
-                                <td>{{ wb.glue_idB }}</td>
-                                <td>{{ wb.sensor_id }}</td>
-                                <td>{{ wb.jig_id }}</td>
-                                <td>{{ wb.user_id }}</td>
-                                <td>{{ wb.working_datetime }}</td>
-                                <td>{{ wb.record_insertion_datetime }}</td>
-                                <td>{{ wb.station_id }}</td>
-                                <td>{{ wb.temp_humi_dew_id }}</td>
-                                <td>{{ wb.hybrid_gluing_id }}</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- Measurement Values Section -->
-            <div id="measurements" class="tab-section" style="display: none;">
-                <div class="table-container">
-                    <table class="table table-bordered">
-                        <thead>
-                            <tr>
-                                <th>Delta Height Top</th>
-                                <th>Delta Height Bottom</th>
-                                <th>Mean Force 1 Top</th>
-                                <th>Mean Force 1 Bottom</th>
-                                <th>Mean Force 2 Top</th>
-                                <th>Mean Force 2 Bottom</th>
-                                <th>RMS Value Top</th>
-                                <th>RMS Value Bottom</th>
-                                <th>Std Deviation Top</th>
-                                <th>Std Deviation Bottom</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for wb in wirebond_forms %}
-                            <tr>
-                                <td>{{ wb.delta_height_top }}</td>
-                                <td>{{ wb.delta_height_bottom }}</td>
-                                <td>{{ wb.mean_force_1_top }}</td>
-                                <td>{{ wb.mean_force_1_bottom }}</td>
-                                <td>{{ wb.mean_force_2_top }}</td>
-                                <td>{{ wb.mean_force_2_bottom }}</td>
-                                <td>{{ wb.rms_value_top }}</td>
-                                <td>{{ wb.rms_value_bottom }}</td>
-                                <td>{{ wb.std_deviation_top }}</td>
-                                <td>{{ wb.std_deviation_bottom }}</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- Correction Factors Section -->
-            <div id="corrections" class="tab-section" style="display: none;">
-                <div class="table-container">
-                    <table class="table table-bordered">
-                        <thead>
-                            <tr>
-                                <th>Correction Factor K1 Top</th>
-                                <th>Correction Factor K1 Bottom</th>
-                                <th>Correction Factor K2 Top</th>
-                                <th>Correction Factor K2 Bottom</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for wb in wirebond_forms %}
-                            <tr>
-                                <td>{{ wb.correction_factor_K1_top }}</td>
-                                <td>{{ wb.correction_factor_K1_bottom }}</td>
-                                <td>{{ wb.correction_factor_K2_top }}</td>
-                                <td>{{ wb.correction_factor_K2_bottom }}</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+        <p>⚠️ No Wire Bonding records found.</p>
+      {% endif %}
     </div>
-
-    <script>
-        document.querySelectorAll('.tab-link').forEach(tab => {
-            tab.addEventListener('click', function() {
-                document.querySelectorAll('.tab-link').forEach(t => t.classList.remove('active'));
-                document.querySelectorAll('.tab-section').forEach(section => section.style.display = 'none');
-
-                document.getElementById(this.dataset.tab).style.display = 'block';
-                this.classList.add('active');
-            });
-        });
-    </script>
-
+  </div>
 </body>
 </html>
 {% endblock %}

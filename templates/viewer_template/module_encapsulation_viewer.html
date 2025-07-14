@@ -1,18 +1,5 @@
 {% extends "postlogin_base.html" %}
-
 {% block content %}
-<!DOCTYPE html>
-<html lang="en">
-<script>
-const dependencyStatus = {
-  "Hybrid Gluing": {
-    {% for test in module_encapsulation %}
-      "{{ test.module_id }}": "{{ 'true' if test.hybrid_gluing_invalidated else 'false' }}"{% if not loop.last %},{% endif %}
-    {% endfor %}
-  }
-};
-</script>
-<script src="{{ url_for('static', filename='js/dependency_checker.js') }}"></script>
 
 <head>
     <meta charset="UTF-8">
