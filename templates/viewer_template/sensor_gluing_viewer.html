@@ -117,10 +117,17 @@
                             <input type="hidden" name="next" value="{{ request.full_path }}">
                             <button type="submit" class="btn btn-danger w-100">Invalidate</button>
                         </form>
+                        <!-- if test.dca_upload_flag is false, show the upload button, else show inactive button -->
+                        {% if test.dca_upload_flag %}
+                        <button class="btn btn-secondary w-100" disabled>
+                            <i class="bi bi-cloud-upload"></i> DCA
+                        </button>
+                        {% else %}
                         <a href="{{ url_for('upload_dca', workflow_name=workflow_name, entry_id=test.test_id) }}"
                            class="btn btn-info">
                             <i class="bi bi-cloud-upload"></i> DCA
                         </a>
+                        {% endif %}
                     </div>
                 </div>
               </div>
