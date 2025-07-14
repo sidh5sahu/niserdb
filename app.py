@@ -503,6 +503,7 @@ NOISE_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/noise_test_resources/"
 PULL_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/pull_test_resources/"
 
 DCA_LOGS_SENSOR_GLUING = "DATABASE/UPLOADS/dca_logs/sensor_gluing/"
+DCA_LOGS_MODULE_METROLOGY = "DATABASE/UPLOADS/dca_logs/module_metrology/"
 
 
 @app.route("/get_image/<filename>")
@@ -1556,10 +1557,10 @@ def edit_entry(workflow_name, entry_id):
 
 
 @app.route(
-    "/upload_sensor_gluing_dca/<int:entry_id>/<module_id>/<top_sensor_name>/<top_sensor_orientation>/<bottom_sensor_name>/<bottom_sensor_orientation>/",
+    "/preview_sensor_gluing/<int:entry_id>/<module_id>/<top_sensor_name>/<top_sensor_orientation>/<bottom_sensor_name>/<bottom_sensor_orientation>/",
     methods=["GET", "POST"],
 )
-def preview_sensor_gluing_dca(
+def preview_sensor_gluing(
     entry_id,
     module_id,
     top_sensor_name,
@@ -1568,15 +1569,6 @@ def preview_sensor_gluing_dca(
     bottom_sensor_orientation,
 ):
     from format_py4db.sensorGluing import sensorGluing
-
-    dca_dict = sensorGluing(
-        moduleName=module_id,
-        topSensor=top_sensor_name,
-        topSensorOrientation=top_sensor_orientation,
-        bottomSensor=bottom_sensor_name,
-        bottomSensorOrientation=bottom_sensor_orientation,
-        logDirectory=DCA_LOGS_SENSOR_GLUING,
-    )
 
     # Store necessary info in session for confirmation step
     session["pending_dca_upload"] = {
@@ -1588,16 +1580,25 @@ def preview_sensor_gluing_dca(
         "bottom_orientation": bottom_sensor_orientation,
     }
 
+    dca_dict = sensorGluing(
+        moduleName=module_id,
+        topSensor=top_sensor_name,
+        topSensorOrientation=top_sensor_orientation,
+        bottomSensor=bottom_sensor_name,
+        bottomSensorOrientation=bottom_sensor_orientation,
+        logDirectory=DCA_LOGS_SENSOR_GLUING,
+    )
+
     with open(dca_dict["csvFile"], "r") as f:
         csv_data = f.read()
 
     return render_template(
-        "confirm_dca_upload.html", dca_dict=dca_dict, csv_data=csv_data, confirm_endpoint="confirm_sensor_gluing_dca_upload"
+        "confirm_dca_upload.html", dca_dict=dca_dict, csv_data=csv_data, confirm_endpoint="confirm_sensor_gluing_upload"
     )
 
 
-@app.route("/confirm_sensor_gluing_dca_upload", methods=["POST"])
-def confirm_sensor_gluing_dca_upload():
+@app.route("/confirm_sensor_gluing_upload", methods=["POST"])
+def confirm_sensor_gluing_upload():
     data = session.pop("pending_dca_upload", None)
     if not data:
         flash("No pending DCA upload found.")
@@ -1648,13 +1649,120 @@ def confirm_sensor_gluing_dca_upload():
     return redirect(url_for("workflow_viewer_route", workflow_name="Sensor Gluing"))
 
 
-@app.route("/upload_dca/<workflow_name>/<int:entry_id>", methods=["GET", "POST"])
-def upload_dca(workflow_name, entry_id):
-    if workflow_name == "Sensor Gluing":
+@app.route("/preview_needle_metrology/<int:entry_id>/<module_id>/<date_time>/<station>", methods=["GET", "POST"])
+def preview_needle_metrology(entry_id, module_id, date_time, station):
+    from format_py4db.moduleMetrology import moduleMetrology
 
-        dca_dict = sensorGluing()
+    all_entry = NeedleMetrologyTable.query.get(entry_id)
+
+    session["pending_dca_upload"] = {
+        "entry_id": entry_id,
+        "module_id": module_id,
+        "date_time": date_time + ":00",
+        "station": station,
+        "rotation": all_entry.rotation,
+        "delta_x": all_entry.delta_x,
+        "delta_y": all_entry.delta_y,
+        "inserter": "Tracker at NISER",
+    }
+
+    print(session["pending_dca_upload"])
+
+    dca_dict = moduleMetrology(
+        moduleName=module_id,
+        dateTime=date_time + ":00",
+        station=station,
+        rotation=all_entry.rotation,
+        deltaX=all_entry.delta_x,
+        deltaY=all_entry.delta_y,
+        logDirectory=DCA_LOGS_MODULE_METROLOGY,
+        inserter="Tracker at NISER"
+    )
+
+    with open(dca_dict["csvFile"], "r") as f:
+        csv_data = f.read()
+
+    return render_template(
+        "confirm_dca_upload_with_comment.html", dca_dict=dca_dict, csv_data=csv_data, confirm_endpoint="confirm_needle_metrology_upload"
+    )
+
+
+@app.route("/confirm_needle_metrology_upload", methods=["POST"])
+def confirm_needle_metrology_upload():
+    data = session.pop("pending_dca_upload", None)
+    if not data:
+        flash("No pending DCA upload found.")
+        return redirect(url_for("workflow_viewer_route", workflow_name="Needle Metrology"))
+
+    from format_py4db.moduleMetrology import moduleMetrology
+
+    dca_comment = request.form.get("dca_comment")
+
+    dca_dict = moduleMetrology(
+        moduleName=data["module_id"],
+        dateTime=data["date_time"],
+        station=data["station"],
+        rotation=data["rotation"],
+        deltaX=data["delta_x"],
+        deltaY=data["delta_y"],
+        logDirectory=DCA_LOGS_MODULE_METROLOGY,
+        inserter=data["inserter"],
+        comment=dca_comment,
+        upload=True,
+    )
+
+    upload_successful = is_success(dca_dict["logFile"])
+
+    user_id = get_current_user_id()
+    current_datetime = datetime.datetime.now()
+    save_elog_to_db(
+        date_time_id=save_datetime_to_db(current_datetime),
+        user_id=user_id,
+        action="Successful DCA upload" if upload_successful else "Failed DCA upload",
+        table_name=NeedleMetrologyTable.__tablename__,
+        table_rows=data["entry_id"],
+    )
+
+    if upload_successful:
+        update_record(NeedleMetrologyTable, data["entry_id"], "dca_upload_flag", True)
+
+    all_entry = NeedleMetrologyTable.query.get(data["entry_id"])
+    prior_dca_logfiles = all_entry.dca_logfiles
+    new_dca_logfiles = (
+        prior_dca_logfiles
+        + ","
+        + dca_dict["logFile"].replace(f"{DCA_LOGS_MODULE_METROLOGY}/", "")
+        if prior_dca_logfiles
+        else dca_dict["logFile"].replace(f"{DCA_LOGS_MODULE_METROLOGY}/", "")
+    )
+
+    update_record(NeedleMetrologyTable, data["entry_id"], "dca_logfiles", new_dca_logfiles)
+    if upload_successful:
+        flash(f"DCA upload successful for module {data['module_id']}", "success")
+    else:
+        flash(f"DCA upload failed for module {data['module_id']}", "danger")
+
+    return redirect(url_for("workflow_viewer_route", workflow_name="Needle Metrology"))
+
+
+@app.route("/preview_dca_csv/<workflow_name>/<int:entry_id>", methods=["GET", "POST"])
+def preview_dca_csv(workflow_name, entry_id):
+    from format_py4db.moduleMetrology import moduleMetrology
+    if workflow_name == "Needle Metrology":
+        all_entry = NeedleMetrologyTable.query.get(entry_id)
+        dca_dict = moduleMetrology(
+            moduleName=all_entry.module_name,
+            dateTime=all_entry.date_time,
+            station=all_entry.station,
+            rotation=all_entry.rotation,
+            deltaX=all_entry.delta_x,
+            deltaY=all_entry.delta_y,
+            logDirectory=DCA_LOGS_MODULE_METROLOGY,
+        )
+
     elif workflow_name == "Hybrid Gluing":
         return "Hybrid Gluing"
+
     else:
         return "Not implemented yet!! Work in progress"
 

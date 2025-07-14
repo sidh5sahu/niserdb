@@ -14,6 +14,7 @@ gunicorn
 itsdangerous
 Jinja2
 MarkupSafe
+pyyaml
 psycopg2-binary
 SQLAlchemy
 sqlparse

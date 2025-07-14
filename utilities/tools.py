@@ -64,6 +64,7 @@ PULL_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/pull_test_resources/"
 
 DB_PATH = "DATABASE/DB/nisers.db"
 DCA_LOGS_SENSOR_GLUING = "DATABASE/UPLOADS/dca_logs/sensor_gluing/"
+DCA_LOGS_MODULE_METROLOGY = "DATABASE/UPLOADS/dca_logs/module_metrology/"
 
 def get_station_info_for_viewer():
     import sqlite3
@@ -713,6 +714,12 @@ def get_needle_metrology():
                 for fname in extra_files
             ]
 
+            dca_logfiles = data.get("dca_logfiles")
+            # preview dca_logfiles
+            data["dca_logfiles"] = process_uploaded_logfiles(
+                dca_logfiles, base_url="/download_needle_metrology_dca_logs"
+            )
+
             needle_metrology_tests.append(data)
 
     except sqlite3.Error as e:
@@ -732,6 +739,19 @@ def download_needle_metrology_file(filename):
     if os.path.exists(file_path):
         return send_from_directory(
             NEEDLE_METROLOGY_UPLOAD_FOLDER, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404
+
+
+def download_needle_metrology_dca_logs(filename):
+    """
+    Route to download files from the Needle Metrology upload folder.
+    """
+    file_path = os.path.join(DCA_LOGS_NEEDLE_METROLOGY, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            DCA_LOGS_NEEDLE_METROLOGY, filename, as_attachment=True
         )
     else:
         return "File Not Found", 404

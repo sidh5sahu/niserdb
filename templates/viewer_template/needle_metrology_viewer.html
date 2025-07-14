@@ -94,10 +94,15 @@
                                 <i class="bi bi-cloud-upload"></i> DCA
                             </button>
                             {% else %}
-                            <a href="{{ url_for('upload_dca', workflow_name=workflow_name, entry_id=metrology.id) }}"
+                            <a href="{{ url_for('preview_needle_metrology', entry_id=metrology.id, module_id=metrology.module_id, date_time=metrology.working_datetime, station=metrology.station_name) }}"
                                class="btn btn-info">
                                 <i class="bi bi-cloud-upload"></i> DCA
                             </a>
+                            {% endif %}
+
+                            {% if metrology.dca_logfiles %}
+                            <strong>DCA logs</strong>
+                              {{ file_utils.render_files(metrology.dca_logfiles) }}
                             {% endif %}
                         </div>
                     </div>
