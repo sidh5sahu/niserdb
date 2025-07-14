@@ -59,18 +59,17 @@
 
           <!-- Right -->
           <div class="tile-content">
-            <div class="button-column">
+            <div class="button-column d-grid gap-2">
               <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=test.test_id) }}"
-                 class="btn btn-primary me-2">Update</a>
+                 class="btn btn-primary w-100">Update</a>
 
               <form method="POST"
                     class="invalidate-form"
                     data-module-id="{{ test.module_id }}"
                     action="{{ url_for('invalidate_entry', workflow_name=workflow_name, entry_id=test.test_id) }}"
-                    onsubmit="return confirm('Are you sure you want to invalidate this entry?');"
-                    style="display:inline;">
+                    onsubmit="return confirm('Are you sure you want to invalidate this entry?');">
                 <input type="hidden" name="next" value="{{ request.full_path }}">
-                <button type="submit" class="btn btn-danger">Invalidate</button>
+                <button type="submit" class="btn btn-danger w-100">Invalidate</button>
               </form>
             </div>
           </div>
