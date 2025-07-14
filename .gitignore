@@ -15,6 +15,7 @@ TEST_DATABASE
 .env
 instance/
 migrations/alembic.ini
+.secret_key
 
 instance/your_database.db
 instance/niser.db

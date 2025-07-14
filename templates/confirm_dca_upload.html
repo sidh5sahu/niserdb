@@ -1,0 +1,15 @@
+{% from "bootstrap5/form.html" import render_form %}
+{% extends "postlogin_base.html" %} {% block content %}
+
+<h3>CSV File:</h3>
+<pre>{{ dca_dict["csvFile"] | safe }}</pre> <!-- optionally show file content -->
+
+<h3>CSV Preview:</h3>
+<pre>{{ csv_data }}</pre>
+
+<!-- See which preview function send here and redirect to save confirm function -->
+<form method="POST" action="{{ url_for(confirm_endpoint) }}">
+  <button type="submit" class="btn btn-success">Confirm Upload to DCA</button>
+</form>
+
+{% endblock %}

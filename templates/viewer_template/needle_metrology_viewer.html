@@ -72,23 +72,38 @@
                         {{ file_utils.render_named_files(metrology.named_files) }}
                         {{ file_utils.render_files(metrology.all_files) }}
                     </div>
-                    <!-- Right Column -->
+
+                    <!-- Right side content -->
                     <div class="tile-content">
-                        <div class="button-column">
-                            <!-- Update Button -->
-                            <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=metrology.id) }}" class="btn btn-primary me-2">
+                        <div class="button-column d-grid gap-2">
+                            <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=metrology.id) }}"
+                               class="btn btn-primary w-100">
                                 Update
                             </a>
 
-                            <!-- Invalidate Button -->
-                                <form method="POST"
-                                    class="invalidate-form"
-                                    data-module-id="{{ metrology.module_id }}"
-                                    action="{{ url_for('invalidate_entry', workflow_name=workflow_name, entry_id=metrology.id) }}"
-                                    onsubmit="return confirm('Are you sure you want to invalidate this entry?');"
-                                    style="display:inline;">
-                                    <button type="submit" class="btn btn-danger">Invalidate</button>
-                                </form>
+                            <form method="POST"
+                                  class="invalidate-form"
+                                  data-module-id="{{ metrology.module_id }}"
+                                  action="{{ url_for('invalidate_entry', workflow_name=workflow_name, entry_id=metrology.id) }}"
+                                  onsubmit="return confirm('Are you sure you want to invalidate this entry?');">
+                                <button type="submit" class="btn btn-danger w-100">Invalidate</button>
+                            </form>
+                            <!-- if test.dca_upload_flag is false, show the upload button, else show inactive button -->
+                            {% if metrology.dca_upload_flag %}
+                            <button type="button" class="btn btn-secondary w-100" disabled>
+                                <i class="bi bi-cloud-upload"></i> DCA
+                            </button>
+                            {% else %}
+                            <a href="{{ url_for('preview_needle_metrology', entry_id=metrology.id, module_id=metrology.module_id, date_time=metrology.working_datetime, station=metrology.station_name) }}"
+                               class="btn btn-info">
+                                <i class="bi bi-cloud-upload"></i> DCA
+                            </a>
+                            {% endif %}
+
+                            {% if metrology.dca_logfiles %}
+                            <strong>DCA logs</strong>
+                              {{ file_utils.render_files(metrology.dca_logfiles) }}
+                            {% endif %}
                         </div>
                     </div>
                 </div>

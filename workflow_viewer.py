@@ -895,7 +895,7 @@ def workflow_viewer():
     elif workflow_name == "elog":
         elog_data = get_elog_data()
         from app import workflow_model_map
-        from database_table_workflow_form import db
+        from database_tables import db
 
         model_to_workflow_name = {v.__name__: k for k, v in workflow_model_map.items()}
         for entry in elog_data:

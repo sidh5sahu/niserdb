@@ -10,7 +10,7 @@ module-production-db/
 │  └─ UPLOADS/ # files uploaded by users
 ├─ config.py # Configuration
 ├─ app.py # Main app
-├─ database_table_workflow_form.py # SQLAlchemy Models
+├─ database_tables.py # SQLAlchemy Models
 ├─ migrations/ # Auto-generated DB migrations (Track in Git)
 ├─ scripts/ # commanly used scripts
 ├─ utilities/ # common methods used across the project
