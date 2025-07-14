@@ -63,6 +63,8 @@ NOISE_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/noise_test_resources/"
 PULL_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/pull_test_resources/"
 
 DB_PATH = "DATABASE/DB/nisers.db"
+
+DCA_LOGS_SENSOR_IV = "DATABASE/UPLOADS/dca_logs/sensor_iv/"
 DCA_LOGS_SENSOR_GLUING = "DATABASE/UPLOADS/dca_logs/sensor_gluing/"
 DCA_LOGS_MODULE_METROLOGY = "DATABASE/UPLOADS/dca_logs/module_metrology/"
 DCA_LOGS_HYBRID_GLUING = "DATABASE/UPLOADS/dca_logs/hybrid_gluing/"
@@ -538,6 +540,12 @@ def get_sensor_iv_tests():
                 data.get("files"), base_url="/download_sensor_iv_file"
             )
             iv_tests.append(data)
+
+            dca_logfiles = data.get("dca_logfiles")
+            if dca_logfiles:
+                data["dca_logfiles"] = process_uploaded_logfiles(
+                    dca_logfiles, base_url="/download_sensor_iv_dca_logs"
+                )
     except sqlite3.Error as e:
         print(f"Database Error: {e}")
     finally:
@@ -554,6 +562,17 @@ def download_sensor_iv_file(filename):
     file_path = os.path.join(IV_UPLOAD_FOLDER, filename)
     if os.path.exists(file_path):
         return send_from_directory(IV_UPLOAD_FOLDER, filename, as_attachment=True)
+    else:
+        return "File Not Found", 404
+
+
+def download_sensor_iv_dca_logs(filename):
+    """
+    Route to download files from the IV test upload folder.
+    """
+    file_path = os.path.join(DCA_LOGS_SENSOR_IV, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(DCA_LOGS_SENSOR_IV, filename, as_attachment=True)
     else:
         return "File Not Found", 404
 

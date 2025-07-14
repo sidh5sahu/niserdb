@@ -80,10 +80,20 @@
                                 <i class="bi bi-cloud-upload"></i> DCA
                             </button>
                             {% else %}
-                            <a href="{{ url_for('preview_dca_csv', workflow_name=workflow_name, entry_id=iv.id) }}"
+                            <a href="{{ url_for('preview_sensor_iv',
+                               entry_id=iv.id,
+                               date_time=iv.working_datetime,
+                               sensor_name=iv.sensor_name,
+                               temp=iv.temperature,
+                               rh=iv.humidity) }}"
                                class="btn btn-info">
                                 <i class="bi bi-cloud-upload"></i> DCA
                             </a>
+                            {% endif %}
+
+                            {% if iv.dca_logfiles %}
+                            <strong>DCA logs</strong>
+                              {{ file_utils.render_files(iv.dca_logfiles) }}
                             {% endif %}
                         </div>
                     </div>

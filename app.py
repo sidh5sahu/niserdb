@@ -502,6 +502,7 @@ SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER = (
 NOISE_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/noise_test_resources/"
 PULL_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/pull_test_resources/"
 
+DCA_LOGS_SENSOR_IV = "DATABASE/UPLOADS/dca_logs/sensor_iv/"
 DCA_LOGS_SENSOR_GLUING = "DATABASE/UPLOADS/dca_logs/sensor_gluing/"
 DCA_LOGS_MODULE_METROLOGY = "DATABASE/UPLOADS/dca_logs/module_metrology/"
 DCA_LOGS_HYBRID_GLUING = "DATABASE/UPLOADS/dca_logs/hybrid_gluing/"
@@ -1557,6 +1558,90 @@ def edit_entry(workflow_name, entry_id):
     return render_template(
         "edit_entry.html", form=form, entry_id=entry_id, workflow_name=workflow_name
     )
+
+
+@app.route("/preview_sensor_iv/<int:entry_id>/<date_time>/<sensor_name>/<temp>/<rh>", methods=["GET", "POST"])
+def preview_sensor_iv(entry_id, date_time, sensor_name, temp, rh):
+    from format_py4db.IVcsvProbeStation import IVcsvProbeStation
+
+    entry = db.session.get(IVTable, entry_id)
+    IVFile = os.path.join(IV_UPLOAD_FOLDER, entry.iv_csv)
+    # Store necessary info in session for confirmation step
+    session["pending_upload_sensor_iv"] = {
+        "entry_id": entry_id,
+        "date_time": date_time,
+        "sensor_name": sensor_name,
+        "temp": temp,
+        "rh": rh,
+        "iv_file": IVFile
+    }
+
+    dca_dict = IVcsvProbeStation(
+        IVFile=IVFile,
+        SensorName=sensor_name,
+        temp=temp,
+        rh=rh,
+        logDirectory=DCA_LOGS_SENSOR_IV,
+    )
+
+    with open(dca_dict["csvFile"], "r") as f:
+        csv_data = f.read()
+
+    return render_template("confirm_dca_upload_with_comment.html", dca_dict=dca_dict, csv_data=csv_data, confirm_endpoint="confirm_sensor_iv_upload")
+
+
+@app.route("/confirm_sensor_iv_upload", methods=["POST"])
+def confirm_sensor_iv_upload():
+    data = session.pop("pending_upload_sensor_iv", None)
+    if not data:
+        flash("No pending DCA upload found.")
+        return redirect(url_for("workflow_viewer_route", workflow_name="Sensor IV Test"))
+
+    from format_py4db.IVcsvProbeStation import IVcsvProbeStation
+
+    dca_dict = IVcsvProbeStation(
+        IVFile=data["iv_file"],
+        SensorName=data["sensor_name"],
+        temp=data["temp"],
+        rh=data["rh"],
+        logDirectory=DCA_LOGS_SENSOR_IV,
+        upload=True,
+    )
+
+    upload_successful = is_success(dca_dict["logFile"])
+
+    user_id = get_current_user_id()
+    current_datetime = datetime.datetime.now()
+    save_elog_to_db(
+        date_time_id=save_datetime_to_db(current_datetime),
+        user_id=user_id,
+        action="Successful DCA upload" if upload_successful else "Failed DCA upload",
+        table_name=IVTable.__tablename__,
+        table_rows=data["entry_id"],
+    )
+
+
+    if upload_successful:
+        update_record(IVTable, data["entry_id"], "dca_upload_flag", True)
+
+    all_entry = IVTable.query.get(data["entry_id"])
+    prior_dca_logfiles = all_entry.dca_logfiles
+    new_dca_logfiles = (
+        prior_dca_logfiles
+        + ","
+        + dca_dict["logFile"].replace(f"{DCA_LOGS_SENSOR_IV}/", "")
+        if prior_dca_logfiles
+        else dca_dict["logFile"].replace(f"{DCA_LOGS_SENSOR_IV}/", "")
+    )
+
+
+    update_record(IVTable, data["entry_id"], "dca_logfiles", new_dca_logfiles)
+    if upload_successful:
+        flash(f"DCA upload successful for sensor {data['sensor_name']}", "success")
+    else:
+        flash(f"DCA upload failed for sensor {data['sensor_name']}", "danger")
+
+    return redirect(url_for("workflow_viewer_route", workflow_name="Sensor IV Test"))
 
 
 @app.route(
