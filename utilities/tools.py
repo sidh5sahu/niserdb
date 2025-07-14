@@ -65,6 +65,9 @@ PULL_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/pull_test_resources/"
 DB_PATH = "DATABASE/DB/nisers.db"
 DCA_LOGS_SENSOR_GLUING = "DATABASE/UPLOADS/dca_logs/sensor_gluing/"
 DCA_LOGS_MODULE_METROLOGY = "DATABASE/UPLOADS/dca_logs/module_metrology/"
+DCA_LOGS_HYBRID_GLUING = "DATABASE/UPLOADS/dca_logs/hybrid_gluing/"
+DCA_LOGS_PULL_TEST = "DATABASE/UPLOADS/dca_logs/pull_test/"
+DCA_LOGS_NOISE_TEST = "DATABASE/UPLOADS/dca_logs/noise_test/"
 
 def get_station_info_for_viewer():
     import sqlite3
@@ -977,6 +980,12 @@ def get_hybrid_gluing():
         )
         hybrid_gluing.append(data)
 
+        dca_logfiles = data.get("dca_logfiles")
+        if dca_logfiles:
+            data["dca_logfiles"] = process_uploaded_logfiles(
+                dca_logfiles, base_url="/download_hybrid_gluing_dca_logs"
+            )
+
     cursor.close()
     conn.close()
 
@@ -996,6 +1005,17 @@ def download_hybrid_gluing_file(filename):
     else:
         return "File Not Found", 404
 
+def download_hybrid_gluing_dca_logs(filename):
+    """
+    Route to download files from the Hybrid Gluing upload folder.
+    """
+    file_path = os.path.join(DCA_LOGS_HYBRID_GLUING, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            DCA_LOGS_HYBRID_GLUING, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404
 
 def get_pull_test_data():
     """
