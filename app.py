@@ -130,6 +130,7 @@ from utilities.create_dict_using_forms import (
     burnin_form_dict,
 )
 from utilities.save_dict_to_db import (
+    update_record,
     save_datetime_to_db,
     save_temp_humi_dew_to_db,
     get_current_user_id,
@@ -166,6 +167,7 @@ from utilities.fetch_list_from_db import (
     get_field_values_by_given_ids,
 )
 from utilities.save_files import save_multi_files
+from utilities.dca_upload import is_success
 
 workflow_model_map = {
     "Kapton Gluing": KaptonGluingTable,
@@ -495,6 +497,8 @@ SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER = (
 )
 NOISE_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/noise_test_resources/"
 PULL_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/pull_test_resources/"
+
+DCA_LOGS_SENSOR_GLUING = "DATABASE/UPLOADS/dca_logs/sensor_gluing/"
 
 
 @app.route("/get_image/<filename>")
@@ -1538,9 +1542,108 @@ def edit_entry(workflow_name, entry_id):
     )
 
 
+@app.route(
+    "/upload_sensor_gluing_dca/<int:entry_id>/<module_id>/<top_sensor_name>/<top_sensor_orientation>/<bottom_sensor_name>/<bottom_sensor_orientation>/",
+    methods=["GET", "POST"],
+)
+def preview_sensor_gluing_dca(
+    entry_id,
+    module_id,
+    top_sensor_name,
+    top_sensor_orientation,
+    bottom_sensor_name,
+    bottom_sensor_orientation,
+):
+    from format_py4db.sensorGluing import sensorGluing
+
+    dca_dict = sensorGluing(
+        moduleName=module_id,
+        topSensor=top_sensor_name,
+        topSensorOrientation=top_sensor_orientation,
+        bottomSensor=bottom_sensor_name,
+        bottomSensorOrientation=bottom_sensor_orientation,
+        logDirectory=DCA_LOGS_SENSOR_GLUING,
+    )
+
+    # Store necessary info in session for confirmation step
+    session["pending_dca_upload"] = {
+        "entry_id": entry_id,
+        "module_id": module_id,
+        "top_sensor": top_sensor_name,
+        "top_orientation": top_sensor_orientation,
+        "bottom_sensor": bottom_sensor_name,
+        "bottom_orientation": bottom_sensor_orientation,
+    }
+
+    with open(dca_dict["csvFile"], "r") as f:
+        csv_data = f.read()
+
+    return render_template(
+        "confirm_dca_upload.html", dca_dict=dca_dict, csv_data=csv_data, confirm_endpoint="confirm_sensor_gluing_dca_upload"
+    )
+
+
+@app.route("/confirm_sensor_gluing_dca_upload", methods=["POST"])
+def confirm_sensor_gluing_dca_upload():
+    data = session.pop("pending_dca_upload", None)
+    if not data:
+        flash("No pending DCA upload found.")
+        return redirect(url_for("workflow_viewer_route", workflow_name="Sensor Gluing"))
+
+    from format_py4db.sensorGluing import sensorGluing
+
+    dca_dict = sensorGluing(
+        moduleName=data["module_id"],
+        topSensor=data["top_sensor"],
+        topSensorOrientation=data["top_orientation"],
+        bottomSensor=data["bottom_sensor"],
+        bottomSensorOrientation=data["bottom_orientation"],
+        logDirectory=DCA_LOGS_SENSOR_GLUING,
+        upload=True,
+    )
+
+    upload_successful = is_success(dca_dict["logFile"])
+
+    user_id = get_current_user_id()
+    current_datetime = datetime.datetime.now()
+    save_elog_to_db(
+        date_time_id=save_datetime_to_db(current_datetime),
+        user_id=user_id,
+        action="Successful DCA upload" if upload_successful else "Failed DCA upload",
+        table_name=SensorGluingTable.__tablename__,
+        table_rows=data["entry_id"],
+    )
+
+    if upload_successful:
+        update_record(SensorGluingTable, data["entry_id"], "dca_upload_flag", True)
+
+    all_entry = SensorGluingTable.query.get(data["entry_id"])
+    prior_dca_logfiles = all_entry.dca_logfiles
+    new_dca_logfiles = (
+        prior_dca_logfiles
+        + ","
+        + dca_dict["logFile"].replace(f"{DCA_LOGS_SENSOR_GLUING}/", "")
+        if prior_dca_logfiles
+        else dca_dict["logFile"].replace(f"{DCA_LOGS_SENSOR_GLUING}/", "")
+    )
+
+    update_record(SensorGluingTable, data["entry_id"], "dca_logfiles", new_dca_logfiles)
+    if upload_successful:
+        flash(f"DCA upload successful for module {data['module_id']}", "success")
+    else:
+        flash(f"DCA upload failed for module {data['module_id']}", "danger")
+    return redirect(url_for("workflow_viewer_route", workflow_name="Sensor Gluing"))
+
+
 @app.route("/upload_dca/<workflow_name>/<int:entry_id>", methods=["GET", "POST"])
 def upload_dca(workflow_name, entry_id):
-    return "Trying to upload to DCA, yay!!!"
+    if workflow_name == "Sensor Gluing":
+
+        dca_dict = sensorGluing()
+    elif workflow_name == "Hybrid Gluing":
+        return "Hybrid Gluing"
+    else:
+        return "Not implemented yet!! Work in progress"
 
 
 @app.route("/invalidate_entry/<workflow_name>/<int:entry_id>", methods=["POST"])

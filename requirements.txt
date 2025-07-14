@@ -17,5 +17,6 @@ MarkupSafe
 psycopg2-binary
 SQLAlchemy
 sqlparse
+termcolor
 Werkzeug
 WTForms

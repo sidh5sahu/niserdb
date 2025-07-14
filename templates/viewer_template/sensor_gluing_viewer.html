@@ -123,11 +123,28 @@
                             <i class="bi bi-cloud-upload"></i> DCA
                         </button>
                         {% else %}
-                        <a href="{{ url_for('upload_dca', workflow_name=workflow_name, entry_id=test.test_id) }}"
-                           class="btn btn-info">
+                        <a href="{{ url_for('preview_sensor_gluing_dca',
+                               entry_id=test.test_id,
+                               module_id=test.module_id,
+                               top_sensor_name=test.top_sensor_name,
+                               top_sensor_orientation=test.top_sensor_orientation,
+                               bottom_sensor_name=test.bottom_sensor_name,
+                               bottom_sensor_orientation=test.bottom_sensor_orientation
+                               ) }}"
+                            class="btn btn-info">
                             <i class="bi bi-cloud-upload"></i> DCA
                         </a>
+
                         {% endif %}
+                        {% if test.dca_logfiles %}
+                        <strong>DCA logs</strong>
+                        <ul>
+                            {% for log in test.dca_logfiles.split(',') %}
+                            <li>file1</li>
+                            {% endfor %}
+                        </ul>
+                        {% endif %}
+
                     </div>
                 </div>
               </div>
