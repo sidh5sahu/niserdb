@@ -170,6 +170,7 @@ from utilities.save_files import save_multi_files
 from utilities.dca_upload import is_success
 
 workflow_model_map = {
+    "Material Receiver": MaterialReceivingCommonTable,
     "Kapton Gluing": KaptonGluingTable,
     "Sensor HV Tail Bonding": SensorHVTailBondingTable,
     "Sensor HV Tail Pull Test": SensorHVTailPullTestTable,
@@ -188,6 +189,7 @@ workflow_model_map = {
     "Noise Test GIPHT": NoiseTestGiphtTable,
     "Module Final": ModuleFinalTable,
     "Burnin Test": BurninTestTable,
+    "Elog": ElogTable,
 }
 
 #  create the flask object and follow some rules
@@ -392,6 +394,7 @@ def material_receiver_category_route(category):
         db.session.query(model)
         .options(joinedload(model.material_receiver_common))
         .filter_by(valid=True)
+        .order_by(model.id.desc())
         .all()
     )
 
@@ -489,6 +492,7 @@ HYBRID_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/hybrid_gluing_resources/"
 MODULE_ENCAPSULATION_UPLOAD_FOLDER = "DATABASE/UPLOADS/module_encapsulation_resources/"
 SENSOR_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/sensor_gluing_resources/"
 KAPTON_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/kapton_gluing_resources/"
+ELOG_UPLOAD_FOLDER = "DATABASE/UPLOADS/elog_resources/"
 SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER = (
     "DATABASE/UPLOADS/sensor_hv_tail_bonding_resources/"
 )
@@ -576,6 +580,15 @@ def show_database_table():
 
     parents = get_table_data_dict_with_parent(model, db.session)
     rows_data = [{column: getattr(row, column) for column in columns} for row in rows]
+    raw_id = request.args.get('id')
+
+    if raw_id:
+        try:
+            raw_id = int(raw_id)
+            rows_data = [r for r in rows_data if r.get('id') == raw_id]
+        except ValueError:
+            rows_data = []
+
     final_rows_data = rows_data[::-1] if invert else rows_data
 
     return render_template(

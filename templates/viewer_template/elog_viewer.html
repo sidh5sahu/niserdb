@@ -1,0 +1,95 @@
+{% extends "postlogin_base.html" %}
+
+{% block content %}
+<head>
+  <meta charset="UTF-8">
+  <title>ELog Viewer</title>
+  {% include "common_styles.html" %}
+</head>
+
+<body>
+  <nav aria-label="breadcrumb" class="breadcrumb-container">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
+      <li class="breadcrumb-item active" aria-current="page">ELog Viewer</li>
+    </ol>
+  </nav>
+
+<div class="elog-viewer-wrapper">
+  <h2 class="custom-heading text-center">ELog Entries</h2>
+
+  {% if elog_entries %}
+  <div class="elog-tile-container">
+    {% for log in elog_entries %}
+    <div class="elog-tile">
+      <span class="elog-time">{{ log.record_insertion_datetime }}</span>
+      <span class="elog-user">{{ log.username }}</span>
+      <span class="elog-action">{{ log.action.lower() }}</span>
+      <span class="elog-in">in</span>
+      <a href="{{ log.viewer_url }}" class="elog-link">{{ log.table_name }}, {{ log.table_rows }}</a>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+    <p class="text-center text-muted">⚠️ No ELog entries found.</p>
+  {% endif %}
+</div>
+
+ <style>
+.elog-tile-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+
+.elog-tile {
+  width: 100%;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  background-color: #ffffff;
+  border-left: 6px solid #0d6efd;
+  border-radius: 6px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  font-size: 16px;
+  overflow-x: auto;
+}
+
+.elog-time {
+  color: #555;
+  font-weight: 500;
+}
+
+.elog-user {
+  color: #222;
+  font-weight: 600;
+}
+
+.elog-action {
+  color: #0d6efd;
+  font-weight: 500;
+  text-transform: capitalize;
+}
+
+.elog-in {
+  color: #333;
+}
+
+.elog-link {
+  color: #0d6efd;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.elog-link:hover {
+  text-decoration: underline;
+}
+
+</style>
+
+</body>
+{% endblock %}

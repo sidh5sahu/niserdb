@@ -52,6 +52,7 @@ HYBRID_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/hybrid_gluing_resources/"
 MODULE_ENCAPSULATION_UPLOAD_FOLDER = "DATABASE/UPLOADS/module_encapsulation_resources/"
 SENSOR_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/sensor_gluing_resources/"
 KAPTON_GLUING_UPLOAD_FOLDER = "DATABASE/UPLOADS/kapton_gluing_resources/"
+ELOG_UPLOAD_FOLDER = "DATABASE/UPLOADS/elog_resources/"
 SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER = (
     "DATABASE/UPLOADS/sensor_hv_tail_bonding_resources/"
 )
@@ -1575,3 +1576,61 @@ def get_module_process_summary(module_id):
         conn.close()
 
     return summary
+
+def get_elog_data():
+    """
+    Fetch ELOG data from ElogTable and return it as a list of dictionaries.
+    """
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    elog_data = []
+
+    try:
+        cursor.execute(
+            """
+            SELECT
+                e.id,
+                e.action,
+                e.date_time_id,
+                e.user_id,
+                e.table_name,
+                e.table_rows,
+                e.remarks_material_receiver,
+
+                COALESCE(u.username, 'Unknown User') AS username,
+                COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
+                COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
+            FROM ElogTable e
+            LEFT JOIN DateTimeTable d ON e.date_time_id = d.id
+            LEFT JOIN UserTable u ON e.user_id = u.id
+            ORDER BY d.record_insertion_datetime DESC
+        """
+        )
+
+        results = cursor.fetchall()
+        columns = [desc[0] for desc in cursor.description]
+
+        for row in results:
+            data = dict(zip(columns, row))
+            elog_data.append(data)
+
+    except sqlite3.Error as e:
+        print(f"Database Error: {e}")
+    finally:
+        cursor.close()
+        conn.close()
+
+    print("Fetched ELog entries:", len(elog_data))
+    return elog_data
+
+def download_elog_file(filename):
+    """
+    Route to download files from the ELOG upload folder.
+    """
+    file_path = os.path.join(ELOG_UPLOAD_FOLDER, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            ELOG_UPLOAD_FOLDER, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404
