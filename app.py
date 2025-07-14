@@ -1666,7 +1666,6 @@ def preview_needle_metrology(entry_id, module_id, date_time, station):
         "rotation": all_entry.rotation,
         "delta_x": all_entry.delta_x,
         "delta_y": all_entry.delta_y,
-        "inserter": "Tracker at NISER",
     }
 
     print(session["pending_dca_upload"])
@@ -1679,7 +1678,6 @@ def preview_needle_metrology(entry_id, module_id, date_time, station):
         deltaX=all_entry.delta_x,
         deltaY=all_entry.delta_y,
         logDirectory=DCA_LOGS_MODULE_METROLOGY,
-        inserter="Tracker at NISER"
     )
 
     with open(dca_dict["csvFile"], "r") as f:
@@ -1709,7 +1707,6 @@ def confirm_needle_metrology_upload():
         deltaX=data["delta_x"],
         deltaY=data["delta_y"],
         logDirectory=DCA_LOGS_MODULE_METROLOGY,
-        inserter=data["inserter"],
         comment=dca_comment,
         upload=True,
     )
