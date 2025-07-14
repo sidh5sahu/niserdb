@@ -1092,6 +1092,12 @@ def get_pull_test_data():
         )
         pull_test.append(data)
 
+        dca_logfiles = data.get("dca_logfiles")
+        if dca_logfiles:
+            data["dca_logfiles"] = process_uploaded_logfiles(
+                dca_logfiles, base_url="/download_pull_test_dca_logs"
+            )
+
     cursor.close()
     conn.close()
 
@@ -1106,6 +1112,19 @@ def download_pull_test_file(filename):
     if os.path.exists(file_path):
         return send_from_directory(
             PULL_TEST_UPLOAD_FOLDER, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404
+
+
+def download_pull_test_dca_logs(filename):
+    """
+    Route to download files from the Pull Test upload folder.
+    """
+    file_path = os.path.join(DCA_LOGS_PULL_TEST, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            DCA_LOGS_PULL_TEST, filename, as_attachment=True
         )
     else:
         return "File Not Found", 404

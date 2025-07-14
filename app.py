@@ -1919,6 +1919,89 @@ def confirm_hybrid_gluing_upload():
     return redirect(url_for("workflow_viewer_route", workflow_name="Hybrid Gluing"))
 
 
+@app.route("/preview_pull_test/<int:entry_id>/<module_id>/<date_time>", methods=["GET", "POST"])
+def preview_pull_test(entry_id, module_id, date_time):
+    from format_py4db.wireBondPulltestFormat import wireBondPulltestFormat
+
+    entry = db.session.get(PullTestTable, entry_id)
+    excelFile = os.path.join(PULL_TEST_UPLOAD_FOLDER, entry.excel_file)
+
+    session["pending_upload_pull_test"] = {
+        "entry_id": entry_id,
+        "module_id": module_id,
+        "date_time": date_time + ":00",
+        "excelFile": excelFile,
+    }
+
+    dca_dict = wireBondPulltestFormat(
+        excelFile=excelFile,
+        moduleName=module_id,
+        dateTime=date_time + ":00",
+        logDirectory=DCA_LOGS_PULL_TEST,
+    )
+
+    with open(dca_dict["csvFile"], "r") as f:
+        csv_data = f.read()
+
+    return render_template(
+        "confirm_dca_upload_with_comment.html", dca_dict=dca_dict, csv_data=csv_data, confirm_endpoint="confirm_pull_test_upload"
+    )
+
+
+@app.route("/confirm_pull_test_upload", methods=["POST"])
+def confirm_pull_test_upload():
+    data = session.pop("pending_upload_pull_test", None)
+    if not data:
+        flash("No pending DCA upload found.")
+        return redirect(url_for("workflow_viewer_route", workflow_name="Pull Test"))
+
+    from format_py4db.wireBondPulltestFormat import wireBondPulltestFormat
+
+    dca_comment = request.form.get("dca_comment")
+
+    dca_dict = wireBondPulltestFormat(
+        excelFile=data["excelFile"],
+        moduleName=data["module_id"],
+        dateTime=data["date_time"],
+        logDirectory=DCA_LOGS_PULL_TEST,
+        comment=dca_comment,
+        upload=True,
+    )
+
+    upload_successful = is_success(dca_dict["logFile"])
+
+    user_id = get_current_user_id()
+    current_datetime = datetime.datetime.now()
+    save_elog_to_db(
+        date_time_id=save_datetime_to_db(current_datetime),
+        user_id=user_id,
+        action="Successful DCA upload" if upload_successful else "Failed DCA upload",
+        table_name=PullTestTable.__tablename__,
+        table_rows=data["entry_id"],
+    )
+
+    if upload_successful:
+        update_record(PullTestTable, data["entry_id"], "dca_upload_flag", True)
+
+    all_entry = PullTestTable.query.get(data["entry_id"])
+    prior_dca_logfiles = all_entry.dca_logfiles
+    new_dca_logfiles = (
+        prior_dca_logfiles
+        + ","
+        + dca_dict["logFile"].replace(f"{DCA_LOGS_PULL_TEST}/", "")
+        if prior_dca_logfiles
+        else dca_dict["logFile"].replace(f"{DCA_LOGS_PULL_TEST}/", "")
+    )
+
+    update_record(PullTestTable, data["entry_id"], "dca_logfiles", new_dca_logfiles)
+    if upload_successful:
+        flash(f"DCA upload successful for module {data['module_id']}", "success")
+    else:
+        flash(f"DCA upload failed for module {data['module_id']}", "danger")
+
+    return redirect(url_for("workflow_viewer_route", workflow_name="Pull Test"))
+
+
 @app.route("/preview_noise_test_gipht/<int:entry_id>/<module_id>/<station>", methods=["GET", "POST"])
 def preview_noise_test_gipht(entry_id, module_id, station):
     from format_py4db.moduleTestGiphtFormat import moduleTestGipht
@@ -2043,11 +2126,6 @@ def confirm_noise_test_gipht_upload():
         flash(f"DCA upload failed for module {data['module_id']}", "danger")
 
     return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
-
-
-@app.route("/preview_dca_csv/<workflow_name>/<int:entry_id>", methods=["GET", "POST"])
-def preview_dca_csv(workflow_name, entry_id):
-    return "Not implemented yet!! Work in progress"
 
 
 @app.route("/invalidate_entry/<workflow_name>/<int:entry_id>", methods=["POST"])
