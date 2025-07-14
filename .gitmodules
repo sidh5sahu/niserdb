@@ -1,3 +1,6 @@
 [submodule "jsroot"]
 	path = static/jsroot
 	url = https://github.com/root-project/jsroot.git
+[submodule "format_py4db"]
+	path = format_py4db
+	url = https://gitlab.cern.ch/niser/format_py4db.git
