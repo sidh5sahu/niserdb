@@ -1297,6 +1297,14 @@ def add_data():
             .filter(ModuleEncapsulationTable.valid == True)
             .all()
         ]
+        # single module encapsulation are meant to be done twice
+        # remove single entries and keep only entry which are double
+        from collections import Counter
+        counts_module_encaps = Counter(module_module_encaps_fks)
+        module_module_encaps_fks = [
+            x for x in module_module_encaps_fks if counts_module_encaps[x] > 1
+        ]
+
         selected_module_keys = [
             pk for pk in module_wire_bond_fks if pk not in module_module_encaps_fks
         ]
