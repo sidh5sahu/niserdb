@@ -2097,16 +2097,16 @@ def confirm_noise_test_gipht_upload():
 
     upload_successful_root = is_success(dca_dict_root["logFile"])
     upload_successful_iv = is_success(dca_dict_iv["logFile"])
+    upload_successful = (upload_successful_root & upload_successful_iv)
 
     user_id = get_current_user_id()
     current_datetime = datetime.datetime.now()
     save_elog_to_db(
         date_time_id=save_datetime_to_db(current_datetime),
         user_id=user_id,
-        action="Successful DCA upload" if upload_successful_root and upload_successful_iv else "Failed DCA upload",
+        action="Successful DCA upload" if upload_successful else "Failed DCA upload",
         table_name=NoiseTestGiphtTable.__tablename__,
-        entry_id=data["entry_id"],
-        comment=dca_comment,
+        table_rows=data["entry_id"]
     )
 
     if upload_successful_root and upload_successful_iv:
