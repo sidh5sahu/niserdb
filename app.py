@@ -1336,16 +1336,19 @@ def add_data():
     elif workflow_name == "Module Encapsulation Glue Height Test":
         form = ModuleEncapsulationGlueHeightTestForm()
         module_encapsulation_id = get_field_values_with_foreign_id(
-            ModuleEncapsulationTable, "hybrid_gluing_id", "module_id"
+            ModuleEncapsulationTable, "hybrid_gluing_id", "module_id", sort=False
         )
         module_encapsulation_side = get_field_values_with_id(
-            ModuleEncapsulationTable, "encapsulation_side"
+            ModuleEncapsulationTable, "encapsulation_side", sort=False
         )
+        print(module_encapsulation_id)
+        print(module_encapsulation_side)
         form.module_encapsulation_id.choices = [
             x
             for x, y in zip(module_encapsulation_id, module_encapsulation_side)
             if y[1] == "Bottom"
         ]
+        print(form.module_encapsulation_id.choices)
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
         form.test_side.choices = ["Bottom"]
         form.test_result.choices = [(0, "Fail"), (1, "Pass")]
