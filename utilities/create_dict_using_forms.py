@@ -379,7 +379,7 @@ def get_module_encapsulation_glue_height_test_form_data(form):
         ),
         "module_encapsulation_id": form.module_encapsulation_id.data,
         "test_side": form.test_side.data,
-        "test_result": bool(form.test_result.data),
+        "test_passed": bool(form.test_passed.data),
         "jig_id": form.jig_id.data,
         "files": save_multi_files(
             form.files.data,

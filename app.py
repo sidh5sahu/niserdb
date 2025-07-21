@@ -159,6 +159,7 @@ from utilities.save_dict_to_db import (
 )
 from utilities.fetch_list_from_db import (
     get_station_info,
+    get_field_array,
     get_field_values_with_constraint,
     get_field_values_with_id,
     get_field_values_with_foreign_id,
@@ -1336,25 +1337,38 @@ def add_data():
     elif workflow_name == "Module Encapsulation Glue Height Test":
         form = ModuleEncapsulationGlueHeightTestForm()
         module_encapsulation_id = get_field_values_with_foreign_id(
-            ModuleEncapsulationTable, "hybrid_gluing_id", "module_id"
+            ModuleEncapsulationTable, "hybrid_gluing_id", "module_id", sort=False
         )
         module_encapsulation_side = get_field_values_with_id(
-            ModuleEncapsulationTable, "encapsulation_side"
+            ModuleEncapsulationTable, "encapsulation_side", sort=False
+        )
+        module_encapsulation_glue_height_test_id = get_field_values_with_foreign_id(
+            ModuleEncapsulationGlueHeightTestTable,
+            "module_encapsulation_id",
+            "hybrid_gluing_id",
+            sort=False
         )
         form.module_encapsulation_id.choices = [
             x
             for x, y in zip(module_encapsulation_id, module_encapsulation_side)
             if y[1] == "Bottom"
         ]
+        module_encapsulation_wbe_completed_id = get_field_array(
+            ModuleEncapsulationGlueHeightTestTable,
+            "module_encapsulation_id",
+        )
+        form.module_encapsulation_id.choices = [
+            x
+            for x in form.module_encapsulation_id.choices
+            if x[0] not in module_encapsulation_wbe_completed_id
+        ]
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
         form.test_side.choices = ["Bottom"]
-        form.test_result.choices = [(0, "Fail"), (1, "Pass")]
+        form.test_passed.choices = [(0, "Fail"), (1, "Pass")]
         if form.validate_on_submit():
-            print(form.test_result.data)
             module_encapsulation_glue_height_test_data_dict = (
                 get_module_encapsulation_glue_height_test_form_data(form)
             )
-            print(module_encapsulation_glue_height_test_data_dict)
             save_module_encapsulation_glue_height_test_data(
                 module_encapsulation_glue_height_test_data_dict
             )
@@ -1465,6 +1479,13 @@ def add_data():
         form.hybrid_gluing_id.choices = get_field_values_with_id(
             HybridGluingTable, "module_id"
         )  # this give module_id, module_name
+        module_final_completed = get_field_array(
+            ModuleFinalTable,
+            "module_name"
+        )
+        form.hybrid_gluing_id.choices = [
+            x for x in form.hybrid_gluing_id.choices if x[1] not in module_final_completed
+        ]
         if form.validate_on_submit():
             data_dict = get_module_final_form_data(form)
             print(data_dict)
