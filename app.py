@@ -1341,8 +1341,15 @@ def add_data():
         module_encapsulation_side = get_field_values_with_id(
             ModuleEncapsulationTable, "encapsulation_side", sort=False
         )
+        module_encapsulation_glue_height_test_id = get_field_values_with_foreign_id(
+            ModuleEncapsulationGlueHeightTestTable,
+            "module_encapsulation_id",
+            "hybrid_gluing_id",
+            sort=False
+        )
         print(module_encapsulation_id)
         print(module_encapsulation_side)
+        print(module_encapsulation_glue_height_test_id)
         form.module_encapsulation_id.choices = [
             x
             for x, y in zip(module_encapsulation_id, module_encapsulation_side)
@@ -1351,13 +1358,11 @@ def add_data():
         print(form.module_encapsulation_id.choices)
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
         form.test_side.choices = ["Bottom"]
-        form.test_result.choices = [(0, "Fail"), (1, "Pass")]
+        form.test_passed.choices = [(0, "Fail"), (1, "Pass")]
         if form.validate_on_submit():
-            print(form.test_result.data)
             module_encapsulation_glue_height_test_data_dict = (
                 get_module_encapsulation_glue_height_test_form_data(form)
             )
-            print(module_encapsulation_glue_height_test_data_dict)
             save_module_encapsulation_glue_height_test_data(
                 module_encapsulation_glue_height_test_data_dict
             )
