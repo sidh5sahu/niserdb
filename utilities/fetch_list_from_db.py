@@ -127,6 +127,10 @@ def get_field_array_with_foreign_id(model, field_name, foreign_table_field_name)
     )
     return [y for _, y in field_values[1:]]
 
+def get_field_array(model, field_name):
+    field_values = get_field_values_with_id(model, field_name)
+    return [y for _, y in field_values[1:]]
+
 
 def get_table_data_dict_with_parent(model, session):
     # Fetch all rows for the given model

@@ -159,6 +159,7 @@ from utilities.save_dict_to_db import (
 )
 from utilities.fetch_list_from_db import (
     get_station_info,
+    get_field_array,
     get_field_values_with_constraint,
     get_field_values_with_id,
     get_field_values_with_foreign_id,
@@ -1347,15 +1348,20 @@ def add_data():
             "hybrid_gluing_id",
             sort=False
         )
-        print(module_encapsulation_id)
-        print(module_encapsulation_side)
-        print(module_encapsulation_glue_height_test_id)
         form.module_encapsulation_id.choices = [
             x
             for x, y in zip(module_encapsulation_id, module_encapsulation_side)
             if y[1] == "Bottom"
         ]
-        print(form.module_encapsulation_id.choices)
+        module_encapsulation_wbe_completed_id = get_field_array(
+            ModuleEncapsulationGlueHeightTestTable,
+            "module_encapsulation_id",
+        )
+        form.module_encapsulation_id.choices = [
+            x
+            for x in form.module_encapsulation_id.choices
+            if x[0] not in module_encapsulation_wbe_completed_id
+        ]
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
         form.test_side.choices = ["Bottom"]
         form.test_passed.choices = [(0, "Fail"), (1, "Pass")]
