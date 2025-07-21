@@ -14,7 +14,7 @@ def get_station_info():
     return [("", "---")] + sort_by_alphabetical_order(formatted_stations)
 
 
-def get_field_values_with_constraint(model, field_name, constraint):
+def get_field_values_with_constraint(model, field_name, constraint, sort=True):
     try:
         # Get the primary key field name dynamically
         primary_key = inspect(model).primary_key[0].name
@@ -32,13 +32,15 @@ def get_field_values_with_constraint(model, field_name, constraint):
 
         result_list = [tuple(record) for record in query_results]
 
-        return [("", "---")] + sort_by_alphabetical_order(result_list)
+        if sort:
+            result_list = sort_by_alphabetical_order(result_list)
+        return [("", "---")] + result_list
 
     except Exception as e:
         raise ValueError(f"Error retrieving data: {e}")
 
 
-def get_field_values_with_id(model, *field_names):
+def get_field_values_with_id(model, *field_names, sort=True):
     try:
         # Get the primary key field name dynamically
         primary_key = inspect(model).primary_key[0].name
@@ -55,13 +57,15 @@ def get_field_values_with_id(model, *field_names):
 
         result_list = [tuple(record) for record in query_results]
 
-        return [("", "---")] + sort_by_alphabetical_order(result_list)
+        if sort:
+            result_list = sort_by_alphabetical_order(result_list)
+        return [("", "---")] + result_list
 
     except AttributeError as e:
         raise ValueError(f"One or more fields do not exist in {model.__name__}: {e}")
 
 
-def get_field_values_with_foreign_id(model, field_name, foreign_table_field_name):
+def get_field_values_with_foreign_id(model, field_name, foreign_table_field_name, sort=True):
     try:
         # Get the foreign key column from the model
         foreign_key_column = getattr(model, field_name)
@@ -109,7 +113,9 @@ def get_field_values_with_foreign_id(model, field_name, foreign_table_field_name
 
         result_list = [tuple(record) for record in query_results]
 
-        return [("", "---")] + sort_by_alphabetical_order(result_list)
+        if sort:
+            result_list = sort_by_alphabetical_order(result_list)
+        return [("", "---")] + result_list
 
     except AttributeError as e:
         raise ValueError(f"Error accessing attributes: {e}")
@@ -119,6 +125,10 @@ def get_field_array_with_foreign_id(model, field_name, foreign_table_field_name)
     field_values = get_field_values_with_foreign_id(
         model, field_name, foreign_table_field_name
     )
+    return [y for _, y in field_values[1:]]
+
+def get_field_array(model, field_name):
+    field_values = get_field_values_with_id(model, field_name)
     return [y for _, y in field_values[1:]]
 
 
@@ -165,10 +175,12 @@ def get_table_data_dict_with_parent(model, session):
     return result
 
 
-def get_field_values_by_given_ids(model, list_pks, field_name):
+def get_field_values_by_given_ids(model, list_pks, field_name, sort=True):
     records = [
         (row.id, getattr(row, field_name))
         for row in model.query.filter(model.id.in_(list_pks), model.valid == True).all()
     ]
 
-    return [("", "")] + sort_by_alphabetical_order(records)
+    if sort:
+        records = sort_by_alphabetical_order(records)
+    return [("", "")] + records
