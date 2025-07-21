@@ -1479,6 +1479,13 @@ def add_data():
         form.hybrid_gluing_id.choices = get_field_values_with_id(
             HybridGluingTable, "module_id"
         )  # this give module_id, module_name
+        module_final_completed = get_field_array(
+            ModuleFinalTable,
+            "module_name"
+        )
+        form.hybrid_gluing_id.choices = [
+            x for x in form.hybrid_gluing_id.choices if x[1] not in module_final_completed
+        ]
         if form.validate_on_submit():
             data_dict = get_module_final_form_data(form)
             print(data_dict)
