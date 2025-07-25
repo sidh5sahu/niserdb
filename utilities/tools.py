@@ -31,13 +31,13 @@ def process_uploaded_files(file_string, base_url):
         for fname in file_entries
     ]
 
+
 def process_uploaded_logfiles(file_string, base_url):
     file_entries = [f.strip() for f in (file_string or "").split(",") if f.strip()]
     return [
         {
-            "url": f"{base_url}/{fname}",
-            "name": "",
-            # "ext": Path(fname).suffix.lower(),
+            "url": f"{base_url}/{os.path.basename(fname)}",
+            "name": os.path.basename(fname),                 # For display
             "mime": mimetypes.guess_type(fname)[0] or "application/octet-stream",
         }
         for fname in file_entries
@@ -71,6 +71,7 @@ DCA_LOGS_MODULE_METROLOGY = "DATABASE/UPLOADS/dca_logs/module_metrology/"
 DCA_LOGS_HYBRID_GLUING = "DATABASE/UPLOADS/dca_logs/hybrid_gluing/"
 DCA_LOGS_PULL_TEST = "DATABASE/UPLOADS/dca_logs/pull_test/"
 DCA_LOGS_NOISE_TEST = "DATABASE/UPLOADS/dca_logs/noise_test/"
+DCA_LOGS_NEEDLE_METROLOGY = "DATABASE/UPLOADS/dca_logs/module_metrology/"
 
 def get_station_info_for_viewer():
     import sqlite3
@@ -545,7 +546,7 @@ def get_sensor_iv_tests():
             dca_logfiles = data.get("dca_logfiles")
             if dca_logfiles:
                 data["dca_logfiles"] = process_uploaded_logfiles(
-                    dca_logfiles, base_url="/download_sensor_iv_dca_logs"
+                    dca_logfiles, base_url="/download_sensor_iv_dca_logs_file"
                 )
     except sqlite3.Error as e:
         print(f"Database Error: {e}")
@@ -630,7 +631,7 @@ def get_sensor_gluing_data():
         dca_logfiles = data.get("dca_logfiles")
         # preview dca_logfiles
         data["dca_logfiles"] = process_uploaded_logfiles(
-            dca_logfiles, base_url="/download_sensor_gluing_dca_logs"
+            dca_logfiles, base_url="/download_sensor_gluing_dca_logs_file"
         )
 
     cursor.close()
@@ -740,8 +741,9 @@ def get_needle_metrology():
             dca_logfiles = data.get("dca_logfiles")
             # preview dca_logfiles
             data["dca_logfiles"] = process_uploaded_logfiles(
-                dca_logfiles, base_url="/download_needle_metrology_dca_logs"
+                dca_logfiles, base_url="/download_module_metrology_dca_logs_file"
             )
+            print("DCA Logfiles Processed:", data["dca_logfiles"])
 
             needle_metrology_tests.append(data)
 
@@ -767,7 +769,7 @@ def download_needle_metrology_file(filename):
         return "File Not Found", 404
 
 
-def download_needle_metrology_dca_logs(filename):
+def download_module_metrology_dca_logs(filename):
     """
     Route to download files from the Needle Metrology upload folder.
     """
@@ -1003,7 +1005,7 @@ def get_hybrid_gluing():
         dca_logfiles = data.get("dca_logfiles")
         if dca_logfiles:
             data["dca_logfiles"] = process_uploaded_logfiles(
-                dca_logfiles, base_url="/download_hybrid_gluing_dca_logs"
+                dca_logfiles, base_url="/download_hybrid_gluing_dca_logs_file"
             )
 
     cursor.close()
@@ -1096,7 +1098,7 @@ def get_pull_test_data():
         dca_logfiles = data.get("dca_logfiles")
         if dca_logfiles:
             data["dca_logfiles"] = process_uploaded_logfiles(
-                dca_logfiles, base_url="/download_pull_test_dca_logs"
+                dca_logfiles, base_url="/download_pull_test_dca_logs_file"
             )
 
     cursor.close()
@@ -1352,8 +1354,10 @@ def get_noise_test():
 
             dca_logfiles = data.get("dca_logfiles")
             if dca_logfiles:
-                logfiles = process_uploaded_logfiles(dca_logfiles, base_url="/download_noise_test_dca_logs")
+                logfiles = process_uploaded_logfiles(dca_logfiles, base_url="/download_noise_test_dca_logs_file")
                 data["dca_logfiles"] = logfiles
+
+            # print("DCA Logfiles Processed:", data["dca_logfiles"])
 
     except sqlite3.Error as e:
         print(f"Database Error: {e}")
@@ -1377,9 +1381,9 @@ def download_noise_test_file(filename):
         return "File Not Found", 404
 
 
-def download_noise_test_dca_logs(filename):
+def download_noise_test_dca_logs_file(filename):
     """
-    Route to download files from the Noise Test GIPHT upload folder.
+    Route to download files from the Noise Test GIPHT dca logs folder.
     """
     file_path = os.path.join(DCA_LOGS_NOISE_TEST, filename)
     if os.path.exists(file_path):
