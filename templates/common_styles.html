@@ -494,11 +494,13 @@
                 data-group="{{ group_id }}"
                 style="max-width: 150px; height: 70px; cursor: pointer;">
             </div>
-          {% elif 'text' in mime %}
+          {% elif 'text' in mime or ext in ['txt', 'csv', 'yml', 'yaml','xml'] %}
             <div class="mb-2">
-              <p>{{ file.name }}</p>
-              <a onclick="fetchText('{{ file.url }}', '{{ file.name }}')" class="icon-button">📖 Preview</a>
-              <a href="{{ file.url }}" class="icon-button">⬇Download</a>
+
+              <!--  <p>{{ file.name }}</p> -->
+              <a onclick="fetchText('{{ file.url }}', '{{ file.name }}')" class="icon-button" style="font-size: 1.1rem;">📖</a>
+                <a href="{{ file.url }}" class="icon-button" style="font-size: 1.1rem;">⬇</a>
+
             </div>
           {% elif ext == 'root' %}
             <div class="mb-2">
@@ -507,7 +509,7 @@
             </div>
           {% else %}
             <div class="mb-2">
-              ⬇ <strong>{{ file.name }}</strong>
+               <!-- ⬇ <strong>{{ file.name }}</strong> -->
               <a href="{{ file.url }}" class="icon-button">⬇Download</a>
             </div>
           {% endif %}
