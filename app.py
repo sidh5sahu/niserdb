@@ -103,6 +103,7 @@ from database_tables import (
     BurninTestTable,
 )
 from utilities.tools import (
+    DCA_LOGS_NEEDLE_METROLOGY,
     get_sensor_process_summary,
     get_module_process_summary,
     get_station_info_for_viewer,
@@ -450,6 +451,8 @@ def jsroot(folder, filename):
     # print(jsrootPage)
     return jsrootPage
 
+from werkzeug.utils import safe_join
+
 
 # when you click on the modules in the homepage this method is called and modules.html is rendered
 @app.route("/download_<folder_name>_file/<filename>")
@@ -474,12 +477,26 @@ def download_file(folder_name, filename):
         "pull_test": PULL_TEST_UPLOAD_FOLDER,
         "wire_bonding": WIRE_BONDING_UPLOAD_FOLDER,
         "module_encapsulation": MODULE_ENCAPSULATION_UPLOAD_FOLDER,
+        "noise_test_dca_logs": DCA_LOGS_NOISE_TEST,
+        "sensor_iv_dca_logs": DCA_LOGS_SENSOR_IV,
+        "sensor_gluing_dca_logs": DCA_LOGS_SENSOR_GLUING,
+        "module_metrology_dca_logs": DCA_LOGS_MODULE_METROLOGY,
+        "hybrid_gluing_dca_logs": DCA_LOGS_HYBRID_GLUING,
+        "pull_test_dca_logs": DCA_LOGS_PULL_TEST,
+
+
     }
 
     # Get the folder path from the mapping
     folder_path = folder_mapping.get(folder_name)
     if not folder_path:
         return "Invalid folder name", 404
+
+    file_path = safe_join(folder_path, filename)
+    if not os.path.exists(file_path):
+        return f"File not found: {file_path}", 404
+
+    print(f"Trying to download from: {file_path}")
 
     # Serve the file from the corresponding folder
     return send_from_directory(folder_path, filename, as_attachment=True)
