@@ -1751,6 +1751,8 @@ class NoiseTestGiphtTable(db.Model):
     files: Mapped[str] = mapped_column(String, nullable=True)
     gipht_version: Mapped[str] = mapped_column(String, nullable=False)
     run_type: Mapped[str] = mapped_column(String, nullable=False)
+    test_type: Mapped[str] = mapped_column(String(255), nullable=False)
+    test_path: Mapped[str] = mapped_column(String(4000), nullable=True)
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)

@@ -1296,6 +1296,7 @@ def get_noise_test():
                 nt.temp_humi_dew_id AS test_temp_humi_dew_id, nt.hybrid_gluing_id AS test_hybrid_gluing_id,
                 nt.station_id AS test_station_id,
                 nt.dca_upload_flag, nt.dca_logfiles,
+                nt.test_type, nt.test_path,
 
                 st.station_name, u.username,th.temperature, th.dew_point, th.humidity, hg.module_id,
                 COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,

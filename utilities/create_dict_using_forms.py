@@ -451,6 +451,8 @@ def get_noise_test_Gipht_form_data(form):
         "station_id": int(form.station_id.data),
         "gipht_version": form.gipht_version.data,
         "run_type": form.run_type.data,
+        "test_type": form.test_type.data,
+        "test_path": form.test_path.data,
         "arduino_yml_file": save_single_file(
             form.arduino_yml_file.data, sub_directory="noise_test_resources"
         ),
