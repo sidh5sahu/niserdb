@@ -81,13 +81,12 @@
                         <!-- if test.dca_upload_flag is false, show the upload button, else show inactive button -->
                         {% if test.dca_upload_flag %}
                         <button type="button" class="btn btn-secondary w-100" disabled>
-                            <i class="bi bi-cloud-upload"></i> DCA
+                            Mark <i class="bi bi-cloud-upload"></i> DCA
                         </button>
                         {% else %}
-                        <a href="{{ url_for('preview_noise_test_gipht',
+                        <a href="{{ url_for('mark_uploaded_noise_test_gipht',
                                  entry_id=test.test_id,
-                                 module_id=test.module_id,
-                                 station=test.station_name) }}"
+                                 module_id=test.module_id) }}"
                            class="btn btn-info">
                             Mark <i class="bi bi-cloud-upload"></i> DCA
                         </a>
