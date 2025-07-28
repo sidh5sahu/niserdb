@@ -42,14 +42,16 @@
                     <p><strong>User:</strong> {{ test.username }}</p>
                     <p><strong>GIPHT Version:</strong> {{ test.gipht_version }}</p>
                     <p><strong>Run Type:</strong> {{ test.run_type }}</p>
+                    <p><strong>Test Type:</strong> {{ test.test_type }}</p>
+                    <p><strong>Test Path:</strong> {{ test.test_path }}</p>
                     <p><strong>Station:</strong> {{ test.station_name }}</p>
                     <p><strong>Date:</strong> {{ test.working_datetime }}</p>
                     <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
                     <p><strong>ID: </strong>{{ test.test_id }}</p>
                     <p><strong>Comment:</strong>
-                        <span class="{% if not test.test_comment %}text-light-gray{% endif %}">
-                            {{ test.test_comment if test.test_comment else "No Comment" }}
-                        </span>
+                    <span class="{% if not test.test_comment %}text-light-gray{% endif %}" style="white-space: pre-wrap"
+                        >{{ test.test_comment.strip() if test.test_comment else "No Comment" }}
+                    </span>
                     </p>
 
                 </div>

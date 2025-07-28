@@ -1478,7 +1478,46 @@ def add_data():
             HybridGluingTable, "module_id"
         )
         form.station_id.choices = get_station_info()
-        form.run_type.choices = ["mod_bonded", "mod_final"]
+        form.run_type.choices = ["", "mod_bonded", "mod_final", "mod_finalCold"]
+        form.test_type.choices = [
+                "",
+                "2SquickTest",
+                "2SfullTest",
+                "physics2s",
+                "2Secv",
+                "ChipToCICecv",
+                "commonNoise2S",
+                "cbcpulseshape",
+                "noiseOT",
+                "vtrxoff",
+                "vtrxLightYield",
+                "OTCICtoLpGBTecv",
+                "OTRegisterTester",
+                "OTalignLpGBTinputs",
+                "OTalignBoardDataWord",
+                "OTverifyBoardDataWord",
+                "OTalignStubPackage",
+                "alignment",
+                "patternChecker",
+                "testCICbypass",
+                "injectionDelayOptimization",
+                "measureOccupancy",
+                "injectionOccupancyScan",
+                "calibration",
+                "calibrationandkira",
+                "calibrationandpdenoiseandkira",
+                "pdenoise",
+                "calibrationandpdenoise",
+                "adccalibrationandpdenoise",
+                "calibrationexample",
+                "pscountertest",
+                "otlatency",
+                "exttriggerotlatency",
+                "alignLpGBTinputsForBypass",
+                "bert",
+                "eyeOpening",
+        ]
+
         if form.validate_on_submit():
             data_dict = get_noise_test_Gipht_form_data(form)
             save_noise_Gipht_data(data_dict)

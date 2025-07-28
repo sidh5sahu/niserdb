@@ -495,6 +495,8 @@ class NoiseTestGiphtForm(FlaskForm):
     station_id = SelectField("Station ID", validators=[DataRequired()])
     gipht_version = FloatField("Gipht Version", validators=[DataRequired()])
     run_type = SelectField("Run Type", validators=[DataRequired()])
+    test_type = SelectField("Test Type", validators=[DataRequired()])
+    test_path = StringField("Test Path at Station PC", validators=[DataRequired()])
     arduino_yml_file = FileField("Upload Arduino YML File", validators=[DataRequired()])
     lv_yml_file = FileField("Upload LV YML File", validators=[DataRequired()])
     hv_yml_file = FileField("Upload HV YML File", validators=[DataRequired()])

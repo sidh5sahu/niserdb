@@ -759,6 +759,8 @@ def save_noise_Gipht_data(data_dict):
         station_id=data_dict.get("station_id"),
         gipht_version=data_dict.get("gipht_version"),
         run_type=data_dict.get("run_type"),
+        test_type=data_dict.get("test_type"),
+        test_path=data_dict.get("test_path"),
         comment=data_dict.get("comment"),
         files=data_dict.get("files"),
         root_file=data_dict.get("root_file"),
