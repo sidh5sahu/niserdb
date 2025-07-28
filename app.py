@@ -2101,7 +2101,7 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id):
 
     update_record(NoiseTestGiphtTable, entry_id, "dca_upload_flag", True)
 
-    flash(f"DCA upload successful for module {module_id}", "success")
+    flash(f"Marked DCA upload for module {module_id}", "success")
     return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
 
 
