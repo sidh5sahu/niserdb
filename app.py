@@ -496,8 +496,6 @@ def download_file(folder_name, filename):
     if not os.path.exists(file_path):
         return f"File not found: {file_path}", 404
 
-    print(f"Trying to download from: {file_path}")
-
     # Serve the file from the corresponding folder
     return send_from_directory(folder_path, filename, as_attachment=True)
 
@@ -1578,7 +1576,11 @@ def edit_entry(workflow_name, entry_id):
         entry.comment = form.comment.data
 
         if form.file.data:
-            sub_directory = f"{workflow_name.lower().replace(' ', '_')}_resources"
+            if workflow_name == "Noise Test GIPHT":
+                sub_directory = "noise_test_resources"
+            else:
+                sub_directory = f"{workflow_name.lower().replace(' ', '_')}_resources"
+
             new_files = save_multi_files(form.file.data, sub_directory)
 
             if entry.files:
