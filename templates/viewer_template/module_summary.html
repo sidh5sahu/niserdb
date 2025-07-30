@@ -95,8 +95,8 @@ function fetchModuleSummary(moduleId) {
 
         html += `
           <li class="list-group-item d-flex justify-content-between align-items-center">
-            <a class="fw-bold text-primary" href="/workflow_viewer?workflow_name=${encodeURIComponent(process)}&module_id=${moduleId}">
-              ${process}
+            <a class="fw-bold text-primary" href="${entries[0].url}">
+                ${process}
             </a>
             <span class="badge bg-secondary rounded-pill text-end text-wrap">
               ${count} entr${count === 1 ? 'y' : 'ies'}<br><small>${end} → ${start}</small>

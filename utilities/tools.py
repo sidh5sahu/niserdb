@@ -1688,9 +1688,10 @@ def get_module_process_summary(module_id):
                 )
             """,
             "Sensor IV Test": """
-                SELECT i.id, d.working_datetime
+                SELECT i.id, d.working_datetime,s.sensor_id AS sensor_name
                 FROM IVTable i
                 LEFT JOIN DateTimeTable d ON i.date_time_id = d.id
+                LEFT JOIN SensorTable s ON i.sensor_id = s.id
                 WHERE i.sensor_id IN (
                     SELECT top_sensor_id FROM SensorGluingTable WHERE module_id = ? AND valid = 1
                     UNION
@@ -1734,12 +1735,20 @@ def get_module_process_summary(module_id):
 
             rows = cursor.fetchall()
             for row in rows:
+                if process == "Sensor IV Test" and len(row) > 2:
+                    sensor_name = row[2]
+                    url = f"/workflow_viewer?workflow_name={process.replace(' ', '+')}&sensor_id={sensor_name}"
+
+                else:
+                    url = f"/workflow_viewer?workflow_name={process.replace(' ', '+')}&module_id={module_id}"
+
                 summary.append(
                     {
                         "process": process,
                         "record_id": row[0],
                         "datetime": row[1],
-                        "url": f"/workflow_viewer?workflow_name={process.replace(' ', '+')}&module_id={module_id}",
+                        "url": url,
+                        # "url": f"/workflow_viewer?workflow_name={process.replace(' ', '+')}&module_id={module_id}",
                     }
                 )
 
@@ -1806,3 +1815,4 @@ def download_elog_file(filename):
         )
     else:
         return "File Not Found", 404
+
