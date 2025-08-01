@@ -1481,7 +1481,7 @@ def add_data():
                 "",
                 "2SquickTest",
                 "2SfullTest",
-                "IVonly"
+                "IVonly",
                 "2SquickTest-noIV",
                 "2SfullTest-noIV",
                 "physics2s",
