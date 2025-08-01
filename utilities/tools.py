@@ -1628,28 +1628,28 @@ def get_module_process_summary(module_id):
                 SELECT sg.id, d.working_datetime
                 FROM SensorGluingTable sg
                 LEFT JOIN DateTimeTable d ON sg.date_time_id = d.id
-                WHERE sg.module_id = ?
+                WHERE sg.module_id = ? AND sg.valid = 1
             """,
             "Needle Metrology": """
                 SELECT nm.id, d.working_datetime
                 FROM NeedleMetrologyTable nm
                 LEFT JOIN DateTimeTable d ON nm.date_time_id = d.id
                 WHERE nm.sensor_gluing_id = (
-                    SELECT id FROM SensorGluingTable WHERE module_id = ?
+                    SELECT id FROM SensorGluingTable WHERE module_id = ? AND valid = 1
                 )
             """,
             "Hybrid Gluing": """
                 SELECT hg.id, d.working_datetime
                 FROM HybridGluingTable hg
                 LEFT JOIN DateTimeTable d ON hg.date_time_id = d.id
-                WHERE hg.module_id = ?
+                WHERE hg.module_id = ? AND hg.valid = 1
             """,
             "Pull Test": """
                 SELECT pt.id, d.working_datetime
                 FROM PullTestTable pt
                 LEFT JOIN DateTimeTable d ON pt.date_time_id = d.id
                 WHERE pt.hybrid_gluing_id = (
-                    SELECT id FROM HybridGluingTable WHERE module_id = ?
+                    SELECT id FROM HybridGluingTable WHERE module_id = ? AND valid = 1
                 )
             """,
             "Skeleton Preparation": """
@@ -1658,7 +1658,7 @@ def get_module_process_summary(module_id):
                 LEFT JOIN DateTimeTable d ON sk.date_time_id = d.id
                 WHERE sk.id = (
                     SELECT skeleton_id FROM HybridGluingTable
-                    WHERE module_id = ?
+                    WHERE module_id = ? AND valid = 1
                 )
             """,
             "Skeleton Test": """
@@ -1669,7 +1669,7 @@ def get_module_process_summary(module_id):
                     SELECT id FROM SkeletonTable
                     WHERE id = (
                         SELECT id FROM HybridGluingTable
-                        WHERE module_id = ?
+                        WHERE module_id = ? AND valid = 1
                     )
                 )
             """,
@@ -1678,24 +1678,25 @@ def get_module_process_summary(module_id):
             FROM KaptonGluingTable kg
             LEFT JOIN DateTimeTable d ON kg.date_time_id = d.id
             WHERE kg.sensor_id IN (
-                SELECT id FROM SensorGluingTable WHERE module_id = ?)
+                SELECT id FROM SensorGluingTable WHERE module_id = ? AND valid = 1)
             """,
             "Noise Test GIPHT": """
                 SELECT nt.id, d.working_datetime
                 FROM NoiseTestGIPHTTable nt
                 LEFT JOIN DateTimeTable d ON nt.date_time_id = d.id
                 WHERE nt.hybrid_gluing_id = (
-                    SELECT id FROM HybridGluingTable WHERE module_id = ?
+                    SELECT id FROM HybridGluingTable WHERE module_id = ? AND valid = 1
                 )
             """,
             "Sensor IV Test": """
-                SELECT i.id, d.working_datetime
+                SELECT i.id, d.working_datetime,s.sensor_id AS sensor_name
                 FROM IVTable i
                 LEFT JOIN DateTimeTable d ON i.date_time_id = d.id
+                LEFT JOIN SensorTable s ON i.sensor_id = s.id
                 WHERE i.sensor_id IN (
-                    SELECT top_sensor_id FROM SensorGluingTable WHERE module_id = ?
+                    SELECT top_sensor_id FROM SensorGluingTable WHERE module_id = ? AND valid = 1
                     UNION
-                    SELECT bottom_sensor_id FROM SensorGluingTable WHERE module_id = ?
+                    SELECT bottom_sensor_id FROM SensorGluingTable WHERE module_id = ? AND valid = 1
 
                 )
             """,
@@ -1704,7 +1705,7 @@ def get_module_process_summary(module_id):
                 FROM SensorHVTailBondingTable b
                 LEFT JOIN DateTimeTable d ON b.date_time_id = d.id
                 WHERE b.sensor_id IN (
-                    SELECT id FROM SensorGluingTable WHERE module_id = ?
+                    SELECT id FROM SensorGluingTable WHERE module_id = ? AND valid = 1
                 )
             """,
             "Sensor HV Tail Encapsulation": """
@@ -1712,7 +1713,7 @@ def get_module_process_summary(module_id):
                 FROM SensorHVTailEncapsulationTable e
                 LEFT JOIN DateTimeTable d ON e.date_time_id = d.id
                 WHERE e.sensor_id IN (
-                    SELECT id FROM SensorGluingTable WHERE module_id = ?
+                    SELECT id FROM SensorGluingTable WHERE module_id = ? AND valid = 1
                 )
             """,
             "Sensor-Kapton HV Isolation Test": """
@@ -1720,7 +1721,7 @@ def get_module_process_summary(module_id):
                 FROM HVTable h
                 LEFT JOIN DateTimeTable d ON h.date_time_id = d.id
                 WHERE h.sensor_id IN (
-                    SELECT id FROM SensorGluingTable WHERE module_id = ?
+                    SELECT id FROM SensorGluingTable WHERE module_id = ? AND valid = 1
                 )
             """,
         }
@@ -1735,12 +1736,20 @@ def get_module_process_summary(module_id):
 
             rows = cursor.fetchall()
             for row in rows:
+                if process == "Sensor IV Test" and len(row) > 2:
+                    sensor_name = row[2]
+                    url = f"/workflow_viewer?workflow_name={process.replace(' ', '+')}&sensor_id={sensor_name}"
+
+                else:
+                    url = f"/workflow_viewer?workflow_name={process.replace(' ', '+')}&module_id={module_id}"
+
                 summary.append(
                     {
                         "process": process,
                         "record_id": row[0],
                         "datetime": row[1],
-                        "url": f"/workflow_viewer?workflow_name={process.replace(' ', '+')}&module_id={module_id}",
+                        "url": url,
+                        # "url": f"/workflow_viewer?workflow_name={process.replace(' ', '+')}&module_id={module_id}",
                     }
                 )
 
@@ -1807,3 +1816,4 @@ def download_elog_file(filename):
         )
     else:
         return "File Not Found", 404
+

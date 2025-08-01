@@ -372,7 +372,7 @@ def workflow_viewer():
         conn = sqlite3.connect("DATABASE/DB/nisers.db")
         cursor = conn.cursor()
         for iv in iv_tests:
-            sensor = iv.get("sensor_name")
+            sensor = iv.get("sensor_id")
             cursor.execute(
                 """
                 SELECT module_id FROM SensorGluingTable
@@ -382,9 +382,9 @@ def workflow_viewer():
             )
             result = cursor.fetchone()
             iv["module_id"] = result[0] if result else None
-            print(
-                f"[DEBUG] Sensor: {sensor} → Module: {iv['module_id'] or 'None (not linked)'}"
-            )
+            # print(
+            #     f"[DEBUG] Sensor: {sensor} → Module: {iv['module_id'] or 'None (not linked)'}"
+            # )
 
         cursor.close()
         conn.close()
@@ -769,7 +769,7 @@ def workflow_viewer():
             wire_bonding_data=wire_bonding_data,
             sort_enabled=True,
         )
-    
+
     elif workflow_name == "Module Encapsulation":
         module_id = request.args.get("module_id")
         module_encapsulation = get_module_encapsulation_data()
