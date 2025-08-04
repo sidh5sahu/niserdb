@@ -61,5 +61,8 @@ width="50" alt="ssnehshu" title="ssnehshu">](https://gitlab.cern.ch/ssnehshu/)
 "https://gitlab.cern.ch/assets/no_avatar-849f9c04a3a0d0cea2424ae97b27447dc64a7dbfae83c036c45b403392f0e8ba.png"
 width="50" alt="dpandey" title="dpandey">](https://gitlab.cern.ch/dpandey/)
 [<img src=
+"https://avatars.githubusercontent.com/u/220870335"
+ width="50" alt="Yogeshwaran" title="Yogeshwaran">](https://github.com/Yogi-Gitlab)
+[<img src=
 "https://gitlab.cern.ch/uploads/-/system/user/avatar/23451/avatar.png"
 width="50" alt="kpal" title="kpal">](https://gitlab.cern.ch/kpal/)
