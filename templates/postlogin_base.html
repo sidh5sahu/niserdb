@@ -185,7 +185,7 @@
                     </li>
                     <!-- Sensor Summary (All Sensors) -->
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle {% if request.endpoint in ['sensor_summary_all', 'module_summary_all'] %}active{% endif %}"
+                        <a class="nav-link dropdown-toggle {% if request.endpoint in ['sensor_summary_all', 'module_summary_all', 'workflow_matrix'] %}active{% endif %}"
 
                            id="summaryDropdown"
                            role="button"
@@ -202,6 +202,11 @@
                             <li>
                                 <a class="dropdown-item {% if request.endpoint == 'module_summary_all' %}active{% endif %}" href="{{ url_for('module_summary_all') }}">
                                     Module Summary
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item {% if request.endpoint == 'workflow_matrix' %}active{% endif %}" href="{{ url_for('workflow_matrix') }}">
+                                    Module Pipeline
                                 </a>
                             </li>
                         </ul>
