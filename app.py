@@ -451,6 +451,7 @@ def jsroot(folder, filename):
     # print(jsrootPage)
     return jsrootPage
 
+
 from werkzeug.utils import safe_join
 
 
@@ -483,8 +484,6 @@ def download_file(folder_name, filename):
         "module_metrology_dca_logs": DCA_LOGS_MODULE_METROLOGY,
         "hybrid_gluing_dca_logs": DCA_LOGS_HYBRID_GLUING,
         "pull_test_dca_logs": DCA_LOGS_PULL_TEST,
-
-
     }
 
     # Get the folder path from the mapping
@@ -603,12 +602,12 @@ def show_database_table():
 
     parents = get_table_data_dict_with_parent(model, db.session)
     rows_data = [{column: getattr(row, column) for column in columns} for row in rows]
-    raw_id = request.args.get('id')
+    raw_id = request.args.get("id")
 
     if raw_id:
         try:
             raw_id = int(raw_id)
-            rows_data = [r for r in rows_data if r.get('id') == raw_id]
+            rows_data = [r for r in rows_data if r.get("id") == raw_id]
         except ValueError:
             rows_data = []
 
@@ -1316,6 +1315,7 @@ def add_data():
         # single module encapsulation are meant to be done twice
         # remove single entries and keep only entry which are double
         from collections import Counter
+
         counts_module_encaps = Counter(module_module_encaps_fks)
         module_module_encaps_fks = [
             x for x in module_module_encaps_fks if counts_module_encaps[x] > 1
@@ -1361,7 +1361,7 @@ def add_data():
             ModuleEncapsulationGlueHeightTestTable,
             "module_encapsulation_id",
             "hybrid_gluing_id",
-            sort=False
+            sort=False,
         )
         form.module_encapsulation_id.choices = [
             x
@@ -1478,44 +1478,44 @@ def add_data():
         form.station_id.choices = get_station_info()
         form.run_type.choices = ["", "mod_bonded", "mod_final", "mod_finalCold"]
         form.test_type.choices = [
-                "",
-                "2SquickTest",
-                "2SfullTest",
-                "IVonly",
-                "2SquickTest-noIV",
-                "2SfullTest-noIV",
-                "physics2s",
-                "2Secv",
-                "ChipToCICecv",
-                "commonNoise2S",
-                "cbcpulseshape",
-                "noiseOT",
-                "vtrxoff",
-                "vtrxLightYield",
-                "OTCICtoLpGBTecv",
-                "OTRegisterTester",
-                "OTalignLpGBTinputs",
-                "OTalignBoardDataWord",
-                "OTverifyBoardDataWord",
-                "OTalignStubPackage",
-                "alignment",
-                "patternChecker",
-                "testCICbypass",
-                "injectionDelayOptimization",
-                "measureOccupancy",
-                "injectionOccupancyScan",
-                "calibration",
-                "calibrationandkira",
-                "calibrationandpdenoiseandkira",
-                "pedenoise",
-                "calibrationandpdenoise",
-                "adccalibrationandpdenoise",
-                "calibrationexample",
-                "otlatency",
-                "exttriggerotlatency",
-                "alignLpGBTinputsForBypass",
-                "bert",
-                "eyeOpening",
+            "",
+            "2SquickTest",
+            "2SfullTest",
+            "IVonly",
+            "2SquickTest-noIV",
+            "2SfullTest-noIV",
+            "physics2s",
+            "2Secv",
+            "ChipToCICecv",
+            "commonNoise2S",
+            "cbcpulseshape",
+            "noiseOT",
+            "vtrxoff",
+            "vtrxLightYield",
+            "OTCICtoLpGBTecv",
+            "OTRegisterTester",
+            "OTalignLpGBTinputs",
+            "OTalignBoardDataWord",
+            "OTverifyBoardDataWord",
+            "OTalignStubPackage",
+            "alignment",
+            "patternChecker",
+            "testCICbypass",
+            "injectionDelayOptimization",
+            "measureOccupancy",
+            "injectionOccupancyScan",
+            "calibration",
+            "calibrationandkira",
+            "calibrationandpdenoiseandkira",
+            "pedenoise",
+            "calibrationandpdenoise",
+            "adccalibrationandpdenoise",
+            "calibrationexample",
+            "otlatency",
+            "exttriggerotlatency",
+            "alignLpGBTinputsForBypass",
+            "bert",
+            "eyeOpening",
         ]
 
         if form.validate_on_submit():
@@ -1535,12 +1535,11 @@ def add_data():
         form.hybrid_gluing_id.choices = get_field_values_with_id(
             HybridGluingTable, "module_id"
         )  # this give module_id, module_name
-        module_final_completed = get_field_array(
-            ModuleFinalTable,
-            "module_name"
-        )
+        module_final_completed = get_field_array(ModuleFinalTable, "module_name")
         form.hybrid_gluing_id.choices = [
-            x for x in form.hybrid_gluing_id.choices if x[1] not in module_final_completed
+            x
+            for x in form.hybrid_gluing_id.choices
+            if x[1] not in module_final_completed
         ]
         if form.validate_on_submit():
             data_dict = get_module_final_form_data(form)
@@ -1651,7 +1650,10 @@ def edit_entry(workflow_name, entry_id):
     )
 
 
-@app.route("/preview_sensor_iv/<int:entry_id>/<date_time>/<sensor_name>/<temp>/<rh>", methods=["GET", "POST"])
+@app.route(
+    "/preview_sensor_iv/<int:entry_id>/<date_time>/<sensor_name>/<temp>/<rh>",
+    methods=["GET", "POST"],
+)
 def preview_sensor_iv(entry_id, date_time, sensor_name, temp, rh):
     from format_py4db.IVcsvProbeStation import IVcsvProbeStation
 
@@ -1664,7 +1666,7 @@ def preview_sensor_iv(entry_id, date_time, sensor_name, temp, rh):
         "sensor_name": sensor_name,
         "temp": temp,
         "rh": rh,
-        "iv_file": IVFile
+        "iv_file": IVFile,
     }
 
     dca_dict = IVcsvProbeStation(
@@ -1678,7 +1680,12 @@ def preview_sensor_iv(entry_id, date_time, sensor_name, temp, rh):
     with open(dca_dict["csvFile"], "r") as f:
         csv_data = f.read()
 
-    return render_template("confirm_dca_upload_with_comment.html", dca_dict=dca_dict, csv_data=csv_data, confirm_endpoint="confirm_sensor_iv_upload")
+    return render_template(
+        "confirm_dca_upload_with_comment.html",
+        dca_dict=dca_dict,
+        csv_data=csv_data,
+        confirm_endpoint="confirm_sensor_iv_upload",
+    )
 
 
 @app.route("/confirm_sensor_iv_upload", methods=["POST"])
@@ -1686,7 +1693,9 @@ def confirm_sensor_iv_upload():
     data = session.pop("pending_upload_sensor_iv", None)
     if not data:
         flash("No pending DCA upload found.")
-        return redirect(url_for("workflow_viewer_route", workflow_name="Sensor IV Test"))
+        return redirect(
+            url_for("workflow_viewer_route", workflow_name="Sensor IV Test")
+        )
 
     from format_py4db.IVcsvProbeStation import IVcsvProbeStation
 
@@ -1714,7 +1723,6 @@ def confirm_sensor_iv_upload():
         table_rows=data["entry_id"],
     )
 
-
     if upload_successful:
         update_record(IVTable, data["entry_id"], "dca_upload_flag", True)
 
@@ -1727,7 +1735,6 @@ def confirm_sensor_iv_upload():
         if prior_dca_logfiles
         else dca_dict["logFile"].replace(f"{DCA_LOGS_SENSOR_IV}/", "")
     )
-
 
     update_record(IVTable, data["entry_id"], "dca_logfiles", new_dca_logfiles)
     if upload_successful:
@@ -1775,7 +1782,10 @@ def preview_sensor_gluing(
         csv_data = f.read()
 
     return render_template(
-        "confirm_dca_upload.html", dca_dict=dca_dict, csv_data=csv_data, confirm_endpoint="confirm_sensor_gluing_upload"
+        "confirm_dca_upload.html",
+        dca_dict=dca_dict,
+        csv_data=csv_data,
+        confirm_endpoint="confirm_sensor_gluing_upload",
     )
 
 
@@ -1831,7 +1841,10 @@ def confirm_sensor_gluing_upload():
     return redirect(url_for("workflow_viewer_route", workflow_name="Sensor Gluing"))
 
 
-@app.route("/preview_needle_metrology/<int:entry_id>/<module_id>/<date_time>/<station>", methods=["GET", "POST"])
+@app.route(
+    "/preview_needle_metrology/<int:entry_id>/<module_id>/<date_time>/<station>",
+    methods=["GET", "POST"],
+)
 def preview_needle_metrology(entry_id, module_id, date_time, station):
     from format_py4db.moduleMetrology import moduleMetrology
 
@@ -1861,7 +1874,10 @@ def preview_needle_metrology(entry_id, module_id, date_time, station):
         csv_data = f.read()
 
     return render_template(
-        "confirm_dca_upload_with_comment.html", dca_dict=dca_dict, csv_data=csv_data, confirm_endpoint="confirm_needle_metrology_upload"
+        "confirm_dca_upload_with_comment.html",
+        dca_dict=dca_dict,
+        csv_data=csv_data,
+        confirm_endpoint="confirm_needle_metrology_upload",
     )
 
 
@@ -1870,7 +1886,9 @@ def confirm_needle_metrology_upload():
     data = session.pop("pending_upload_needle_metrology", None)
     if not data:
         flash("No pending DCA upload found.")
-        return redirect(url_for("workflow_viewer_route", workflow_name="Needle Metrology"))
+        return redirect(
+            url_for("workflow_viewer_route", workflow_name="Needle Metrology")
+        )
 
     from format_py4db.moduleMetrology import moduleMetrology
 
@@ -1913,7 +1931,9 @@ def confirm_needle_metrology_upload():
         else dca_dict["logFile"].replace(f"{DCA_LOGS_MODULE_METROLOGY}/", "")
     )
 
-    update_record(NeedleMetrologyTable, data["entry_id"], "dca_logfiles", new_dca_logfiles)
+    update_record(
+        NeedleMetrologyTable, data["entry_id"], "dca_logfiles", new_dca_logfiles
+    )
     if upload_successful:
         flash(f"DCA upload successful for module {data['module_id']}", "success")
     else:
@@ -1922,7 +1942,10 @@ def confirm_needle_metrology_upload():
     return redirect(url_for("workflow_viewer_route", workflow_name="Needle Metrology"))
 
 
-@app.route("/preview_hybrid_gluing/<int:entry_id>/<module_id>/<feh_right>/<feh_left>/<seh>/<vtrx>/<carrier>", methods=["GET", "POST"])
+@app.route(
+    "/preview_hybrid_gluing/<int:entry_id>/<module_id>/<feh_right>/<feh_left>/<seh>/<vtrx>/<carrier>",
+    methods=["GET", "POST"],
+)
 def preview_hybrid_gluing(entry_id, module_id, feh_right, feh_left, seh, vtrx, carrier):
     from format_py4db.hybridGluing import hybridGluing
 
@@ -1950,7 +1973,10 @@ def preview_hybrid_gluing(entry_id, module_id, feh_right, feh_left, seh, vtrx, c
         csv_data = f.read()
 
     return render_template(
-        "confirm_dca_upload.html", dca_dict=dca_dict, csv_data=csv_data, confirm_endpoint="confirm_hybrid_gluing_upload"
+        "confirm_dca_upload.html",
+        dca_dict=dca_dict,
+        csv_data=csv_data,
+        confirm_endpoint="confirm_hybrid_gluing_upload",
     )
 
 
@@ -2008,7 +2034,9 @@ def confirm_hybrid_gluing_upload():
     return redirect(url_for("workflow_viewer_route", workflow_name="Hybrid Gluing"))
 
 
-@app.route("/preview_pull_test/<int:entry_id>/<module_id>/<date_time>", methods=["GET", "POST"])
+@app.route(
+    "/preview_pull_test/<int:entry_id>/<module_id>/<date_time>", methods=["GET", "POST"]
+)
 def preview_pull_test(entry_id, module_id, date_time):
     from format_py4db.wireBondPulltestFormat import wireBondPulltestFormat
 
@@ -2033,7 +2061,10 @@ def preview_pull_test(entry_id, module_id, date_time):
         csv_data = f.read()
 
     return render_template(
-        "confirm_dca_upload_with_comment.html", dca_dict=dca_dict, csv_data=csv_data, confirm_endpoint="confirm_pull_test_upload"
+        "confirm_dca_upload_with_comment.html",
+        dca_dict=dca_dict,
+        csv_data=csv_data,
+        confirm_endpoint="confirm_pull_test_upload",
     )
 
 
@@ -2091,7 +2122,10 @@ def confirm_pull_test_upload():
     return redirect(url_for("workflow_viewer_route", workflow_name="Pull Test"))
 
 
-@app.route("/mark_uploaded_noise_test_gipht/<int:entry_id>/<module_id>", methods=["GET", "POST"])
+@app.route(
+    "/mark_uploaded_noise_test_gipht/<int:entry_id>/<module_id>",
+    methods=["GET", "POST"],
+)
 def mark_uploaded_noise_test_gipht(entry_id, module_id):
     user_id = get_current_user_id()
     current_datetime = datetime.datetime.now()
@@ -2143,6 +2177,182 @@ def invalidate_entry(workflow_name, entry_id):
         return redirect(next_url)
 
     return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
+
+
+from sqlalchemy import text
+
+
+def _fmt_date(dt):
+    if not dt:
+        return ""
+
+    try:
+        return dt.strftime("%m-%d-%Y")
+    except AttributeError:
+        return str(dt)[5:10] + "-" + str(dt)[:4]
+
+
+@app.route("/workflow_matrix")
+def workflow_matrix():
+    workflow_steps = [
+        "Sensor Gluing",
+        "Needle Metrology",
+        "Skeleton Preparation",
+        "Skeleton Test",
+        "Hybrid Gluing",
+        "Pull Test",
+        "Wire Bonding",
+        "Noise Test GIPHT",
+    ]
+    data = {}
+
+    # Hybrid Gluing
+    hg_sql = text(
+        """
+        SELECT hg.module_id, d.working_datetime
+        FROM HybridGluingTable hg
+        LEFT JOIN DateTimeTable d ON hg.date_time_id = d.id
+        WHERE hg.valid = 1
+    """
+    )
+    for rec in db.session.execute(hg_sql).mappings().all():
+        m = rec["module_id"]
+        data.setdefault(m, {})["Hybrid Gluing"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "module_id": rec["module_id"],
+        }
+
+    # Skeleton Preparation
+    sp_sql = text(
+        """
+        SELECT hg.module_id, d.working_datetime
+        FROM HybridGluingTable hg
+        JOIN SkeletonTable sk ON sk.id = hg.skeleton_id
+        LEFT JOIN DateTimeTable d ON sk.date_time_id = d.id
+        WHERE hg.valid = 1
+    """
+    )
+    for rec in db.session.execute(sp_sql).mappings().all():
+        m = rec["module_id"]
+        data.setdefault(m, {})["Skeleton Preparation"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "module_id": rec["module_id"],
+        }
+
+    # Skeleton Test
+    st_sql = text(
+        """
+        SELECT hg.module_id, d.working_datetime
+        FROM HybridGluingTable hg
+        JOIN SkeletonTestTable st ON st.skeleton_id = hg.skeleton_id
+        LEFT JOIN DateTimeTable d ON st.date_time_id = d.id
+        WHERE hg.valid = 1
+    """
+    )
+    for rec in db.session.execute(st_sql).mappings().all():
+        m = rec["module_id"]
+        data.setdefault(m, {})["Skeleton Test"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "module_id": rec["module_id"],
+        }
+
+    # Noise Test GIPHT
+    nt_sql = text(
+        """
+        SELECT hg.module_id, d.working_datetime
+        FROM NoiseTestGiphtTable nt
+        JOIN HybridGluingTable hg ON nt.hybrid_gluing_id = hg.id
+        LEFT JOIN DateTimeTable d ON nt.date_time_id = d.id
+        WHERE hg.valid = 1
+    """
+    )
+    for rec in db.session.execute(nt_sql).mappings().all():
+        m = rec["module_id"]
+        data.setdefault(m, {})["Noise Test GIPHT"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "module_id": rec["module_id"],
+        }
+
+    # Needle Metrology
+    nm_sql = text(
+        """
+        SELECT sg.module_id, d.working_datetime
+        FROM NeedleMetrologyTable nm
+        JOIN SensorGluingTable sg ON nm.sensor_gluing_id = sg.id
+        LEFT JOIN DateTimeTable d ON nm.date_time_id = d.id
+        WHERE sg.valid = 1 AND nm.valid = 1
+    """
+    )
+
+    for rec in db.session.execute(nm_sql).mappings().all():
+        m = rec["module_id"]
+        data.setdefault(m, {})["Needle Metrology"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "module_id": rec["module_id"],
+        }
+
+    # Sensor Gluing
+    sg_sql = text(
+        """
+        SELECT sg.id AS record_id, sg.module_id, d.working_datetime
+        FROM SensorGluingTable sg
+        LEFT JOIN DateTimeTable d ON sg.date_time_id = d.id
+        WHERE sg.valid = 1
+    """
+    )
+    for rec in db.session.execute(sg_sql).mappings().all():
+        m = rec["module_id"]
+        data.setdefault(m, {})["Sensor Gluing"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "module_id": rec["module_id"],
+        }
+
+    # Pull Test
+    pt_sql = text(
+        """
+        SELECT hg.module_id, d.working_datetime
+        FROM PullTestTable pt
+        JOIN HybridGluingTable hg ON pt.hybrid_gluing_id = hg.id
+        LEFT JOIN DateTimeTable d ON pt.date_time_id = d.id
+        WHERE hg.valid = 1 AND pt.valid = 1
+    """
+    )
+    for rec in db.session.execute(pt_sql).mappings().all():
+        m = rec["module_id"]
+        data.setdefault(m, {})["Pull Test"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "module_id": rec["module_id"],
+        }
+
+    # Wire Bonding
+    wb_sql = text(
+        """
+        SELECT hg.module_id, d.working_datetime
+        FROM WireBondingTable wb
+        JOIN HybridGluingTable hg ON wb.hybrid_gluing_id = hg.id
+        LEFT JOIN DateTimeTable d ON wb.date_time_id = d.id
+        WHERE hg.valid = 1 AND wb.valid = 1
+    """
+    )
+    for rec in db.session.execute(wb_sql).mappings().all():
+        m = rec["module_id"]
+        data.setdefault(m, {})["Wire Bonding"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "module_id": rec["module_id"],
+        }
+
+    sorted_data = dict(
+        sorted(
+            data.items(),
+            key=lambda x: (
+                int(x[0].split("-")[-1]) if x[0].split("-")[-1].isdigit() else -1
+            ),
+            reverse=True,
+        )
+    )
+    return render_template(
+        "workflow_matrix.html", workflow_steps=workflow_steps, data=sorted_data
+    )
 
 
 def get_port():

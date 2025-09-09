@@ -1,0 +1,45 @@
+{% extends "postlogin_base.html" %}
+{% block content %}
+
+<main class="mb-4">
+  <div class="container">
+    <h2 class="text-center text-white bg-primary py-2 px-4 rounded shadow-sm">
+      Module Pipeline
+    </h2>
+
+    <div class="table-responsive mt-4">
+      <table class="table table-bordered table-striped text-center">
+        <thead class="table-light">
+          <tr>
+            <th>Module</th>
+            {% for step in workflow_steps %}
+              <th>{{ step }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for module, steps in data.items() %}
+            <tr>
+              <td><strong>{{ module }}</strong></td>
+              {% for step in workflow_steps %}
+                {% set cell = steps.get(step) %}
+                {% if cell and cell.date %}
+                  <td class="bg-primary bg-opacity-50 text-primary">
+                    <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ step|urlencode }}&module_id={{ cell.module_id|urlencode }}"
+                       class="text-black text-decoration-underline">
+                      {{ cell.date }}
+                    </a>
+                  </td>
+                {% else %}
+                  <td class="bg-white text-dark">—</td>
+                {% endif %}
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+{% endblock %}
