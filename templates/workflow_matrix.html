@@ -24,9 +24,9 @@
               {% for step in workflow_steps %}
                 {% set cell = steps.get(step) %}
                 {% if cell and cell.date %}
-                  <td class="bg-primary bg-opacity-75 text-primary">
+                  <td class="bg-primary bg-opacity-50 text-primary">
                     <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ step|urlencode }}&module_id={{ cell.module_id|urlencode }}"
-                       class="text-white text-decoration-underline">
+                       class="text-black text-decoration-underline">
                       {{ cell.date }}
                     </a>
                   </td>
