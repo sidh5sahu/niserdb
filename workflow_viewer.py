@@ -803,6 +803,7 @@ def workflow_viewer():
             module_encapsulation = [
                 m for m in module_encapsulation if m.get("module_id") == module_id
             ]
+        
         if sort_by == "date":
             module_encapsulation = sort_by_datetime(module_encapsulation, order)
         elif sort_by == "insertion":

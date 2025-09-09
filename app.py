@@ -2202,7 +2202,10 @@ def workflow_matrix():
         "Hybrid Gluing",
         "Pull Test",
         "Wire Bonding",
+        "Module Encapsulation",
         "Noise Test GIPHT",
+        "Burnin Test",
+        "Module Final",
     ]
     data = {}
 
@@ -2339,6 +2342,73 @@ def workflow_matrix():
         data.setdefault(m, {})["Wire Bonding"] = {
             "date": _fmt_date(rec["working_datetime"]),
             "module_id": rec["module_id"],
+        }
+
+    # Module Encapsulation
+    me_sql = text(
+        """
+        SELECT hg.module_id, d.working_datetime, me.encapsulation_side, me.id
+        FROM ModuleEncapsulationTable me
+        JOIN HybridGluingTable hg ON me.hybrid_gluing_id = hg.id
+        LEFT JOIN DateTimeTable d ON me.date_time_id = d.id
+        WHERE hg.valid = 1 AND me.valid = 1
+    """
+    )
+    # for rec in db.session.execute(me_sql).mappings().all():
+    #     m = rec["module_id"]
+    #     data.setdefault(m, {})["Module Encapsulation"] = {
+    #         "date": _fmt_date(rec["working_datetime"]),
+    #         "module_id": rec["module_id"],
+    #         "side": rec.get("encapsulation_side", ""),
+    #         "id": rec.get("id", ""),
+    #     }
+    for rec in db.session.execute(me_sql).mappings().all():
+        m = rec["module_id"]
+        # initialize as list
+        data.setdefault(m, {}).setdefault("Module Encapsulation", [])
+        # append each side entry
+        data[m]["Module Encapsulation"].append({
+            "id": rec["id"],
+            "module_id": rec["module_id"],
+            "side": rec["encapsulation_side"],
+            "date": _fmt_date(rec["working_datetime"])
+        })
+    # print the module id side and date
+    for module_id, details in data.items():
+        if "Module Encapsulation" in details:
+            print(f"Module ID: {module_id}, Details: {details['Module Encapsulation']}")
+
+
+    # Burnin Test
+    # For Burnin test add TBA for now
+    bt_sql = text(
+        """
+        SELECT DISTINCT primary_id AS module_id
+        FROM BurninTestTable
+        WHERE valid = 1
+    """
+    )
+    for rec in db.session.execute(bt_sql).mappings().all():
+        m = rec["module_id"]
+        data.setdefault(m, {})["Burnin Test"] = {
+            "date": "TBA",
+            "module_id": rec["module_id"],
+        }
+
+    # Module Final
+    mf_sql = text(
+        """
+        SELECT mf.module_name, mf.production_date,mf.status
+        FROM ModuleFinalTable mf
+        WHERE mf.valid = 1
+    """
+    )
+    for rec in db.session.execute(mf_sql).mappings().all():
+        m = rec["module_name"]
+        data.setdefault(m, {})["Module Final"] = {
+            "date": _fmt_date(rec["production_date"]),
+            "status": rec.get("status", ""),
+            "module_name": rec["module_name"],
         }
 
     sorted_data = dict(

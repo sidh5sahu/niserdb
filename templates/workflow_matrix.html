@@ -23,16 +23,55 @@
               <td><strong>{{ module }}</strong></td>
               {% for step in workflow_steps %}
                 {% set cell = steps.get(step) %}
-                {% if cell and cell.date %}
-                  <td class="bg-primary bg-opacity-50 text-primary">
-                    <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ step|urlencode }}&module_id={{ cell.module_id|urlencode }}"
-                       class="text-black text-decoration-underline">
-                      {{ cell.date }}
-                    </a>
-                  </td>
+
+                {% if step == "Module Final" %}
+                  {% if cell and (cell.date or cell.status) %}
+                    <td class="bg-white text-dark">
+                      {% if cell.date %}
+                        <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ step|urlencode }}&module_id={{ cell.module_name|urlencode }}"
+                           class="text-black text-decoration-underline">
+                          {{ cell.date }}
+                        </a>
+                      {% endif %}
+                      {% if cell.status %}
+                        , {{ cell.status }}
+                      {% endif %}
+                    </td>
+                  {% else %}
+                    <td class="bg-white text-dark">—</td>
+                  {% endif %}
+                {% elif step == "Module Encapsulation" %}
+                    {% if cell and cell|length > 0 %}
+                        <td class="bg-white text-dark">
+                            {% for item in cell %}
+                                {% if item.date %}
+                                    <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ step|urlencode }}&id={{ item.id|urlencode }}"
+                                    class="text-black text-decoration-underline">
+                                        {{ item.date }}
+                                    </a>
+                                {% endif %}
+                                {% if item.side %}
+                                    , {{ item.side }}
+                                {% endif %}
+                                {% if not loop.last %}<br>{% endif %}
+                            {% endfor %}
+                        </td>
+                    {% else %}
+                        <td class="bg-white text-dark">—</td>
+                    {% endif %}
                 {% else %}
-                  <td class="bg-white text-dark">—</td>
+                  {% if cell and cell.date %}
+                    <td class="bg-white text-dark">
+                      <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ step|urlencode }}&module_id={{ cell.module_id|urlencode }}"
+                         class="text-black text-decoration-underline">
+                        {{ cell.date }}
+                      </a>
+                    </td>
+                  {% else %}
+                    <td class="bg-white text-dark">—</td>
+                  {% endif %}
                 {% endif %}
+
               {% endfor %}
             </tr>
           {% endfor %}
