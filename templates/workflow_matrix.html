@@ -44,15 +44,36 @@
                     {% if cell and cell|length > 0 %}
                         <td class="bg-white text-dark">
                             {% for item in cell %}
+                            {% if item.side %}
+                                    <strong>{{ item.side }}</strong>
+                                {% endif %}
                                 {% if item.date %}
                                     <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ step|urlencode }}&id={{ item.id|urlencode }}"
                                     class="text-black text-decoration-underline">
-                                        {{ item.date }}
+                                       ,  {{ item.date }}
                                     </a>
                                 {% endif %}
-                                {% if item.side %}
-                                    , {{ item.side }}
+
+                                {% if not loop.last %}<br>{% endif %}
+                            {% endfor %}
+                        </td>
+                    {% else %}
+                        <td class="bg-white text-dark">—</td>
+                    {% endif %}
+                {% elif step == "Pull Test" %}
+                    {% if cell and cell|length > 0 %}
+                        <td class="bg-white text-dark">
+                            {% for item in cell %}
+                            {% if item.quadrant %}
+                                    <strong>{{ item.quadrant }}</strong>
                                 {% endif %}
+                                {% if item.date %}
+                                    <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ step|urlencode }}&id={{ item.id|urlencode }}"
+                                    class="text-black text-decoration-underline">
+                                       ,  {{ item.date }}
+                                    </a>
+                                {% endif %}
+
                                 {% if not loop.last %}<br>{% endif %}
                             {% endfor %}
                         </td>

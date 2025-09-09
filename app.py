@@ -2313,19 +2313,35 @@ def workflow_matrix():
     # Pull Test
     pt_sql = text(
         """
-        SELECT hg.module_id, d.working_datetime
+        SELECT hg.module_id, d.working_datetime, pt.id, pt.quadrant
         FROM PullTestTable pt
         JOIN HybridGluingTable hg ON pt.hybrid_gluing_id = hg.id
         LEFT JOIN DateTimeTable d ON pt.date_time_id = d.id
         WHERE hg.valid = 1 AND pt.valid = 1
     """
     )
+
+    QUADRANT_MAP = {
+            "Bottom Left": "BL",
+            "Bottom Right": "BR",
+            "Top Left": "TL",
+            "Top Right": "TR",
+        }
+
+
     for rec in db.session.execute(pt_sql).mappings().all():
         m = rec["module_id"]
-        data.setdefault(m, {})["Pull Test"] = {
-            "date": _fmt_date(rec["working_datetime"]),
+        short_quadrant = QUADRANT_MAP.get(rec["quadrant"], rec["quadrant"])
+        data.setdefault(m, {}).setdefault("Pull Test", [])
+        data[m]["Pull Test"].append({
+            "id": rec["id"],
             "module_id": rec["module_id"],
-        }
+            "quadrant": short_quadrant,
+            "date": _fmt_date(rec["working_datetime"])
+        })
+
+        # print
+        # print(data[m]["Pull Test"])
 
     # Wire Bonding
     wb_sql = text(
@@ -2354,30 +2370,22 @@ def workflow_matrix():
         WHERE hg.valid = 1 AND me.valid = 1
     """
     )
-    # for rec in db.session.execute(me_sql).mappings().all():
-    #     m = rec["module_id"]
-    #     data.setdefault(m, {})["Module Encapsulation"] = {
-    #         "date": _fmt_date(rec["working_datetime"]),
-    #         "module_id": rec["module_id"],
-    #         "side": rec.get("encapsulation_side", ""),
-    #         "id": rec.get("id", ""),
-    #     }
+
+    MAP = {
+        "Top": "T",
+        "Bottom": "B",
+    }
     for rec in db.session.execute(me_sql).mappings().all():
         m = rec["module_id"]
-        # initialize as list
+        side = MAP.get(rec["encapsulation_side"], rec["encapsulation_side"])
+
         data.setdefault(m, {}).setdefault("Module Encapsulation", [])
-        # append each side entry
         data[m]["Module Encapsulation"].append({
             "id": rec["id"],
             "module_id": rec["module_id"],
-            "side": rec["encapsulation_side"],
+            "side": side,
             "date": _fmt_date(rec["working_datetime"])
         })
-    # print the module id side and date
-    for module_id, details in data.items():
-        if "Module Encapsulation" in details:
-            print(f"Module ID: {module_id}, Details: {details['Module Encapsulation']}")
-
 
     # Burnin Test
     # For Burnin test add TBA for now
