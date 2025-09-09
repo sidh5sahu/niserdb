@@ -2145,6 +2145,150 @@ def invalidate_entry(workflow_name, entry_id):
     return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
 
 
+from sqlalchemy import text
+
+def _fmt_date(dt):
+    if not dt:
+        return ""
+
+    try:
+        return dt.strftime("%m-%d-%Y")
+    except AttributeError:
+        return str(dt)[5:10] + "-" + str(dt)[:4]
+
+
+@app.route("/workflow_matrix")
+def workflow_matrix():
+    workflow_steps = ["Sensor Gluing", "Needle Metrology", "Skeleton Preparation", "Skeleton Test","Hybrid Gluing","Pull Test", "Wire Bonding", "Noise Test GIPHT"]
+    data = {}
+
+    # Hybrid Gluing
+    hg_sql = text("""
+        SELECT hg.module_id, d.working_datetime
+        FROM HybridGluingTable hg
+        LEFT JOIN DateTimeTable d ON hg.date_time_id = d.id
+        WHERE hg.valid = 1
+    """)
+    for rec in db.session.execute(hg_sql).mappings().all():
+        m = rec["module_id"]
+        data.setdefault(m, {})["Hybrid Gluing"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "module_id": rec["module_id"]
+        }
+
+    # Skeleton Preparation
+    sp_sql = text("""
+        SELECT hg.module_id, d.working_datetime
+        FROM HybridGluingTable hg
+        JOIN SkeletonTable sk ON sk.id = hg.skeleton_id
+        LEFT JOIN DateTimeTable d ON sk.date_time_id = d.id
+        WHERE hg.valid = 1
+    """)
+    for rec in db.session.execute(sp_sql).mappings().all():
+        m = rec["module_id"]
+        data.setdefault(m, {})["Skeleton Preparation"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "module_id": rec["module_id"]
+        }
+
+    # Skeleton Test
+    st_sql = text("""
+        SELECT hg.module_id, d.working_datetime
+        FROM HybridGluingTable hg
+        JOIN SkeletonTestTable st ON st.skeleton_id = hg.skeleton_id
+        LEFT JOIN DateTimeTable d ON st.date_time_id = d.id
+        WHERE hg.valid = 1
+    """)
+    for rec in db.session.execute(st_sql).mappings().all():
+        m = rec["module_id"]
+        data.setdefault(m, {})["Skeleton Test"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "module_id": rec["module_id"]
+        }
+
+    # Noise Test GIPHT
+    nt_sql = text("""
+        SELECT hg.module_id, d.working_datetime
+        FROM NoiseTestGiphtTable nt
+        JOIN HybridGluingTable hg ON nt.hybrid_gluing_id = hg.id
+        LEFT JOIN DateTimeTable d ON nt.date_time_id = d.id
+        WHERE hg.valid = 1
+    """)
+    for rec in db.session.execute(nt_sql).mappings().all():
+        m = rec["module_id"]
+        data.setdefault(m, {})["Noise Test GIPHT"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "module_id": rec["module_id"]
+        }
+
+    # Needle Metrology
+    nm_sql = text("""
+        SELECT sg.module_id, d.working_datetime
+        FROM NeedleMetrologyTable nm
+        JOIN SensorGluingTable sg ON nm.sensor_gluing_id = sg.id
+        LEFT JOIN DateTimeTable d ON nm.date_time_id = d.id
+        WHERE sg.valid = 1 AND nm.valid = 1
+    """)
+
+    for rec in db.session.execute(nm_sql).mappings().all():
+        m = rec["module_id"]
+        data.setdefault(m, {})["Needle Metrology"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "module_id": rec["module_id"]
+        }
+
+    # Sensor Gluing
+    sg_sql = text("""
+        SELECT sg.id AS record_id, sg.module_id, d.working_datetime
+        FROM SensorGluingTable sg
+        LEFT JOIN DateTimeTable d ON sg.date_time_id = d.id
+        WHERE sg.valid = 1
+    """)
+    for rec in db.session.execute(sg_sql).mappings().all():
+        m = rec["module_id"]
+        data.setdefault(m, {})["Sensor Gluing"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "module_id": rec["module_id"]
+        }
+
+    # Pull Test
+    pt_sql = text("""
+        SELECT hg.module_id, d.working_datetime
+        FROM PullTestTable pt
+        JOIN HybridGluingTable hg ON pt.hybrid_gluing_id = hg.id
+        LEFT JOIN DateTimeTable d ON pt.date_time_id = d.id
+        WHERE hg.valid = 1 AND pt.valid = 1
+    """)
+    for rec in db.session.execute(pt_sql).mappings().all():
+        m = rec["module_id"]
+        data.setdefault(m, {})["Pull Test"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "module_id": rec["module_id"]
+        }
+
+    # Wire Bonding
+    wb_sql = text("""
+        SELECT hg.module_id, d.working_datetime
+        FROM WireBondingTable wb
+        JOIN HybridGluingTable hg ON wb.hybrid_gluing_id = hg.id
+        LEFT JOIN DateTimeTable d ON wb.date_time_id = d.id
+        WHERE hg.valid = 1 AND wb.valid = 1
+    """)
+    for rec in db.session.execute(wb_sql).mappings().all():
+        m = rec["module_id"]
+        data.setdefault(m, {})["Wire Bonding"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "module_id": rec["module_id"]
+        }
+
+    return render_template("workflow_matrix.html",
+                           workflow_steps=workflow_steps,
+                           data=data)
+
+
+
+
+
 def get_port():
     default_port = 8080
     port_file = "utilities/user_port.json"
