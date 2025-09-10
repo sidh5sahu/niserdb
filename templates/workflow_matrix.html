@@ -1,8 +1,15 @@
 {% extends "postlogin_base.html" %}
 {% block content %}
 
+<style>
+  .col-pull, .col-encapsulation {
+    min-width: 220px;   /* adjust as needed */
+    white-space: nowrap; /* keep date in one line */
+  }
+</style>
+
 <main class="mb-4">
-  <div class="container">
+  <div class="main-content container_fluid">
     <h2 class="text-center text-white bg-primary py-2 px-4 rounded shadow-sm">
       Module Pipeline
     </h2>
@@ -13,7 +20,9 @@
           <tr>
             <th>Module</th>
             {% for step in workflow_steps %}
-              <th>{{ step }}</th>
+              <th class="{% if step == 'Pull Test' %}col-pull{% elif step == 'Module Encapsulation' %}col-encapsulation{% endif %}">
+                {{ step }}
+              </th>
             {% endfor %}
           </tr>
         </thead>
@@ -47,10 +56,10 @@
                             {% if item.side %}
                                     <strong>{{ item.side }}</strong>
                                 {% endif %}
-                                {% if item.date %}
+                                {% if item.date %} ,
                                     <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ step|urlencode }}&id={{ item.id|urlencode }}"
                                     class="text-black text-decoration-underline">
-                                       ,  {{ item.date }}
+                                       {{ item.date }}
                                     </a>
                                 {% endif %}
 
@@ -67,13 +76,12 @@
                             {% if item.quadrant %}
                                     <strong>{{ item.quadrant }}</strong>
                                 {% endif %}
-                                {% if item.date %}
+                                {% if item.date %} ,&nbsp;
                                     <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ step|urlencode }}&id={{ item.id|urlencode }}"
                                     class="text-black text-decoration-underline">
-                                       ,  {{ item.date }}
+                                       {{ item.date }}
                                     </a>
                                 {% endif %}
-
                                 {% if not loop.last %}<br>{% endif %}
                             {% endfor %}
                         </td>
