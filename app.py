@@ -2187,9 +2187,10 @@ def _fmt_date(dt):
         return ""
 
     try:
-        return dt.strftime("%m-%d-%Y")
-    except AttributeError:
-        return str(dt)[5:10] + "-" + str(dt)[:4]
+        parsed = datetime.datetime.fromisoformat(str(dt))
+        return parsed.strftime("%d-%m-%Y")
+    except Exception:
+        pass
 
 
 @app.route("/workflow_matrix")
