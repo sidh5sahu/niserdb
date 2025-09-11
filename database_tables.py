@@ -1319,6 +1319,7 @@ class SensorGluingTable(db.Model):
         "NeedleMetrologyTable", back_populates="sensor_gluing"
     )
     hybrid_gluing = relationship("HybridGluingTable", back_populates="sensor_gluing")
+    module_final = relationship("ModuleFinalTable", back_populates="sensor_gluing")
 
 
 class NeedleMetrologyTable(db.Model):
@@ -1547,7 +1548,6 @@ class HybridGluingTable(db.Model):
     pull_test = relationship("PullTestTable", back_populates="hybrid_gluing")
     wire_bonding = relationship("WireBondingTable", back_populates="hybrid_gluing")
     noise_test = relationship("NoiseTestGiphtTable", back_populates="hybrid_gluing")
-    module_final = relationship("ModuleFinalTable", back_populates="hybrid_gluing")
     burnin_test = relationship("BurninTestTable", back_populates="hybrid_gluing")
 
 
@@ -1798,8 +1798,8 @@ class ModuleFinalTable(db.Model):
     user = relationship("UserTable", back_populates="module_final")
     date_time_id = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
     date_time = relationship("DateTimeTable", back_populates="module_final")
-    hybrid_gluing_id = mapped_column(ForeignKey("HybridGluingTable.id"), nullable=False)
-    hybrid_gluing = relationship("HybridGluingTable", back_populates="module_final")
+    sensor_gluing_id = mapped_column(ForeignKey("SensorGluingTable.id"), nullable=False)
+    sensor_gluing = relationship("SensorGluingTable", back_populates="module_final")
 
 
 class BurninTestTable(db.Model):

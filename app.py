@@ -1532,14 +1532,24 @@ def add_data():
 
     elif workflow_name == "Module Final":
         form = ModuleFinalForm()
-        form.hybrid_gluing_id.choices = get_field_values_with_id(
-            HybridGluingTable, "module_id"
+        form.sensor_gluing_id.choices = get_field_values_with_id(
+            SensorGluingTable, "module_id"
         )  # this give module_id, module_name
         module_final_completed = get_field_array(ModuleFinalTable, "module_name")
-        form.hybrid_gluing_id.choices = [
+        form.sensor_gluing_id.choices = [
             x
-            for x in form.hybrid_gluing_id.choices
+            for x in form.sensor_gluing_id.choices
             if x[1] not in module_final_completed
+        ]
+        form.status.choices = [
+            "",
+            "Damaged",
+            "Under test",
+            "Needs repair",
+            "Needs retest",
+            "Good",
+            "Bad",
+            "Not Usable"
         ]
         if form.validate_on_submit():
             data_dict = get_module_final_form_data(form)
@@ -2187,13 +2197,14 @@ def _fmt_date(dt):
         return ""
 
     try:
-        return dt.strftime("%m-%d-%Y")
-    except AttributeError:
-        return str(dt)[5:10] + "-" + str(dt)[:4]
+        parsed = datetime.datetime.fromisoformat(str(dt))
+        return parsed.strftime("%d-%m-%Y")
+    except Exception:
+        pass
 
 
-@app.route("/workflow_matrix")
-def workflow_matrix():
+@app.route("/module_pipeline")
+def module_pipeline():
     workflow_steps = [
         "Sensor Gluing",
         "Needle Metrology",
@@ -2202,7 +2213,10 @@ def workflow_matrix():
         "Hybrid Gluing",
         "Pull Test",
         "Wire Bonding",
+        "Module Encapsulation",
         "Noise Test GIPHT",
+        "Burnin Test",
+        "Module Final",
     ]
     data = {}
 
@@ -2310,19 +2324,35 @@ def workflow_matrix():
     # Pull Test
     pt_sql = text(
         """
-        SELECT hg.module_id, d.working_datetime
+        SELECT hg.module_id, d.working_datetime, pt.id, pt.quadrant
         FROM PullTestTable pt
         JOIN HybridGluingTable hg ON pt.hybrid_gluing_id = hg.id
         LEFT JOIN DateTimeTable d ON pt.date_time_id = d.id
         WHERE hg.valid = 1 AND pt.valid = 1
     """
     )
+
+    QUADRANT_MAP = {
+            "Bottom Left": "BL",
+            "Bottom Right": "BR",
+            "Top Left": "TL",
+            "Top Right": "TR",
+        }
+
+
     for rec in db.session.execute(pt_sql).mappings().all():
         m = rec["module_id"]
-        data.setdefault(m, {})["Pull Test"] = {
-            "date": _fmt_date(rec["working_datetime"]),
+        short_quadrant = QUADRANT_MAP.get(rec["quadrant"], rec["quadrant"])
+        data.setdefault(m, {}).setdefault("Pull Test", [])
+        data[m]["Pull Test"].append({
+            "id": rec["id"],
             "module_id": rec["module_id"],
-        }
+            "quadrant": short_quadrant,
+            "date": _fmt_date(rec["working_datetime"])
+        })
+
+        # print
+        # print(data[m]["Pull Test"])
 
     # Wire Bonding
     wb_sql = text(
@@ -2341,6 +2371,65 @@ def workflow_matrix():
             "module_id": rec["module_id"],
         }
 
+    # Module Encapsulation
+    me_sql = text(
+        """
+        SELECT hg.module_id, d.working_datetime, me.encapsulation_side, me.id
+        FROM ModuleEncapsulationTable me
+        JOIN HybridGluingTable hg ON me.hybrid_gluing_id = hg.id
+        LEFT JOIN DateTimeTable d ON me.date_time_id = d.id
+        WHERE hg.valid = 1 AND me.valid = 1
+    """
+    )
+
+    MAP = {
+        "Top": "T",
+        "Bottom": "B",
+    }
+    for rec in db.session.execute(me_sql).mappings().all():
+        m = rec["module_id"]
+        side = MAP.get(rec["encapsulation_side"], rec["encapsulation_side"])
+
+        data.setdefault(m, {}).setdefault("Module Encapsulation", [])
+        data[m]["Module Encapsulation"].append({
+            "id": rec["id"],
+            "module_id": rec["module_id"],
+            "side": side,
+            "date": _fmt_date(rec["working_datetime"])
+        })
+
+    # Burnin Test
+    # For Burnin test add TBA for now
+    bt_sql = text(
+        """
+        SELECT DISTINCT primary_id AS module_id
+        FROM BurninTestTable
+        WHERE valid = 1
+    """
+    )
+    for rec in db.session.execute(bt_sql).mappings().all():
+        m = rec["module_id"]
+        data.setdefault(m, {})["Burnin Test"] = {
+            "date": "TBA",
+            "module_id": rec["module_id"],
+        }
+
+    # Module Final
+    mf_sql = text(
+        """
+        SELECT mf.module_name, mf.production_date,mf.status
+        FROM ModuleFinalTable mf
+        WHERE mf.valid = 1
+    """
+    )
+    for rec in db.session.execute(mf_sql).mappings().all():
+        m = rec["module_name"]
+        data.setdefault(m, {})["Module Final"] = {
+            "date": _fmt_date(rec["production_date"]),
+            "status": rec.get("status", ""),
+            "module_name": rec["module_name"],
+        }
+
     sorted_data = dict(
         sorted(
             data.items(),
@@ -2351,7 +2440,110 @@ def workflow_matrix():
         )
     )
     return render_template(
-        "workflow_matrix.html", workflow_steps=workflow_steps, data=sorted_data
+        "module_pipeline.html", workflow_steps=workflow_steps, data=sorted_data
+    )
+
+
+
+@app.route("/sensor_pipeline")
+def sensor_pipeline():
+    workflow_steps = [
+        "Kapton Gluing",
+        "Sensor HV Tail Bonding",
+        "Sensor HV Tail Encapsulation",
+        "Sensor-Kapton HV Isolation Test",
+        "Sensor IV Test",
+        "Sensor Gluing"
+    ]
+    data = {}
+
+     # Kapton Gluing
+    kg_sql = text(
+        """
+        SELECT s.sensor_id  , d.working_datetime
+        FROM KaptonGluingTable kg
+        LEFT JOIN DateTimeTable d ON kg.date_time_id = d.id
+        LEFT JOIN SensorTable s ON kg.sensor_id = s.id
+        WHERE kg.valid = 1
+    """
+    )
+    for rec in db.session.execute(kg_sql).mappings().all():
+        m = rec["sensor_id"]
+        data.setdefault(m, {})["Kapton Gluing"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "sensor_id": rec["sensor_id"],
+        }
+
+    # Sensor HV Tail Bonding
+    shb_sql = text(
+        """
+        SELECT s.sensor_id, d.working_datetime
+        FROM SensorHVTailBondingTable shb
+        LEFT JOIN DateTimeTable d ON shb.date_time_id = d.id
+        LEFT JOIN SensorTable s ON shb.sensor_id = s.id
+        WHERE shb.valid = 1
+    """
+    )
+    for rec in db.session.execute(shb_sql).mappings().all():
+        m = rec["sensor_id"]
+        data.setdefault(m, {})["Sensor HV Tail Bonding"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "sensor_id": rec["sensor_id"],
+        }
+
+    # Sensor HV Tail Encapsulation
+    she_sql = text(
+        """
+        SELECT s.sensor_id, d.working_datetime
+        FROM SensorHVTailEncapsulationTable she
+        LEFT JOIN DateTimeTable d ON she.date_time_id = d.id
+        LEFT JOIN SensorTable s ON she.sensor_id = s.id
+        WHERE she.valid = 1
+    """
+    )
+    for rec in db.session.execute(she_sql).mappings().all():
+        m = rec["sensor_id"]
+        data.setdefault(m, {})["Sensor HV Tail Encapsulation"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "sensor_id": rec["sensor_id"],
+        }
+
+    # Sensor IV Test
+    iv_sql = text(
+        """
+        SELECT s.sensor_id, d.working_datetime
+        FROM IVTable iv
+        LEFT JOIN DateTimeTable d ON iv.date_time_id = d.id
+        LEFT JOIN SensorTable s ON iv.sensor_id = s.id
+        WHERE iv.valid = 1
+    """
+    )
+    for rec in db.session.execute(iv_sql).mappings().all():
+        m = rec["sensor_id"]
+        data.setdefault(m, {})["Sensor IV Test"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "sensor_id": rec["sensor_id"],
+        }
+
+     # Sensor-Kapton HV Isolation Test
+    skh_sql = text(
+        """
+        SELECT s.sensor_id, d.working_datetime
+        FROM HVTable skh
+        LEFT JOIN DateTimeTable d ON skh.date_time_id = d.id
+        LEFT JOIN SensorTable s ON skh.sensor_id = s.id
+        WHERE skh.valid = 1
+    """
+    )
+    for rec in db.session.execute(skh_sql).mappings().all():
+        m = rec["sensor_id"]
+        data.setdefault(m, {})["Sensor-Kapton HV Isolation Test"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "sensor_id": rec["sensor_id"],
+        }
+
+    return render_template(
+        "sensor_pipeline.html", workflow_steps=workflow_steps, data=data
     )
 
 

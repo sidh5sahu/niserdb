@@ -789,11 +789,12 @@ def save_module_final_data(data_dict):
         production_date=datetime.datetime.strptime(
             data_dict.get("working_datetime"), "%Y-%m-%dT%H:%M"
         ).date(),
+        status=data_dict.get("status"),
         files=data_dict.get("files"),
         comment=data_dict.get("comment"),
         user_id=user_id,
         date_time_id=date_time_id,
-        hybrid_gluing_id=data_dict.get("hybrid_gluing_id"),
+        sensor_gluing_id=data_dict.get("sensor_gluing_id"),
     )
     db.session.add(module_final_record)
     db.session.commit()
