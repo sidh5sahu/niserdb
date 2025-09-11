@@ -1532,14 +1532,24 @@ def add_data():
 
     elif workflow_name == "Module Final":
         form = ModuleFinalForm()
-        form.hybrid_gluing_id.choices = get_field_values_with_id(
-            HybridGluingTable, "module_id"
+        form.sensor_gluing_id.choices = get_field_values_with_id(
+            SensorGluingTable, "module_id"
         )  # this give module_id, module_name
         module_final_completed = get_field_array(ModuleFinalTable, "module_name")
-        form.hybrid_gluing_id.choices = [
+        form.sensor_gluing_id.choices = [
             x
-            for x in form.hybrid_gluing_id.choices
+            for x in form.sensor_gluing_id.choices
             if x[1] not in module_final_completed
+        ]
+        form.status.choices = [
+            ""
+            "Damaged",
+            "Under test",
+            "Needs repair",
+            "Needs retest",
+            "Good"
+            "Bad"
+            "Not Usable"
         ]
         if form.validate_on_submit():
             data_dict = get_module_final_form_data(form)

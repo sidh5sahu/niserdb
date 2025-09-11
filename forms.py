@@ -512,7 +512,8 @@ class ModuleFinalForm(FlaskForm):
     working_datetime = DateTimeLocalField(
         "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
-    hybrid_gluing_id = SelectField("Module ID", validators=[DataRequired()])
+    sensor_gluing_id = SelectField("Module ID", validators=[DataRequired()])
+    status = SelectField("Status", validators=[DataRequired()])
     files = MultipleFileField("Upload File (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
