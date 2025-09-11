@@ -1542,13 +1542,13 @@ def add_data():
             if x[1] not in module_final_completed
         ]
         form.status.choices = [
-            ""
+            "",
             "Damaged",
             "Under test",
             "Needs repair",
             "Needs retest",
-            "Good"
-            "Bad"
+            "Good",
+            "Bad",
             "Not Usable"
         ]
         if form.validate_on_submit():
