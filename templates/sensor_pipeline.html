@@ -1,0 +1,63 @@
+{% extends "postlogin_base.html" %}
+{% block content %}
+
+<style>
+  .col-pull, .col-encapsulation {
+    min-width: 220px;
+    white-space: nowrap;
+  }
+  .table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: #f8f9fa;
+  }
+</style>
+
+<main class="mb-4">
+  <div class="main-content container-fluid">
+    <h2 class="text-center text-white bg-primary py-2 px-4 rounded shadow-sm">
+      Sensor Pipeline
+    </h2>
+
+    <div class="table-responsive mt-4" style="max-height: 700px; overflow-y: auto;">
+
+      <table class="table table-bordered table-striped text-center">
+        <thead class="table-light">
+          <tr>
+            <th>Sensor</th>
+            {% for step in workflow_steps %}
+              <th>
+                {{ step }}
+              </th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for sensor, steps in data.items() %}
+            <tr>
+              <td class="col-module"><a href="{{ url_for('sensor_summary', sensor_name=sensor) }}" class="text-black text-decoration-underline">
+                <strong>{{ sensor }}</strong></a>
+              </td>
+              {% for step in workflow_steps %}
+                {% set cell = steps.get(step) %}
+                {% if cell and cell.date %}
+                  <td class="bg-white text-dark">
+                    <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ step|urlencode }}&sensor_id={{ cell.sensor_id|urlencode }}"
+                       class="text-black text-decoration-underline">
+                      {{ cell.date }}
+                    </a>
+                  </td>
+                {% else %}
+                  <td class="bg-white text-dark">—</td>
+                {% endif %}
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+{% endblock %}

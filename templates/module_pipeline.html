@@ -3,18 +3,25 @@
 
 <style>
   .col-pull, .col-encapsulation {
-    min-width: 220px;   /* adjust as needed */
-    white-space: nowrap; /* keep date in one line */
+    min-width: 220px;
+    white-space: nowrap;
+  }
+  .table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: #f8f9fa;
   }
 </style>
 
 <main class="mb-4">
-  <div class="main-content container_fluid">
+  <div class="main-content container_fluid ">
     <h2 class="text-center text-white bg-primary py-2 px-4 rounded shadow-sm">
       Module Pipeline
     </h2>
 
-    <div class="table-responsive mt-4">
+    <div class="table-responsive mt-4" style="max-height: 700px; overflow-y: auto;">
+
       <table class="table table-bordered table-striped text-center">
         <thead class="table-light">
           <tr>
@@ -29,7 +36,9 @@
         <tbody>
           {% for module, steps in data.items() %}
             <tr>
-              <td><strong>{{ module }}</strong></td>
+                <td class="col-module"><a href="{{ url_for('module_summary', module_id=module) }}" class="text-black text-decoration-underline">
+                    <strong>{{ module }}</strong></a>
+                </td>
               {% for step in workflow_steps %}
                 {% set cell = steps.get(step) %}
 
