@@ -136,7 +136,7 @@
             width: 128%;
             margin-left: -14%;
             padding: 20px;
-
+            margin-top: -90px;
         }
 
     </style>
@@ -194,15 +194,25 @@
                     </li>
                     <!-- Sensor Summary (All Sensors) -->
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle {% if request.endpoint in ['sensor_summary_all', 'module_summary_all', 'workflow_matrix'] %}active{% endif %}"
+                        <a class="nav-link dropdown-toggle {% if request.endpoint in ['sensor_summary_all', 'module_summary_all', 'module_pipeline'] %}active{% endif %}"
 
                            id="summaryDropdown"
                            role="button"
                            data-bs-toggle="dropdown"
                            aria-expanded="false">
-                            Summary
+                            Pipelines
                         </a>
                         <ul class="dropdown-menu" aria-labelledby="summaryDropdown">
+                            <li>
+                                <a class="dropdown-item {% if request.endpoint == 'module_pipeline' %}active{% endif %}" href="{{ url_for('module_pipeline') }}">
+                                    Module Pipeline
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item {% if request.endpoint == 'sensor_pipeline' %}active{% endif %}" href="{{ url_for('sensor_pipeline') }}">
+                                    Sensor Pipeline
+                                </a>
+                            </li>
                             <li>
                                 <a class="dropdown-item {% if request.endpoint == 'sensor_summary_all' %}active{% endif %}" href="{{ url_for('sensor_summary_all') }}">
                                     Sensor Summary
@@ -213,11 +223,7 @@
                                     Module Summary
                                 </a>
                             </li>
-                            <li>
-                                <a class="dropdown-item {% if request.endpoint == 'workflow_matrix' %}active{% endif %}" href="{{ url_for('workflow_matrix') }}">
-                                    Module Pipeline
-                                </a>
-                            </li>
+
                         </ul>
                     </li>
 
