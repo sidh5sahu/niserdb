@@ -476,7 +476,7 @@ def get_noise_test_Gipht_form_data(form):
 
 
 def get_module_final_form_data(form):
-    module_name = dict(form.hybrid_gluing_id.choices)[int(form.hybrid_gluing_id.data)]
+    module_name = dict(form.sensor_gluing_id.choices)[int(form.sensor_gluing_id.data)]
     return {
         "working_datetime": (
             form.working_datetime.data.strftime("%Y-%m-%dT%H:%M")
@@ -484,7 +484,8 @@ def get_module_final_form_data(form):
             else None
         ),
         "module_name": module_name,
-        "hybrid_gluing_id": form.hybrid_gluing_id.data,
+        "sensor_gluing_id": form.sensor_gluing_id.data,
+        "status": form.status.data,
         "files": save_multi_files(
             form.files.data, sub_directory="module_final_resources"
         ),
