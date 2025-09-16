@@ -2,7 +2,7 @@ import datetime
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash
 from app import app  # Import `app`, `db`, and `User` from `main.py`
-from database_table_workflow_form import db, UserTable
+from database_tables import db, UserTable
 
 def add_user(username, plain_password, name):
     # Generate a hashed password
