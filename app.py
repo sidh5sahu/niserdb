@@ -4,6 +4,7 @@ import json
 import datetime
 import sqlite3
 import sqlparse
+import re
 from flask import (
     Flask,
     session,
@@ -2206,6 +2207,7 @@ def _fmt_date(dt):
 @app.route("/module_pipeline")
 def module_pipeline():
     workflow_steps = [
+        "Module Type",
         "Sensor Gluing",
         "Needle Metrology",
         "Skeleton Preparation",
@@ -2219,6 +2221,32 @@ def module_pipeline():
         "Module Final",
     ]
     data = {}
+    module_vtrx_map = {}
+
+    def derive_module_type(module_name: str, vtrx_name: str = None):
+        if not module_name or not isinstance(module_name, str):
+            return None
+
+        match = re.search(r"_18_(\d+)", module_name)
+        if not match:
+            return None
+
+        cp_number = match.group(1)
+
+        module_prefix = f"{cp_number}CP"
+
+        cp_length = None
+        if vtrx_name and isinstance(vtrx_name, str):
+            parts = vtrx_name.split("_")
+            if len(parts) > 1 and parts[1]:
+                candidate = parts[1][:2]
+                if candidate.isdigit():
+                    cp_length = candidate
+
+        if not cp_length:
+            return None
+
+        return f"{module_prefix}_{cp_length}"
 
     # Hybrid Gluing
     hg_sql = text(
@@ -2239,11 +2267,12 @@ def module_pipeline():
     # Skeleton Preparation
     sp_sql = text(
         """
-        SELECT hg.module_id, d.working_datetime
+        SELECT hg.module_id, d.working_datetime, vtrx.vtrx_id AS vtrx_name
         FROM HybridGluingTable hg
         JOIN SkeletonTable sk ON sk.id = hg.skeleton_id
         LEFT JOIN DateTimeTable d ON sk.date_time_id = d.id
-        WHERE hg.valid = 1
+        LEFT JOIN VTRxTable vtrx ON sk.vtrx_id = vtrx.id
+        WHERE hg.valid = 1 AND sk.valid = 1
     """
     )
     for rec in db.session.execute(sp_sql).mappings().all():
@@ -2252,6 +2281,8 @@ def module_pipeline():
             "date": _fmt_date(rec["working_datetime"]),
             "module_id": rec["module_id"],
         }
+        if rec.get("vtrx_name"):
+            module_vtrx_map.setdefault(m, rec["vtrx_name"])
 
     # Skeleton Test
     st_sql = text(
@@ -2429,6 +2460,13 @@ def module_pipeline():
             "status": rec.get("status", ""),
             "module_name": rec["module_name"],
         }
+
+    for module_name, module_steps in data.items():
+        module_type = derive_module_type(
+            module_name, module_vtrx_map.get(module_name)
+        )
+        if module_type:
+            module_steps["Module Type"] = {"value": module_type}
 
     sorted_data = dict(
         sorted(
