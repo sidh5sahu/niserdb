@@ -97,6 +97,12 @@
                     {% else %}
                         <td class="bg-white text-dark">—</td>
                     {% endif %}
+                {% elif step == "Module Type" %}
+                  {% if cell and cell.value %}
+                    <td class="bg-white text-dark">{{ cell.value }}</td>
+                  {% else %}
+                    <td class="bg-white text-dark">—</td>
+                  {% endif %}
                 {% else %}
                   {% if cell and cell.date %}
                     <td class="bg-white text-dark">
