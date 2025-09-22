@@ -3,7 +3,7 @@
 
 <style>
   .col-pull, .col-encapsulation {
-    min-width: 220px;
+    min-width: 180px;
     white-space: nowrap;
   }
   .table thead th {
@@ -27,7 +27,7 @@
           <tr>
             <th>Module</th>
             {% for step in workflow_steps %}
-              <th class="{% if step == 'Pull Test' %}col-pull{% elif step == 'Module Encapsulation' %}col-encapsulation{% endif %}">
+              <th class="{% if step == 'Pull Test' %}col-pull{% elif step == 'Module Encapsulation' %}{% endif %}">
                 {{ step }}
               </th>
             {% endfor %}

@@ -190,11 +190,15 @@
                     </li>
 
                     <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'module_enotes' %}active{% endif %}" href="{{ url_for('module_enotes') }}">ENote</a>
+                    </li>
+
+                    <li class="nav-item">
                         <a class="nav-link {% if request.endpoint == 'show_database_table' %}active{% endif %}" href="{{ url_for('show_database_table') }}">Tables</a>
                     </li>
                     <!-- Sensor Summary (All Sensors) -->
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle {% if request.endpoint in ['sensor_summary_all', 'module_summary_all', 'module_pipeline'] %}active{% endif %}"
+                        <a class="nav-link dropdown-toggle {% if request.endpoint in ['sensor_summary_all', 'module_summary_all', 'module_pipeline', 'module_enotes', 'sensor_pipeline'] %}active{% endif %}"
 
                            id="summaryDropdown"
                            role="button"
@@ -223,6 +227,7 @@
                                     Module Summary
                                 </a>
                             </li>
+
 
                         </ul>
                     </li>

@@ -5,6 +5,7 @@ import datetime
 import sqlite3
 import sqlparse
 import re
+from collections import defaultdict, OrderedDict
 from flask import (
     Flask,
     session,
@@ -107,6 +108,7 @@ from utilities.tools import (
     DCA_LOGS_NEEDLE_METROLOGY,
     get_sensor_process_summary,
     get_module_process_summary,
+    get_module_comments,
     get_station_info_for_viewer,
 )
 from utilities.create_dict_using_forms import (
@@ -579,6 +581,115 @@ def module_summary_viewer(module_id=None):
 def api_module_summary(module_id):
     summary = get_module_process_summary(module_id)
     return jsonify(summary)
+
+
+@app.route("/module_enotes")
+def module_enotes():
+    selected_module = (request.args.get("module_id") or "").strip() or None
+
+    conn = sqlite3.connect("DATABASE/DB/nisers.db")
+    cursor = conn.cursor()
+    cursor.execute(
+        "SELECT DISTINCT module_id FROM SensorGluingTable WHERE module_id IS NOT NULL"
+    )
+    module_options = [row[0] for row in cursor.fetchall()]
+    cursor.close()
+    conn.close()
+
+    comment_entries = get_module_comments(selected_module)
+    grouped_comments = defaultdict(list)
+
+    def parse_dt(value: str):
+        if not value or value in {"", "N/A"}:
+            return datetime.datetime.min
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"):
+            try:
+                return datetime.datetime.strptime(value, fmt)
+            except ValueError:
+                continue
+        return datetime.datetime.min
+
+    def build_metadata(entry):
+        pieces = []
+        sensor_name = entry.get("sensor_name")
+        if sensor_name:
+            pieces.append(f"Sensor: {sensor_name}")
+
+        top_sensor = entry.get("top_sensor")
+        bottom_sensor = entry.get("bottom_sensor")
+        sensor_parts = []
+        if top_sensor:
+            sensor_parts.append(f"Top: {top_sensor}")
+        if bottom_sensor:
+            sensor_parts.append(f"Bottom: {bottom_sensor}")
+        if sensor_parts:
+            pieces.append(" / ".join(sensor_parts))
+
+        side = entry.get("side")
+        if side:
+            pieces.append(f"Side: {side}")
+
+        quadrant = entry.get("quadrant")
+        if quadrant:
+            pieces.append(f"Quadrant: {quadrant}")
+
+        status = entry.get("status")
+        if status:
+            pieces.append(f"Status: {status}")
+
+        extra_info = entry.get("extra_info")
+        if extra_info:
+            pieces.append(extra_info)
+
+        return pieces
+
+    for entry in comment_entries:
+        module_id = entry["module_id"]
+        entry["metadata"] = build_metadata(entry)
+        entry["_sort"] = parse_dt(entry.get("recorded_at"))
+        grouped_comments[module_id].append(entry)
+
+    comments_by_module = OrderedDict()
+
+    for module_key in grouped_comments.keys():
+        if module_key not in module_options:
+            module_options.append(module_key)
+
+    module_options.sort()
+
+    if selected_module:
+        module_keys = [selected_module]
+    else:
+        module_keys = sorted(
+            grouped_comments.keys(),
+            key=lambda key: max(
+                (
+                    entry.get("_sort", datetime.datetime.min)
+                    for entry in grouped_comments[key]
+                ),
+                default=datetime.datetime.min,
+            ),
+            reverse=True,
+        )
+
+    for module_key in module_keys:
+        entries = grouped_comments.get(module_key, [])
+        entries.sort(
+            key=lambda item: item.get("_sort", datetime.datetime.min), reverse=True
+        )
+        for item in entries:
+            item.pop("_sort", None)
+        comments_by_module[module_key] = entries
+
+    if selected_module and selected_module not in comments_by_module:
+        comments_by_module[selected_module] = []
+
+    return render_template(
+        "module_enotes.html",
+        modules=module_options,
+        selected_module=selected_module,
+        comments_by_module=comments_by_module,
+    )
 
 
 # TABLES = {'Users': UserTable, "material_receiver" : MaterialReceivingCommonTable}
@@ -1550,7 +1661,7 @@ def add_data():
             "Needs retest",
             "Good",
             "Bad",
-            "Not Usable"
+            "Not Usable",
         ]
         if form.validate_on_submit():
             data_dict = get_module_final_form_data(form)
@@ -2364,23 +2475,24 @@ def module_pipeline():
     )
 
     QUADRANT_MAP = {
-            "Bottom Left": "BL",
-            "Bottom Right": "BR",
-            "Top Left": "TL",
-            "Top Right": "TR",
-        }
-
+        "Bottom Left": "BL",
+        "Bottom Right": "BR",
+        "Top Left": "TL",
+        "Top Right": "TR",
+    }
 
     for rec in db.session.execute(pt_sql).mappings().all():
         m = rec["module_id"]
         short_quadrant = QUADRANT_MAP.get(rec["quadrant"], rec["quadrant"])
         data.setdefault(m, {}).setdefault("Pull Test", [])
-        data[m]["Pull Test"].append({
-            "id": rec["id"],
-            "module_id": rec["module_id"],
-            "quadrant": short_quadrant,
-            "date": _fmt_date(rec["working_datetime"])
-        })
+        data[m]["Pull Test"].append(
+            {
+                "id": rec["id"],
+                "module_id": rec["module_id"],
+                "quadrant": short_quadrant,
+                "date": _fmt_date(rec["working_datetime"]),
+            }
+        )
 
         # print
         # print(data[m]["Pull Test"])
@@ -2422,12 +2534,14 @@ def module_pipeline():
         side = MAP.get(rec["encapsulation_side"], rec["encapsulation_side"])
 
         data.setdefault(m, {}).setdefault("Module Encapsulation", [])
-        data[m]["Module Encapsulation"].append({
-            "id": rec["id"],
-            "module_id": rec["module_id"],
-            "side": side,
-            "date": _fmt_date(rec["working_datetime"])
-        })
+        data[m]["Module Encapsulation"].append(
+            {
+                "id": rec["id"],
+                "module_id": rec["module_id"],
+                "side": side,
+                "date": _fmt_date(rec["working_datetime"]),
+            }
+        )
 
     # Burnin Test
     # For Burnin test add TBA for now
@@ -2462,9 +2576,7 @@ def module_pipeline():
         }
 
     for module_name, module_steps in data.items():
-        module_type = derive_module_type(
-            module_name, module_vtrx_map.get(module_name)
-        )
+        module_type = derive_module_type(module_name, module_vtrx_map.get(module_name))
         if module_type:
             module_steps["Module Type"] = {"value": module_type}
 
@@ -2482,7 +2594,6 @@ def module_pipeline():
     )
 
 
-
 @app.route("/sensor_pipeline")
 def sensor_pipeline():
     workflow_steps = [
@@ -2494,6 +2605,7 @@ def sensor_pipeline():
         "Sensor Gluing",
     ]
     data = {}
+
     def _parse_datetime(value):
         if isinstance(value, datetime.datetime):
             return value
