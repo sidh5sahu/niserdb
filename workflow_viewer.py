@@ -349,25 +349,9 @@ def workflow_viewer():
 
     elif workflow_name == "Sensor IV Test":
         sensor_id = request.args.get("sensor_id")
+        module_id_filter = request.args.get("module_id")
         iv_tests = get_sensor_iv_tests()
         iv_tests = [t for t in iv_tests if t.get("valid", True) == True]
-
-        if raw_id:
-            try:
-                raw_id = int(raw_id)
-                iv_tests = [t for t in iv_tests if t["id"] == raw_id]
-            except ValueError:
-                iv_tests = []
-        if username:
-            iv_tests = [t for t in iv_tests if t.get("username", "").lower() == username]
-        if sensor_id:
-            iv_tests = [t for t in iv_tests if t["sensor_name"] == sensor_id]
-        if sort_by == "date":
-            iv_tests = sort_by_datetime(iv_tests, order)
-        elif sort_by == "insertion":
-            iv_tests = sort_by_insertion_datetime(iv_tests, order)
-        if sort_by == "sensor_name":
-            iv_tests = sort_by_field(iv_tests, "sensor_name", order)
 
         conn = sqlite3.connect("DATABASE/DB/nisers.db")
         cursor = conn.cursor()
@@ -382,12 +366,30 @@ def workflow_viewer():
             )
             result = cursor.fetchone()
             iv["module_id"] = result[0] if result else None
-            # print(
-            #     f"[DEBUG] Sensor: {sensor} → Module: {iv['module_id'] or 'None (not linked)'}"
-            # )
 
         cursor.close()
         conn.close()
+
+        if raw_id:
+            try:
+                raw_id = int(raw_id)
+                iv_tests = [t for t in iv_tests if t["id"] == raw_id]
+            except ValueError:
+                iv_tests = []
+        if username:
+            iv_tests = [t for t in iv_tests if t.get("username", "").lower() == username]
+        if module_id_filter:
+            iv_tests = [
+                t for t in iv_tests if t.get("module_id") == module_id_filter
+            ]
+        if sensor_id:
+            iv_tests = [t for t in iv_tests if t["sensor_name"] == sensor_id]
+        if sort_by == "date":
+            iv_tests = sort_by_datetime(iv_tests, order)
+        elif sort_by == "insertion":
+            iv_tests = sort_by_insertion_datetime(iv_tests, order)
+        if sort_by == "sensor_name":
+            iv_tests = sort_by_field(iv_tests, "sensor_name", order)
 
         return render_template(
             "viewer_template/sensor_iv_test_viewer.html",
@@ -956,4 +958,3 @@ def workflow_viewer():
     return render_template(
         "viewer_template/workflow_viewer.html", workflow_name=workflow_name,
     )
-

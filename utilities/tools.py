@@ -515,7 +515,6 @@ def get_sensor_iv_tests():
             LEFT JOIN SensorTable s ON i.sensor_id = s.id
             LEFT JOIN SensorGluingTable sg ON s.id = sg.top_sensor_id OR s.id = sg.bottom_sensor_id
             LEFT JOIN HybridGluingTable hg ON sg.id = hg.sensor_gluing_id
-            LEFT JOIN ModuleFinalTable mf ON hg.id = mf.hybrid_gluing_id
             LEFT JOIN UserTable u ON i.user_id = u.id
             LEFT JOIN StationTable st ON i.station_id = st.id
             LEFT JOIN TempHumiDewTable th ON i.temp_humi_dew_id = th.id
@@ -1737,9 +1736,10 @@ def get_module_process_summary(module_id):
             rows = cursor.fetchall()
             for row in rows:
                 if process == "Sensor IV Test" and len(row) > 2:
-                    sensor_name = row[2]
-                    url = f"/workflow_viewer?workflow_name={process.replace(' ', '+')}&sensor_id={sensor_name}"
-
+                    url = (
+                        f"/workflow_viewer?workflow_name={process.replace(' ', '+')}"
+                        f"&module_id={module_id}"
+                    )
                 else:
                     url = f"/workflow_viewer?workflow_name={process.replace(' ', '+')}&module_id={module_id}"
 
@@ -1816,4 +1816,3 @@ def download_elog_file(filename):
         )
     else:
         return "File Not Found", 404
-
