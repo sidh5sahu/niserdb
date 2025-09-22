@@ -2310,7 +2310,7 @@ def _fmt_date(dt):
 
     try:
         parsed = datetime.datetime.fromisoformat(str(dt))
-        return parsed.strftime("%d-%m-%Y")
+        return parsed.strftime("%d/%m/%y")
     except Exception:
         pass
 
@@ -2327,6 +2327,7 @@ def module_pipeline():
         "Pull Test",
         "Wire Bonding",
         "Module Encapsulation",
+        "WBEH",
         "Noise Test GIPHT",
         "Burnin Test",
         "Module Final",
@@ -2540,6 +2541,53 @@ def module_pipeline():
                 "module_id": rec["module_id"],
                 "side": side,
                 "date": _fmt_date(rec["working_datetime"]),
+            }
+        )
+
+    # Module Encapsulation Glue Height Test (WBEH)
+    wbeh_sql = text(
+        """
+        SELECT ght.id,
+               hg.module_id,
+               ght.test_side,
+               me.encapsulation_side,
+               ght.test_passed,
+               d.working_datetime
+        FROM ModuleEncapsulationGlueHeightTestTable ght
+        JOIN ModuleEncapsulationTable me ON ght.module_encapsulation_id = me.id
+        JOIN HybridGluingTable hg ON me.hybrid_gluing_id = hg.id
+        LEFT JOIN DateTimeTable d ON ght.date_time_id = d.id
+        WHERE hg.valid = 1 AND me.valid = 1 AND ght.valid = 1
+    """
+    )
+    for rec in db.session.execute(wbeh_sql).mappings().all():
+        module_id = rec["module_id"]
+        side = MAP.get(rec["encapsulation_side"], rec["encapsulation_side"])
+
+        raw_result = rec["test_passed"]
+        truth_values = {"1", "true"}
+        false_values = {"0", "false"}
+
+        if raw_result is None or str(raw_result).strip() == "":
+            formatted_result = ""
+        else:
+            normalized = str(raw_result).strip().lower()
+            if normalized in truth_values:
+                formatted_result = "True"
+            elif normalized in false_values:
+                formatted_result = "False"
+            else:
+                formatted_result = str(raw_result)
+
+        data.setdefault(module_id, {}).setdefault("WBEH", [])
+        data[module_id]["WBEH"].append(
+            {
+                "id": rec["id"],
+                "module_id": module_id,
+                "side": side,
+                "result": formatted_result,
+                "date": _fmt_date(rec["working_datetime"]),
+                "workflow_name": "Module Encapsulation Glue Height Test",
             }
         )
 

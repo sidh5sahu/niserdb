@@ -1277,6 +1277,75 @@ def download_module_encapsulation_file(filename):
         return "File Not Found", 404
 
 
+def get_module_encapsulation_glue_height_tests():
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    records = []
+
+    try:
+        cursor.execute(
+            """
+            SELECT
+                ght.id AS test_id,
+                ght.test_side,
+                ght.test_passed,
+                ght.comment AS test_comment,
+                ght.files AS test_files,
+                ght.valid,
+                ght.module_encapsulation_id,
+                COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
+                COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
+                COALESCE(u.username, 'Unknown User') AS username,
+                COALESCE(th.temperature, 'N/A') AS temperature,
+                COALESCE(th.humidity, 'N/A') AS humidity,
+                COALESCE(th.dew_point, 'N/A') AS dew_point,
+                COALESCE(hg.module_id, 'Unknown Module') AS module_id,
+                COALESCE(me.encapsulation_side, 'N/A') AS encapsulation_side,
+                COALESCE(j.name, 'Unknown Jig') AS jig_name
+            FROM ModuleEncapsulationGlueHeightTestTable ght
+            LEFT JOIN DateTimeTable d ON ght.date_time_id = d.id
+            LEFT JOIN UserTable u ON ght.user_id = u.id
+            LEFT JOIN TempHumiDewTable th ON ght.temp_humi_dew_id = th.id
+            LEFT JOIN ModuleEncapsulationTable me ON ght.module_encapsulation_id = me.id
+            LEFT JOIN HybridGluingTable hg ON me.hybrid_gluing_id = hg.id
+            LEFT JOIN JigTable j ON ght.jig_id = j.id
+            ORDER BY d.working_datetime DESC
+            """
+        )
+
+        rows = cursor.fetchall()
+        columns = [desc[0] for desc in cursor.description]
+
+        for i in range(len(rows)):
+            row = list(rows[i])
+            row[2] = bool(row[2])  
+            rows[i] = tuple(row)
+
+        for row in rows:
+            data = dict(zip(columns, row))
+            data["all_files"] = process_uploaded_files(
+                data.get("test_files"),
+                base_url="/download_module_encapsulation_glue_height_file",
+            )
+            records.append(data)
+
+    finally:
+        cursor.close()
+        conn.close()
+
+    return records
+
+
+def download_module_encapsulation_glue_height_file(filename):
+    file_path = os.path.join(MODULE_ENCAPSULATION_UPLOAD_FOLDER, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            MODULE_ENCAPSULATION_UPLOAD_FOLDER, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404
+
+
 def get_noise_test():
     """
     Fetch Noise Test GIPHT data from NoiseTestGIPHTTable and return it as a list of dictionaries.
