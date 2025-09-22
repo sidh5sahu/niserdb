@@ -2491,25 +2491,44 @@ def sensor_pipeline():
         "Sensor HV Tail Encapsulation",
         "Sensor-Kapton HV Isolation Test",
         "Sensor IV Test",
-        "Sensor Gluing"
+        "Sensor Gluing",
     ]
     data = {}
+    def _parse_datetime(value):
+        if isinstance(value, datetime.datetime):
+            return value
+        if not value:
+            return None
+        try:
+            return datetime.datetime.fromisoformat(str(value))
+        except ValueError:
+            return None
 
-     # Kapton Gluing
+    # Kapton Gluing
     kg_sql = text(
         """
-        SELECT s.sensor_id  , d.working_datetime
+        SELECT s.sensor_id, d.working_datetime
         FROM KaptonGluingTable kg
         LEFT JOIN DateTimeTable d ON kg.date_time_id = d.id
         LEFT JOIN SensorTable s ON kg.sensor_id = s.id
         WHERE kg.valid = 1
+        ORDER BY d.working_datetime DESC
     """
     )
     for rec in db.session.execute(kg_sql).mappings().all():
-        m = rec["sensor_id"]
-        data.setdefault(m, {})["Kapton Gluing"] = {
-            "date": _fmt_date(rec["working_datetime"]),
-            "sensor_id": rec["sensor_id"],
+        sensor_name = rec["sensor_id"]
+        if not sensor_name:
+            continue
+        if sensor_name in data:
+            continue
+
+        raw_dt = _parse_datetime(rec["working_datetime"])
+        data[sensor_name] = {
+            "_kapton_raw": raw_dt,
+            "Kapton Gluing": {
+                "date": _fmt_date(rec["working_datetime"]),
+                "sensor_id": sensor_name,
+            },
         }
 
     # Sensor HV Tail Bonding
@@ -2563,7 +2582,7 @@ def sensor_pipeline():
             "sensor_id": rec["sensor_id"],
         }
 
-     # Sensor-Kapton HV Isolation Test
+    # Sensor-Kapton HV Isolation Test
     skh_sql = text(
         """
         SELECT s.sensor_id, d.working_datetime
@@ -2580,8 +2599,18 @@ def sensor_pipeline():
             "sensor_id": rec["sensor_id"],
         }
 
+    sorted_data = {}
+    for sensor_name, steps in sorted(
+        data.items(),
+        key=lambda item: item[1].get("_kapton_raw") or datetime.datetime.min,
+        reverse=True,
+    ):
+        if "_kapton_raw" in steps:
+            steps = {k: v for k, v in steps.items() if k != "_kapton_raw"}
+        sorted_data[sensor_name] = steps
+
     return render_template(
-        "sensor_pipeline.html", workflow_steps=workflow_steps, data=data
+        "sensor_pipeline.html", workflow_steps=workflow_steps, data=sorted_data
     )
 
 
