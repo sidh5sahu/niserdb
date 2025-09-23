@@ -101,6 +101,7 @@ from database_tables import (
     WireBondingTable,
     NoiseTestGiphtTable,
     ModuleFinalTable,
+    ModuleAdditionalCommentTable,
     BurninTestTable,
 )
 from utilities.tools import (
@@ -191,6 +192,7 @@ workflow_model_map = {
     "Module Encapsulation": ModuleEncapsulationTable,
     "Noise Test GIPHT": NoiseTestGiphtTable,
     "Module Final": ModuleFinalTable,
+    "Module Comments": ModuleAdditionalCommentTable,
     "Burnin Test": BurninTestTable,
     "Elog": ElogTable,
 }
@@ -236,6 +238,7 @@ TABLES = {
     "ModuleEncapsulationTable": ModuleEncapsulationTable,
     "ModuleEncapsulationGlueHeightTestTable": ModuleEncapsulationGlueHeightTestTable,
     "NoiseTestGiphtTable": NoiseTestGiphtTable,
+    "ModuleAdditionalCommentTable": ModuleAdditionalCommentTable,
     "BurninTestTable": BurninTestTable,
     "MaterialReceivingCommonTable": MaterialReceivingCommonTable,
     "SensorTable": SensorTable,
