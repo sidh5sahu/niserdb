@@ -22,6 +22,7 @@
             <h2 class="custom-heading text-center">Sensor Kapton HV Isolation Test</h2>
 
         {% if hv_tests %}
+            {{ file_utils.render_pagination(pagination) }}
             <div class="tile-container">
                 {% for hv in hv_tests %}
                 <div class="tile">
@@ -76,6 +77,8 @@
                 </div>
                 {% endfor %}
             </div>
+            {{ file_utils.render_pagination(pagination) }}
+            {{ file_utils.render_pagination(pagination) }}
         {% else %}
             <p>⚠️ No HV Test records found.</p>
         {% endif %}

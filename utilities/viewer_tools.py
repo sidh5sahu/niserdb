@@ -75,14 +75,25 @@ DCA_LOGS_NOISE_TEST = "DATABASE/UPLOADS/dca_logs/noise_test/"
 DCA_LOGS_NEEDLE_METROLOGY = "DATABASE/UPLOADS/dca_logs/module_metrology/"
 
 
-def get_station_info_for_viewer():
+def get_station_info_for_viewer(page: int = 1, per_page: int = 25):
     import sqlite3
+
+    if page < 1:
+        page = 1
+    if per_page < 1:
+        per_page = 25
+
+    offset = (page - 1) * per_page
 
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     station_info = []
+    total_records = 0
 
     try:
+        cursor.execute("SELECT COUNT(*) FROM StationTable")
+        total_records = cursor.fetchone()[0] or 0
+
         cursor.execute(
             """
             SELECT i.id, i.station_name, i.station_location, i.comment, i.date_time_id, i.files, i.is_active, i.valid, i.user_id,
@@ -90,8 +101,10 @@ def get_station_info_for_viewer():
                COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
             FROM StationTable i
             LEFT JOIN DateTimeTable d ON i.date_time_id = d.id
-            ORDER BY d.working_datetime DESC
-        """
+            ORDER BY d.working_datetime DESC, i.id DESC
+            LIMIT ? OFFSET ?
+        """,
+            (per_page, offset),
         )
 
         results = cursor.fetchall()
@@ -107,7 +120,7 @@ def get_station_info_for_viewer():
         cursor.close()
         conn.close()
 
-    return station_info
+    return station_info, total_records
 
 
 def get_material_receiver_data():

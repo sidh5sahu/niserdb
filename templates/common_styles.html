@@ -447,6 +447,29 @@
   margin-bottom: 20px;
 }
 
+  .pagination-container {
+    margin-top: 20px;
+    text-align: center;
+  }
+
+  .pagination-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .pagination-btn.disabled,
+  .pagination-btn.disabled:hover {
+    pointer-events: none;
+    opacity: 0.5;
+  }
+
+  .page-info {
+    margin-bottom: 10px;
+    color: #333;
+  }
+
 </style>
 
 
@@ -473,6 +496,34 @@
             {% endfor %}
         </div>
     {% endif %}
+{% endmacro %}
+
+{% macro render_pagination(pagination) %}
+  {% if pagination and pagination.total_pages > 1 %}
+    <div class="pagination-container">
+      <div class="page-info">
+        Page {{ pagination.page }} of {{ pagination.total_pages }}
+      </div>
+      <div class="pagination-buttons">
+        <a
+          class="btn pagination-btn{% if not pagination.has_prev %} disabled{% endif %}"
+          href="{{ pagination.first_url }}"
+        >First</a>
+        <a
+          class="btn pagination-btn{% if not pagination.has_prev %} disabled{% endif %}"
+          href="{{ pagination.prev_url }}"
+        >Previous</a>
+        <a
+          class="btn pagination-btn{% if not pagination.has_next %} disabled{% endif %}"
+          href="{{ pagination.next_url }}"
+        >Next</a>
+        <a
+          class="btn pagination-btn{% if not pagination.has_next %} disabled{% endif %}"
+          href="{{ pagination.last_url }}"
+        >Last</a>
+      </div>
+    </div>
+  {% endif %}
 {% endmacro %}
 
 {% macro render_files(file_list) %}

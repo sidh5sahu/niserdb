@@ -23,6 +23,7 @@
         <h2 class="custom-heading">Skeleton Test Information</h2>
 
       {% if skeleton_tests %}
+          {{ file_utils.render_pagination(pagination) }}
           <div class="tile-container">
               {% for test in skeleton_tests %}
               <div class="tile">
@@ -81,6 +82,7 @@
               </div>
               {% endfor %}
           </div>
+          {{ file_utils.render_pagination(pagination) }}
       {% else %}
           <p>⚠️ No Skeleton Test records found.</p>
       {% endif %}

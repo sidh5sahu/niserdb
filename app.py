@@ -853,13 +853,38 @@ This portion is the activated when stations is clicked basically it shows all th
 @app.route("/stations")
 @login_required
 def stations():
-    with app.app_context():
-        all_stations = get_station_info_for_viewer()
-        return render_template(
-            "all_stations.html",
-            all_stations=all_stations,
-            user_name=current_user.username,
-        )
+    page = request.args.get("page", 1, type=int)
+    per_page = 25
+
+    all_stations, total_records = get_station_info_for_viewer(
+        page=page, per_page=per_page
+    )
+
+    total_pages = max(1, (total_records + per_page - 1) // per_page)
+
+    if total_records > 0 and page > total_pages:
+        page = total_pages
+        all_stations, _ = get_station_info_for_viewer(page=page, per_page=per_page)
+
+    pagination = {
+        "page": page,
+        "per_page": per_page,
+        "total": total_records,
+        "total_pages": total_pages,
+        "has_prev": page > 1,
+        "has_next": page < total_pages,
+        "prev_page": page - 1 if page > 1 else 1,
+        "next_page": page + 1 if page < total_pages else total_pages,
+        "first_page": 1,
+        "last_page": total_pages,
+    }
+
+    return render_template(
+        "all_stations.html",
+        all_stations=all_stations,
+        user_name=current_user.username,
+        pagination=pagination,
+    )
 
 
 """

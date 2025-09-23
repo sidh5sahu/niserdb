@@ -21,6 +21,7 @@
       <h2 class="custom-heading">Module Encapsulation Glue Height Test</h2>
 
       {% if glue_height_tests %}
+        {{ file_utils.render_pagination(pagination) }}
         <div class="tile-container">
           {% for test in glue_height_tests %}
             <div class="tile">
@@ -71,6 +72,7 @@
             </div>
           {% endfor %}
         </div>
+      {{ file_utils.render_pagination(pagination) }}
       {% else %}
         <p>⚠️ No Module Encapsulation Glue Height Test records found.</p>
       {% endif %}

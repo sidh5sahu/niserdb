@@ -40,6 +40,7 @@
         <h2 class="custom-heading">Needle Metrology Information</h2>
 
         {% if needle_metrology %}
+            {{ file_utils.render_pagination(pagination) }}
             <div class="tile-container">
                 {% for metrology in needle_metrology %}
                 <div class="tile">
@@ -124,6 +125,7 @@
                 </div>
                 {% endfor %}
             </div>
+            {{ file_utils.render_pagination(pagination) }}
         {% else %}
             <p>⚠️ No Needle Metrology records found.</p>
         {% endif %}

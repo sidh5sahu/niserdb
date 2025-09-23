@@ -24,6 +24,7 @@
         <h2 class="custom-heading text-center">Material Receiver Viewer</h2>
 
         {% if material_data %}
+            {{ file_utils.render_pagination(pagination) }}
             <div class="tile-container">
                 {% for test in material_data %}
                 <div class="tile" data-category="Category: {{ test.material_name }}">
@@ -50,6 +51,7 @@
                 </div>
                 {% endfor %}
             </div>
+            {{ file_utils.render_pagination(pagination) }}
         {% else %}
             <p>No Material Receiver Records Found.</p>
         {% endif %}

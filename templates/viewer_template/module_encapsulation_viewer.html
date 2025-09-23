@@ -22,6 +22,7 @@
       <h2 class="custom-heading">Module Encapsulation Viewer</h2>
 
       {% if module_encapsulation %}
+        {{ file_utils.render_pagination(pagination) }}
         <div class="tile-container">
           {% for test in module_encapsulation %}
           <div class="tile">
@@ -77,6 +78,7 @@
           </div>
           {% endfor %}
         </div>
+      {{ file_utils.render_pagination(pagination) }}
       {% else %}
         <p>⚠️ No Module Encapsulation records found.</p>
       {% endif %}

@@ -27,6 +27,7 @@
 
 
         {% if noise_test_gipht %}
+        {{ file_utils.render_pagination(pagination) }}
         <div class="tile-container">
             {% for test in noise_test_gipht %}
             <div class="tile">
@@ -101,6 +102,7 @@
             </div>
             {% endfor %}
         </div>
+        {{ file_utils.render_pagination(pagination) }}
         {% else %}
         <p>⚠️ No Noise Test GIPHT records found.</p>
         {% endif %}

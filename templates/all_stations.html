@@ -66,6 +66,25 @@
             text-align: center;
             color: #777;
         }
+        .pagination-container {
+            margin-top: 30px;
+            text-align: center;
+        }
+        .pagination-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .pagination-btn.disabled,
+        .pagination-btn.disabled:hover {
+            pointer-events: none;
+            opacity: 0.5;
+        }
+        .page-info {
+            margin-bottom: 10px;
+            color: #333;
+        }
     </style>
 </head>
 <body>
@@ -81,6 +100,31 @@
             </a>
         </div>
         {% if all_stations %}
+            {% if pagination %}
+            <div class="pagination-container">
+                <div class="page-info">
+                    Page {{ pagination.page }} of {{ pagination.total_pages }}
+                </div>
+                <div class="pagination-buttons">
+                    <a
+                      class="btn pagination-btn{% if not pagination.has_prev %} disabled{% endif %}"
+                      href="{{ url_for('stations', page=pagination.first_page) }}"
+                    >First</a>
+                    <a
+                      class="btn pagination-btn{% if not pagination.has_prev %} disabled{% endif %}"
+                      href="{{ url_for('stations', page=pagination.prev_page) }}"
+                    >Previous</a>
+                    <a
+                      class="btn pagination-btn{% if not pagination.has_next %} disabled{% endif %}"
+                      href="{{ url_for('stations', page=pagination.next_page) }}"
+                    >Next</a>
+                    <a
+                      class="btn pagination-btn{% if not pagination.has_next %} disabled{% endif %}"
+                      href="{{ url_for('stations', page=pagination.last_page) }}"
+                    >Last</a>
+                </div>
+            </div>
+            {% endif %}
             {% for station in all_stations %}
                 <div class="station-card">
                     <!-- Station Image -->
@@ -99,6 +143,32 @@
             {% endfor %}
         {% else %}
             <p class="no-stations">No stations available.</p>
+        {% endif %}
+
+        {% if pagination %}
+            <div class="pagination-container">
+                <div class="page-info">
+                    Page {{ pagination.page }} of {{ pagination.total_pages }}
+                </div>
+                <div class="pagination-buttons">
+                    <a
+                      class="btn pagination-btn{% if not pagination.has_prev %} disabled{% endif %}"
+                      href="{{ url_for('stations', page=pagination.first_page) }}"
+                    >First</a>
+                    <a
+                      class="btn pagination-btn{% if not pagination.has_prev %} disabled{% endif %}"
+                      href="{{ url_for('stations', page=pagination.prev_page) }}"
+                    >Previous</a>
+                    <a
+                      class="btn pagination-btn{% if not pagination.has_next %} disabled{% endif %}"
+                      href="{{ url_for('stations', page=pagination.next_page) }}"
+                    >Next</a>
+                    <a
+                      class="btn pagination-btn{% if not pagination.has_next %} disabled{% endif %}"
+                      href="{{ url_for('stations', page=pagination.last_page) }}"
+                    >Last</a>
+                </div>
+            </div>
         {% endif %}
 </div>
 

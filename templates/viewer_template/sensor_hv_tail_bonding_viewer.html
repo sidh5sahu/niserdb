@@ -23,6 +23,7 @@
       <h2 class="custom-heading">Sensor HV Tail Bonding Information</h2>
 
       {% if sensor_hv_tail_bonding %}
+          {{ file_utils.render_pagination(pagination) }}
           <div class="tile-container">
               {% for bonding in sensor_hv_tail_bonding %}
               <div class="tile">
@@ -75,6 +76,7 @@
               </div>
               {% endfor %}
           </div>
+          {{ file_utils.render_pagination(pagination) }}
       {% else %}
           <p>⚠️ No Sensor HV Tail Bonding records found.</p>
       {% endif %}
