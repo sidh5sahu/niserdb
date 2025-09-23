@@ -198,7 +198,7 @@ workflow_model_map = {
     "Module Encapsulation": ModuleEncapsulationTable,
     "Noise Test GIPHT": NoiseTestGiphtTable,
     "Module Final": ModuleFinalTable,
-    "Module Comments": ModuleAdditionalCommentTable,
+    "Module Additional Comment": ModuleAdditionalCommentTable,
     "Burnin Test": BurninTestTable,
     "Elog": ElogTable,
 }
