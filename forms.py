@@ -368,11 +368,6 @@ class SkeletonForm(FlaskForm):
 
 
 class SkeletonTestForm(FlaskForm):
-    temp = FloatField("Temperature (°C) Inside KIRA Box", validators=[DataRequired()])
-    humidity = FloatField("Humidity (%) Inside KIRA Box", validators=[DataRequired()])
-    working_datetime = DateTimeLocalField(
-        "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
-    )
     skeleton_id = SelectField("Skeleton ID", validators=[DataRequired()])
     station_id = SelectField("Station ID", validators=[DataRequired()])
     gipht_version = FloatField("Gipht Version", validators=[DataRequired()])
@@ -484,11 +479,6 @@ class ModuleEncapsulationGlueHeightTestForm(FlaskForm):
 
 
 class NoiseTestGiphtForm(FlaskForm):
-    temp = FloatField("Temperature (°C) Inside KIRA Box", validators=[DataRequired()])
-    humidity = FloatField("Humidity (%) Inside KIRA Box", validators=[DataRequired()])
-    working_datetime = DateTimeLocalField(
-        "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
-    )
     hybrid_gluing_id = SelectField("Module ID", validators=[DataRequired()])
     station_id = SelectField("Station ID", validators=[DataRequired()])
     gipht_version = FloatField("Gipht Version", validators=[DataRequired()])
