@@ -805,7 +805,7 @@ def workflow_viewer():
             module_encapsulation = [
                 m for m in module_encapsulation if m.get("module_id") == module_id
             ]
-        
+
         if sort_by == "date":
             module_encapsulation = sort_by_datetime(module_encapsulation, order)
         elif sort_by == "insertion":
@@ -877,6 +877,9 @@ def workflow_viewer():
 
     elif workflow_name == "Module Final":
         return redirect("/show_database_table?table_name=ModuleFinalTable&invert=true")
+
+    elif workflow_name == "Module Additional Comment":
+        return redirect("/show_database_table?table_name=ModuleAdditionalCommentTable&invert=true")
 
     elif workflow_name == "Burnin Test":
         return redirect("/show_database_table?table_name=BurninTestTable&invert=true")

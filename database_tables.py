@@ -1833,6 +1833,7 @@ class ModuleAdditionalCommentTable(db.Model):
     __tablename__ = "ModuleAdditionalCommentTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     comment: Mapped[str] = mapped_column(String, nullable=True)
+    files: Mapped[str] = mapped_column(String, nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     # Relationship with othertables
     # ------------------ Parent Tables --------------------------------
