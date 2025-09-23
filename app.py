@@ -55,6 +55,7 @@ from forms import (
     WireBondingForm,
     NoiseTestGiphtForm,
     ModuleFinalForm,
+    ModuleAdditionalCommentForm,
     EditEntryForm,
 )
 from database_tables import (
@@ -169,6 +170,7 @@ from utilities.fetch_list_from_db import (
     get_field_array_with_foreign_id,
     get_table_data_dict_with_parent,
     get_field_values_by_given_ids,
+    sort_by_module_number,
 )
 from utilities.save_files import save_multi_files
 from utilities.dca_upload import is_success
@@ -1563,9 +1565,27 @@ def add_data():
             data_dict = get_module_final_form_data(form)
             print(data_dict)
             save_module_final_data(data_dict)
-            return redirect(url_for("show_database_table"))
+            return redirect(url_for("workflow_viewer_route", workflow_name="Module Final"))
         elif form.view.data:
-            return redirect(url_for("show_database_table"))
+            return redirect(url_for("workflow_viewer_route", workflow_name="Module Final"))
+
+    elif workflow_name == "Module Additional Comment":
+        form = ModuleAdditionalCommentForm()
+        sensor_gluing_ids = get_field_values_with_id(
+            SensorGluingTable, "module_id"
+        )
+        form.sensor_gluing_id.choices = [("", "---")] + sort_by_module_number(
+            sensor_gluing_ids[1:]
+            )
+
+        if form.validate_on_submit():
+            data_dict = get_module_additional_comment_form_data(form)
+            print(data_dict)
+            save_module_additional_comment_data(data_dict)
+            return redirect(url_for("workflow_viewer_route", workflow_name="Module Additional Comment"))
+        elif form.view.data:
+            return redirect(url_for("workflow_viewer_route", workflow_name="Module Additional Comment"))
+
 
     elif workflow_name == "Burnin Test":
         if request.method == "POST":

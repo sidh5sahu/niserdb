@@ -5,6 +5,16 @@ from sqlalchemy.orm import aliased, relationship
 def sort_by_alphabetical_order(list_of_tuples):
     return sorted(list_of_tuples, key=lambda x: x[1])
 
+# requires tuple of [(id, module_name)]
+def sort_by_module_number(list_of_tuples):
+    return sorted(
+        list_of_tuples,
+        key=lambda x: ( # sort x[1] on basis of x[1].split('-')[-1] and make it reversed
+            int(x[1].split("-")[-1]) if x[1].split("-")[-1].isdigit() else -1
+        ),
+        reverse=True,
+    )
+
 
 def get_station_info():
     stations = db.session.query(StationTable.id, StationTable.station_name).all()
