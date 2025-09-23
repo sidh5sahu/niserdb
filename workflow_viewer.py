@@ -15,6 +15,7 @@ from utilities.tools import (
     get_pull_test_data,
     get_wire_bonding_data,
     get_module_encapsulation_data,
+    get_module_encapsulation_glue_height_tests,
     get_elog_data,
 )
 from operator import itemgetter
@@ -32,23 +33,27 @@ MATERIAL_ID_MAPPING = {
 
 DB_PATH = "DATABASE/DB/nisers.db"
 
+
 def sort_by_datetime(data, order="asc"):
     try:
         return sorted(
             data,
             key=lambda t: datetime.strptime(t["working_datetime"], "%Y-%m-%d %H:%M:%S"),
-            reverse=(order == "desc")
+            reverse=(order == "desc"),
         )
     except ValueError:
         try:
             return sorted(
                 data,
-                key=lambda t: datetime.strptime(t["working_datetime"], "%Y-%m-%d %H:%M"),
-                reverse=(order == "desc")
+                key=lambda t: datetime.strptime(
+                    t["working_datetime"], "%Y-%m-%d %H:%M"
+                ),
+                reverse=(order == "desc"),
             )
         except Exception as e:
             print("⚠️ Sorting failed:", e)
             return data
+
 
 def sort_by_insertion_datetime(data, order="asc"):
     def parse_datetime(val):
@@ -64,17 +69,21 @@ def sort_by_insertion_datetime(data, order="asc"):
         return sorted(
             data,
             key=lambda t: parse_datetime(t.get("record_insertion_datetime", "N/A")),
-            reverse=(order == "desc")
+            reverse=(order == "desc"),
         )
     except Exception as e:
         print("⚠️ Final fallback: Insertion datetime sort failed:", e)
         return data
 
+
 def sort_by_field(data, field, order="asc", tiebreaker="record_insertion_datetime"):
     def natural_key(s):
         try:
             s = str(s or "")
-            return [int(text) if text.isdigit() else text.lower() for text in re.split(r'(\d+)', s)]
+            return [
+                int(text) if text.isdigit() else text.lower()
+                for text in re.split(r"(\d+)", s)
+            ]
         except Exception as e:
             print(f"⚠️ natural_key error: {e} → value: {s}")
             return [s]
@@ -88,15 +97,13 @@ def sort_by_field(data, field, order="asc", tiebreaker="record_insertion_datetim
     try:
         return sorted(
             data,
-            key=lambda x: (
-                natural_key(x.get(field)),
-                parse_datetime_safe(x)
-            ),
-            reverse=(order == "desc")
+            key=lambda x: (natural_key(x.get(field)), parse_datetime_safe(x)),
+            reverse=(order == "desc"),
         )
     except Exception as e:
         print(f"⚠️ Field sort failed for '{field}':", e)
         return data
+
 
 def query_db(query, args=(), one=False):
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
@@ -135,9 +142,15 @@ def workflow_viewer():
             except ValueError:
                 material_data = []
         if username:
-            material_data = [t for t in material_data if t.get("username", "").lower() == username]
+            material_data = [
+                t for t in material_data if t.get("username", "").lower() == username
+            ]
         if category:
-            material_data = [t for t in material_data if t["material_name"].lower() == category.lower()]
+            material_data = [
+                t
+                for t in material_data
+                if t["material_name"].lower() == category.lower()
+            ]
         if sort_by == "date":
             material_data = sort_by_datetime(material_data, order)
         elif sort_by == "insertion":
@@ -150,7 +163,7 @@ def workflow_viewer():
             sort_enabled=True,
             custom_sort_fields=["material_name"],
             category_selected=category,
-            )
+        )
 
     elif workflow_name == "Visual Inspection":
         inspections = []
@@ -218,7 +231,9 @@ def workflow_viewer():
             except ValueError:
                 kapton_gluing = []
         if username:
-            kapton_gluing = [t for t in kapton_gluing if t.get("username", "").lower() == username]
+            kapton_gluing = [
+                t for t in kapton_gluing if t.get("username", "").lower() == username
+            ]
         if sensor_id:
             kapton_gluing = [t for t in kapton_gluing if t["sensor_name"] == sensor_id]
         if sort_by == "date":
@@ -233,41 +248,57 @@ def workflow_viewer():
             workflow_name=workflow_name,
             kapton_gluing=kapton_gluing,
             sort_enabled=True,
-            custom_sort_fields=["sensor_name"]
+            custom_sort_fields=["sensor_name"],
         )
 
     elif workflow_name == "Sensor HV Tail Bonding":
         sensor_id = request.args.get("sensor_id")
         sensor_hv_tail_bonding = get_sensor_hv_tail_bonding()
-        sensor_hv_tail_bonding = [t for t in sensor_hv_tail_bonding if t.get("valid", True) == True]
+        sensor_hv_tail_bonding = [
+            t for t in sensor_hv_tail_bonding if t.get("valid", True) == True
+        ]
 
         if raw_id:
             try:
                 raw_id = int(raw_id)
-                sensor_hv_tail_bonding = [t for t in sensor_hv_tail_bonding if t["test_id"] == raw_id]
+                sensor_hv_tail_bonding = [
+                    t for t in sensor_hv_tail_bonding if t["test_id"] == raw_id
+                ]
             except ValueError:
                 sensor_hv_tail_bonding = []
         if username:
-            sensor_hv_tail_bonding = [t for t in sensor_hv_tail_bonding if t.get("username", "").lower() == username]
+            sensor_hv_tail_bonding = [
+                t
+                for t in sensor_hv_tail_bonding
+                if t.get("username", "").lower() == username
+            ]
         if sensor_id:
-            sensor_hv_tail_bonding = [t for t in sensor_hv_tail_bonding if t["sensor_id"] == sensor_id ]
+            sensor_hv_tail_bonding = [
+                t for t in sensor_hv_tail_bonding if t["sensor_id"] == sensor_id
+            ]
         if sort_by == "date":
             sensor_hv_tail_bonding = sort_by_datetime(sensor_hv_tail_bonding, order)
         elif sort_by == "insertion":
-            sensor_hv_tail_bonding = sort_by_insertion_datetime(sensor_hv_tail_bonding, order)
+            sensor_hv_tail_bonding = sort_by_insertion_datetime(
+                sensor_hv_tail_bonding, order
+            )
         if sort_by == "sensor_id":
-            sensor_hv_tail_bonding = sort_by_field(sensor_hv_tail_bonding, "sensor_id", order)
+            sensor_hv_tail_bonding = sort_by_field(
+                sensor_hv_tail_bonding, "sensor_id", order
+            )
 
         return render_template(
             "viewer_template/sensor_hv_tail_bonding_viewer.html",
             workflow_name=workflow_name,
             sensor_hv_tail_bonding=sensor_hv_tail_bonding,
             sort_enabled=True,
-            custom_sort_fields=["sensor_id"]
+            custom_sort_fields=["sensor_id"],
         )
 
     elif workflow_name == "Sensor HV Tail Pull Test":
-        return redirect("/show_database_table?table_name=SensorHVTailPullTestTable&invert=true") # redirect to /show_database_table
+        return redirect(
+            "/show_database_table?table_name=SensorHVTailPullTestTable&invert=true"
+        )  # redirect to /show_database_table
         sensor_hv_tail_pull_test = query_db(
             """
             SELECT k.*,
@@ -286,33 +317,47 @@ def workflow_viewer():
     elif workflow_name == "Sensor HV Tail Encapsulation":
         sensor_id = request.args.get("sensor_id")
         sensor_hv_tail_encapsulation = get_sensor_hv_tail_encapsulation()
-        sensor_hv_tail_encapsulation = [t for t in sensor_hv_tail_encapsulation if t.get("valid", True) == True]
+        sensor_hv_tail_encapsulation = [
+            t for t in sensor_hv_tail_encapsulation if t.get("valid", True) == True
+        ]
 
         if raw_id:
             try:
                 raw_id = int(raw_id)
-                sensor_hv_tail_encapsulation = [t for t in sensor_hv_tail_encapsulation if t["test_id"] == raw_id]
+                sensor_hv_tail_encapsulation = [
+                    t for t in sensor_hv_tail_encapsulation if t["test_id"] == raw_id
+                ]
             except ValueError:
                 sensor_hv_tail_encapsulation = []
         if username:
-            sensor_hv_tail_encapsulation = [t for t in sensor_hv_tail_encapsulation if t.get("username", "").lower() == username]
+            sensor_hv_tail_encapsulation = [
+                t
+                for t in sensor_hv_tail_encapsulation
+                if t.get("username", "").lower() == username
+            ]
         if sensor_id:
             sensor_hv_tail_encapsulation = [
                 t for t in sensor_hv_tail_encapsulation if t["sensor_name"] == sensor_id
             ]
         if sort_by == "date":
-            sensor_hv_tail_encapsulation = sort_by_datetime(sensor_hv_tail_encapsulation, order)
+            sensor_hv_tail_encapsulation = sort_by_datetime(
+                sensor_hv_tail_encapsulation, order
+            )
         elif sort_by == "insertion":
-            sensor_hv_tail_encapsulation = sort_by_insertion_datetime(sensor_hv_tail_encapsulation, order)
+            sensor_hv_tail_encapsulation = sort_by_insertion_datetime(
+                sensor_hv_tail_encapsulation, order
+            )
         if sort_by == "sensor_name":
-            sensor_hv_tail_encapsulation = sort_by_field(sensor_hv_tail_encapsulation, "sensor_name", order)
+            sensor_hv_tail_encapsulation = sort_by_field(
+                sensor_hv_tail_encapsulation, "sensor_name", order
+            )
 
         return render_template(
             "viewer_template/sensor_hv_tail_encapsulation_viewer.html",
             workflow_name=workflow_name,
             sensor_hv_tail_encapsulation=sensor_hv_tail_encapsulation,
             sort_enabled=True,
-            custom_sort_fields=["sensor_name"]
+            custom_sort_fields=["sensor_name"],
         )
 
     elif workflow_name == "Sensor-Kapton HV Isolation Test":
@@ -328,7 +373,9 @@ def workflow_viewer():
             except ValueError:
                 hv_tests = []
         if username:
-            hv_tests = [t for t in hv_tests if t.get("username", "").lower() == username]
+            hv_tests = [
+                t for t in hv_tests if t.get("username", "").lower() == username
+            ]
         if sensor_id:
             hv_tests = [t for t in hv_tests if t["sensor_name"] == sensor_id]
         print(hv_tests)
@@ -377,11 +424,11 @@ def workflow_viewer():
             except ValueError:
                 iv_tests = []
         if username:
-            iv_tests = [t for t in iv_tests if t.get("username", "").lower() == username]
-        if module_id_filter:
             iv_tests = [
-                t for t in iv_tests if t.get("module_id") == module_id_filter
+                t for t in iv_tests if t.get("username", "").lower() == username
             ]
+        if module_id_filter:
+            iv_tests = [t for t in iv_tests if t.get("module_id") == module_id_filter]
         if sensor_id:
             iv_tests = [t for t in iv_tests if t["sensor_name"] == sensor_id]
         if sort_by == "date":
@@ -449,7 +496,9 @@ def workflow_viewer():
             except ValueError:
                 sensor_gluing = []
         if username:
-            sensor_gluing = [t for t in sensor_gluing if t.get("username", "").lower() == username]
+            sensor_gluing = [
+                t for t in sensor_gluing if t.get("username", "").lower() == username
+            ]
         if sensor_id:
             sensor_gluing = [
                 t
@@ -489,7 +538,9 @@ def workflow_viewer():
             except ValueError:
                 needle_metrology = []
         if username:
-                needle_metrology = [t for t in needle_metrology if t.get("username", "").lower() == username]
+            needle_metrology = [
+                t for t in needle_metrology if t.get("username", "").lower() == username
+            ]
         if module_id:
             conn = sqlite3.connect("DATABASE/DB/nisers.db")
             cursor = conn.cursor()
@@ -566,7 +617,9 @@ def workflow_viewer():
                 skeleton_preparation = []
         if username:
             skeleton_preparation = [
-                p for p in skeleton_preparation if p.get("username", "").lower() == username
+                p
+                for p in skeleton_preparation
+                if p.get("username", "").lower() == username
             ]
         if module_id:
             skeleton_preparation = [
@@ -576,9 +629,13 @@ def workflow_viewer():
         if sort_by == "date":
             skeleton_preparation = sort_by_datetime(skeleton_preparation, order)
         elif sort_by == "insertion":
-            skeleton_preparation = sort_by_insertion_datetime(skeleton_preparation, order)
+            skeleton_preparation = sort_by_insertion_datetime(
+                skeleton_preparation, order
+            )
         if sort_by == "skeleton_id":
-            skeleton_preparation = sort_by_field(skeleton_preparation, "skeleton_skeleton_id", order)
+            skeleton_preparation = sort_by_field(
+                skeleton_preparation, "skeleton_skeleton_id", order
+            )
 
         return render_template(
             "viewer_template/skeleton_preparation_viewer.html",
@@ -604,7 +661,9 @@ def workflow_viewer():
                 entry["working_datetime"] = entry["test_working_datetime"]
 
             if "test_record_insertion_datetime" in entry:
-                entry["record_insertion_datetime"] = entry["test_record_insertion_datetime"]
+                entry["record_insertion_datetime"] = entry[
+                    "test_record_insertion_datetime"
+                ]
 
         if raw_id:
             try:
@@ -657,7 +716,9 @@ def workflow_viewer():
             except ValueError:
                 hybrid_gluing = []
         if username:
-            hybrid_gluing = [nt for nt in hybrid_gluing if nt.get("username", "").lower() == username]
+            hybrid_gluing = [
+                nt for nt in hybrid_gluing if nt.get("username", "").lower() == username
+            ]
         if module_id:
             hybrid_gluing = [
                 nt for nt in hybrid_gluing if nt.get("module_id") == module_id
@@ -699,7 +760,9 @@ def workflow_viewer():
             except ValueError:
                 pull_test = []
         if username:
-            pull_test = [p for p in pull_test if p.get("username", "").lower() == username]
+            pull_test = [
+                p for p in pull_test if p.get("username", "").lower() == username
+            ]
         if module_id:
             pull_test = [p for p in pull_test if p.get("module_id") == module_id]
         if sort_by == "date":
@@ -722,7 +785,9 @@ def workflow_viewer():
         record_id = request.args.get("record_id")
 
         wire_bonding_data = get_wire_bonding_data()
-        wire_bonding_data = [w for w in wire_bonding_data if w.get("valid", True) == True]
+        wire_bonding_data = [
+            w for w in wire_bonding_data if w.get("valid", True) == True
+        ]
 
         for entry in wire_bonding_data:
             hybrid = query_db(
@@ -731,7 +796,7 @@ def workflow_viewer():
                 one=True,
             )
             entry["hybrid_gluing_invalidated"] = (
-            hybrid is not None and hybrid["valid"] == 0
+                hybrid is not None and hybrid["valid"] == 0
             )
 
         if raw_id:
@@ -745,7 +810,9 @@ def workflow_viewer():
 
         if username:
             wire_bonding_data = [
-                w for w in wire_bonding_data if w.get("username", "").lower() == username
+                w
+                for w in wire_bonding_data
+                if w.get("username", "").lower() == username
             ]
 
         if module_id:
@@ -799,7 +866,9 @@ def workflow_viewer():
                 module_encapsulation = []
         if username:
             module_encapsulation = [
-                m for m in module_encapsulation if m.get("username", "").lower() == username
+                m
+                for m in module_encapsulation
+                if m.get("username", "").lower() == username
             ]
         if module_id:
             module_encapsulation = [
@@ -809,9 +878,13 @@ def workflow_viewer():
         if sort_by == "date":
             module_encapsulation = sort_by_datetime(module_encapsulation, order)
         elif sort_by == "insertion":
-            module_encapsulation = sort_by_insertion_datetime(module_encapsulation, order)
+            module_encapsulation = sort_by_insertion_datetime(
+                module_encapsulation, order
+            )
         if sort_by == "module_id":
-            module_encapsulation = sort_by_field(module_encapsulation, "module_id", order)
+            module_encapsulation = sort_by_field(
+                module_encapsulation, "module_id", order
+            )
 
         return render_template(
             "viewer_template/module_encapsulation_viewer.html",
@@ -822,7 +895,54 @@ def workflow_viewer():
         )
 
     elif workflow_name == "Module Encapsulation Glue Height Test":
-        return redirect("/show_database_table?table_name=ModuleEncapsulationGlueHeightTestTable&invert=true")
+        module_id = request.args.get("module_id")
+        record_id = request.args.get("id")
+
+        glue_height_tests = get_module_encapsulation_glue_height_tests()
+        glue_height_tests = [
+            g for g in glue_height_tests if g.get("valid", True) == True
+        ]
+
+        if raw_id:
+            try:
+                raw_id = int(raw_id)
+                glue_height_tests = [
+                    g for g in glue_height_tests if g["test_id"] == raw_id
+                ]
+            except ValueError:
+                glue_height_tests = []
+        if username:
+            glue_height_tests = [
+                g
+                for g in glue_height_tests
+                if g.get("username", "").lower() == username
+            ]
+        if module_id:
+            glue_height_tests = [
+                g for g in glue_height_tests if g.get("module_id") == module_id
+            ]
+        if record_id:
+            glue_height_tests = [
+                g for g in glue_height_tests if str(g.get("test_id")) == str(record_id)
+            ]
+
+        if sort_by == "date":
+            glue_height_tests = sort_by_datetime(glue_height_tests, order)
+        elif sort_by == "insertion":
+            glue_height_tests = sort_by_insertion_datetime(glue_height_tests, order)
+        if sort_by == "module_id":
+            glue_height_tests = sort_by_field(glue_height_tests, "module_id", order)
+
+        for entry in glue_height_tests:
+            entry["result_badge"] = entry.get("result_label", "").upper()
+
+        return render_template(
+            "viewer_template/module_encapsulation_glue_height_test_viewer.html",
+            workflow_name=workflow_name,
+            glue_height_tests=glue_height_tests,
+            sort_enabled=True,
+            custom_sort_fields=["module_id"],
+        )
 
     elif workflow_name == "Noise Test GIPHT":
         module_id = request.args.get("module_id")
@@ -923,16 +1043,13 @@ def workflow_viewer():
 
             if action == "invalidated":
                 entry["viewer_url"] = url_for(
-                    "show_database_table",
-                    table_name=table_name,
-                    invert=True,
-                    id=row_id
+                    "show_database_table", table_name=table_name, invert=True, id=row_id
                 )
             elif workflow_display_name:
                 entry["viewer_url"] = url_for(
                     "workflow_viewer_route",
                     workflow_name=workflow_display_name,
-                    id=row_id
+                    id=row_id,
                 )
             else:
                 entry["viewer_url"] = "#"
@@ -944,7 +1061,9 @@ def workflow_viewer():
             except ValueError:
                 elog_data = []
         if username:
-            elog_data = [e for e in elog_data if e.get("username", "").lower() == username]
+            elog_data = [
+                e for e in elog_data if e.get("username", "").lower() == username
+            ]
         if sort_by == "date":
             elog_data = sort_by_datetime(elog_data, order)
         elif sort_by == "insertion":
@@ -959,5 +1078,6 @@ def workflow_viewer():
         )
 
     return render_template(
-        "viewer_template/workflow_viewer.html", workflow_name=workflow_name,
+        "viewer_template/workflow_viewer.html",
+        workflow_name=workflow_name,
     )
