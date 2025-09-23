@@ -1,6 +1,11 @@
 import re
-from utilities.save_files import save_single_file, save_multi_files, save_multi_request_files
+from utilities.save_files import (
+    save_single_file,
+    save_multi_files,
+    save_multi_request_files,
+)
 from utilities.calculate_dew_point import calculate_dew_point
+
 
 def get_add_station_form_data(form):
     return {
@@ -33,8 +38,8 @@ def material_receiver_form_dict(form, request_files):
         "material_comment": form.get("material_comment", ""),
         "img_url": None,
         "files": save_multi_request_files(
-                request_files, sub_directory="material_receiver_resources"
-            )
+            request_files, sub_directory="material_receiver_resources"
+        ),
     }
     material_data = {
         "Sensor": None,
@@ -187,7 +192,9 @@ def get_dict_sensor_gluing_form(form):
 
     is_valid_module_id = bool(re.match(r"^2S_18_[56]_NIS-1\d{4}$", module_id))
     if not is_valid_module_id:
-        form.module_id.errors.append(f"Invalid id format. It should be of type 2S_18_C_NIS-1XXXX. While currently id is {module_id}. C is 5 or 6")
+        form.module_id.errors.append(
+            f"Invalid id format. It should be of type 2S_18_C_NIS-1XXXX. While currently id is {module_id}. C is 5 or 6"
+        )
         return None
 
     filenames_cs = save_multi_files(
@@ -488,6 +495,16 @@ def get_module_final_form_data(form):
         "status": form.status.data,
         "files": save_multi_files(
             form.files.data, sub_directory="module_final_resources"
+        ),
+        "comment": form.comment.data,
+    }
+
+
+def get_module_additional_comment_form_data(form):
+    return {
+        "sensor_gluing_id": form.sensor_gluing_id.data,
+        "files": save_multi_files(
+            form.files.data, sub_directory="module_additional_comment_resources"
         ),
         "comment": form.comment.data,
     }

@@ -49,9 +49,7 @@ class AddStationForm(FlaskForm):
     station_name = StringField("Station Name", validators=[DataRequired()])
     station_img = FileField("Upload the Station Image", validators=[DataRequired()])
 
-    station_created_at = DateTimeLocalField(
-        "Created At", format="%Y-%m-%dT%H:%M"
-    )
+    station_created_at = DateTimeLocalField("Created At", format="%Y-%m-%dT%H:%M")
     station_location = StringField("Station Location", validators=[DataRequired()])
     station_remarks = TextAreaField("Remarks", validators=[Optional()])
     submit = SubmitField("Save Station")
@@ -520,6 +518,14 @@ class ModuleFinalForm(FlaskForm):
     view = SubmitField("View")
 
 
+class ModuleAdditionalCommentForm(FlaskForm):
+    sensor_gluing_id = SelectField("Module ID", validators=[DataRequired()])
+    comment = TextAreaField("Comments", validators=[Optional()])
+    files = MultipleFileField("Upload File (Optional)")
+    submit = SubmitField("Save")
+    view = SubmitField("View")
+
+
 class ModuleData(FlaskForm):
     working_datetime = DateTimeLocalField(
         "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
@@ -531,6 +537,6 @@ class ModuleData(FlaskForm):
 
 
 class EditEntryForm(FlaskForm):
-    comment = TextAreaField('Comment', validators=[DataRequired()])
-    file = MultipleFileField('Upload New File', validators=[Optional()])
-    submit = SubmitField('Submit Update')
+    comment = TextAreaField("Comment", validators=[DataRequired()])
+    file = MultipleFileField("Upload New File", validators=[Optional()])
+    submit = SubmitField("Submit Update")

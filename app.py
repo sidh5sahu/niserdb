@@ -56,6 +56,7 @@ from forms import (
     WireBondingForm,
     NoiseTestGiphtForm,
     ModuleFinalForm,
+    ModuleAdditionalCommentForm,
     EditEntryForm,
 )
 from database_tables import (
@@ -102,6 +103,7 @@ from database_tables import (
     WireBondingTable,
     NoiseTestGiphtTable,
     ModuleFinalTable,
+    ModuleAdditionalCommentTable,
     BurninTestTable,
 )
 from utilities.tools import (
@@ -124,13 +126,14 @@ from utilities.create_dict_using_forms import (
     get_skeleton_form_data,
     get_skeleton_test_form_data,
     get_hybrid_gluing_form_data,
+    wire_bonding_form_dict,
     get_module_encapsulation_form_data,
     get_module_encapsulation_glue_height_test_form_data,
     get_pull_test_form_data,
     get_sensor_hv_tail_pull_test_form_data,
     get_noise_test_Gipht_form_data,
     get_module_final_form_data,
-    wire_bonding_form_dict,
+    get_module_additional_comment_form_data,
     burnin_form_dict,
 )
 from utilities.save_dict_to_db import (
@@ -157,6 +160,7 @@ from utilities.save_dict_to_db import (
     save_wire_bonding_data,
     save_noise_Gipht_data,
     save_module_final_data,
+    save_module_additional_comment_data,
     save_station_to_db,
     save_material_receiving_data_to_db,
     save_burnin_test_data,
@@ -170,6 +174,7 @@ from utilities.fetch_list_from_db import (
     get_field_array_with_foreign_id,
     get_table_data_dict_with_parent,
     get_field_values_by_given_ids,
+    sort_by_module_number,
 )
 from utilities.save_files import save_multi_files
 from utilities.dca_upload import is_success
@@ -193,6 +198,7 @@ workflow_model_map = {
     "Module Encapsulation": ModuleEncapsulationTable,
     "Noise Test GIPHT": NoiseTestGiphtTable,
     "Module Final": ModuleFinalTable,
+    "Module Additional Comment": ModuleAdditionalCommentTable,
     "Burnin Test": BurninTestTable,
     "Elog": ElogTable,
 }
@@ -238,6 +244,7 @@ TABLES = {
     "ModuleEncapsulationTable": ModuleEncapsulationTable,
     "ModuleEncapsulationGlueHeightTestTable": ModuleEncapsulationGlueHeightTestTable,
     "NoiseTestGiphtTable": NoiseTestGiphtTable,
+    "ModuleAdditionalCommentTable": ModuleAdditionalCommentTable,
     "BurninTestTable": BurninTestTable,
     "MaterialReceivingCommonTable": MaterialReceivingCommonTable,
     "SensorTable": SensorTable,
@@ -1671,9 +1678,36 @@ def add_data():
             data_dict = get_module_final_form_data(form)
             print(data_dict)
             save_module_final_data(data_dict)
-            return redirect(url_for("show_database_table"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Module Final")
+            )
         elif form.view.data:
-            return redirect(url_for("show_database_table"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Module Final")
+            )
+
+    elif workflow_name == "Module Additional Comment":
+        form = ModuleAdditionalCommentForm()
+        sensor_gluing_ids = get_field_values_with_id(SensorGluingTable, "module_id")
+        form.sensor_gluing_id.choices = [("", "---")] + sort_by_module_number(
+            sensor_gluing_ids[1:]
+        )
+
+        if form.validate_on_submit():
+            data_dict = get_module_additional_comment_form_data(form)
+            print(data_dict)
+            save_module_additional_comment_data(data_dict)
+            return redirect(
+                url_for(
+                    "workflow_viewer_route", workflow_name="Module Additional Comment"
+                )
+            )
+        elif form.view.data:
+            return redirect(
+                url_for(
+                    "workflow_viewer_route", workflow_name="Module Additional Comment"
+                )
+            )
 
     elif workflow_name == "Burnin Test":
         if request.method == "POST":
