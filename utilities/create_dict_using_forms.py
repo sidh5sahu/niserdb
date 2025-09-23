@@ -493,6 +493,16 @@ def get_module_final_form_data(form):
     }
 
 
+def get_module_additional_comment_form_data(form):
+    return {
+        "sensor_gluing_id": form.sensor_gluing_id.data,
+        "files": save_multi_files(
+            form.files.data, sub_directory="module_additional_comment_resources"
+        ),
+        "comment": form.comment.data,
+    }
+
+
 def wire_bonding_form_dict(form):
     return {
         "hybrid_gluing_id": form.hybrid_gluing_id.data,

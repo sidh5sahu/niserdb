@@ -126,13 +126,14 @@ from utilities.create_dict_using_forms import (
     get_skeleton_form_data,
     get_skeleton_test_form_data,
     get_hybrid_gluing_form_data,
+    wire_bonding_form_dict,
     get_module_encapsulation_form_data,
     get_module_encapsulation_glue_height_test_form_data,
     get_pull_test_form_data,
     get_sensor_hv_tail_pull_test_form_data,
     get_noise_test_Gipht_form_data,
     get_module_final_form_data,
-    wire_bonding_form_dict,
+    get_module_additional_comment_form_data,
     burnin_form_dict,
 )
 from utilities.save_dict_to_db import (
@@ -159,6 +160,7 @@ from utilities.save_dict_to_db import (
     save_wire_bonding_data,
     save_noise_Gipht_data,
     save_module_final_data,
+    save_module_additional_comment_data,
     save_station_to_db,
     save_material_receiving_data_to_db,
     save_burnin_test_data,
