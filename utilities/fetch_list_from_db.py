@@ -2,14 +2,16 @@ from database_tables import db, StationTable
 from sqlalchemy import inspect
 from sqlalchemy.orm import aliased, relationship
 
+
 def sort_by_alphabetical_order(list_of_tuples):
     return sorted(list_of_tuples, key=lambda x: x[1])
+
 
 # requires tuple of [(id, module_name)]
 def sort_by_module_number(list_of_tuples):
     return sorted(
         list_of_tuples,
-        key=lambda x: ( # sort x[1] on basis of x[1].split('-')[-1] and make it reversed
+        key=lambda x: (  # sort x[1] on basis of x[1].split('-')[-1] and make it reversed
             int(x[1].split("-")[-1]) if x[1].split("-")[-1].isdigit() else -1
         ),
         reverse=True,
@@ -75,7 +77,9 @@ def get_field_values_with_id(model, *field_names, sort=True):
         raise ValueError(f"One or more fields do not exist in {model.__name__}: {e}")
 
 
-def get_field_values_with_foreign_id(model, field_name, foreign_table_field_name, sort=True):
+def get_field_values_with_foreign_id(
+    model, field_name, foreign_table_field_name, sort=True
+):
     try:
         # Get the foreign key column from the model
         foreign_key_column = getattr(model, field_name)
@@ -136,6 +140,7 @@ def get_field_array_with_foreign_id(model, field_name, foreign_table_field_name)
         model, field_name, foreign_table_field_name
     )
     return [y for _, y in field_values[1:]]
+
 
 def get_field_array(model, field_name):
     field_values = get_field_values_with_id(model, field_name)

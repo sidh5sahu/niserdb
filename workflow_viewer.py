@@ -999,7 +999,9 @@ def workflow_viewer():
         return redirect("/show_database_table?table_name=ModuleFinalTable&invert=true")
 
     elif workflow_name == "Module Additional Comment":
-        return redirect("/show_database_table?table_name=ModuleAdditionalCommentTable&invert=true")
+        return redirect(
+            "/show_database_table?table_name=ModuleAdditionalCommentTable&invert=true"
+        )
 
     elif workflow_name == "Burnin Test":
         return redirect("/show_database_table?table_name=BurninTestTable&invert=true")

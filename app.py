@@ -1678,27 +1678,36 @@ def add_data():
             data_dict = get_module_final_form_data(form)
             print(data_dict)
             save_module_final_data(data_dict)
-            return redirect(url_for("workflow_viewer_route", workflow_name="Module Final"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Module Final")
+            )
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Module Final"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Module Final")
+            )
 
     elif workflow_name == "Module Additional Comment":
         form = ModuleAdditionalCommentForm()
-        sensor_gluing_ids = get_field_values_with_id(
-            SensorGluingTable, "module_id"
-        )
+        sensor_gluing_ids = get_field_values_with_id(SensorGluingTable, "module_id")
         form.sensor_gluing_id.choices = [("", "---")] + sort_by_module_number(
             sensor_gluing_ids[1:]
-            )
+        )
 
         if form.validate_on_submit():
             data_dict = get_module_additional_comment_form_data(form)
             print(data_dict)
             save_module_additional_comment_data(data_dict)
-            return redirect(url_for("workflow_viewer_route", workflow_name="Module Additional Comment"))
+            return redirect(
+                url_for(
+                    "workflow_viewer_route", workflow_name="Module Additional Comment"
+                )
+            )
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Module Additional Comment"))
-
+            return redirect(
+                url_for(
+                    "workflow_viewer_route", workflow_name="Module Additional Comment"
+                )
+            )
 
     elif workflow_name == "Burnin Test":
         if request.method == "POST":

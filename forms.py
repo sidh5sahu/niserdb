@@ -49,9 +49,7 @@ class AddStationForm(FlaskForm):
     station_name = StringField("Station Name", validators=[DataRequired()])
     station_img = FileField("Upload the Station Image", validators=[DataRequired()])
 
-    station_created_at = DateTimeLocalField(
-        "Created At", format="%Y-%m-%dT%H:%M"
-    )
+    station_created_at = DateTimeLocalField("Created At", format="%Y-%m-%dT%H:%M")
     station_location = StringField("Station Location", validators=[DataRequired()])
     station_remarks = TextAreaField("Remarks", validators=[Optional()])
     submit = SubmitField("Save Station")
@@ -539,6 +537,6 @@ class ModuleData(FlaskForm):
 
 
 class EditEntryForm(FlaskForm):
-    comment = TextAreaField('Comment', validators=[DataRequired()])
-    file = MultipleFileField('Upload New File', validators=[Optional()])
-    submit = SubmitField('Submit Update')
+    comment = TextAreaField("Comment", validators=[DataRequired()])
+    file = MultipleFileField("Upload New File", validators=[Optional()])
+    submit = SubmitField("Submit Update")

@@ -807,8 +807,11 @@ def save_module_final_data(data_dict):
         table_rows=module_final_record.id,
     )
 
+
 def save_module_additional_comment_data(data_dict):
-    date_time_id = save_datetime_to_db(datetime.datetime.now().strftime("%Y-%m-%dT%H:%M"))
+    date_time_id = save_datetime_to_db(
+        datetime.datetime.now().strftime("%Y-%m-%dT%H:%M")
+    )
     user_id = get_current_user_id()
     module_additional_comment_record = ModuleAdditionalCommentTable(
         sensor_gluing_id=data_dict.get("sensor_gluing_id"),
