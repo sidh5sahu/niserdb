@@ -77,6 +77,9 @@ class UserTable(UserMixin, db.Model):
     wire_bonding = relationship("WireBondingTable", back_populates="user")
     noise_test = relationship("NoiseTestGiphtTable", back_populates="user")
     module_final = relationship("ModuleFinalTable", back_populates="user")
+    module_additional_comment = relationship(
+        "ModuleAdditionalCommentTable", back_populates="user"
+    )
     burnin_test = relationship("BurninTestTable", back_populates="user")
 
 
@@ -128,6 +131,9 @@ class DateTimeTable(db.Model):
     wire_bonding = relationship("WireBondingTable", back_populates="date_time")
     noise_test = relationship("NoiseTestGiphtTable", back_populates="date_time")
     module_final = relationship("ModuleFinalTable", back_populates="date_time")
+    module_additional_comment = relationship(
+        "ModuleAdditionalCommentTable", back_populates="date_time"
+    )
     burnin_test = relationship("BurninTestTable", back_populates="date_time")
 
 
@@ -138,7 +144,9 @@ class StationTable(db.Model):
     station_name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     station_location: Mapped[str] = mapped_column(String(100), nullable=False)
     comment: Mapped[str] = mapped_column(String(4000))
-    date_time_id: Mapped[int] = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
+    date_time_id: Mapped[int] = mapped_column(
+        ForeignKey("DateTimeTable.id"), nullable=False
+    )
     date_time = relationship("DateTimeTable", back_populates="station")
     files: Mapped[str] = mapped_column(String(4000), nullable=False)
     is_active: Mapped[bool] = mapped_column(
@@ -229,6 +237,7 @@ class TempHumiDewTable(db.Model):
         "SensorHVTailEncapsulationTable", back_populates="temp_humi_dew"
     )
 
+
 class ElogTable(db.Model):
     __tablename__ = "ElogTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -238,10 +247,13 @@ class ElogTable(db.Model):
     date_time = relationship("DateTimeTable", back_populates="elog")
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="elog")
-    action: Mapped[str] = mapped_column(String(255), nullable=False)  # out of "added", "updated" and "invalidated"
+    action: Mapped[str] = mapped_column(
+        String(255), nullable=False
+    )  # out of "added", "updated" and "invalidated"
     table_name: Mapped[str] = mapped_column(String(255), nullable=False)
     table_rows: Mapped[str] = mapped_column(String(400), nullable=False)
     remarks_material_receiver: Mapped[str] = mapped_column(String(4000), nullable=True)
+
 
 # ----------------  All tables linked to Material Receiver _--------------------------!
 # ---- will be refered to the material table -----------------
@@ -384,9 +396,7 @@ class JigTable(db.Model):
 class ModuleCarrierTable(db.Model):
     __tablename__ = "ModuleCarrierTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    module_carrier_id: Mapped[str] = mapped_column(
-        String(255), nullable=False
-    )
+    module_carrier_id: Mapped[str] = mapped_column(String(255), nullable=False)
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     # -------------------- Parent Tables --------------------------------
@@ -938,7 +948,9 @@ class KaptonGluingTable(db.Model):
     comment: Mapped[str] = mapped_column(Text, nullable=True)  # Comment field
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    dca_upload_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
     dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
     # ---------------------------- Parent Tables ---------------------------
     date_time_id: Mapped[int] = mapped_column(
@@ -1183,7 +1195,9 @@ class IVTable(db.Model):
     comment: Mapped[str] = mapped_column(Text, nullable=True)  # Comment field
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    dca_upload_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
     dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
     dca_comment: Mapped[str] = mapped_column(Text, nullable=True)
     # ----------------------------------- Parent Tables ---------------------------
@@ -1224,7 +1238,9 @@ class SensorGluingTable(db.Model):
     comment: Mapped[str] = mapped_column(Text, nullable=True)  # Comment field
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    dca_upload_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
     dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
     # ------------------------- Parent Tables ------------------------------
     date_time_id: Mapped[int] = mapped_column(
@@ -1320,6 +1336,9 @@ class SensorGluingTable(db.Model):
     )
     hybrid_gluing = relationship("HybridGluingTable", back_populates="sensor_gluing")
     module_final = relationship("ModuleFinalTable", back_populates="sensor_gluing")
+    module_additional_comment = relationship(
+        "ModuleAdditionalCommentTable", back_populates="sensor_gluing"
+    )
 
 
 class NeedleMetrologyTable(db.Model):
@@ -1336,7 +1355,9 @@ class NeedleMetrologyTable(db.Model):
     comment: Mapped[str] = mapped_column(String, nullable=True)  # For storing comments
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    dca_upload_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
     dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
     dca_comment: Mapped[str] = mapped_column(Text, nullable=True)
     # --------------------------- Parent Tables -----------------------------------
@@ -1484,7 +1505,9 @@ class HybridGluingTable(db.Model):
     comment: Mapped[str] = mapped_column(String, nullable=True)
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    dca_upload_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
     dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
     # ------------------------------- Parent Tables----------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
@@ -1533,9 +1556,7 @@ class HybridGluingTable(db.Model):
     module_carrier_id: Mapped[int] = mapped_column(
         ForeignKey("ModuleCarrierTable.id"), nullable=False
     )
-    module_carrier = relationship(
-        "ModuleCarrierTable", back_populates="hybrid_gluing"
-    )
+    module_carrier = relationship("ModuleCarrierTable", back_populates="hybrid_gluing")
 
     station_id: Mapped[int] = mapped_column(
         ForeignKey("StationTable.id"), nullable=False
@@ -1612,7 +1633,9 @@ class PullTestTable(db.Model):
     )  # Optional CSV file upload
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    dca_upload_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
     dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
     dca_comment: Mapped[str] = mapped_column(Text, nullable=True)
     # ------------------ Parent Tables --------------------------------
@@ -1756,7 +1779,9 @@ class NoiseTestGiphtTable(db.Model):
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    dca_upload_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
     dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
     dca_comment: Mapped[str] = mapped_column(Text, nullable=True)
     # Relationship with othertables
@@ -1790,7 +1815,9 @@ class ModuleFinalTable(db.Model):
     comment: Mapped[str] = mapped_column(String, nullable=True)
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    dca_upload_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
     dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
     # Relationship with othertables
     # ------------------ Parent Tables --------------------------------
@@ -1800,6 +1827,25 @@ class ModuleFinalTable(db.Model):
     date_time = relationship("DateTimeTable", back_populates="module_final")
     sensor_gluing_id = mapped_column(ForeignKey("SensorGluingTable.id"), nullable=False)
     sensor_gluing = relationship("SensorGluingTable", back_populates="module_final")
+
+
+class ModuleAdditionalCommentTable(db.Model):
+    __tablename__ = "ModuleAdditionalCommentTable"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    comment: Mapped[str] = mapped_column(String, nullable=True)
+    valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # Relationship with othertables
+    # ------------------ Parent Tables --------------------------------
+    user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
+    user = relationship("UserTable", back_populates="module_additional_comment")
+    date_time_id = mapped_column(ForeignKey("DateTimeTable.id"), nullable=False)
+    date_time = relationship(
+        "DateTimeTable", back_populates="module_additional_comment"
+    )
+    sensor_gluing_id = mapped_column(ForeignKey("SensorGluingTable.id"), nullable=False)
+    sensor_gluing = relationship(
+        "SensorGluingTable", back_populates="module_additional_comment"
+    )
 
 
 class BurninTestTable(db.Model):
@@ -1824,7 +1870,9 @@ class BurninTestTable(db.Model):
     )  #  [module_id] later change it and build better relation
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    dca_upload_flag: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
     dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
     dca_comment: Mapped[str] = mapped_column(Text, nullable=True)
     # ------------------------ Parent Tables -------------------------------
