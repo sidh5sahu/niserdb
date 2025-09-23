@@ -660,6 +660,60 @@ def module_enotes():
         entry["_sort"] = parse_dt(entry.get("recorded_at"))
         grouped_comments[module_id].append(entry)
 
+    module_ids_to_fetch = set(module_options)
+    module_ids_to_fetch.update(entry["module_id"] for entry in comment_entries)
+    if selected_module:
+        module_ids_to_fetch.add(selected_module)
+
+    if module_ids_to_fetch:
+        conn = sqlite3.connect("DATABASE/DB/nisers.db")
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+
+        placeholders = ",".join(["?"] * len(module_ids_to_fetch))
+        cursor.execute(
+            f"""
+            SELECT sg.module_id AS module_id,
+                   mac.comment AS comment,
+                   mac.files AS files,
+                   COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), '') AS recorded_at,
+                   COALESCE(u.username, 'Unknown User') AS username
+            FROM ModuleAdditionalCommentTable mac
+            JOIN SensorGluingTable sg ON mac.sensor_gluing_id = sg.id
+            LEFT JOIN DateTimeTable d ON mac.date_time_id = d.id
+            LEFT JOIN UserTable u ON mac.user_id = u.id
+            WHERE mac.valid = 1
+              AND sg.module_id IS NOT NULL
+              AND sg.module_id IN ({placeholders})
+            ORDER BY d.working_datetime DESC, mac.id DESC
+        """,
+            list(module_ids_to_fetch),
+        )
+
+        additional_rows = cursor.fetchall()
+
+        for row in additional_rows:
+            module_key = row["module_id"]
+            files = row["files"]
+            metadata = []
+            if files:
+                metadata.append(f"Files: {files}")
+
+            grouped_comments[module_key].append(
+                {
+                    "module_id": module_key,
+                    "process": "Additional Comment",
+                    "metadata": metadata,
+                    "comment": row["comment"] or "",
+                    "recorded_at": row["recorded_at"],
+                    "username": row["username"],
+                    "_sort": parse_dt(row["recorded_at"]),
+                }
+            )
+
+        cursor.close()
+        conn.close()
+
     comments_by_module = OrderedDict()
 
     for module_key in grouped_comments.keys():
