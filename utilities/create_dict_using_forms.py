@@ -1,10 +1,28 @@
 import re
+import sys
+import datetime
 from utilities.save_files import (
     save_single_file,
     save_multi_files,
     save_multi_request_files,
+    SAVE_DIR,
 )
 from utilities.calculate_dew_point import calculate_dew_point
+
+
+def get_env_conditions_arduino_yml(yml_file):
+    import yaml
+
+    with open(yml_file, "r") as file:
+        data = yaml.safe_load(file)
+
+    working_datetime = datetime.datetime.strptime(
+        data[0]["Timestamp"], "%Y-%m-%d %H:%M:%S"
+    ).strftime("%Y-%m-%dT%H:%M")
+    humidity = round(float(data[0]["humidity"]), 2)
+    temperature = round(float(data[0]["temperature"]), 2)
+    dewpoint = round(float(data[0]["dewpoint"]), 2)
+    return working_datetime, temperature, humidity, dewpoint
 
 
 def get_add_station_form_data(form):
@@ -295,21 +313,21 @@ def get_skeleton_form_data(form):
 
 
 def get_skeleton_test_form_data(form):
+    arduino_yml_file_path = save_single_file(
+        form.arduino_yml_file.data, sub_directory="skeleton_test_resources"
+    )
+    working_datetime, temperature, humidity, dew_point = get_env_conditions_arduino_yml(
+        f"{SAVE_DIR}/skeleton_test_resources/{arduino_yml_file_path}"
+    )
     return {
-        "temp": form.temp.data,
-        "humidity": form.humidity.data,
-        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
-        "working_datetime": (
-            form.working_datetime.data.strftime("%Y-%m-%dT%H:%M")
-            if form.working_datetime.data
-            else None
-        ),
+        "temp": temperature,
+        "humidity": humidity,
+        "dew_point": dew_point,
+        "working_datetime": working_datetime,
         "skeleton_id": form.skeleton_id.data,
         "station_id": int(form.station_id.data),
         "gipht_version": form.gipht_version.data,
-        "arduino_yml_file": save_single_file(
-            form.arduino_yml_file.data, sub_directory="skeleton_test_resources"
-        ),
+        "arduino_yml_file": arduino_yml_file_path,
         "lv_yml_file": save_single_file(
             form.lv_yml_file.data, sub_directory="skeleton_test_resources"
         ),
@@ -445,24 +463,24 @@ def get_sensor_hv_tail_pull_test_form_data(form):
 
 
 def get_noise_test_Gipht_form_data(form):
+    arduino_yml_file_path = save_single_file(
+        form.arduino_yml_file.data, sub_directory="noise_test_resources"
+    )
+    working_datetime, temperature, humidity, dew_point = get_env_conditions_arduino_yml(
+        f"{SAVE_DIR}/noise_test_resources/{arduino_yml_file_path}"
+    )
     return {
-        "temp": form.temp.data,
-        "humidity": form.humidity.data,
-        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
-        "working_datetime": (
-            form.working_datetime.data.strftime("%Y-%m-%dT%H:%M")
-            if form.working_datetime.data
-            else None
-        ),
+        "temp": temperature,
+        "humidity": humidity,
+        "dew_point": dew_point,
+        "working_datetime": working_datetime,
         "hybrid_gluing_id": form.hybrid_gluing_id.data,
         "station_id": int(form.station_id.data),
         "gipht_version": form.gipht_version.data,
         "run_type": form.run_type.data,
         "test_type": form.test_type.data,
         "test_path": form.test_path.data,
-        "arduino_yml_file": save_single_file(
-            form.arduino_yml_file.data, sub_directory="noise_test_resources"
-        ),
+        "arduino_yml_file": arduino_yml_file_path,
         "lv_yml_file": save_single_file(
             form.lv_yml_file.data, sub_directory="noise_test_resources"
         ),
