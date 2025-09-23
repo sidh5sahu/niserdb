@@ -5,9 +5,10 @@ from utilities.save_files import (
     save_single_file,
     save_multi_files,
     save_multi_request_files,
-    SAVE_DIR
+    SAVE_DIR,
 )
 from utilities.calculate_dew_point import calculate_dew_point
+
 
 def get_env_conditions_arduino_yml(yml_file):
     import yaml
@@ -15,11 +16,14 @@ def get_env_conditions_arduino_yml(yml_file):
     with open(yml_file, "r") as file:
         data = yaml.safe_load(file)
 
-    working_datetime = datetime.datetime.strptime(data[0]["Timestamp"], '%Y-%m-%d %H:%M:%S').strftime("%Y-%m-%dT%H:%M")
+    working_datetime = datetime.datetime.strptime(
+        data[0]["Timestamp"], "%Y-%m-%d %H:%M:%S"
+    ).strftime("%Y-%m-%dT%H:%M")
     humidity = round(float(data[0]["humidity"]), 2)
     temperature = round(float(data[0]["temperature"]), 2)
     dewpoint = round(float(data[0]["dewpoint"]), 2)
     return working_datetime, temperature, humidity, dewpoint
+
 
 def get_add_station_form_data(form):
     return {
@@ -312,7 +316,9 @@ def get_skeleton_test_form_data(form):
     arduino_yml_file_path = save_single_file(
         form.arduino_yml_file.data, sub_directory="skeleton_test_resources"
     )
-    working_datetime, temperature, humidity, dew_point = get_env_conditions_arduino_yml(f"{SAVE_DIR}/skeleton_test_resources/{arduino_yml_file_path}")
+    working_datetime, temperature, humidity, dew_point = get_env_conditions_arduino_yml(
+        f"{SAVE_DIR}/skeleton_test_resources/{arduino_yml_file_path}"
+    )
     return {
         "temp": temperature,
         "humidity": humidity,
@@ -460,7 +466,9 @@ def get_noise_test_Gipht_form_data(form):
     arduino_yml_file_path = save_single_file(
         form.arduino_yml_file.data, sub_directory="noise_test_resources"
     )
-    working_datetime, temperature, humidity, dew_point = get_env_conditions_arduino_yml(f"{SAVE_DIR}/noise_test_resources/{arduino_yml_file_path}")
+    working_datetime, temperature, humidity, dew_point = get_env_conditions_arduino_yml(
+        f"{SAVE_DIR}/noise_test_resources/{arduino_yml_file_path}"
+    )
     return {
         "temp": temperature,
         "humidity": humidity,
