@@ -37,11 +37,12 @@ def process_uploaded_logfiles(file_string, base_url):
     return [
         {
             "url": f"{base_url}/{os.path.basename(fname)}",
-            "name": os.path.basename(fname),                 # For display
+            "name": os.path.basename(fname),  # For display
             "mime": mimetypes.guess_type(fname)[0] or "application/octet-stream",
         }
         for fname in file_entries
     ]
+
 
 MATERIAL_UPLOAD_FOLDER = "DATABASE/UPLOADS/material_receiver_resources/"
 IV_UPLOAD_FOLDER = "DATABASE/UPLOADS/iv_form_resources/"
@@ -72,6 +73,7 @@ DCA_LOGS_HYBRID_GLUING = "DATABASE/UPLOADS/dca_logs/hybrid_gluing/"
 DCA_LOGS_PULL_TEST = "DATABASE/UPLOADS/dca_logs/pull_test/"
 DCA_LOGS_NOISE_TEST = "DATABASE/UPLOADS/dca_logs/noise_test/"
 DCA_LOGS_NEEDLE_METROLOGY = "DATABASE/UPLOADS/dca_logs/module_metrology/"
+
 
 def get_station_info_for_viewer():
     import sqlite3
@@ -167,7 +169,9 @@ def get_material_receiver_data():
 
         for row in results:
             data = dict(zip(columns, row))
-            data["all_files"] = process_uploaded_files(data.get("test_files"), base_url="/download_material_file")
+            data["all_files"] = process_uploaded_files(
+                data.get("test_files"), base_url="/download_material_file"
+            )
             material_receivers.append(data)
 
     except sqlite3.Error as e:
@@ -515,7 +519,6 @@ def get_sensor_iv_tests():
             LEFT JOIN SensorTable s ON i.sensor_id = s.id
             LEFT JOIN SensorGluingTable sg ON s.id = sg.top_sensor_id OR s.id = sg.bottom_sensor_id
             LEFT JOIN HybridGluingTable hg ON sg.id = hg.sensor_gluing_id
-            LEFT JOIN ModuleFinalTable mf ON hg.id = mf.hybrid_gluing_id
             LEFT JOIN UserTable u ON i.user_id = u.id
             LEFT JOIN StationTable st ON i.station_id = st.id
             LEFT JOIN TempHumiDewTable th ON i.temp_humi_dew_id = th.id
@@ -659,9 +662,7 @@ def download_sensor_gluing_dca_logs(filename):
     """
     file_path = os.path.join(DCA_LOGS_SENSOR_GLUING, filename)
     if os.path.exists(file_path):
-        return send_from_directory(
-            DCA_LOGS_SENSOR_GLUING, filename, as_attachment=True
-        )
+        return send_from_directory(DCA_LOGS_SENSOR_GLUING, filename, as_attachment=True)
     else:
         return "File Not Found", 404
 
@@ -1027,17 +1028,17 @@ def download_hybrid_gluing_file(filename):
     else:
         return "File Not Found", 404
 
+
 def download_hybrid_gluing_dca_logs(filename):
     """
     Route to download files from the Hybrid Gluing upload folder.
     """
     file_path = os.path.join(DCA_LOGS_HYBRID_GLUING, filename)
     if os.path.exists(file_path):
-        return send_from_directory(
-            DCA_LOGS_HYBRID_GLUING, filename, as_attachment=True
-        )
+        return send_from_directory(DCA_LOGS_HYBRID_GLUING, filename, as_attachment=True)
     else:
         return "File Not Found", 404
+
 
 def get_pull_test_data():
     """
@@ -1119,6 +1120,7 @@ def download_pull_test_file(filename):
     else:
         return "File Not Found", 404
 
+
 def get_wire_bonding_data():
     """
     Fetch Wire Bonding data from WireBondingTable and return it as a list of dictionaries.
@@ -1178,6 +1180,7 @@ def get_wire_bonding_data():
 
     return wire_bonding_data
 
+
 def download_wire_bonding_file(filename):
     """
     Route to download files from the Wire Bonding upload folder.
@@ -1197,9 +1200,7 @@ def download_pull_test_dca_logs(filename):
     """
     file_path = os.path.join(DCA_LOGS_PULL_TEST, filename)
     if os.path.exists(file_path):
-        return send_from_directory(
-            DCA_LOGS_PULL_TEST, filename, as_attachment=True
-        )
+        return send_from_directory(DCA_LOGS_PULL_TEST, filename, as_attachment=True)
     else:
         return "File Not Found", 404
 
@@ -1267,6 +1268,75 @@ def download_module_encapsulation_file(filename):
     """
     Route to download files from the Module Encapsulation upload folder.
     """
+    file_path = os.path.join(MODULE_ENCAPSULATION_UPLOAD_FOLDER, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            MODULE_ENCAPSULATION_UPLOAD_FOLDER, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404
+
+
+def get_module_encapsulation_glue_height_tests():
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    records = []
+
+    try:
+        cursor.execute(
+            """
+            SELECT
+                ght.id AS test_id,
+                ght.test_side,
+                ght.test_passed,
+                ght.comment AS test_comment,
+                ght.files AS test_files,
+                ght.valid,
+                ght.module_encapsulation_id,
+                COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
+                COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
+                COALESCE(u.username, 'Unknown User') AS username,
+                COALESCE(th.temperature, 'N/A') AS temperature,
+                COALESCE(th.humidity, 'N/A') AS humidity,
+                COALESCE(th.dew_point, 'N/A') AS dew_point,
+                COALESCE(hg.module_id, 'Unknown Module') AS module_id,
+                COALESCE(me.encapsulation_side, 'N/A') AS encapsulation_side,
+                COALESCE(j.name, 'Unknown Jig') AS jig_name
+            FROM ModuleEncapsulationGlueHeightTestTable ght
+            LEFT JOIN DateTimeTable d ON ght.date_time_id = d.id
+            LEFT JOIN UserTable u ON ght.user_id = u.id
+            LEFT JOIN TempHumiDewTable th ON ght.temp_humi_dew_id = th.id
+            LEFT JOIN ModuleEncapsulationTable me ON ght.module_encapsulation_id = me.id
+            LEFT JOIN HybridGluingTable hg ON me.hybrid_gluing_id = hg.id
+            LEFT JOIN JigTable j ON ght.jig_id = j.id
+            ORDER BY d.working_datetime DESC
+            """
+        )
+
+        rows = cursor.fetchall()
+        columns = [desc[0] for desc in cursor.description]
+
+        for i in range(len(rows)):
+            row = list(rows[i])
+            row[2] = bool(row[2])  
+            rows[i] = tuple(row)
+
+        for row in rows:
+            data = dict(zip(columns, row))
+            data["all_files"] = process_uploaded_files(
+                data.get("test_files"),
+                base_url="/download_module_encapsulation_glue_height_file",
+            )
+            records.append(data)
+
+    finally:
+        cursor.close()
+        conn.close()
+
+    return records
+
+
+def download_module_encapsulation_glue_height_file(filename):
     file_path = os.path.join(MODULE_ENCAPSULATION_UPLOAD_FOLDER, filename)
     if os.path.exists(file_path):
         return send_from_directory(
@@ -1355,7 +1425,9 @@ def get_noise_test():
 
             dca_logfiles = data.get("dca_logfiles")
             if dca_logfiles:
-                logfiles = process_uploaded_logfiles(dca_logfiles, base_url="/download_noise_test_dca_logs_file")
+                logfiles = process_uploaded_logfiles(
+                    dca_logfiles, base_url="/download_noise_test_dca_logs_file"
+                )
                 data["dca_logfiles"] = logfiles
 
             # print("DCA Logfiles Processed:", data["dca_logfiles"])
@@ -1388,9 +1460,7 @@ def download_noise_test_dca_logs_file(filename):
     """
     file_path = os.path.join(DCA_LOGS_NOISE_TEST, filename)
     if os.path.exists(file_path):
-        return send_from_directory(
-            DCA_LOGS_NOISE_TEST, filename, as_attachment=True
-        )
+        return send_from_directory(DCA_LOGS_NOISE_TEST, filename, as_attachment=True)
     else:
         return "File Not Found", 404
 
@@ -1617,6 +1687,522 @@ def get_sensor_process_summary(sensor_name):
     return summary
 
 
+MODULE_COMMENT_QUERIES = [
+    {
+        "process": "Kapton Gluing",
+        "sql": (
+            "SELECT sg.module_id AS module_id, "
+            "       kg.comment AS comment_text, "
+            "       COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), '') AS recorded_at, "
+            "       COALESCE(u.username, 'Unknown User') AS username, "
+            "       COALESCE(s.sensor_id, '') AS sensor_name, "
+            "       NULL AS top_sensor, "
+            "       NULL AS bottom_sensor, "
+            "       NULL AS side, "
+            "       NULL AS quadrant, "
+            "       NULL AS status, "
+            "       NULL AS extra_info "
+            "FROM KaptonGluingTable kg "
+            "LEFT JOIN DateTimeTable d ON kg.date_time_id = d.id "
+            "LEFT JOIN UserTable u ON kg.user_id = u.id "
+            "LEFT JOIN SensorTable s ON kg.sensor_id = s.id "
+            "LEFT JOIN SensorGluingTable sg "
+            "       ON (sg.top_sensor_id = s.id OR sg.bottom_sensor_id = s.id) "
+            "      AND sg.valid = 1 "
+            "WHERE kg.valid = 1 "
+            "  AND sg.module_id IS NOT NULL "
+            "  AND TRIM(COALESCE(kg.comment, '')) <> ''"
+        ),
+        "module_filter": "sg.module_id = ?",
+    },
+    {
+        "process": "Sensor HV Tail Bonding",
+        "sql": (
+            "SELECT sg.module_id AS module_id, "
+            "       shb.comment AS comment_text, "
+            "       COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), '') AS recorded_at, "
+            "       COALESCE(u.username, 'Unknown User') AS username, "
+            "       COALESCE(s.sensor_id, '') AS sensor_name, "
+            "       NULL AS top_sensor, "
+            "       NULL AS bottom_sensor, "
+            "       NULL AS side, "
+            "       NULL AS quadrant, "
+            "       NULL AS status, "
+            "       NULL AS extra_info "
+            "FROM SensorHVTailBondingTable shb "
+            "LEFT JOIN DateTimeTable d ON shb.date_time_id = d.id "
+            "LEFT JOIN UserTable u ON shb.user_id = u.id "
+            "LEFT JOIN SensorTable s ON shb.sensor_id = s.id "
+            "LEFT JOIN SensorGluingTable sg "
+            "       ON (sg.top_sensor_id = s.id OR sg.bottom_sensor_id = s.id) "
+            "      AND sg.valid = 1 "
+            "WHERE shb.valid = 1 "
+            "  AND sg.module_id IS NOT NULL "
+            "  AND TRIM(COALESCE(shb.comment, '')) <> ''"
+        ),
+        "module_filter": "sg.module_id = ?",
+    },
+    {
+        "process": "Sensor HV Tail Encapsulation",
+        "sql": (
+            "SELECT sg.module_id AS module_id, "
+            "       she.comment AS comment_text, "
+            "       COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), '') AS recorded_at, "
+            "       COALESCE(u.username, 'Unknown User') AS username, "
+            "       COALESCE(s.sensor_id, '') AS sensor_name, "
+            "       NULL AS top_sensor, "
+            "       NULL AS bottom_sensor, "
+            "       NULL AS side, "
+            "       NULL AS quadrant, "
+            "       NULL AS status, "
+            "       NULL AS extra_info "
+            "FROM SensorHVTailEncapsulationTable she "
+            "LEFT JOIN DateTimeTable d ON she.date_time_id = d.id "
+            "LEFT JOIN UserTable u ON she.user_id = u.id "
+            "LEFT JOIN SensorTable s ON she.sensor_id = s.id "
+            "LEFT JOIN SensorGluingTable sg "
+            "       ON (sg.top_sensor_id = s.id OR sg.bottom_sensor_id = s.id) "
+            "      AND sg.valid = 1 "
+            "WHERE she.valid = 1 "
+            "  AND sg.module_id IS NOT NULL "
+            "  AND TRIM(COALESCE(she.comment, '')) <> ''"
+        ),
+        "module_filter": "sg.module_id = ?",
+    },
+    {
+        "process": "Sensor-Kapton HV Isolation Test",
+        "sql": (
+            "SELECT sg.module_id AS module_id, "
+            "       hv.comment AS comment_text, "
+            "       COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), '') AS recorded_at, "
+            "       COALESCE(u.username, 'Unknown User') AS username, "
+            "       COALESCE(s.sensor_id, '') AS sensor_name, "
+            "       NULL AS top_sensor, "
+            "       NULL AS bottom_sensor, "
+            "       NULL AS side, "
+            "       NULL AS quadrant, "
+            "       NULL AS status, "
+            "       NULL AS extra_info "
+            "FROM HVTable hv "
+            "LEFT JOIN DateTimeTable d ON hv.date_time_id = d.id "
+            "LEFT JOIN UserTable u ON hv.user_id = u.id "
+            "LEFT JOIN SensorTable s ON hv.sensor_id = s.id "
+            "LEFT JOIN SensorGluingTable sg "
+            "       ON (sg.top_sensor_id = s.id OR sg.bottom_sensor_id = s.id) "
+            "      AND sg.valid = 1 "
+            "WHERE hv.valid = 1 "
+            "  AND sg.module_id IS NOT NULL "
+            "  AND TRIM(COALESCE(hv.comment, '')) <> ''"
+        ),
+        "module_filter": "sg.module_id = ?",
+    },
+    {
+        "process": "Sensor IV Test",
+        "sql": (
+            "SELECT sg.module_id AS module_id, "
+            "       iv.comment AS comment_text, "
+            "       COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), '') AS recorded_at, "
+            "       COALESCE(u.username, 'Unknown User') AS username, "
+            "       COALESCE(s.sensor_id, '') AS sensor_name, "
+            "       NULL AS top_sensor, "
+            "       NULL AS bottom_sensor, "
+            "       NULL AS side, "
+            "       NULL AS quadrant, "
+            "       NULL AS status, "
+            "       NULL AS extra_info "
+            "FROM IVTable iv "
+            "LEFT JOIN DateTimeTable d ON iv.date_time_id = d.id "
+            "LEFT JOIN UserTable u ON iv.user_id = u.id "
+            "LEFT JOIN SensorTable s ON iv.sensor_id = s.id "
+            "LEFT JOIN SensorGluingTable sg "
+            "       ON (sg.top_sensor_id = s.id OR sg.bottom_sensor_id = s.id) "
+            "      AND sg.valid = 1 "
+            "WHERE iv.valid = 1 "
+            "  AND sg.module_id IS NOT NULL "
+            "  AND TRIM(COALESCE(iv.comment, '')) <> ''"
+        ),
+        "module_filter": "sg.module_id = ?",
+    },
+    {
+        "process": "Sensor Gluing",
+        "sql": (
+            "SELECT sg.module_id AS module_id, "
+            "       sg.comment AS comment_text, "
+            "       COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), '') AS recorded_at, "
+            "       COALESCE(u.username, 'Unknown User') AS username, "
+            "       NULL AS sensor_name, "
+            "       top_s.sensor_id AS top_sensor, "
+            "       bottom_s.sensor_id AS bottom_sensor, "
+            "       NULL AS side, "
+            "       NULL AS quadrant, "
+            "       NULL AS status, "
+            "       NULL AS extra_info "
+            "FROM SensorGluingTable sg "
+            "LEFT JOIN DateTimeTable d ON sg.date_time_id = d.id "
+            "LEFT JOIN UserTable u ON sg.user_id = u.id "
+            "LEFT JOIN SensorTable top_s ON sg.top_sensor_id = top_s.id "
+            "LEFT JOIN SensorTable bottom_s ON sg.bottom_sensor_id = bottom_s.id "
+            "WHERE sg.valid = 1 "
+            "  AND sg.module_id IS NOT NULL "
+            "  AND TRIM(COALESCE(sg.comment, '')) <> ''"
+        ),
+        "module_filter": "sg.module_id = ?",
+    },
+    {
+        "process": "Needle Metrology",
+        "sql": (
+            "SELECT sg.module_id AS module_id, "
+            "       nm.comment AS comment_text, "
+            "       COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), '') AS recorded_at, "
+            "       COALESCE(u.username, 'Unknown User') AS username, "
+            "       NULL AS sensor_name, "
+            "       NULL AS top_sensor, "
+            "       NULL AS bottom_sensor, "
+            "       NULL AS side, "
+            "       NULL AS quadrant, "
+            "       NULL AS status, "
+            "       NULL AS extra_info "
+            "FROM NeedleMetrologyTable nm "
+            "JOIN SensorGluingTable sg ON nm.sensor_gluing_id = sg.id "
+            "LEFT JOIN DateTimeTable d ON nm.date_time_id = d.id "
+            "LEFT JOIN UserTable u ON nm.user_id = u.id "
+            "WHERE nm.valid = 1 "
+            "  AND sg.valid = 1 "
+            "  AND sg.module_id IS NOT NULL "
+            "  AND TRIM(COALESCE(nm.comment, '')) <> ''"
+        ),
+        "module_filter": "sg.module_id = ?",
+    },
+    {
+        "process": "Skeleton Preparation",
+        "sql": (
+            "SELECT hg.module_id AS module_id, "
+            "       sk.comment AS comment_text, "
+            "       COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), '') AS recorded_at, "
+            "       COALESCE(u.username, 'Unknown User') AS username, "
+            "       NULL AS sensor_name, "
+            "       NULL AS top_sensor, "
+            "       NULL AS bottom_sensor, "
+            "       NULL AS side, "
+            "       NULL AS quadrant, "
+            "       NULL AS status, "
+            "       NULL AS extra_info "
+            "FROM SkeletonTable sk "
+            "JOIN HybridGluingTable hg ON hg.skeleton_id = sk.id "
+            "LEFT JOIN DateTimeTable d ON sk.date_time_id = d.id "
+            "LEFT JOIN UserTable u ON sk.user_id = u.id "
+            "WHERE sk.valid = 1 "
+            "  AND hg.valid = 1 "
+            "  AND hg.module_id IS NOT NULL "
+            "  AND TRIM(COALESCE(sk.comment, '')) <> ''"
+        ),
+        "module_filter": "hg.module_id = ?",
+    },
+    {
+        "process": "Skeleton Test",
+        "sql": (
+            "SELECT hg.module_id AS module_id, "
+            "       st.comment AS comment_text, "
+            "       COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), '') AS recorded_at, "
+            "       COALESCE(u.username, 'Unknown User') AS username, "
+            "       NULL AS sensor_name, "
+            "       NULL AS top_sensor, "
+            "       NULL AS bottom_sensor, "
+            "       NULL AS side, "
+            "       NULL AS quadrant, "
+            "       NULL AS status, "
+            "       NULL AS extra_info "
+            "FROM SkeletonTestTable st "
+            "JOIN HybridGluingTable hg ON st.skeleton_id = hg.skeleton_id "
+            "LEFT JOIN DateTimeTable d ON st.date_time_id = d.id "
+            "LEFT JOIN UserTable u ON st.user_id = u.id "
+            "WHERE st.valid = 1 "
+            "  AND hg.valid = 1 "
+            "  AND hg.module_id IS NOT NULL "
+            "  AND TRIM(COALESCE(st.comment, '')) <> ''"
+        ),
+        "module_filter": "hg.module_id = ?",
+    },
+    {
+        "process": "Hybrid Gluing",
+        "sql": (
+            "SELECT hg.module_id AS module_id, "
+            "       hg.comment AS comment_text, "
+            "       COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), '') AS recorded_at, "
+            "       COALESCE(u.username, 'Unknown User') AS username, "
+            "       NULL AS sensor_name, "
+            "       NULL AS top_sensor, "
+            "       NULL AS bottom_sensor, "
+            "       NULL AS side, "
+            "       NULL AS quadrant, "
+            "       NULL AS status, "
+            "       NULL AS extra_info "
+            "FROM HybridGluingTable hg "
+            "LEFT JOIN DateTimeTable d ON hg.date_time_id = d.id "
+            "LEFT JOIN UserTable u ON hg.user_id = u.id "
+            "WHERE hg.valid = 1 "
+            "  AND hg.module_id IS NOT NULL "
+            "  AND TRIM(COALESCE(hg.comment, '')) <> ''"
+        ),
+        "module_filter": "hg.module_id = ?",
+    },
+    {
+        "process": "Pull Test",
+        "sql": (
+            "SELECT hg.module_id AS module_id, "
+            "       pt.comment AS comment_text, "
+            "       COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), '') AS recorded_at, "
+            "       COALESCE(u.username, 'Unknown User') AS username, "
+            "       NULL AS sensor_name, "
+            "       NULL AS top_sensor, "
+            "       NULL AS bottom_sensor, "
+            "       NULL AS side, "
+            "       pt.quadrant AS quadrant, "
+            "       NULL AS status, "
+            "       NULL AS extra_info "
+            "FROM PullTestTable pt "
+            "JOIN HybridGluingTable hg ON pt.hybrid_gluing_id = hg.id "
+            "LEFT JOIN DateTimeTable d ON pt.date_time_id = d.id "
+            "LEFT JOIN UserTable u ON pt.user_id = u.id "
+            "WHERE pt.valid = 1 "
+            "  AND hg.valid = 1 "
+            "  AND hg.module_id IS NOT NULL "
+            "  AND TRIM(COALESCE(pt.comment, '')) <> ''"
+        ),
+        "module_filter": "hg.module_id = ?",
+    },
+    {
+        "process": "Wire Bonding",
+        "sql": (
+            "SELECT hg.module_id AS module_id, "
+            "       wb.comment AS comment_text, "
+            "       COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), '') AS recorded_at, "
+            "       COALESCE(u.username, 'Unknown User') AS username, "
+            "       NULL AS sensor_name, "
+            "       NULL AS top_sensor, "
+            "       NULL AS bottom_sensor, "
+            "       NULL AS side, "
+            "       NULL AS quadrant, "
+            "       NULL AS status, "
+            "       NULL AS extra_info "
+            "FROM WireBondingTable wb "
+            "JOIN HybridGluingTable hg ON wb.hybrid_gluing_id = hg.id "
+            "LEFT JOIN DateTimeTable d ON wb.date_time_id = d.id "
+            "LEFT JOIN UserTable u ON wb.user_id = u.id "
+            "WHERE wb.valid = 1 "
+            "  AND hg.valid = 1 "
+            "  AND hg.module_id IS NOT NULL "
+            "  AND TRIM(COALESCE(wb.comment, '')) <> ''"
+        ),
+        "module_filter": "hg.module_id = ?",
+    },
+    {
+        "process": "Module Encapsulation",
+        "sql": (
+            "SELECT hg.module_id AS module_id, "
+            "       me.comment AS comment_text, "
+            "       COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), '') AS recorded_at, "
+            "       COALESCE(u.username, 'Unknown User') AS username, "
+            "       NULL AS sensor_name, "
+            "       NULL AS top_sensor, "
+            "       NULL AS bottom_sensor, "
+            "       me.encapsulation_side AS side, "
+            "       NULL AS quadrant, "
+            "       NULL AS status, "
+            "       NULL AS extra_info "
+            "FROM ModuleEncapsulationTable me "
+            "JOIN HybridGluingTable hg ON me.hybrid_gluing_id = hg.id "
+            "LEFT JOIN DateTimeTable d ON me.date_time_id = d.id "
+            "LEFT JOIN UserTable u ON me.user_id = u.id "
+            "WHERE me.valid = 1 "
+            "  AND hg.valid = 1 "
+            "  AND hg.module_id IS NOT NULL "
+            "  AND TRIM(COALESCE(me.comment, '')) <> ''"
+        ),
+        "module_filter": "hg.module_id = ?",
+    },
+    {
+        "process": "Module Encapsulation Glue Height Test",
+        "sql": (
+            "SELECT hg.module_id AS module_id, "
+            "       ght.comment AS comment_text, "
+            "       COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), '') AS recorded_at, "
+            "       COALESCE(u.username, 'Unknown User') AS username, "
+            "       NULL AS sensor_name, "
+            "       NULL AS top_sensor, "
+            "       NULL AS bottom_sensor, "
+            "       ght.test_side AS side, "
+            "       NULL AS quadrant, "
+            "       NULL AS status, "
+            "       NULL AS extra_info "
+            "FROM ModuleEncapsulationGlueHeightTestTable ght "
+            "JOIN ModuleEncapsulationTable me ON ght.module_encapsulation_id = me.id "
+            "JOIN HybridGluingTable hg ON me.hybrid_gluing_id = hg.id "
+            "LEFT JOIN DateTimeTable d ON ght.date_time_id = d.id "
+            "LEFT JOIN UserTable u ON ght.user_id = u.id "
+            "WHERE ght.valid = 1 "
+            "  AND me.valid = 1 "
+            "  AND hg.valid = 1 "
+            "  AND hg.module_id IS NOT NULL "
+            "  AND TRIM(COALESCE(ght.comment, '')) <> ''"
+        ),
+        "module_filter": "hg.module_id = ?",
+    },
+    {
+        "process": "Noise Test GIPHT",
+        "sql": (
+            "SELECT hg.module_id AS module_id, "
+            "       nt.comment AS comment_text, "
+            "       COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), '') AS recorded_at, "
+            "       COALESCE(u.username, 'Unknown User') AS username, "
+            "       NULL AS sensor_name, "
+            "       NULL AS top_sensor, "
+            "       NULL AS bottom_sensor, "
+            "       NULL AS side, "
+            "       NULL AS quadrant, "
+            "       NULL AS status, "
+            "       NULL AS extra_info "
+            "FROM NoiseTestGiphtTable nt "
+            "JOIN HybridGluingTable hg ON nt.hybrid_gluing_id = hg.id "
+            "LEFT JOIN DateTimeTable d ON nt.date_time_id = d.id "
+            "LEFT JOIN UserTable u ON nt.user_id = u.id "
+            "WHERE nt.valid = 1 "
+            "  AND hg.valid = 1 "
+            "  AND hg.module_id IS NOT NULL "
+            "  AND TRIM(COALESCE(nt.comment, '')) <> ''"
+        ),
+        "module_filter": "hg.module_id = ?",
+    },
+    {
+        "process": "Module Final",
+        "sql": (
+            "SELECT sg.module_id AS module_id, "
+            "       mf.comment AS comment_text, "
+            "       COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), '') AS recorded_at, "
+            "       COALESCE(u.username, 'Unknown User') AS username, "
+            "       NULL AS sensor_name, "
+            "       NULL AS top_sensor, "
+            "       NULL AS bottom_sensor, "
+            "       NULL AS side, "
+            "       NULL AS quadrant, "
+            "       mf.status AS status, "
+            "       NULL AS extra_info "
+            "FROM ModuleFinalTable mf "
+            "JOIN SensorGluingTable sg ON mf.sensor_gluing_id = sg.id "
+            "LEFT JOIN DateTimeTable d ON mf.date_time_id = d.id "
+            "LEFT JOIN UserTable u ON mf.user_id = u.id "
+            "WHERE mf.valid = 1 "
+            "  AND sg.valid = 1 "
+            "  AND sg.module_id IS NOT NULL "
+            "  AND TRIM(COALESCE(mf.comment, '')) <> ''"
+        ),
+        "module_filter": "sg.module_id = ?",
+    },
+    {
+        "process": "Burnin Test",
+        "sql": (
+            "SELECT hg.module_id AS module_id, "
+            "       bt.comment AS comment_text, "
+            "       COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), '') AS recorded_at, "
+            "       COALESCE(u.username, 'Unknown User') AS username, "
+            "       NULL AS sensor_name, "
+            "       NULL AS top_sensor, "
+            "       NULL AS bottom_sensor, "
+            "       NULL AS side, "
+            "       NULL AS quadrant, "
+            "       NULL AS status, "
+            "       NULL AS extra_info "
+            "FROM BurninTestTable bt "
+            "JOIN HybridGluingTable hg ON bt.hybri_gluing_id = hg.id "
+            "LEFT JOIN DateTimeTable d ON bt.date_time_id = d.id "
+            "LEFT JOIN UserTable u ON bt.user_id = u.id "
+            "WHERE bt.valid = 1 "
+            "  AND hg.valid = 1 "
+            "  AND hg.module_id IS NOT NULL "
+            "  AND TRIM(COALESCE(bt.comment, '')) <> ''"
+        ),
+        "module_filter": "hg.module_id = ?",
+    },
+]
+
+
+def _parse_datetime_safe(value: str):
+    if not value or value in {"", "N/A"}:
+        return None
+
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"):
+        try:
+            return datetime.strptime(value, fmt)
+        except ValueError:
+            continue
+    return None
+
+
+def get_module_comments(module_id=None):
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    all_comments = []
+
+    try:
+        for query_info in MODULE_COMMENT_QUERIES:
+            sql = query_info["sql"]
+            params = []
+
+            if module_id and query_info.get("module_filter"):
+                sql = f"{sql} AND {query_info['module_filter']}"
+                params.append(module_id)
+
+            cursor.execute(sql, params)
+            rows = cursor.fetchall()
+
+            for row in rows:
+                row_dict = dict(row)
+                module_value = row_dict.get("module_id")
+                comment_text = row_dict.get("comment_text")
+
+                if not module_value or not comment_text or not comment_text.strip():
+                    continue
+
+                recorded_at = row_dict.get("recorded_at") or ""
+                sort_key = _parse_datetime_safe(recorded_at)
+
+                entry = {
+                    "module_id": module_value,
+                    "process": query_info["process"],
+                    "comment": comment_text.strip(),
+                    "recorded_at": recorded_at,
+                    "username": row_dict.get("username") or "",
+                    "sensor_name": row_dict.get("sensor_name") or "",
+                    "top_sensor": row_dict.get("top_sensor") or "",
+                    "bottom_sensor": row_dict.get("bottom_sensor") or "",
+                    "side": row_dict.get("side") or "",
+                    "quadrant": row_dict.get("quadrant") or "",
+                    "status": row_dict.get("status") or "",
+                    "extra_info": row_dict.get("extra_info") or "",
+                    "_sort_key": sort_key,
+                }
+
+                all_comments.append(entry)
+    finally:
+        cursor.close()
+        conn.close()
+
+    all_comments.sort(
+        key=lambda item: (
+            item["module_id"],
+            item["_sort_key"] or datetime.min,
+            item["process"],
+        ),
+        reverse=True,
+    )
+
+    for entry in all_comments:
+        entry.pop("_sort_key", None)
+
+    return all_comments
+
+
 def get_module_process_summary(module_id):
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
@@ -1737,9 +2323,10 @@ def get_module_process_summary(module_id):
             rows = cursor.fetchall()
             for row in rows:
                 if process == "Sensor IV Test" and len(row) > 2:
-                    sensor_name = row[2]
-                    url = f"/workflow_viewer?workflow_name={process.replace(' ', '+')}&sensor_id={sensor_name}"
-
+                    url = (
+                        f"/workflow_viewer?workflow_name={process.replace(' ', '+')}"
+                        f"&module_id={module_id}"
+                    )
                 else:
                     url = f"/workflow_viewer?workflow_name={process.replace(' ', '+')}&module_id={module_id}"
 
@@ -1758,6 +2345,7 @@ def get_module_process_summary(module_id):
         conn.close()
 
     return summary
+
 
 def get_elog_data():
     """
@@ -1805,15 +2393,13 @@ def get_elog_data():
     print("Fetched ELog entries:", len(elog_data))
     return elog_data
 
+
 def download_elog_file(filename):
     """
     Route to download files from the ELOG upload folder.
     """
     file_path = os.path.join(ELOG_UPLOAD_FOLDER, filename)
     if os.path.exists(file_path):
-        return send_from_directory(
-            ELOG_UPLOAD_FOLDER, filename, as_attachment=True
-        )
+        return send_from_directory(ELOG_UPLOAD_FOLDER, filename, as_attachment=True)
     else:
         return "File Not Found", 404
-

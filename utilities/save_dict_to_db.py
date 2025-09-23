@@ -44,6 +44,7 @@ from database_tables import (
     WireBondingTable,
     NoiseTestGiphtTable,
     ModuleFinalTable,
+    ModuleAdditionalCommentTable,
     BurninTestTable,
 )
 from utilities.calculate_dew_point import calculate_dew_point
@@ -804,6 +805,29 @@ def save_module_final_data(data_dict):
         action="added",
         table_name=ModuleFinalTable.__tablename__,
         table_rows=module_final_record.id,
+    )
+
+
+def save_module_additional_comment_data(data_dict):
+    date_time_id = save_datetime_to_db(
+        datetime.datetime.now().strftime("%Y-%m-%dT%H:%M")
+    )
+    user_id = get_current_user_id()
+    module_additional_comment_record = ModuleAdditionalCommentTable(
+        sensor_gluing_id=data_dict.get("sensor_gluing_id"),
+        comment=data_dict.get("comment"),
+        files=data_dict.get("files"),
+        user_id=user_id,
+        date_time_id=date_time_id,
+    )
+    db.session.add(module_additional_comment_record)
+    db.session.commit()
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=ModuleAdditionalCommentTable.__tablename__,
+        table_rows=module_additional_comment_record.id,
     )
 
 

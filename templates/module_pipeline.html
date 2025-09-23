@@ -2,8 +2,8 @@
 {% block content %}
 
 <style>
-  .col-pull, .col-encapsulation {
-    min-width: 220px;
+  .col-pull, .col-encapsulation, .col-wbeh {
+    min-width: 180px;
     white-space: nowrap;
   }
   .table thead th {
@@ -11,6 +11,10 @@
     top: 0;
     z-index: 2;
     background-color: #f8f9fa;
+  }
+  .table th,
+  .table td {
+    font-size: 0.85rem;
   }
 </style>
 
@@ -20,14 +24,14 @@
       Module Pipeline
     </h2>
 
-    <div class="table-responsive mt-4" style="max-height: 700px; overflow-y: auto;">
+    <div class="table-responsive mt-4" style="max-height: 900px; overflow-y: auto;">
 
       <table class="table table-bordered table-striped text-center">
         <thead class="table-light">
           <tr>
             <th>Module</th>
             {% for step in workflow_steps %}
-              <th class="{% if step == 'Pull Test' %}col-pull{% elif step == 'Module Encapsulation' %}col-encapsulation{% endif %}">
+              <th class="{% if step == 'Pull Test' %}col-pull{% elif step == 'Module Encapsulation' %}{% elif step == 'WBEH' %}col-wbeh{% endif %}">
                 {{ step }}
               </th>
             {% endfor %}
@@ -78,6 +82,28 @@
                     {% else %}
                         <td class="bg-white text-dark">—</td>
                     {% endif %}
+                {% elif step == "WBEH" %}
+                    {% if cell and cell|length > 0 %}
+                        <td class="bg-white text-dark">
+                            {% for item in cell %}
+                                {% if item.side %}
+                                    <strong>{{ item.side }}</strong>
+                                {% endif %}
+                                {% if item.result %}
+                                    <span class="text-uppercase"> ({{ item.result }})</span>
+                                {% endif %}
+                                {% if item.date %} ,
+                                    <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ item.workflow_name|urlencode }}&id={{ item.id|urlencode }}"
+                                       class="text-black text-decoration-underline">
+                                        {{ item.date }}
+                                    </a>
+                                {% endif %}
+                                {% if not loop.last %}<br>{% endif %}
+                            {% endfor %}
+                        </td>
+                    {% else %}
+                        <td class="bg-white text-dark">—</td>
+                    {% endif %}
                 {% elif step == "Pull Test" %}
                     {% if cell and cell|length > 0 %}
                         <td class="bg-white text-dark">
@@ -97,6 +123,12 @@
                     {% else %}
                         <td class="bg-white text-dark">—</td>
                     {% endif %}
+                {% elif step == "Module Type" %}
+                  {% if cell and cell.value %}
+                    <td class="bg-white text-dark">{{ cell.value }}</td>
+                  {% else %}
+                    <td class="bg-white text-dark">—</td>
+                  {% endif %}
                 {% else %}
                   {% if cell and cell.date %}
                     <td class="bg-white text-dark">

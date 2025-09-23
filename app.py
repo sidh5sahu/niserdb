@@ -4,6 +4,8 @@ import json
 import datetime
 import sqlite3
 import sqlparse
+import re
+from collections import defaultdict, OrderedDict
 from flask import (
     Flask,
     session,
@@ -54,6 +56,7 @@ from forms import (
     WireBondingForm,
     NoiseTestGiphtForm,
     ModuleFinalForm,
+    ModuleAdditionalCommentForm,
     EditEntryForm,
 )
 from database_tables import (
@@ -100,12 +103,14 @@ from database_tables import (
     WireBondingTable,
     NoiseTestGiphtTable,
     ModuleFinalTable,
+    ModuleAdditionalCommentTable,
     BurninTestTable,
 )
 from utilities.tools import (
     DCA_LOGS_NEEDLE_METROLOGY,
     get_sensor_process_summary,
     get_module_process_summary,
+    get_module_comments,
     get_station_info_for_viewer,
 )
 from utilities.create_dict_using_forms import (
@@ -121,13 +126,14 @@ from utilities.create_dict_using_forms import (
     get_skeleton_form_data,
     get_skeleton_test_form_data,
     get_hybrid_gluing_form_data,
+    wire_bonding_form_dict,
     get_module_encapsulation_form_data,
     get_module_encapsulation_glue_height_test_form_data,
     get_pull_test_form_data,
     get_sensor_hv_tail_pull_test_form_data,
     get_noise_test_Gipht_form_data,
     get_module_final_form_data,
-    wire_bonding_form_dict,
+    get_module_additional_comment_form_data,
     burnin_form_dict,
 )
 from utilities.save_dict_to_db import (
@@ -154,6 +160,7 @@ from utilities.save_dict_to_db import (
     save_wire_bonding_data,
     save_noise_Gipht_data,
     save_module_final_data,
+    save_module_additional_comment_data,
     save_station_to_db,
     save_material_receiving_data_to_db,
     save_burnin_test_data,
@@ -167,6 +174,7 @@ from utilities.fetch_list_from_db import (
     get_field_array_with_foreign_id,
     get_table_data_dict_with_parent,
     get_field_values_by_given_ids,
+    sort_by_module_number,
 )
 from utilities.save_files import save_multi_files
 from utilities.dca_upload import is_success
@@ -190,6 +198,7 @@ workflow_model_map = {
     "Module Encapsulation": ModuleEncapsulationTable,
     "Noise Test GIPHT": NoiseTestGiphtTable,
     "Module Final": ModuleFinalTable,
+    "Module Additional Comment": ModuleAdditionalCommentTable,
     "Burnin Test": BurninTestTable,
     "Elog": ElogTable,
 }
@@ -197,11 +206,15 @@ workflow_model_map = {
 #  create the flask object and follow some rules
 app = Flask(__name__)
 
-try:
-    with open(".secret_key") as f:
-        app.config["SECRET_KEY"] = f.read()
-except:
-    app.config["SECRET_KEY"] = secrets.token_hex(32)
+# check if there is a secret key file
+if not os.path.exists(".secret_key"):
+    # generate a secret key and write it to a file
+    secret_key = secrets.token_hex(32)
+    with open(".secret_key", "w") as f:
+        f.write(secret_key)
+
+with open(".secret_key") as f:
+    app.config["SECRET_KEY"] = f.read()
 
 app.config["UPLOADS"] = "DATABASE/UPLOADS"
 os.makedirs(app.config["UPLOADS"], exist_ok=True)
@@ -231,6 +244,7 @@ TABLES = {
     "ModuleEncapsulationTable": ModuleEncapsulationTable,
     "ModuleEncapsulationGlueHeightTestTable": ModuleEncapsulationGlueHeightTestTable,
     "NoiseTestGiphtTable": NoiseTestGiphtTable,
+    "ModuleAdditionalCommentTable": ModuleAdditionalCommentTable,
     "BurninTestTable": BurninTestTable,
     "MaterialReceivingCommonTable": MaterialReceivingCommonTable,
     "SensorTable": SensorTable,
@@ -578,6 +592,169 @@ def module_summary_viewer(module_id=None):
 def api_module_summary(module_id):
     summary = get_module_process_summary(module_id)
     return jsonify(summary)
+
+
+@app.route("/module_enotes")
+def module_enotes():
+    selected_module = (request.args.get("module_id") or "").strip() or None
+
+    conn = sqlite3.connect("DATABASE/DB/nisers.db")
+    cursor = conn.cursor()
+    cursor.execute(
+        "SELECT DISTINCT module_id FROM SensorGluingTable WHERE module_id IS NOT NULL"
+    )
+    module_options = [row[0] for row in cursor.fetchall()]
+    cursor.close()
+    conn.close()
+
+    comment_entries = get_module_comments(selected_module)
+    grouped_comments = defaultdict(list)
+
+    def parse_dt(value: str):
+        if not value or value in {"", "N/A"}:
+            return datetime.datetime.min
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"):
+            try:
+                return datetime.datetime.strptime(value, fmt)
+            except ValueError:
+                continue
+        return datetime.datetime.min
+
+    def build_metadata(entry):
+        pieces = []
+        sensor_name = entry.get("sensor_name")
+        if sensor_name:
+            pieces.append(f"Sensor: {sensor_name}")
+
+        top_sensor = entry.get("top_sensor")
+        bottom_sensor = entry.get("bottom_sensor")
+        sensor_parts = []
+        if top_sensor:
+            sensor_parts.append(f"Top: {top_sensor}")
+        if bottom_sensor:
+            sensor_parts.append(f"Bottom: {bottom_sensor}")
+        if sensor_parts:
+            pieces.append(" / ".join(sensor_parts))
+
+        side = entry.get("side")
+        if side:
+            pieces.append(f"Side: {side}")
+
+        quadrant = entry.get("quadrant")
+        if quadrant:
+            pieces.append(f"Quadrant: {quadrant}")
+
+        status = entry.get("status")
+        if status:
+            pieces.append(f"Status: {status}")
+
+        extra_info = entry.get("extra_info")
+        if extra_info:
+            pieces.append(extra_info)
+
+        return pieces
+
+    for entry in comment_entries:
+        module_id = entry["module_id"]
+        entry["metadata"] = build_metadata(entry)
+        entry["_sort"] = parse_dt(entry.get("recorded_at"))
+        grouped_comments[module_id].append(entry)
+
+    module_ids_to_fetch = set(module_options)
+    module_ids_to_fetch.update(entry["module_id"] for entry in comment_entries)
+    if selected_module:
+        module_ids_to_fetch.add(selected_module)
+
+    if module_ids_to_fetch:
+        conn = sqlite3.connect("DATABASE/DB/nisers.db")
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+
+        placeholders = ",".join(["?"] * len(module_ids_to_fetch))
+        cursor.execute(
+            f"""
+            SELECT sg.module_id AS module_id,
+                   mac.comment AS comment,
+                   mac.files AS files,
+                   COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), '') AS recorded_at,
+                   COALESCE(u.username, 'Unknown User') AS username
+            FROM ModuleAdditionalCommentTable mac
+            JOIN SensorGluingTable sg ON mac.sensor_gluing_id = sg.id
+            LEFT JOIN DateTimeTable d ON mac.date_time_id = d.id
+            LEFT JOIN UserTable u ON mac.user_id = u.id
+            WHERE mac.valid = 1
+              AND sg.module_id IS NOT NULL
+              AND sg.module_id IN ({placeholders})
+            ORDER BY d.working_datetime DESC, mac.id DESC
+        """,
+            list(module_ids_to_fetch),
+        )
+
+        additional_rows = cursor.fetchall()
+
+        for row in additional_rows:
+            module_key = row["module_id"]
+            files = row["files"]
+            metadata = []
+            if files:
+                metadata.append(f"Files: {files}")
+
+            grouped_comments[module_key].append(
+                {
+                    "module_id": module_key,
+                    "process": "Additional Comment",
+                    "metadata": metadata,
+                    "comment": row["comment"] or "",
+                    "recorded_at": row["recorded_at"],
+                    "username": row["username"],
+                    "_sort": parse_dt(row["recorded_at"]),
+                }
+            )
+
+        cursor.close()
+        conn.close()
+
+    comments_by_module = OrderedDict()
+
+    for module_key in grouped_comments.keys():
+        if module_key not in module_options:
+            module_options.append(module_key)
+
+    module_options.sort()
+
+    if selected_module:
+        module_keys = [selected_module]
+    else:
+        module_keys = sorted(
+            grouped_comments.keys(),
+            key=lambda key: max(
+                (
+                    entry.get("_sort", datetime.datetime.min)
+                    for entry in grouped_comments[key]
+                ),
+                default=datetime.datetime.min,
+            ),
+            reverse=True,
+        )
+
+    for module_key in module_keys:
+        entries = grouped_comments.get(module_key, [])
+        entries.sort(
+            key=lambda item: item.get("_sort", datetime.datetime.min), reverse=True
+        )
+        for item in entries:
+            item.pop("_sort", None)
+        comments_by_module[module_key] = entries
+
+    if selected_module and selected_module not in comments_by_module:
+        comments_by_module[selected_module] = []
+
+    return render_template(
+        "module_enotes.html",
+        modules=module_options,
+        selected_module=selected_module,
+        comments_by_module=comments_by_module,
+    )
 
 
 # TABLES = {'Users': UserTable, "material_receiver" : MaterialReceivingCommonTable}
@@ -1549,15 +1726,42 @@ def add_data():
             "Needs retest",
             "Good",
             "Bad",
-            "Not Usable"
+            "Not Usable",
         ]
         if form.validate_on_submit():
             data_dict = get_module_final_form_data(form)
             print(data_dict)
             save_module_final_data(data_dict)
-            return redirect(url_for("show_database_table"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Module Final")
+            )
         elif form.view.data:
-            return redirect(url_for("show_database_table"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Module Final")
+            )
+
+    elif workflow_name == "Module Additional Comment":
+        form = ModuleAdditionalCommentForm()
+        sensor_gluing_ids = get_field_values_with_id(SensorGluingTable, "module_id")
+        form.sensor_gluing_id.choices = [("", "---")] + sort_by_module_number(
+            sensor_gluing_ids[1:]
+        )
+
+        if form.validate_on_submit():
+            data_dict = get_module_additional_comment_form_data(form)
+            print(data_dict)
+            save_module_additional_comment_data(data_dict)
+            return redirect(
+                url_for(
+                    "workflow_viewer_route", workflow_name="Module Additional Comment"
+                )
+            )
+        elif form.view.data:
+            return redirect(
+                url_for(
+                    "workflow_viewer_route", workflow_name="Module Additional Comment"
+                )
+            )
 
     elif workflow_name == "Burnin Test":
         if request.method == "POST":
@@ -2198,7 +2402,7 @@ def _fmt_date(dt):
 
     try:
         parsed = datetime.datetime.fromisoformat(str(dt))
-        return parsed.strftime("%d-%m-%Y")
+        return parsed.strftime("%d/%m/%y")
     except Exception:
         pass
 
@@ -2206,6 +2410,7 @@ def _fmt_date(dt):
 @app.route("/module_pipeline")
 def module_pipeline():
     workflow_steps = [
+        "Module Type",
         "Sensor Gluing",
         "Needle Metrology",
         "Skeleton Preparation",
@@ -2214,11 +2419,38 @@ def module_pipeline():
         "Pull Test",
         "Wire Bonding",
         "Module Encapsulation",
+        "WBEH",
         "Noise Test GIPHT",
         "Burnin Test",
         "Module Final",
     ]
     data = {}
+    module_vtrx_map = {}
+
+    def derive_module_type(module_name: str, vtrx_name: str = None):
+        if not module_name or not isinstance(module_name, str):
+            return None
+
+        match = re.search(r"_18_(\d+)", module_name)
+        if not match:
+            return None
+
+        cp_number = match.group(1)
+
+        module_prefix = f"{cp_number}CP"
+
+        cp_length = None
+        if vtrx_name and isinstance(vtrx_name, str):
+            parts = vtrx_name.split("_")
+            if len(parts) > 1 and parts[1]:
+                candidate = parts[1][:2]
+                if candidate.isdigit():
+                    cp_length = candidate
+
+        if not cp_length:
+            return None
+
+        return f"{module_prefix}_{cp_length}"
 
     # Hybrid Gluing
     hg_sql = text(
@@ -2239,11 +2471,12 @@ def module_pipeline():
     # Skeleton Preparation
     sp_sql = text(
         """
-        SELECT hg.module_id, d.working_datetime
+        SELECT hg.module_id, d.working_datetime, vtrx.vtrx_id AS vtrx_name
         FROM HybridGluingTable hg
         JOIN SkeletonTable sk ON sk.id = hg.skeleton_id
         LEFT JOIN DateTimeTable d ON sk.date_time_id = d.id
-        WHERE hg.valid = 1
+        LEFT JOIN VTRxTable vtrx ON sk.vtrx_id = vtrx.id
+        WHERE hg.valid = 1 AND sk.valid = 1
     """
     )
     for rec in db.session.execute(sp_sql).mappings().all():
@@ -2252,6 +2485,8 @@ def module_pipeline():
             "date": _fmt_date(rec["working_datetime"]),
             "module_id": rec["module_id"],
         }
+        if rec.get("vtrx_name"):
+            module_vtrx_map.setdefault(m, rec["vtrx_name"])
 
     # Skeleton Test
     st_sql = text(
@@ -2333,23 +2568,24 @@ def module_pipeline():
     )
 
     QUADRANT_MAP = {
-            "Bottom Left": "BL",
-            "Bottom Right": "BR",
-            "Top Left": "TL",
-            "Top Right": "TR",
-        }
-
+        "Bottom Left": "BL",
+        "Bottom Right": "BR",
+        "Top Left": "TL",
+        "Top Right": "TR",
+    }
 
     for rec in db.session.execute(pt_sql).mappings().all():
         m = rec["module_id"]
         short_quadrant = QUADRANT_MAP.get(rec["quadrant"], rec["quadrant"])
         data.setdefault(m, {}).setdefault("Pull Test", [])
-        data[m]["Pull Test"].append({
-            "id": rec["id"],
-            "module_id": rec["module_id"],
-            "quadrant": short_quadrant,
-            "date": _fmt_date(rec["working_datetime"])
-        })
+        data[m]["Pull Test"].append(
+            {
+                "id": rec["id"],
+                "module_id": rec["module_id"],
+                "quadrant": short_quadrant,
+                "date": _fmt_date(rec["working_datetime"]),
+            }
+        )
 
         # print
         # print(data[m]["Pull Test"])
@@ -2391,12 +2627,61 @@ def module_pipeline():
         side = MAP.get(rec["encapsulation_side"], rec["encapsulation_side"])
 
         data.setdefault(m, {}).setdefault("Module Encapsulation", [])
-        data[m]["Module Encapsulation"].append({
-            "id": rec["id"],
-            "module_id": rec["module_id"],
-            "side": side,
-            "date": _fmt_date(rec["working_datetime"])
-        })
+        data[m]["Module Encapsulation"].append(
+            {
+                "id": rec["id"],
+                "module_id": rec["module_id"],
+                "side": side,
+                "date": _fmt_date(rec["working_datetime"]),
+            }
+        )
+
+    # Module Encapsulation Glue Height Test (WBEH)
+    wbeh_sql = text(
+        """
+        SELECT ght.id,
+               hg.module_id,
+               ght.test_side,
+               me.encapsulation_side,
+               ght.test_passed,
+               d.working_datetime
+        FROM ModuleEncapsulationGlueHeightTestTable ght
+        JOIN ModuleEncapsulationTable me ON ght.module_encapsulation_id = me.id
+        JOIN HybridGluingTable hg ON me.hybrid_gluing_id = hg.id
+        LEFT JOIN DateTimeTable d ON ght.date_time_id = d.id
+        WHERE hg.valid = 1 AND me.valid = 1 AND ght.valid = 1
+    """
+    )
+    for rec in db.session.execute(wbeh_sql).mappings().all():
+        module_id = rec["module_id"]
+        side = MAP.get(rec["encapsulation_side"], rec["encapsulation_side"])
+
+        raw_result = rec["test_passed"]
+        truth_values = {"1", "true"}
+        false_values = {"0", "false"}
+
+        if raw_result is None or str(raw_result).strip() == "":
+            formatted_result = ""
+        else:
+            normalized = str(raw_result).strip().lower()
+            if normalized in truth_values:
+                formatted_result = "True"
+            elif normalized in false_values:
+                formatted_result = "False"
+            else:
+                formatted_result = str(raw_result)
+
+        data.setdefault(module_id, {}).setdefault("WBEH", [])
+        data[module_id]["WBEH"].append(
+            {
+                "id": rec["id"],
+                "module_id": module_id,
+                "side": side,
+                "result": formatted_result,
+                "date": _fmt_date(rec["working_datetime"]),
+                "workflow_name": "Module Encapsulation Glue Height Test",
+            }
+        )
 
     # Burnin Test
     # For Burnin test add TBA for now
@@ -2430,6 +2715,11 @@ def module_pipeline():
             "module_name": rec["module_name"],
         }
 
+    for module_name, module_steps in data.items():
+        module_type = derive_module_type(module_name, module_vtrx_map.get(module_name))
+        if module_type:
+            module_steps["Module Type"] = {"value": module_type}
+
     sorted_data = dict(
         sorted(
             data.items(),
@@ -2444,7 +2734,6 @@ def module_pipeline():
     )
 
 
-
 @app.route("/sensor_pipeline")
 def sensor_pipeline():
     workflow_steps = [
@@ -2453,25 +2742,45 @@ def sensor_pipeline():
         "Sensor HV Tail Encapsulation",
         "Sensor-Kapton HV Isolation Test",
         "Sensor IV Test",
-        "Sensor Gluing"
+        "Sensor Gluing",
     ]
     data = {}
 
-     # Kapton Gluing
+    def _parse_datetime(value):
+        if isinstance(value, datetime.datetime):
+            return value
+        if not value:
+            return None
+        try:
+            return datetime.datetime.fromisoformat(str(value))
+        except ValueError:
+            return None
+
+    # Kapton Gluing
     kg_sql = text(
         """
-        SELECT s.sensor_id  , d.working_datetime
+        SELECT s.sensor_id, d.working_datetime
         FROM KaptonGluingTable kg
         LEFT JOIN DateTimeTable d ON kg.date_time_id = d.id
         LEFT JOIN SensorTable s ON kg.sensor_id = s.id
         WHERE kg.valid = 1
+        ORDER BY d.working_datetime DESC
     """
     )
     for rec in db.session.execute(kg_sql).mappings().all():
-        m = rec["sensor_id"]
-        data.setdefault(m, {})["Kapton Gluing"] = {
-            "date": _fmt_date(rec["working_datetime"]),
-            "sensor_id": rec["sensor_id"],
+        sensor_name = rec["sensor_id"]
+        if not sensor_name:
+            continue
+        if sensor_name in data:
+            continue
+
+        raw_dt = _parse_datetime(rec["working_datetime"])
+        data[sensor_name] = {
+            "_kapton_raw": raw_dt,
+            "Kapton Gluing": {
+                "date": _fmt_date(rec["working_datetime"]),
+                "sensor_id": sensor_name,
+            },
         }
 
     # Sensor HV Tail Bonding
@@ -2525,7 +2834,7 @@ def sensor_pipeline():
             "sensor_id": rec["sensor_id"],
         }
 
-     # Sensor-Kapton HV Isolation Test
+    # Sensor-Kapton HV Isolation Test
     skh_sql = text(
         """
         SELECT s.sensor_id, d.working_datetime
@@ -2542,8 +2851,18 @@ def sensor_pipeline():
             "sensor_id": rec["sensor_id"],
         }
 
+    sorted_data = {}
+    for sensor_name, steps in sorted(
+        data.items(),
+        key=lambda item: item[1].get("_kapton_raw") or datetime.datetime.min,
+        reverse=True,
+    ):
+        if "_kapton_raw" in steps:
+            steps = {k: v for k, v in steps.items() if k != "_kapton_raw"}
+        sorted_data[sensor_name] = steps
+
     return render_template(
-        "sensor_pipeline.html", workflow_steps=workflow_steps, data=data
+        "sensor_pipeline.html", workflow_steps=workflow_steps, data=sorted_data
     )
 
 

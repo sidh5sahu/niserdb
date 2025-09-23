@@ -52,9 +52,24 @@
                             </a>
                         </h4>
                         <p><strong>User:</strong> {{ metrology.username }}</p>
-                        <p><strong>Delta X:</strong> {{ metrology.delta_x }}</p>
-                        <p><strong>Delta Y:</strong> {{ metrology.delta_y }}</p>
-                        <p><strong>Rotation:</strong> {{ metrology.rotation }}</p>
+                        <p><strong>Delta X:</strong>
+                        <span class="{% if metrology.delta_x is not none and (metrology.delta_x | abs) > 50 %}bg-danger text-white fw-bold px-1 px-1 rounded{% endif %}">
+                            {{ metrology.delta_x }}
+                        </span>
+                        </p>
+
+                        <p><strong>Delta Y:</strong>
+                        <span class="{% if metrology.delta_y is not none and (metrology.delta_y | abs) > 100 %}bg-danger text-white fw-bold px-1 px-1 rounded{% endif %}">
+                            {{ metrology.delta_y }}
+                        </span>
+                        </p>
+
+                        <p><strong>Rotation:</strong>
+                        <span class="{% if metrology.rotation is not none and (metrology.rotation | abs) > 400 %}bg-danger text-white fw-bold px-1 px-1 rounded{% endif %}">
+                            {{ metrology.rotation }}
+                        </span>
+                        </p>
+
                         <p><strong>Jig:</strong> {{ metrology.jig_name }}</p>
                         <p><strong>Station:</strong> {{ metrology.station_name }}</p>
                         <p><strong>Comment:</strong>
