@@ -198,11 +198,15 @@ workflow_model_map = {
 #  create the flask object and follow some rules
 app = Flask(__name__)
 
-try:
-    with open(".secret_key") as f:
-        app.config["SECRET_KEY"] = f.read()
-except:
-    app.config["SECRET_KEY"] = secrets.token_hex(32)
+# check if there is a secret key file
+if not os.path.exists(".secret_key"):
+    # generate a secret key and write it to a file
+    secret_key = secrets.token_hex(32)
+    with open(".secret_key", "w") as f:
+        f.write(secret_key)
+
+with open(".secret_key") as f:
+    app.config["SECRET_KEY"] = f.read()
 
 app.config["UPLOADS"] = "DATABASE/UPLOADS"
 os.makedirs(app.config["UPLOADS"], exist_ok=True)
