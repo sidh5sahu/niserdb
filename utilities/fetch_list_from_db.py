@@ -17,6 +17,15 @@ def sort_by_module_number(list_of_tuples):
         reverse=True,
     )
 
+# requires only module_name
+def sort_modules_by_number(modules):
+    return sorted(
+        modules,
+        key=lambda x: (
+            int(x.split("-")[-1]) if x.split("-")[-1].isdigit() else -1
+        ),
+        reverse=True,
+    )
 
 def get_station_info():
     stations = db.session.query(StationTable.id, StationTable.station_name).all()
