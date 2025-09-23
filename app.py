@@ -106,7 +106,7 @@ from database_tables import (
     ModuleAdditionalCommentTable,
     BurninTestTable,
 )
-from utilities.tools import (
+from utilities.viewer_tools import (
     DCA_LOGS_NEEDLE_METROLOGY,
     get_sensor_process_summary,
     get_module_process_summary,
@@ -175,6 +175,7 @@ from utilities.fetch_list_from_db import (
     get_table_data_dict_with_parent,
     get_field_values_by_given_ids,
     sort_by_module_number,
+    sort_modules_by_number
 )
 from utilities.save_files import save_multi_files
 from utilities.dca_upload import is_success
@@ -720,7 +721,7 @@ def module_enotes():
         if module_key not in module_options:
             module_options.append(module_key)
 
-    module_options.sort()
+    module_options = sort_modules_by_number(module_options)
 
     if selected_module:
         module_keys = [selected_module]
@@ -2720,15 +2721,9 @@ def module_pipeline():
         if module_type:
             module_steps["Module Type"] = {"value": module_type}
 
-    sorted_data = dict(
-        sorted(
-            data.items(),
-            key=lambda x: (
-                int(x[0].split("-")[-1]) if x[0].split("-")[-1].isdigit() else -1
-            ),
-            reverse=True,
-        )
-    )
+    sorted_modules = sort_modules_by_number(list(data.keys()))
+    sorted_data = {module: data[module] for module in sorted_modules}
+
     return render_template(
         "module_pipeline.html", workflow_steps=workflow_steps, data=sorted_data
     )
