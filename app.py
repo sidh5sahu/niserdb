@@ -661,60 +661,6 @@ def module_enotes():
         entry["_sort"] = parse_dt(entry.get("recorded_at"))
         grouped_comments[module_id].append(entry)
 
-    module_ids_to_fetch = set(module_options)
-    module_ids_to_fetch.update(entry["module_id"] for entry in comment_entries)
-    if selected_module:
-        module_ids_to_fetch.add(selected_module)
-
-    if module_ids_to_fetch:
-        conn = sqlite3.connect("DATABASE/DB/nisers.db")
-        conn.row_factory = sqlite3.Row
-        cursor = conn.cursor()
-
-        placeholders = ",".join(["?"] * len(module_ids_to_fetch))
-        cursor.execute(
-            f"""
-            SELECT sg.module_id AS module_id,
-                   mac.comment AS comment,
-                   mac.files AS files,
-                   COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), '') AS recorded_at,
-                   COALESCE(u.username, 'Unknown User') AS username
-            FROM ModuleAdditionalCommentTable mac
-            JOIN SensorGluingTable sg ON mac.sensor_gluing_id = sg.id
-            LEFT JOIN DateTimeTable d ON mac.date_time_id = d.id
-            LEFT JOIN UserTable u ON mac.user_id = u.id
-            WHERE mac.valid = 1
-              AND sg.module_id IS NOT NULL
-              AND sg.module_id IN ({placeholders})
-            ORDER BY d.working_datetime DESC, mac.id DESC
-        """,
-            list(module_ids_to_fetch),
-        )
-
-        additional_rows = cursor.fetchall()
-
-        for row in additional_rows:
-            module_key = row["module_id"]
-            files = row["files"]
-            metadata = []
-            if files:
-                metadata.append(f"Files: {files}")
-
-            grouped_comments[module_key].append(
-                {
-                    "module_id": module_key,
-                    "process": "Additional Comment",
-                    "metadata": metadata,
-                    "comment": row["comment"] or "",
-                    "recorded_at": row["recorded_at"],
-                    "username": row["username"],
-                    "_sort": parse_dt(row["recorded_at"]),
-                }
-            )
-
-        cursor.close()
-        conn.close()
-
     comments_by_module = OrderedDict()
 
     for module_key in grouped_comments.keys():
@@ -2453,6 +2399,41 @@ def module_pipeline():
 
         return f"{module_prefix}_{cp_length}"
 
+    misaligned_modules = set()
+
+    def split_module_name(module_name: str):
+        if not module_name or not isinstance(module_name, str):
+            return "", module_name
+
+        if module_name in misaligned_modules:
+            return "", module_name
+
+        if re.match(r"^2S_18_[^_]+-NIS", module_name or ""):
+            return "2S_18_C_NIS-", module_name
+
+        if "-" in module_name:
+            prefix, suffix = module_name.rsplit("-", 1)
+            return f"{prefix}-", suffix or module_name
+
+        match = re.search(r"(\d+)$", module_name or "")
+        if match:
+            suffix = match.group(1)
+            prefix = module_name[: -len(suffix)]
+            return prefix, suffix
+
+        misaligned_modules.add(module_name)
+        return "", module_name
+
+    def parse_dt(value):
+        if not value or value in {"", "N/A"}:
+            return datetime.datetime.min
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"):
+            try:
+                return datetime.datetime.strptime(value, fmt)
+            except ValueError:
+                continue
+        return datetime.datetime.min
+
     # Hybrid Gluing
     hg_sql = text(
         """
@@ -2716,16 +2697,64 @@ def module_pipeline():
             "module_name": rec["module_name"],
         }
 
+    module_display_map_raw = {}
+    module_prefixes = set()
+
     for module_name, module_steps in data.items():
         module_type = derive_module_type(module_name, module_vtrx_map.get(module_name))
         if module_type:
             module_steps["Module Type"] = {"value": module_type}
 
+        prefix, suffix = split_module_name(module_name)
+        module_display_map_raw[module_name] = {"prefix": prefix, "suffix": suffix}
+        if prefix:
+            module_prefixes.add(prefix)
+
     sorted_modules = sort_modules_by_number(list(data.keys()))
     sorted_data = {module: data[module] for module in sorted_modules}
 
+    module_display_map = {}
+    for module in sorted_modules:
+        if module in module_display_map_raw:
+            module_display_map[module] = module_display_map_raw[module]
+        else:
+            prefix, suffix = split_module_name(module)
+            module_display_map[module] = {"prefix": prefix, "suffix": suffix}
+            if prefix:
+                module_prefixes.add(prefix)
+
+    module_prefix_display = (
+        "2S_18_C_NIS-" if module_prefixes else ""
+    )
+
+    latest_comment_entries = get_module_comments()
+    latest_comment_map = {}
+    for entry in latest_comment_entries:
+        module_id = entry.get("module_id")
+        if not module_id:
+            continue
+        current = latest_comment_map.get(module_id)
+        if current is None:
+            latest_comment_map[module_id] = {
+                "process": entry.get("process", ""),
+                "comment": entry.get("comment", ""),
+            }
+
+    latest_comment_display = {
+        module: {
+            "process": info.get("process", ""),
+            "comment": info.get("comment", ""),
+        }
+        for module, info in latest_comment_map.items()
+    }
+
     return render_template(
-        "module_pipeline.html", workflow_steps=workflow_steps, data=sorted_data
+        "module_pipeline.html",
+        workflow_steps=workflow_steps,
+        data=sorted_data,
+        module_display_map=module_display_map,
+        module_prefix_display=module_prefix_display,
+        latest_comments=latest_comment_display,
     )
 
 

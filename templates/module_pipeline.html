@@ -2,9 +2,15 @@
 {% block content %}
 
 <style>
-  .col-pull, .col-encapsulation, .col-wbeh {
-    min-width: 180px;
+  .col-pull,
+  .col-encapsulation,
+  .col-wbeh {
+    min-width: 120px;
     white-space: nowrap;
+  }
+  .col-latest {
+    min-width: 200px;
+    text-align: left;
   }
   .table thead th {
     position: sticky;
@@ -15,7 +21,9 @@
   .table th,
   .table td {
     font-size: 0.85rem;
+    padding: 4px 6px !important;
   }
+
 </style>
 
 <main class="mb-4">
@@ -29,19 +37,26 @@
       <table class="table table-bordered table-striped text-center">
         <thead class="table-light">
           <tr>
-            <th>Module</th>
+            <th>Module{% if module_prefix_display %} ({{ module_prefix_display }}){% endif %}</th>
             {% for step in workflow_steps %}
               <th class="{% if step == 'Pull Test' %}col-pull{% elif step == 'Module Encapsulation' %}{% elif step == 'WBEH' %}col-wbeh{% endif %}">
                 {{ step }}
               </th>
             {% endfor %}
+            <th class="col-latest">Latest Comment</th>
           </tr>
         </thead>
         <tbody>
           {% for module, steps in data.items() %}
             <tr>
-                <td class="col-module"><a href="{{ url_for('module_summary', module_id=module) }}" class="text-black text-decoration-underline">
-                    <strong>{{ module }}</strong></a>
+                {% set display = module_display_map.get(module, {'prefix': '', 'suffix': module}) %}
+                {% set module_suffix = display['suffix'] if display['suffix'] else module %}
+                <td class="col-module">
+                    <a href="{{ url_for('module_summary', module_id=module) }}"
+                       class="text-black text-decoration-underline"
+                       title="{{ module }}">
+                        <strong>{{ module_suffix }}</strong>
+                    </a>
                 </td>
               {% for step in workflow_steps %}
                 {% set cell = steps.get(step) %}
@@ -140,9 +155,18 @@
                   {% else %}
                     <td class="bg-white text-dark">—</td>
                   {% endif %}
-                {% endif %}
+              {% endif %}
 
               {% endfor %}
+              {% set latest = latest_comments.get(module) %}
+              <td class="text-start bg-white col-latest">
+                {% if latest %}
+                  {% if latest.process %}<strong>{{ latest.process }}:</strong> {% endif %}
+                  {{ latest.comment or '—' }}
+                {% else %}
+                  —
+                {% endif %}
+              </td>
             </tr>
           {% endfor %}
         </tbody>

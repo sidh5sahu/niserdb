@@ -1318,7 +1318,7 @@ def get_module_encapsulation_glue_height_tests():
 
         for i in range(len(rows)):
             row = list(rows[i])
-            row[2] = bool(row[2])  
+            row[2] = bool(row[2])
             rows[i] = tuple(row)
 
         for row in rows:
@@ -2074,6 +2074,32 @@ MODULE_COMMENT_QUERIES = [
         "module_filter": "hg.module_id = ?",
     },
     {
+        "process": "Additional Comment",
+        "sql": (
+            "SELECT sg.module_id AS module_id, "
+            "       mac.comment AS comment_text, "
+            "       COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), \n"
+            "                COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), '')) AS recorded_at, \n"
+            "       COALESCE(u.username, 'Unknown User') AS username, "
+            "       NULL AS top_sensor, "
+            "       NULL AS bottom_sensor, "
+            "       NULL AS sensor_name, "
+            "       NULL AS side, "
+            "       NULL AS quadrant, "
+            "       NULL AS status, "
+            "       CASE WHEN mac.files IS NOT NULL AND TRIM(mac.files) <> '' THEN 'Files: ' || mac.files ELSE NULL END AS extra_info "
+            "FROM ModuleAdditionalCommentTable mac "
+            "JOIN SensorGluingTable sg ON mac.sensor_gluing_id = sg.id "
+            "LEFT JOIN DateTimeTable d ON mac.date_time_id = d.id "
+            "LEFT JOIN UserTable u ON mac.user_id = u.id "
+            "WHERE mac.valid = 1 "
+            "  AND sg.valid = 1 "
+            "  AND sg.module_id IS NOT NULL "
+            "  AND (TRIM(COALESCE(mac.comment, '')) <> '' OR mac.files IS NOT NULL)"
+        ),
+        "module_filter": "sg.module_id = ?",
+    },
+    {
         "process": "Module Final",
         "sql": (
             "SELECT sg.module_id AS module_id, "
@@ -2143,6 +2169,7 @@ def get_module_comments(module_id=None):
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
     all_comments = []
+    seen_entries = set()
 
     try:
         for query_info in MODULE_COMMENT_QUERIES:
@@ -2166,6 +2193,18 @@ def get_module_comments(module_id=None):
 
                 recorded_at = row_dict.get("recorded_at") or ""
                 sort_key = _parse_datetime_safe(recorded_at)
+
+                key = (
+                    module_value,
+                    query_info["process"],
+                    comment_text.strip(),
+                    recorded_at,
+                    row_dict.get("username") or "",
+                )
+
+                if key in seen_entries:
+                    continue
+                seen_entries.add(key)
 
                 entry = {
                     "module_id": module_value,
