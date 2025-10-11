@@ -578,10 +578,25 @@ def module_summary_viewer(module_id=None):
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
     cursor = conn.cursor()
     cursor.execute(
-        "SELECT DISTINCT module_id FROM SensorGluingTable WHERE module_id IS NOT NULL"
+        """
+        SELECT DISTINCT sg.module_id,
+            COALESCE(
+                d.working_datetime,
+                d.record_insertion_datetime
+            ) AS date
+        FROM SensorGluingTable sg
+        LEFT JOIN DateTimeTable d ON sg.date_time_id = d.id
+        WHERE sg.module_id IS NOT NULL
+        ORDER BY date DESC, sg.module_id DESC
+        """
     )
-    all_modules = [row[0] for row in cursor.fetchall()]
+    module_rows = cursor.fetchall()
     conn.close()
+
+    all_modules = [row[0] for row in module_rows if row[0]]
+    if module_id and module_id not in all_modules:
+        all_modules.insert(0, module_id)
+
     return render_template(
         "viewer_template/module_summary.html",
         all_modules=all_modules,
