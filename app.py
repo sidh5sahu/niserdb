@@ -1137,7 +1137,7 @@ def add_data():
                     "workflow_viewer_route", workflow_name="Sensor HV Tail Pull Test"
                 )
             )
-
+        
     elif workflow_name == "Sensor HV Tail Encapsulation":
         form = SensorHVTailEncapsulationForm()
         sensor_hv_tail_fks = [
@@ -1775,12 +1775,18 @@ def add_data():
             module_ids=get_field_values_with_id(HybridGluingTable, "module_id"),
             station_names=get_station_info(),
         )
+    select2_fields = [
+    name for name, field in form._fields.items()
+    if field.type == "SelectField"
+]
+    print("select2 fields:", select2_fields)
+
     return render_template(
         "visual_inspection.html",
         form=form,
         process_name=workflow_name,
         breadcrumbs=breadcrumbs,
-    )
+        select2_fields = select2_fields  , getattr = getattr )
 
 
 # < ---------------------- Visual Inspection Part ------------------------------

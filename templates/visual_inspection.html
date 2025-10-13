@@ -1,6 +1,15 @@
 {% from "bootstrap5/form.html" import render_form %}
 {% extends "postlogin_base.html" %} {% block content %}
 
+<script
+  src="https://code.jquery.com/jquery-3.4.1.min.js"
+  integrity="sha256-CSXorXvZcTkaix6Yvo6HppcZGetbYMGWSFlBw8HfCJo="
+  crossorigin="anonymous"></script>
+
+<link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.10/css/select2.min.css" rel="stylesheet" />
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.10/js/select2.min.js"></script>
+
 <main class="mb-4">
   <nav aria-label="breadcrumb">
     <ol class="breadcrumb">
@@ -44,7 +53,18 @@
   </div>
 </main>
 
-
+<script>
+$(document).ready(function() {
+    {% if select2_fields %}
+        {% for field_name in select2_fields %}
+            $('#{{ field_name }}').select2({
+                placeholder: "{{ getattr(form, field_name).label.text }}",
+                allowClear: true,
+                width: "resolve"});
+        {% endfor %}
+    {% endif %}
+});
+</script>
 
 <!-- JavaScript for Conditional Display for selecting other consumables in the Material Reciever-->
 <script>
