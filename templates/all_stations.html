@@ -70,9 +70,18 @@
             margin-top: 30px;
             text-align: center;
         }
-        .pagination-buttons {
+        .pagination-inline {
             display: flex;
+            align-items: center;
             justify-content: center;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+        .pagination-inline .pagination-summary {
+            font-weight: 600;
+        }
+        .pagination-inline .pagination-actions {
+            display: inline-flex;
             gap: 10px;
             flex-wrap: wrap;
         }
@@ -80,10 +89,6 @@
         .pagination-btn.disabled:hover {
             pointer-events: none;
             opacity: 0.5;
-        }
-        .page-info {
-            margin-bottom: 10px;
-            color: #333;
         }
     </style>
 </head>
@@ -102,10 +107,9 @@
         {% if all_stations %}
             {% if pagination %}
             <div class="pagination-container">
-                <div class="page-info">
-                    Page {{ pagination.page }} of {{ pagination.total_pages }}
-                </div>
-                <div class="pagination-buttons">
+                <div class="pagination-inline">
+                  <span class="pagination-summary">Page {{ pagination.page }} of {{ pagination.total_pages }}</span>
+                  <div class="pagination-actions">
                     <a
                       class="btn pagination-btn{% if not pagination.has_prev %} disabled{% endif %}"
                       href="{{ url_for('stations', page=pagination.first_page) }}"
@@ -122,6 +126,7 @@
                       class="btn pagination-btn{% if not pagination.has_next %} disabled{% endif %}"
                       href="{{ url_for('stations', page=pagination.last_page) }}"
                     >Last</a>
+                  </div>
                 </div>
             </div>
             {% endif %}
@@ -147,10 +152,9 @@
 
         {% if pagination %}
             <div class="pagination-container">
-                <div class="page-info">
-                    Page {{ pagination.page }} of {{ pagination.total_pages }}
-                </div>
-                <div class="pagination-buttons">
+                <div class="pagination-inline">
+                  <span class="pagination-summary">Page {{ pagination.page }} of {{ pagination.total_pages }}</span>
+                  <div class="pagination-actions">
                     <a
                       class="btn pagination-btn{% if not pagination.has_prev %} disabled{% endif %}"
                       href="{{ url_for('stations', page=pagination.first_page) }}"
@@ -167,6 +171,7 @@
                       class="btn pagination-btn{% if not pagination.has_next %} disabled{% endif %}"
                       href="{{ url_for('stations', page=pagination.last_page) }}"
                     >Last</a>
+                  </div>
                 </div>
             </div>
         {% endif %}

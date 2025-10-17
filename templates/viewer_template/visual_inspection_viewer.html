@@ -65,20 +65,26 @@
             margin-top: 20px;
             text-align: center;
         }
-        .pagination-buttons {
-            display: flex;
+        .pagination-inline {
+            display: inline-flex;
+            align-items: center;
             justify-content: center;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+        .pagination-inline .pagination-summary {
+            font-weight: 600;
+        }
+        .pagination-inline .pagination-actions {
+            display: inline-flex;
             gap: 10px;
             flex-wrap: wrap;
+            justify-content: center;
         }
         .pagination-btn.disabled,
         .pagination-btn.disabled:hover {
             pointer-events: none;
             opacity: 0.5;
-        }
-        .page-info {
-            margin-bottom: 10px;
-            color: #333;
         }
     </style>
 
