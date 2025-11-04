@@ -106,7 +106,7 @@ from database_tables import (
     ModuleAdditionalCommentTable,
     BurninTestTable,
 )
-from utilities.tools import (
+from utilities.viewer_tools import (
     DCA_LOGS_NEEDLE_METROLOGY,
     get_sensor_process_summary,
     get_module_process_summary,
@@ -175,6 +175,7 @@ from utilities.fetch_list_from_db import (
     get_table_data_dict_with_parent,
     get_field_values_by_given_ids,
     sort_by_module_number,
+    sort_modules_by_number
 )
 from utilities.save_files import save_multi_files
 from utilities.dca_upload import is_success
@@ -577,10 +578,25 @@ def module_summary_viewer(module_id=None):
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
     cursor = conn.cursor()
     cursor.execute(
-        "SELECT DISTINCT module_id FROM SensorGluingTable WHERE module_id IS NOT NULL"
+        """
+        SELECT DISTINCT sg.module_id,
+            COALESCE(
+                d.working_datetime,
+                d.record_insertion_datetime
+            ) AS date
+        FROM SensorGluingTable sg
+        LEFT JOIN DateTimeTable d ON sg.date_time_id = d.id
+        WHERE sg.module_id IS NOT NULL
+        ORDER BY date DESC, sg.module_id DESC
+        """
     )
-    all_modules = [row[0] for row in cursor.fetchall()]
+    module_rows = cursor.fetchall()
     conn.close()
+
+    all_modules = [row[0] for row in module_rows if row[0]]
+    if module_id and module_id not in all_modules:
+        all_modules.insert(0, module_id)
+
     return render_template(
         "viewer_template/module_summary.html",
         all_modules=all_modules,
@@ -660,67 +676,13 @@ def module_enotes():
         entry["_sort"] = parse_dt(entry.get("recorded_at"))
         grouped_comments[module_id].append(entry)
 
-    module_ids_to_fetch = set(module_options)
-    module_ids_to_fetch.update(entry["module_id"] for entry in comment_entries)
-    if selected_module:
-        module_ids_to_fetch.add(selected_module)
-
-    if module_ids_to_fetch:
-        conn = sqlite3.connect("DATABASE/DB/nisers.db")
-        conn.row_factory = sqlite3.Row
-        cursor = conn.cursor()
-
-        placeholders = ",".join(["?"] * len(module_ids_to_fetch))
-        cursor.execute(
-            f"""
-            SELECT sg.module_id AS module_id,
-                   mac.comment AS comment,
-                   mac.files AS files,
-                   COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), '') AS recorded_at,
-                   COALESCE(u.username, 'Unknown User') AS username
-            FROM ModuleAdditionalCommentTable mac
-            JOIN SensorGluingTable sg ON mac.sensor_gluing_id = sg.id
-            LEFT JOIN DateTimeTable d ON mac.date_time_id = d.id
-            LEFT JOIN UserTable u ON mac.user_id = u.id
-            WHERE mac.valid = 1
-              AND sg.module_id IS NOT NULL
-              AND sg.module_id IN ({placeholders})
-            ORDER BY d.working_datetime DESC, mac.id DESC
-        """,
-            list(module_ids_to_fetch),
-        )
-
-        additional_rows = cursor.fetchall()
-
-        for row in additional_rows:
-            module_key = row["module_id"]
-            files = row["files"]
-            metadata = []
-            if files:
-                metadata.append(f"Files: {files}")
-
-            grouped_comments[module_key].append(
-                {
-                    "module_id": module_key,
-                    "process": "Additional Comment",
-                    "metadata": metadata,
-                    "comment": row["comment"] or "",
-                    "recorded_at": row["recorded_at"],
-                    "username": row["username"],
-                    "_sort": parse_dt(row["recorded_at"]),
-                }
-            )
-
-        cursor.close()
-        conn.close()
-
     comments_by_module = OrderedDict()
 
     for module_key in grouped_comments.keys():
         if module_key not in module_options:
             module_options.append(module_key)
 
-    module_options.sort()
+    module_options = sort_modules_by_number(module_options)
 
     if selected_module:
         module_keys = [selected_module]
@@ -1136,7 +1098,7 @@ def add_data():
                     "workflow_viewer_route", workflow_name="Sensor HV Tail Pull Test"
                 )
             )
-
+        
     elif workflow_name == "Sensor HV Tail Encapsulation":
         form = SensorHVTailEncapsulationForm()
         sensor_hv_tail_fks = [
@@ -1297,11 +1259,15 @@ def add_data():
         form.stump_bridge_gb_id.choices = [(0, None)] + get_field_values_with_id(
             StumpBridgeTable, "stump_bridge_id"
         )
+        form.module_carrier_id.choices = get_field_values_with_id(
+            ModuleCarrierTable, "module_carrier_id"
+        )
         form.station_id.choices = get_station_info()
         if form.validate_on_submit():
             dict_sensor_gluing_data = get_dict_sensor_gluing_form(form)
 
             if dict_sensor_gluing_data:  # i.e dict_sensor_gluing_data is not empty
+                #print(dict_sensor_gluing_data)
                 save_sens_gluing(dict_sensor_gluing_data)
                 return redirect(
                     url_for("workflow_viewer_route", workflow_name="Sensor Gluing")
@@ -1774,12 +1740,18 @@ def add_data():
             module_ids=get_field_values_with_id(HybridGluingTable, "module_id"),
             station_names=get_station_info(),
         )
+    select2_fields = [
+    name for name, field in form._fields.items()
+    if field.type == "SelectField"
+]
+    print("select2 fields:", select2_fields)
+
     return render_template(
         "visual_inspection.html",
         form=form,
         process_name=workflow_name,
         breadcrumbs=breadcrumbs,
-    )
+        select2_fields = select2_fields  , getattr = getattr )
 
 
 # < ---------------------- Visual Inspection Part ------------------------------
@@ -2426,6 +2398,25 @@ def module_pipeline():
     ]
     data = {}
     module_vtrx_map = {}
+    dca_status_map = {}
+    dca_highlight_steps = [
+        "Sensor IV Test",
+        "Sensor Gluing",
+        "Needle Metrology",
+        "Hybrid Gluing",
+        "Pull Test",
+        "Noise Test GIPHT",
+    ]
+
+    def set_dca_status(module_id: str, step_name: str, flag, *, aggregate_with_and=False):
+        if not module_id:
+            return
+        flag_value = bool(flag)
+        module_entry = dca_status_map.setdefault(module_id, {})
+        if aggregate_with_and and step_name in module_entry:
+            module_entry[step_name] = module_entry[step_name] and flag_value
+        else:
+            module_entry[step_name] = flag_value
 
     def derive_module_type(module_name: str, vtrx_name: str = None):
         if not module_name or not isinstance(module_name, str):
@@ -2452,10 +2443,35 @@ def module_pipeline():
 
         return f"{module_prefix}_{cp_length}"
 
+    misaligned_modules = set()
+
+    def split_module_name(module_name: str):
+        if not module_name or not isinstance(module_name, str):
+            return "", module_name
+
+        if module_name in misaligned_modules:
+            return "", module_name
+
+        if re.match(r"^2S_18_[^_]+-NIS", module_name or ""):
+            return "2S_18_C_NIS-", module_name
+
+        if "-" in module_name:
+            prefix, suffix = module_name.rsplit("-", 1)
+            return f"{prefix}-", suffix or module_name
+
+        match = re.search(r"(\d+)$", module_name or "")
+        if match:
+            suffix = match.group(1)
+            prefix = module_name[: -len(suffix)]
+            return prefix, suffix
+
+        misaligned_modules.add(module_name)
+        return "", module_name
+
     # Hybrid Gluing
     hg_sql = text(
         """
-        SELECT hg.module_id, d.working_datetime
+        SELECT hg.module_id, d.working_datetime, hg.dca_upload_flag
         FROM HybridGluingTable hg
         LEFT JOIN DateTimeTable d ON hg.date_time_id = d.id
         WHERE hg.valid = 1
@@ -2466,7 +2482,9 @@ def module_pipeline():
         data.setdefault(m, {})["Hybrid Gluing"] = {
             "date": _fmt_date(rec["working_datetime"]),
             "module_id": rec["module_id"],
+            "dca_upload_flag": rec["dca_upload_flag"],
         }
+        set_dca_status(m, "Hybrid Gluing", rec["dca_upload_flag"])
 
     # Skeleton Preparation
     sp_sql = text(
@@ -2508,7 +2526,7 @@ def module_pipeline():
     # Noise Test GIPHT
     nt_sql = text(
         """
-        SELECT hg.module_id, d.working_datetime
+        SELECT hg.module_id, d.working_datetime, nt.dca_upload_flag
         FROM NoiseTestGiphtTable nt
         JOIN HybridGluingTable hg ON nt.hybrid_gluing_id = hg.id
         LEFT JOIN DateTimeTable d ON nt.date_time_id = d.id
@@ -2520,12 +2538,14 @@ def module_pipeline():
         data.setdefault(m, {})["Noise Test GIPHT"] = {
             "date": _fmt_date(rec["working_datetime"]),
             "module_id": rec["module_id"],
+            "dca_upload_flag": rec["dca_upload_flag"],
         }
+        set_dca_status(m, "Noise Test GIPHT", rec["dca_upload_flag"])
 
     # Needle Metrology
     nm_sql = text(
         """
-        SELECT sg.module_id, d.working_datetime
+        SELECT sg.module_id, d.working_datetime, nm.dca_upload_flag
         FROM NeedleMetrologyTable nm
         JOIN SensorGluingTable sg ON nm.sensor_gluing_id = sg.id
         LEFT JOIN DateTimeTable d ON nm.date_time_id = d.id
@@ -2538,12 +2558,17 @@ def module_pipeline():
         data.setdefault(m, {})["Needle Metrology"] = {
             "date": _fmt_date(rec["working_datetime"]),
             "module_id": rec["module_id"],
+            "dca_upload_flag": rec["dca_upload_flag"],
         }
+        set_dca_status(m, "Needle Metrology", rec["dca_upload_flag"])
 
     # Sensor Gluing
     sg_sql = text(
         """
-        SELECT sg.id AS record_id, sg.module_id, d.working_datetime
+        SELECT sg.id AS record_id,
+               sg.module_id,
+               d.working_datetime,
+               sg.dca_upload_flag
         FROM SensorGluingTable sg
         LEFT JOIN DateTimeTable d ON sg.date_time_id = d.id
         WHERE sg.valid = 1
@@ -2554,12 +2579,18 @@ def module_pipeline():
         data.setdefault(m, {})["Sensor Gluing"] = {
             "date": _fmt_date(rec["working_datetime"]),
             "module_id": rec["module_id"],
+            "dca_upload_flag": rec["dca_upload_flag"],
         }
+        set_dca_status(m, "Sensor Gluing", rec["dca_upload_flag"])
 
     # Pull Test
     pt_sql = text(
         """
-        SELECT hg.module_id, d.working_datetime, pt.id, pt.quadrant
+        SELECT hg.module_id,
+               d.working_datetime,
+               pt.id,
+               pt.quadrant,
+               pt.dca_upload_flag
         FROM PullTestTable pt
         JOIN HybridGluingTable hg ON pt.hybrid_gluing_id = hg.id
         LEFT JOIN DateTimeTable d ON pt.date_time_id = d.id
@@ -2584,8 +2615,10 @@ def module_pipeline():
                 "module_id": rec["module_id"],
                 "quadrant": short_quadrant,
                 "date": _fmt_date(rec["working_datetime"]),
+                "dca_upload_flag": rec["dca_upload_flag"],
             }
         )
+        set_dca_status(m, "Pull Test", rec["dca_upload_flag"], aggregate_with_and=True)
 
         # print
         # print(data[m]["Pull Test"])
@@ -2657,19 +2690,10 @@ def module_pipeline():
         side = MAP.get(rec["encapsulation_side"], rec["encapsulation_side"])
 
         raw_result = rec["test_passed"]
-        truth_values = {"1", "true"}
-        false_values = {"0", "false"}
-
-        if raw_result is None or str(raw_result).strip() == "":
-            formatted_result = ""
-        else:
-            normalized = str(raw_result).strip().lower()
-            if normalized in truth_values:
-                formatted_result = "True"
-            elif normalized in false_values:
-                formatted_result = "False"
-            else:
-                formatted_result = str(raw_result)
+        formatted_result = ""
+        if raw_result is not None:
+            raw_text = str(raw_result).strip()
+            formatted_result = raw_text if raw_text else ""
 
         data.setdefault(module_id, {}).setdefault("WBEH", [])
         data[module_id]["WBEH"].append(
@@ -2715,22 +2739,66 @@ def module_pipeline():
             "module_name": rec["module_name"],
         }
 
+    module_display_map_raw = {}
+    module_prefixes = set()
+
     for module_name, module_steps in data.items():
         module_type = derive_module_type(module_name, module_vtrx_map.get(module_name))
         if module_type:
             module_steps["Module Type"] = {"value": module_type}
 
-    sorted_data = dict(
-        sorted(
-            data.items(),
-            key=lambda x: (
-                int(x[0].split("-")[-1]) if x[0].split("-")[-1].isdigit() else -1
-            ),
-            reverse=True,
-        )
+        prefix, suffix = split_module_name(module_name)
+        module_display_map_raw[module_name] = {"prefix": prefix, "suffix": suffix}
+        if prefix:
+            module_prefixes.add(prefix)
+
+    sorted_modules = sort_modules_by_number(list(data.keys()))
+    sorted_data = {module: data[module] for module in sorted_modules}
+
+    module_display_map = {}
+    for module in sorted_modules:
+        if module in module_display_map_raw:
+            module_display_map[module] = module_display_map_raw[module]
+        else:
+            prefix, suffix = split_module_name(module)
+            module_display_map[module] = {"prefix": prefix, "suffix": suffix}
+            if prefix:
+                module_prefixes.add(prefix)
+
+    module_prefix_display = (
+        "2S_18_C_NIS-" if module_prefixes else ""
     )
+
+    latest_comment_entries = get_module_comments()
+    latest_comment_map = {}
+    for entry in latest_comment_entries:
+        module_id = entry.get("module_id")
+        if not module_id:
+            continue
+        current = latest_comment_map.get(module_id)
+        if current is None:
+            latest_comment_map[module_id] = {
+                "process": entry.get("process", ""),
+                "comment": entry.get("comment", ""),
+            }
+
+    latest_comment_display = {
+        module: {
+            "process": info.get("process", ""),
+            "comment": info.get("comment", ""),
+        }
+        for module, info in latest_comment_map.items()
+    }
+
     return render_template(
-        "module_pipeline.html", workflow_steps=workflow_steps, data=sorted_data
+        "module_pipeline.html",
+        workflow_steps=workflow_steps,
+        data=sorted_data,
+        module_display_map=module_display_map,
+        module_prefix_display=module_prefix_display,
+        latest_comments=latest_comment_display,
+        dca_status_map=dca_status_map,
+        dca_highlight_steps=dca_highlight_steps,
     )
 
 

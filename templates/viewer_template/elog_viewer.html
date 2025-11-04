@@ -27,7 +27,7 @@
       <span class="elog-user">{{ log.username }}</span>
       <span class="elog-action">{{ log.action.lower() }}</span>
       <span class="elog-in">in</span>
-      <a href="{{ log.viewer_url }}" class="elog-link">{{ log.table_name }}, {{ log.table_rows }}</a>
+      <a href="{{ log.viewer_url }}" class="elog-link">{{ log.table_name }}, {{ log.table_rows }}, {{ log.module_name }}</a>
     </div>
     {% endfor %}
   </div>

@@ -301,6 +301,7 @@ class SensorGluing(FlaskForm):
     cooling_point = SelectField(
         "Cooling Point", choices=[(5, 5), (6, 6)], validators=[DataRequired()]
     )
+    module_carrier_id = SelectField("Module Carrier ID", validators=[DataRequired()])
     main_bridge_L_id = SelectField(
         "Left Side Main Bridge ID", validators=[DataRequired()]
     )

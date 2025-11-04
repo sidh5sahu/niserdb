@@ -39,6 +39,11 @@
                   </div>
 
                   <div class="tile-content">
+                        {% if bonding.module_id %}
+                      <p><h4>Module ID:</strong>
+                        <a href="{{ url_for('module_summary', module_id=bonding.module_id) }}">{{ bonding.module_id }}</a></h4>
+                      </p>
+                    {% endif %}
                       <p><strong>Station:</strong> {{ bonding.station_name }}</p>
                       <p><strong>Working DateTime:</strong> {{ bonding.working_datetime }}</p>
                       <p><strong>ID:</strong> {{ bonding.test_id }}</p>
@@ -53,6 +58,7 @@
 
                 <!-- Right side content -->
                 <div class="tile-content">
+
                     <div class="button-column d-grid gap-2">
                         <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=bonding.test_id) }}"
                            class="btn btn-primary w-100">

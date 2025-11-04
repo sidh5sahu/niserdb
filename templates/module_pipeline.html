@@ -2,9 +2,15 @@
 {% block content %}
 
 <style>
-  .col-pull, .col-encapsulation, .col-wbeh {
-    min-width: 180px;
+  .col-pull,
+  .col-encapsulation,
+  .col-wbeh {
+    min-width: 120px;
     white-space: nowrap;
+  }
+  .col-latest {
+    min-width: 200px;
+    text-align: left;
   }
   .table thead th {
     position: sticky;
@@ -15,7 +21,50 @@
   .table th,
   .table td {
     font-size: 0.85rem;
+    padding: 4px 6px !important;
   }
+  .dca-flag-true {
+    background-color: #d1f7c4 !important;
+    color: #0b421a !important;
+  }
+  .dca-flag-false {
+    background-color: #cfe2ff !important;
+    color: #084298 !important;
+  }
+  .dca-legend {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    font-size: 0.85rem;
+    color: #212529;
+    margin-top: 0.75rem;
+    margin-bottom: 0.5rem;
+  }
+  .dca-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dca-color-swatch {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    display: inline-block;
+  }
+  .pull-test-entry {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-bottom: 4px;
+    white-space: nowrap;
+  }
+  .pull-test-entry:last-child {
+    margin-bottom: 0;
+  }
+
 </style>
 
 <main class="mb-4">
@@ -23,32 +72,65 @@
     <h2 class="text-center text-white bg-primary py-2 px-4 rounded shadow-sm">
       Module Pipeline
     </h2>
+    <div class="dca-legend">
+      <div class="dca-legend-item">
+        <span class="dca-color-swatch dca-flag-true"></span>
+        <span>DCA upload complete for this workflow</span>
+      </div>
+      <div class="dca-legend-item">
+        <span class="dca-color-swatch dca-flag-false"></span>
+        <span>DCA upload pending / not recorded</span>
+      </div>
+    </div>
 
     <div class="table-responsive mt-4" style="max-height: 900px; overflow-y: auto;">
 
       <table class="table table-bordered table-striped text-center">
         <thead class="table-light">
           <tr>
-            <th>Module</th>
+            <th>Module{% if module_prefix_display %} ({{ module_prefix_display }}){% endif %}</th>
             {% for step in workflow_steps %}
               <th class="{% if step == 'Pull Test' %}col-pull{% elif step == 'Module Encapsulation' %}{% elif step == 'WBEH' %}col-wbeh{% endif %}">
                 {{ step }}
               </th>
             {% endfor %}
+            <th class="col-latest">Latest Comment</th>
           </tr>
         </thead>
         <tbody>
+          {% set highlight_steps = dca_highlight_steps or [] %}
+          {% set status_map = dca_status_map or {} %}
           {% for module, steps in data.items() %}
             <tr>
-                <td class="col-module"><a href="{{ url_for('module_summary', module_id=module) }}" class="text-black text-decoration-underline">
-                    <strong>{{ module }}</strong></a>
+                {% set display = module_display_map.get(module, {'prefix': '', 'suffix': module}) %}
+                {% set module_suffix = display['suffix'] if display['suffix'] else module %}
+                <td class="col-module">
+                    <a href="{{ url_for('module_summary', module_id=module) }}"
+                       class="text-black text-decoration-underline"
+                       title="{{ module }}">
+                        <strong>{{ module_suffix }}</strong>
+                    </a>
                 </td>
+              {% set module_dca = status_map.get(module, {}) %}
               {% for step in workflow_steps %}
                 {% set cell = steps.get(step) %}
+                {% set dca_status = module_dca.get(step) %}
+                {% set highlight = step in highlight_steps %}
+                {% set classes = ["text-dark"] %}
+                {% if highlight %}
+                  {% if dca_status %}
+                    {% set classes = classes + ["dca-flag-true"] %}
+                  {% else %}
+                    {% set classes = classes + ["dca-flag-false"] %}
+                  {% endif %}
+                {% else %}
+                  {% set classes = classes + ["bg-white"] %}
+                {% endif %}
+                {% set cell_classes = classes | join(" ") %}
 
                 {% if step == "Module Final" %}
                   {% if cell and (cell.date or cell.status) %}
-                    <td class="bg-white text-dark">
+                    <td class="{{ cell_classes }}">
                       {% if cell.date %}
                         <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ step|urlencode }}&module_id={{ cell.module_name|urlencode }}"
                            class="text-black text-decoration-underline">
@@ -60,11 +142,11 @@
                       {% endif %}
                     </td>
                   {% else %}
-                    <td class="bg-white text-dark">—</td>
+                    <td class="{{ cell_classes }}">—</td>
                   {% endif %}
                 {% elif step == "Module Encapsulation" %}
                     {% if cell and cell|length > 0 %}
-                        <td class="bg-white text-dark">
+                        <td class="{{ cell_classes }}">
                             {% for item in cell %}
                             {% if item.side %}
                                     <strong>{{ item.side }}</strong>
@@ -80,11 +162,11 @@
                             {% endfor %}
                         </td>
                     {% else %}
-                        <td class="bg-white text-dark">—</td>
+                        <td class="{{ cell_classes }}">—</td>
                     {% endif %}
                 {% elif step == "WBEH" %}
                     {% if cell and cell|length > 0 %}
-                        <td class="bg-white text-dark">
+                        <td class="{{ cell_classes }}">
                             {% for item in cell %}
                                 {% if item.side %}
                                     <strong>{{ item.side }}</strong>
@@ -102,47 +184,65 @@
                             {% endfor %}
                         </td>
                     {% else %}
-                        <td class="bg-white text-dark">—</td>
+                        <td class="{{ cell_classes }}">—</td>
                     {% endif %}
                 {% elif step == "Pull Test" %}
                     {% if cell and cell|length > 0 %}
-                        <td class="bg-white text-dark">
+                        <td class="{{ cell_classes }}">
                             {% for item in cell %}
-                            {% if item.quadrant %}
-                                    <strong>{{ item.quadrant }}</strong>
+                                {% set entry_classes = ["pull-test-entry"] %}
+                                {% if item.dca_upload_flag %}
+                                  {% set entry_classes = entry_classes + ["dca-flag-true"] %}
+                                {% else %}
+                                  {% set entry_classes = entry_classes + ["dca-flag-false"] %}
                                 {% endif %}
-                                {% if item.date %} ,&nbsp;
-                                    <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ step|urlencode }}&id={{ item.id|urlencode }}"
-                                    class="text-black text-decoration-underline">
-                                       {{ item.date }}
-                                    </a>
-                                {% endif %}
-                                {% if not loop.last %}<br>{% endif %}
+                                {% set entry_class_str = entry_classes | join(" ") %}
+                                <div class="{{ entry_class_str }}">
+                                    {% if item.quadrant %}
+                                        <strong>{{ item.quadrant }}</strong>
+                                    {% endif %}
+                                    {% if item.date %}
+                                        <span>,&nbsp;</span>
+                                        <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ step|urlencode }}&id={{ item.id|urlencode }}"
+                                           class="text-black text-decoration-underline">
+                                           {{ item.date }}
+                                        </a>
+                                    {% endif %}
+                                </div>
                             {% endfor %}
                         </td>
                     {% else %}
-                        <td class="bg-white text-dark">—</td>
+                        <td class="{{ cell_classes }}">—</td>
                     {% endif %}
                 {% elif step == "Module Type" %}
                   {% if cell and cell.value %}
-                    <td class="bg-white text-dark">{{ cell.value }}</td>
+                    <td class="{{ cell_classes }}">{{ cell.value }}</td>
                   {% else %}
-                    <td class="bg-white text-dark">—</td>
+                    <td class="{{ cell_classes }}">—</td>
                   {% endif %}
                 {% else %}
                   {% if cell and cell.date %}
-                    <td class="bg-white text-dark">
+                    <td class="{{ cell_classes }}">
                       <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ step|urlencode }}&module_id={{ cell.module_id|urlencode }}"
                          class="text-black text-decoration-underline">
                         {{ cell.date }}
                       </a>
                     </td>
                   {% else %}
-                    <td class="bg-white text-dark">—</td>
+                    <td class="{{ cell_classes }}">—</td>
                   {% endif %}
-                {% endif %}
+              {% endif %}
 
               {% endfor %}
+              {% set latest = latest_comments.get(module) %}
+              <td class="text-start bg-white col-latest">
+                {% if latest %}
+                  {% if latest.process %}<strong>{{ latest.process }}:</strong> {% endif %}
+                  {{ latest.comment or '—' }}
+                {% else %}
+                  —
+                {% endif %}
+              </td>
             </tr>
           {% endfor %}
         </tbody>

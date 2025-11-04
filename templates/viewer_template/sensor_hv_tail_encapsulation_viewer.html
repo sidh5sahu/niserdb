@@ -45,6 +45,11 @@
 
                   <!-- Middle Content -->
                   <div class="tile-content">
+                    {% if encap.module_id %}
+                      <p><h4>Module ID:</strong>
+                        <a href="{{ url_for('module_summary', module_id=encap.module_id) }}">{{ encap.module_id }}</a></h4>
+                      </p>
+                    {% endif %}
                       <p><strong>ID:</strong> {{ encap.test_id  }}</p>
                       <p><strong>User Name:</strong> {{ encap.username }}</p>
                       <p><strong>Working Datetime:</strong> {{ encap.working_datetime }}</p>
@@ -60,6 +65,7 @@
 
                 <!-- Right side content -->
                 <div class="tile-content">
+
                     <div class="button-column d-grid gap-2">
                         <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=encap.test_id) }}"
                            class="btn btn-primary w-100">

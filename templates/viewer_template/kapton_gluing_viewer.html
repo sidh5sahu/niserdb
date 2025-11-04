@@ -46,6 +46,13 @@
 
                     <!-- Middle Content -->
                     <div class="tile-content">
+                        {% if test.module_id %}
+                          <p><h4>Module ID:</strong>
+                            <a href="{{ url_for('module_summary', module_id=test.module_id) }}">
+                              {{ test.module_id }}
+                            </a></h4>
+                          </p>
+                        {% endif %}
                         <p><strong>Jig Name:</strong> {{ test.jig_name }}</p>
                         <p><strong>User Name:</strong> {{ test.username }}</p>
                         <p><strong>Station Name:</strong> {{ test.station_name }}</p>
@@ -62,6 +69,7 @@
 
                     <!-- Right side content -->
                     <div class="tile-content">
+
                         <div class="button-column d-grid gap-2">
                             <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=test.id) }}"
                                class="btn btn-primary w-100">
