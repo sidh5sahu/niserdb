@@ -237,6 +237,7 @@ def get_dict_sensor_gluing_form(form):
         "module_spacing": form.module_spacing.data,
         "cooling_point": int(form.cooling_point.data),
         "jig_id": form.jig_id.data,
+        "module_carrier_id": form.module_carrier_id.data,
         "station_id": int(form.station_id.data),
         "part_A_batch_no": form.part_A_batch_no.data,
         "part_B_batch_no": form.part_B_batch_no.data,

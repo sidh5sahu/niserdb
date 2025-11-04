@@ -388,6 +388,7 @@ def save_sens_gluing(data_dict):
         stump_bridge_seh_id=int(data_dict.get("stump_bridge_seh_id")),  # Convert to int
         stump_bridge_gb_id=int(data_dict.get("stump_bridge_gb_id")),  # Convert to int
         jig_id=int(data_dict.get("jig_id")),  # Convert to int
+        module_carrier_id=int(data_dict.get("module_carrier_id")),  # Convert to int
         station_id=int(data_dict.get("station_id")),  # Convert to int
         glue_part_A_id=int(data_dict.get("part_A_batch_no")),  # Convert to int
         glue_part_B_id=int(data_dict.get("part_B_batch_no")),  # Convert to int

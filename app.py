@@ -1259,11 +1259,15 @@ def add_data():
         form.stump_bridge_gb_id.choices = [(0, None)] + get_field_values_with_id(
             StumpBridgeTable, "stump_bridge_id"
         )
+        form.module_carrier_id.choices = get_field_values_with_id(
+            ModuleCarrierTable, "module_carrier_id"
+        )
         form.station_id.choices = get_station_info()
         if form.validate_on_submit():
             dict_sensor_gluing_data = get_dict_sensor_gluing_form(form)
 
             if dict_sensor_gluing_data:  # i.e dict_sensor_gluing_data is not empty
+                #print(dict_sensor_gluing_data)
                 save_sens_gluing(dict_sensor_gluing_data)
                 return redirect(
                     url_for("workflow_viewer_route", workflow_name="Sensor Gluing")
