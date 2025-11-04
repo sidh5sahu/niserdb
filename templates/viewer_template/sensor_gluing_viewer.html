@@ -89,6 +89,10 @@
                       <p><strong>Jig Name:</strong> {{ test.jig_name }}</p>
                         <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
                       <p><strong>User Name:</strong> {{ test.username }}</p>
+                      <p><strong>Module Carrier:</strong>
+                      <span class="{% if not test.module_carrier_id %}text-light-gray{% endif %}">
+                          {{ test.module_carrier_id }}</p>
+                      </span>
                       <p><strong>Station Name:</strong> {{ test.station_name }}</p>
                       <p><strong>Working Date:</strong> {{ test.working_datetime }}</p>
 
