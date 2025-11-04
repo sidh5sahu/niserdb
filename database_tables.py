@@ -408,6 +408,7 @@ class ModuleCarrierTable(db.Model):
     )
     # -------------------- Child Tables --------------------------------
     hybrid_gluing = relationship("HybridGluingTable", back_populates="module_carrier")
+    sensor_gluing = relationship("SensorGluingTable", back_populates="module_carrier")
 
 
 class SensorTable(db.Model):
@@ -1329,6 +1330,12 @@ class SensorGluingTable(db.Model):
     station_id: Mapped[int] = mapped_column(
         ForeignKey("StationTable.id"), nullable=False
     )
+
+    module_carrier_id: Mapped[int] = mapped_column(
+        ForeignKey("ModuleCarrierTable.id"), nullable=False
+    )
+    module_carrier = relationship("ModuleCarrierTable", back_populates="sensor_gluing")
+
     station = relationship("StationTable", back_populates="sensor_gluing")
     # ------------------------------ Child Tables -----------------------------
     needle_metrology = relationship(
