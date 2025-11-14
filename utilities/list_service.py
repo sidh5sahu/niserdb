@@ -2,6 +2,8 @@ from database_tables import db, StationTable
 from sqlalchemy import inspect
 from sqlalchemy.orm import aliased, relationship
 
+def filter_tuple_list(tuple_list, filter_value):
+    return [(x,y) for x,y in tuple_list if filter_value in y.lower()]
 
 def sort_by_alphabetical_order(list_of_tuples):
     return sorted(list_of_tuples, key=lambda x: x[1])
