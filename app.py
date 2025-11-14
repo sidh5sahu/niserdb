@@ -1098,7 +1098,7 @@ def add_data():
                     "workflow_viewer_route", workflow_name="Sensor HV Tail Pull Test"
                 )
             )
-        
+
     elif workflow_name == "Sensor HV Tail Encapsulation":
         form = SensorHVTailEncapsulationForm()
         sensor_hv_tail_fks = [
@@ -1281,12 +1281,15 @@ def add_data():
 
     elif workflow_name == "Needle Metrology":
         form = NeedleMetrologyForm()
-        form.module_id.choices = get_field_values_with_id(
+        sensor_gluing_module_id_fks = get_field_values_with_id(
             SensorGluingTable, "module_id"
         )
+        hybrid_gluing_module_list = get_field_array(
+                HybridGluingTable, "module_id"
+        )
+        form.module_id.choices = [(x,y) for (x,y) in sensor_gluing_module_id_fks if y not in hybrid_gluing_module_list]
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
         form.station_id.choices = get_station_info()
-        # form.module_id.choices = [(module.module_id, module.module_id) for module in module_ids]
         if form.validate_on_submit():
             data_needle_form = get_dict_needle_metrology(form)
             print(data_needle_form)
