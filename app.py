@@ -1062,12 +1062,12 @@ def add_data():
         form.sensor_id.choices = get_field_values_by_given_ids(
             SensorTable, sensor_pks_selected, "sensor_id"
         )
-        form.jig_id.choices = get_field_values_with_id(JigTable, "name")
+        form.jig_id.choices = filter_tuple_list(get_field_values_with_id(JigTable, "name"), "wbtf")
         form.bond_wire_id.choices = get_field_values_with_id(BondWireTable, "spool_id")
         form.wire_bonder_wedge_tool_id.choices = get_field_values_with_id(
             WireBonderWedgeToolTable, "wedge_tool_id"
         )
-        form.station_id.choices = get_station_info()
+        form.station_id.choices = filter_tuple_list(get_station_info(),"wire_bonder")
 
         if form.validate_on_submit():
             data_dict = get_dict_sensor_hv_tail_bonding_form(form)
