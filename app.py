@@ -166,6 +166,7 @@ from utilities.save_dict_to_db import (
     save_burnin_test_data,
 )
 from utilities.list_service import (
+    filter_tuple_list,
     get_station_info,
     get_field_array,
     get_field_values_with_constraint,
@@ -974,7 +975,7 @@ def add_data():
                 valid_module_carrier_ids=valid_module_carrier_ids,
                 breadcrumbs=breadcrumbs,
                 select_material="Jig",
-                station_names=get_station_info(),
+                station_names= filter_tuple_list(get_station_info(), "assembly_table") + filter_tuple_list(get_station_info(), "no_station")[1:]
             )
     elif workflow_name == "Visual Inspection":
         return render_template("visual_type.html", breadcrumbs=breadcrumbs)

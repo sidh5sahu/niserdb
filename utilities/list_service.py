@@ -3,7 +3,7 @@ from sqlalchemy import inspect
 from sqlalchemy.orm import aliased, relationship
 
 def filter_tuple_list(tuple_list, filter_value):
-    return [(x,y) for x,y in tuple_list if filter_value in y.lower()]
+    return [(x,y) for x,y in tuple_list if x == "" or filter_value in y.lower()]
 
 
 def sort_by_alphabetical_order(tuple_list):
