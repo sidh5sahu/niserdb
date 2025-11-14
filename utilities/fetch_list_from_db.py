@@ -18,7 +18,7 @@ def sort_list_of_tuple_by_module_number(list_of_tuples):
     )
 
 # requires only module_name
-def sort_modules_by_number(modules):
+def sort_list_by_module_number(modules):
     return sorted(
         modules,
         key=lambda x: (

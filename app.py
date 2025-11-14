@@ -175,7 +175,7 @@ from utilities.fetch_list_from_db import (
     get_table_data_dict_with_parent,
     get_field_values_by_given_ids,
     sort_list_of_tuple_by_module_number,
-    sort_modules_by_number,
+    sort_list_by_module_number,
 )
 from utilities.save_files import save_multi_files
 from utilities.dca_upload import is_success
@@ -682,7 +682,7 @@ def module_enotes():
         if module_key not in module_options:
             module_options.append(module_key)
 
-    module_options = sort_modules_by_number(module_options)
+    module_options = sort_list_by_module_number(module_options)
 
     if selected_module:
         module_keys = [selected_module]
@@ -2760,7 +2760,7 @@ def module_pipeline():
         if prefix:
             module_prefixes.add(prefix)
 
-    sorted_modules = sort_modules_by_number(list(data.keys()))
+    sorted_modules = sort_list_by_module_number(list(data.keys()))
     sorted_data = {module: data[module] for module in sorted_modules}
 
     module_display_map = {}
