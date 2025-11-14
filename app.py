@@ -175,7 +175,7 @@ from utilities.fetch_list_from_db import (
     get_table_data_dict_with_parent,
     get_field_values_by_given_ids,
     sort_by_module_number,
-    sort_modules_by_number
+    sort_modules_by_number,
 )
 from utilities.save_files import save_multi_files
 from utilities.dca_upload import is_success
@@ -1098,7 +1098,7 @@ def add_data():
                     "workflow_viewer_route", workflow_name="Sensor HV Tail Pull Test"
                 )
             )
-        
+
     elif workflow_name == "Sensor HV Tail Encapsulation":
         form = SensorHVTailEncapsulationForm()
         sensor_hv_tail_fks = [
@@ -1267,7 +1267,7 @@ def add_data():
             dict_sensor_gluing_data = get_dict_sensor_gluing_form(form)
 
             if dict_sensor_gluing_data:  # i.e dict_sensor_gluing_data is not empty
-                #print(dict_sensor_gluing_data)
+                # print(dict_sensor_gluing_data)
                 save_sens_gluing(dict_sensor_gluing_data)
                 return redirect(
                     url_for("workflow_viewer_route", workflow_name="Sensor Gluing")
@@ -1281,12 +1281,17 @@ def add_data():
 
     elif workflow_name == "Needle Metrology":
         form = NeedleMetrologyForm()
-        form.module_id.choices = get_field_values_with_id(
+        sensor_gluing_module_id_fks = get_field_values_with_id(
             SensorGluingTable, "module_id"
         )
+        hybrid_gluing_module_list = get_field_array(HybridGluingTable, "module_id")
+        form.module_id.choices = [
+            (x, y)
+            for (x, y) in sensor_gluing_module_id_fks
+            if y not in hybrid_gluing_module_list
+        ]
         form.jig_id.choices = get_field_values_with_id(JigTable, "name")
         form.station_id.choices = get_station_info()
-        # form.module_id.choices = [(module.module_id, module.module_id) for module in module_ids]
         if form.validate_on_submit():
             data_needle_form = get_dict_needle_metrology(form)
             print(data_needle_form)
@@ -1741,9 +1746,8 @@ def add_data():
             station_names=get_station_info(),
         )
     select2_fields = [
-    name for name, field in form._fields.items()
-    if field.type == "SelectField"
-]
+        name for name, field in form._fields.items() if field.type == "SelectField"
+    ]
     print("select2 fields:", select2_fields)
 
     return render_template(
@@ -1751,7 +1755,9 @@ def add_data():
         form=form,
         process_name=workflow_name,
         breadcrumbs=breadcrumbs,
-        select2_fields = select2_fields  , getattr = getattr )
+        select2_fields=select2_fields,
+        getattr=getattr,
+    )
 
 
 # < ---------------------- Visual Inspection Part ------------------------------
@@ -2408,7 +2414,9 @@ def module_pipeline():
         "Noise Test GIPHT",
     ]
 
-    def set_dca_status(module_id: str, step_name: str, flag, *, aggregate_with_and=False):
+    def set_dca_status(
+        module_id: str, step_name: str, flag, *, aggregate_with_and=False
+    ):
         if not module_id:
             return
         flag_value = bool(flag)
@@ -2765,9 +2773,7 @@ def module_pipeline():
             if prefix:
                 module_prefixes.add(prefix)
 
-    module_prefix_display = (
-        "2S_18_C_NIS-" if module_prefixes else ""
-    )
+    module_prefix_display = "2S_18_C_NIS-" if module_prefixes else ""
 
     latest_comment_entries = get_module_comments()
     latest_comment_map = {}
