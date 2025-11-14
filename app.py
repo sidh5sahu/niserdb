@@ -165,7 +165,8 @@ from utilities.save_dict_to_db import (
     save_material_receiving_data_to_db,
     save_burnin_test_data,
 )
-from utilities.fetch_list_from_db import (
+from utilities.list_service import (
+    filter_tuple_list,
     get_station_info,
     get_field_array,
     get_field_values_with_constraint,
@@ -174,8 +175,8 @@ from utilities.fetch_list_from_db import (
     get_field_array_with_foreign_id,
     get_table_data_dict_with_parent,
     get_field_values_by_given_ids,
-    sort_by_module_number,
-    sort_modules_by_number,
+    sort_tuple_list_by_module_number,
+    sort_list_by_module_number,
 )
 from utilities.save_files import save_multi_files
 from utilities.dca_upload import is_success
@@ -682,7 +683,7 @@ def module_enotes():
         if module_key not in module_options:
             module_options.append(module_key)
 
-    module_options = sort_modules_by_number(module_options)
+    module_options = sort_list_by_module_number(module_options)
 
     if selected_module:
         module_keys = [selected_module]
@@ -974,7 +975,8 @@ def add_data():
                 valid_module_carrier_ids=valid_module_carrier_ids,
                 breadcrumbs=breadcrumbs,
                 select_material="Jig",
-                station_names=get_station_info(),
+                station_names=filter_tuple_list(get_station_info(), "assembly_table")
+                + filter_tuple_list(get_station_info(), "no_station")[1:],
             )
     elif workflow_name == "Visual Inspection":
         return render_template("visual_type.html", breadcrumbs=breadcrumbs)
@@ -1001,17 +1003,17 @@ def add_data():
             SensorTable, sensor_pks_selected, "sensor_id"
         )
         # print(get_field_values_by_given_ids(SensorTable,sensor_pks_selected, "sensor_id"))
-        form.kapton_long_strips.choices = get_field_values_with_id(
-            KaptonStripsTable, "kapton_id"
+        form.kapton_long_strips.choices = filter_tuple_list(
+            get_field_values_with_id(KaptonStripsTable, "kapton_id"), "kapton_long"
         )
-        form.kapton_short_strips.choices = get_field_values_with_id(
-            KaptonStripsTable, "kapton_id"
+        form.kapton_short_strips.choices = filter_tuple_list(
+            get_field_values_with_id(KaptonStripsTable, "kapton_id"), "kapton_short"
         )
-        form.part_A_batch_no.choices = get_field_values_with_id(
-            GlueTable, "glue_batch_id"
+        form.part_A_batch_no.choices = filter_tuple_list(
+            get_field_values_with_id(GlueTable, "glue_batch_id"), "601lv_part_a"
         )
-        form.part_B_batch_no.choices = get_field_values_with_id(
-            GlueTable, "glue_batch_id"
+        form.part_B_batch_no.choices = filter_tuple_list(
+            get_field_values_with_id(GlueTable, "glue_batch_id"), "601lv_part_b"
         )
         form.sensor_position.choices = [
             ("", "---"),
@@ -1024,8 +1026,10 @@ def add_data():
             ("Not Rotated", "Not Rotated"),
         ]
         form.cooling_point.choices = [5, 6]
-        form.jig_id.choices = get_field_values_with_id(JigTable, "name")
-        form.station.choices = get_station_info()
+        form.jig_id.choices = filter_tuple_list(
+            get_field_values_with_id(JigTable, "name"), "sgf"
+        )
+        form.station.choices = filter_tuple_list(get_station_info(), "glue_dispensor")
 
         if form.validate_on_submit():
             data_dict = get_dict_kapton_gluing_form(form)
@@ -1714,9 +1718,9 @@ def add_data():
     elif workflow_name == "Module Additional Comment":
         form = ModuleAdditionalCommentForm()
         sensor_gluing_ids = get_field_values_with_id(SensorGluingTable, "module_id")
-        form.sensor_gluing_id.choices = [("", "---")] + sort_by_module_number(
-            sensor_gluing_ids[1:]
-        )
+        form.sensor_gluing_id.choices = [
+            ("", "---")
+        ] + sort_tuple_list_by_module_number(sensor_gluing_ids[1:])
 
         if form.validate_on_submit():
             data_dict = get_module_additional_comment_form_data(form)
@@ -2760,7 +2764,7 @@ def module_pipeline():
         if prefix:
             module_prefixes.add(prefix)
 
-    sorted_modules = sort_modules_by_number(list(data.keys()))
+    sorted_modules = sort_list_by_module_number(list(data.keys()))
     sorted_data = {module: data[module] for module in sorted_modules}
 
     module_display_map = {}
