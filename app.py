@@ -174,7 +174,7 @@ from utilities.list_service import (
     get_field_array_with_foreign_id,
     get_table_data_dict_with_parent,
     get_field_values_by_given_ids,
-    sort_list_of_tuple_by_module_number,
+    sort_tuple_list_by_module_number,
     sort_list_by_module_number,
 )
 from utilities.save_files import save_multi_files
@@ -1714,7 +1714,7 @@ def add_data():
     elif workflow_name == "Module Additional Comment":
         form = ModuleAdditionalCommentForm()
         sensor_gluing_ids = get_field_values_with_id(SensorGluingTable, "module_id")
-        form.sensor_gluing_id.choices = [("", "---")] + sort_list_of_tuple_by_module_number(
+        form.sensor_gluing_id.choices = [("", "---")] + sort_tuple_list_by_module_number(
             sensor_gluing_ids[1:]
         )
 

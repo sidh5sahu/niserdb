@@ -5,14 +5,15 @@ from sqlalchemy.orm import aliased, relationship
 def filter_tuple_list(tuple_list, filter_value):
     return [(x,y) for x,y in tuple_list if filter_value in y.lower()]
 
-def sort_by_alphabetical_order(list_of_tuples):
-    return sorted(list_of_tuples, key=lambda x: x[1])
+
+def sort_by_alphabetical_order(tuple_list):
+    return sorted(tuple_list, key=lambda x: x[1])
 
 
 # requires tuple of [(id, module_name)]
-def sort_list_of_tuple_by_module_number(list_of_tuples):
+def sort_tuple_list_by_module_number(tuple_list):
     return sorted(
-        list_of_tuples,
+        tuple_list,
         key=lambda x: (  # sort x[1] on basis of x[1].split('-')[-1] and make it reversed
             int(x[1].split("-")[-1]) if x[1].split("-")[-1].isdigit() else -1
         ),
