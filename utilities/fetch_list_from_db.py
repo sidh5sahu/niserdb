@@ -8,7 +8,7 @@ def sort_by_alphabetical_order(list_of_tuples):
 
 
 # requires tuple of [(id, module_name)]
-def sort_by_module_number(list_of_tuples):
+def sort_list_of_tuple_by_module_number(list_of_tuples):
     return sorted(
         list_of_tuples,
         key=lambda x: (  # sort x[1] on basis of x[1].split('-')[-1] and make it reversed
