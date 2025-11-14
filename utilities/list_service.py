@@ -2,8 +2,9 @@ from database_tables import db, StationTable
 from sqlalchemy import inspect
 from sqlalchemy.orm import aliased, relationship
 
+
 def filter_tuple_list(tuple_list, filter_value):
-    return [(x,y) for x,y in tuple_list if x == "" or filter_value in y.lower()]
+    return [(x, y) for x, y in tuple_list if x == "" or filter_value in y.lower()]
 
 
 def sort_by_alphabetical_order(tuple_list):
@@ -20,15 +21,15 @@ def sort_tuple_list_by_module_number(tuple_list):
         reverse=True,
     )
 
+
 # requires only module_name
 def sort_list_by_module_number(modules):
     return sorted(
         modules,
-        key=lambda x: (
-            int(x.split("-")[-1]) if x.split("-")[-1].isdigit() else -1
-        ),
+        key=lambda x: (int(x.split("-")[-1]) if x.split("-")[-1].isdigit() else -1),
         reverse=True,
     )
+
 
 def get_station_info():
     stations = db.session.query(StationTable.id, StationTable.station_name).all()
