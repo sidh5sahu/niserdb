@@ -165,7 +165,7 @@ from utilities.save_dict_to_db import (
     save_material_receiving_data_to_db,
     save_burnin_test_data,
 )
-from utilities.fetch_list_from_db import (
+from utilities.list_service import (
     get_station_info,
     get_field_array,
     get_field_values_with_constraint,
