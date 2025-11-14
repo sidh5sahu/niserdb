@@ -975,7 +975,8 @@ def add_data():
                 valid_module_carrier_ids=valid_module_carrier_ids,
                 breadcrumbs=breadcrumbs,
                 select_material="Jig",
-                station_names= filter_tuple_list(get_station_info(), "assembly_table") + filter_tuple_list(get_station_info(), "no_station")[1:]
+                station_names=filter_tuple_list(get_station_info(), "assembly_table")
+                + filter_tuple_list(get_station_info(), "no_station")[1:],
             )
     elif workflow_name == "Visual Inspection":
         return render_template("visual_type.html", breadcrumbs=breadcrumbs)
@@ -1003,24 +1004,16 @@ def add_data():
         )
         # print(get_field_values_by_given_ids(SensorTable,sensor_pks_selected, "sensor_id"))
         form.kapton_long_strips.choices = filter_tuple_list(
-            get_field_values_with_id(
-            KaptonStripsTable, "kapton_id"
-            ), "kapton_long"
+            get_field_values_with_id(KaptonStripsTable, "kapton_id"), "kapton_long"
         )
         form.kapton_short_strips.choices = filter_tuple_list(
-            get_field_values_with_id(
-            KaptonStripsTable, "kapton_id"
-            ), "kapton_short"
+            get_field_values_with_id(KaptonStripsTable, "kapton_id"), "kapton_short"
         )
         form.part_A_batch_no.choices = filter_tuple_list(
-            get_field_values_with_id(
-            GlueTable, "glue_batch_id"
-            ), "601lv_part_a"
+            get_field_values_with_id(GlueTable, "glue_batch_id"), "601lv_part_a"
         )
         form.part_B_batch_no.choices = filter_tuple_list(
-            get_field_values_with_id(
-            GlueTable, "glue_batch_id"
-            ), "601lv_part_b"
+            get_field_values_with_id(GlueTable, "glue_batch_id"), "601lv_part_b"
         )
         form.sensor_position.choices = [
             ("", "---"),
@@ -1036,9 +1029,7 @@ def add_data():
         form.jig_id.choices = filter_tuple_list(
             get_field_values_with_id(JigTable, "name"), "sgf"
         )
-        form.station.choices = filter_tuple_list(
-            get_station_info(), "glue_dispensor"
-        )
+        form.station.choices = filter_tuple_list(get_station_info(), "glue_dispensor")
 
         if form.validate_on_submit():
             data_dict = get_dict_kapton_gluing_form(form)
@@ -1727,9 +1718,9 @@ def add_data():
     elif workflow_name == "Module Additional Comment":
         form = ModuleAdditionalCommentForm()
         sensor_gluing_ids = get_field_values_with_id(SensorGluingTable, "module_id")
-        form.sensor_gluing_id.choices = [("", "---")] + sort_tuple_list_by_module_number(
-            sensor_gluing_ids[1:]
-        )
+        form.sensor_gluing_id.choices = [
+            ("", "---")
+        ] + sort_tuple_list_by_module_number(sensor_gluing_ids[1:])
 
         if form.validate_on_submit():
             data_dict = get_module_additional_comment_form_data(form)
