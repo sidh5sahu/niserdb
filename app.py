@@ -1002,17 +1002,25 @@ def add_data():
             SensorTable, sensor_pks_selected, "sensor_id"
         )
         # print(get_field_values_by_given_ids(SensorTable,sensor_pks_selected, "sensor_id"))
-        form.kapton_long_strips.choices = get_field_values_with_id(
+        form.kapton_long_strips.choices = filter_tuple_list(
+            get_field_values_with_id(
             KaptonStripsTable, "kapton_id"
+            ), "kapton_long"
         )
-        form.kapton_short_strips.choices = get_field_values_with_id(
+        form.kapton_short_strips.choices = filter_tuple_list(
+            get_field_values_with_id(
             KaptonStripsTable, "kapton_id"
+            ), "kapton_short"
         )
-        form.part_A_batch_no.choices = get_field_values_with_id(
+        form.part_A_batch_no.choices = filter_tuple_list(
+            get_field_values_with_id(
             GlueTable, "glue_batch_id"
+            ), "601lv_part_a"
         )
-        form.part_B_batch_no.choices = get_field_values_with_id(
+        form.part_B_batch_no.choices = filter_tuple_list(
+            get_field_values_with_id(
             GlueTable, "glue_batch_id"
+            ), "601lv_part_b"
         )
         form.sensor_position.choices = [
             ("", "---"),
@@ -1025,8 +1033,12 @@ def add_data():
             ("Not Rotated", "Not Rotated"),
         ]
         form.cooling_point.choices = [5, 6]
-        form.jig_id.choices = get_field_values_with_id(JigTable, "name")
-        form.station.choices = get_station_info()
+        form.jig_id.choices = filter_tuple_list(
+            get_field_values_with_id(JigTable, "name"), "sgf"
+        )
+        form.station.choices = filter_tuple_list(
+            get_station_info(), "glue_dispensor"
+        )
 
         if form.validate_on_submit():
             data_dict = get_dict_kapton_gluing_form(form)
