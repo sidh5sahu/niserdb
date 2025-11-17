@@ -1126,14 +1126,14 @@ def add_data():
         form.sensor_id.choices = get_field_values_by_given_ids(
             SensorTable, sensor_pks_selected, "sensor_id"
         )
-        form.jig_id.choices = get_field_values_with_id(JigTable, "name")
-        form.glue_part_A_id.choices = get_field_values_with_id(
-            GlueTable, "glue_batch_id"
+        form.jig_id.choices = filter_tuple_list(get_field_values_with_id(JigTable, "name"), "wbtf")
+        form.glue_part_A_id.choices = filter_tuple_list(get_field_values_with_id(
+            GlueTable, "glue_batch_id"), "sylgard_186_part_a"
         )
-        form.glue_part_B_id.choices = get_field_values_with_id(
-            GlueTable, "glue_batch_id"
+        form.glue_part_B_id.choices = filter_tuple_list(get_field_values_with_id(
+            GlueTable, "glue_batch_id"), "sylgard_186_part_b"
         )
-        form.station_id.choices = get_station_info()
+        form.station_id.choices = filter_tuple_list(get_station_info(), "glue_dispensor")
         if form.validate_on_submit():
             data_dict = get_dict_sensor_hv_tail_encapsulation_form(form)
             save_sensor_hv_tail_encapsulation_data(data_dict)
