@@ -1391,7 +1391,7 @@ def add_data():
         form.skeleton_id.choices = get_field_values_by_given_ids(
             SkeletonTable, selected_skeleton_pks, "skeleton_id"
         )
-        form.station_id.choices = get_station_info()
+        form.station_id.choices = filter_tuple_list(get_station_info(), "system_test")
         if form.validate_on_submit():
             skeleton_test_dict = get_skeleton_test_form_data(form)
             print(skeleton_test_dict)
@@ -1428,14 +1428,14 @@ def add_data():
         form.skeleton_id.choices = get_field_values_with_id(
             SkeletonTable, "skeleton_id"
         )
-        form.part_A_batch_no.choices = get_field_values_with_id(
-            GlueTable, "glue_batch_id"
+        form.part_A_batch_no.choices = filter_tuple_list(get_field_values_with_id(
+            GlueTable, "glue_batch_id"), "polytec_tc437_part_a"
         )
-        form.part_B_batch_no.choices = get_field_values_with_id(
-            GlueTable, "glue_batch_id"
+        form.part_B_batch_no.choices = filter_tuple_list(get_field_values_with_id(
+            GlueTable, "glue_batch_id"), "polytec_tc437_part_b"
         )
-        form.station_id.choices = get_station_info()
-        form.jig_id.choices = get_field_values_with_id(JigTable, "name")
+        form.station_id.choices = filter_tuple_list(get_station_info(),"center_assembly")
+        form.jig_id.choices = filter_tuple_list(get_field_values_with_id(JigTable, "name"), "nis_hgf")
         form.module_carrier_id.choices = get_field_values_with_id(
             ModuleCarrierTable, "module_carrier_id"
         )
@@ -1480,14 +1480,14 @@ def add_data():
         form.hybrid_gluing_id.choices = get_field_values_by_given_ids(
             HybridGluingTable, selected_module_keys, "module_id"
         )
-        form.glue_part_A_id.choices = get_field_values_with_id(
-            GlueTable, "glue_batch_id"
+        form.glue_part_A_id.choices = filter_tuple_list(get_field_values_with_id(
+            GlueTable, "glue_batch_id"), "sylgard_186_part_a"
         )
-        form.glue_part_B_id.choices = get_field_values_with_id(
-            GlueTable, "glue_batch_id"
+        form.glue_part_B_id.choices = filter_tuple_list(get_field_values_with_id(
+            GlueTable, "glue_batch_id"), "sylgard_186_part_b"
         )
-        form.jig_id.choices = get_field_values_with_id(JigTable, "name")
-        form.station_id.choices = get_station_info()
+        form.jig_id.choices = filter_tuple_list(get_field_values_with_id(JigTable, "name"), "nis_enf")
+        form.station_id.choices = filter_tuple_list(get_station_info(), "glue_dispensor")
         form.encapsulation_side.choices = ["Top", "Bottom"]
         if form.validate_on_submit():
             module_encapsulation_data_dict = get_module_encapsulation_form_data(form)
@@ -1529,7 +1529,7 @@ def add_data():
             for x in form.module_encapsulation_id.choices
             if x[0] not in module_encapsulation_wbe_completed_id
         ]
-        form.jig_id.choices = get_field_values_with_id(JigTable, "name")
+        form.jig_id.choices = filter_tuple_list(get_field_values_with_id(JigTable, "name"), "enht")
         form.test_side.choices = ["Bottom"]
         form.test_passed.choices = [(0, "Fail"), (1, "Pass")]
         if form.validate_on_submit():
@@ -1573,8 +1573,8 @@ def add_data():
         form.hybrid_gluing_id.choices = get_field_values_by_given_ids(
             HybridGluingTable, selected_module_keys, "module_id"
         )
-        form.station_id.choices = get_station_info()
-        form.jig_id.choices = get_field_values_with_id(JigTable, "name")
+        form.station_id.choices = filter_tuple_list(get_station_info(),"pull_test")
+        form.jig_id.choices = filter_tuple_list(get_field_values_with_id(JigTable, "name"),"nis_wbf")
         form.quadrant.choices = ["Bottom Left", "Bottom Right", "Top Left", "Top Right"]
         if form.validate_on_submit():
             pull_test_data_dict = get_pull_test_form_data(form)
@@ -1604,9 +1604,9 @@ def add_data():
         form.hybrid_gluing_id.choices = get_field_values_by_given_ids(
             HybridGluingTable, selected_module_keys, "module_id"
         )
-        form.station_id.choices = get_station_info()
-        form.top_jig_id.choices = get_field_values_with_id(JigTable, "name")
-        form.bottom_jig_id.choices = get_field_values_with_id(JigTable, "name")
+        form.station_id.choices = filter_tuple_list(get_station_info(),"wire_bonder")
+        form.top_jig_id.choices = filter_tuple_list(get_field_values_with_id(JigTable, "name"), "wbf")
+        form.bottom_jig_id.choices = filter_tuple_list(get_field_values_with_id(JigTable, "name"), "wbf")
         form.bond_wire_id.choices = get_field_values_with_id(BondWireTable, "spool_id")
         form.wire_bonder_wedge_tool_id.choices = get_field_values_with_id(
             WireBonderWedgeToolTable, "wedge_tool_id"
@@ -1627,7 +1627,7 @@ def add_data():
         form.hybrid_gluing_id.choices = get_field_values_with_id(
             HybridGluingTable, "module_id"
         )
-        form.station_id.choices = get_station_info()
+        form.station_id.choices = filter_tuple_list(get_station_info(), "system_test")
         form.run_type.choices = ["", "mod_bonded", "mod_final", "mod_finalCold"]
         form.test_type.choices = [
             "",
