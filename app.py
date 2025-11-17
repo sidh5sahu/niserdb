@@ -1237,13 +1237,13 @@ def add_data():
             pk for pk in sensor_hv_tail_encaps_fks if pk not in sensor_gluing_fks
         ]
         form = SensorGluing()
-        form.part_A_batch_no.choices = get_field_values_with_id(
-            GlueTable, "glue_batch_id"
+        form.part_A_batch_no.choices = filter_tuple_list(get_field_values_with_id(
+            GlueTable, "glue_batch_id"), "polytec_tc437_part_a"
         )
-        form.part_B_batch_no.choices = get_field_values_with_id(
-            GlueTable, "glue_batch_id"
+        form.part_B_batch_no.choices = filter_tuple_list(get_field_values_with_id(
+            GlueTable, "glue_batch_id"), "polytec_tc437_part_b"
         )
-        form.jig_id.choices = get_field_values_with_id(JigTable, "name")
+        form.jig_id.choices = filter_tuple_list(get_field_values_with_id(JigTable, "name"),"nis_sgf")
         form.top_sensor_id.choices = get_field_values_by_given_ids(
             SensorTable, sensor_pks_selected, "sensor_id"
         )
@@ -1266,7 +1266,7 @@ def add_data():
         form.module_carrier_id.choices = get_field_values_with_id(
             ModuleCarrierTable, "module_carrier_id"
         )
-        form.station_id.choices = get_station_info()
+        form.station_id.choices = filter_tuple_list(get_station_info(), "center_assembly")
         if form.validate_on_submit():
             dict_sensor_gluing_data = get_dict_sensor_gluing_form(form)
 
