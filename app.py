@@ -1294,8 +1294,8 @@ def add_data():
             for (x, y) in sensor_gluing_module_id_fks
             if y not in hybrid_gluing_module_list
         ]
-        form.jig_id.choices = get_field_values_with_id(JigTable, "name")
-        form.station_id.choices = get_station_info()
+        form.jig_id.choices = filter_tuple_list(get_field_values_with_id(JigTable, "name"),"nis_nmf")
+        form.station_id.choices = filter_tuple_list(get_station_info(), "mitutoyo")
         if form.validate_on_submit():
             data_needle_form = get_dict_needle_metrology(form)
             print(data_needle_form)
@@ -1356,9 +1356,9 @@ def add_data():
             if y not in ground_balancer_already_attached
         ]
 
-        form.carrier_id.choices = get_field_values_with_id(JigTable, "name")
-        form.bending_tool_seh_id.choices = get_field_values_with_id(JigTable, "name")
-        form.bending_tool_gb_id.choices = get_field_values_with_id(JigTable, "name")
+        form.carrier_id.choices = filter_tuple_list(get_field_values_with_id(JigTable, "name"),"nis_skcf")
+        form.bending_tool_seh_id.choices = filter_tuple_list(get_field_values_with_id(JigTable, "name"), "nis_sehbt")
+        form.bending_tool_gb_id.choices = filter_tuple_list(get_field_values_with_id(JigTable, "name"), "nis_gbbt")
         if form.validate_on_submit():
             skeleton_dict = get_skeleton_form_data(form)
             print(skeleton_dict)
