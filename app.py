@@ -1164,7 +1164,7 @@ def add_data():
         form.sensor_id.choices = get_field_values_by_given_ids(
             SensorTable, sensor_pks_selected, "sensor_id"
         )
-        form.station_id.choices = get_station_info()
+        form.station_id.choices = filter_tuple_list(get_station_info(),"probe_station")
         # form.sensor_id.choices = [(sensor.sensor_id, sensor.sensor_id) for sensor in sensor_ids]
         if form.validate_on_submit():
             dict_hv_data = get_dict_hv_form(form)
@@ -1198,7 +1198,7 @@ def add_data():
             SensorTable, sensor_pks_selected, "sensor_id"
         )
         # form.sensor_id.choices = get_field_values_with_id(SensorHVTailEncapsulationTable, "sensor_id")
-        form.station.choices = get_station_info()
+        form.station.choices = filter_tuple_list(get_station_info(), "probe_station")
         if form.validate_on_submit():
             dict_iv_data = get_dict_iv_form(form)
             save_iv_data(dict_iv_data)
