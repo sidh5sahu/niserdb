@@ -1083,8 +1083,8 @@ def add_data():
     elif workflow_name == "Sensor HV Tail Pull Test":
         form = SensorHVTailPullTestForm()
         form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id")
-        form.station_id.choices = get_station_info()
-        form.jig_id.choices = get_field_values_with_id(JigTable, "name")
+        form.station_id.choices = filter_tuple_list(get_station_info(), "pull_test")
+        form.jig_id.choices = filter_tuple_list(get_field_values_with_id(JigTable, "name"), "wbtf")
         if form.validate_on_submit():
             sensor_hv_tail_pull_test_data_dict = get_sensor_hv_tail_pull_test_form_data(
                 form
