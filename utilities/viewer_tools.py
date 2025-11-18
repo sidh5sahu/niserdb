@@ -2147,31 +2147,6 @@ MODULE_COMMENT_QUERIES = [
         ),
         "module_filter": "sg.module_id = ?",
     },
-    {
-        "process": "Burnin Test",
-        "sql": (
-            "SELECT hg.module_id AS module_id, "
-            "       bt.comment AS comment_text, "
-            "       COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), '') AS recorded_at, "
-            "       COALESCE(u.username, 'Unknown User') AS username, "
-            "       NULL AS sensor_name, "
-            "       NULL AS top_sensor, "
-            "       NULL AS bottom_sensor, "
-            "       NULL AS side, "
-            "       NULL AS quadrant, "
-            "       NULL AS status, "
-            "       NULL AS extra_info "
-            "FROM BurninTestTable bt "
-            "JOIN HybridGluingTable hg ON bt.hybri_gluing_id = hg.id "
-            "LEFT JOIN DateTimeTable d ON bt.date_time_id = d.id "
-            "LEFT JOIN UserTable u ON bt.user_id = u.id "
-            "WHERE bt.valid = 1 "
-            "  AND hg.valid = 1 "
-            "  AND hg.module_id IS NOT NULL "
-            "  AND TRIM(COALESCE(bt.comment, '')) <> ''"
-        ),
-        "module_filter": "hg.module_id = ?",
-    },
 ]
 
 
