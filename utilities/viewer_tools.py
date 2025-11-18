@@ -2147,31 +2147,6 @@ MODULE_COMMENT_QUERIES = [
         ),
         "module_filter": "sg.module_id = ?",
     },
-    {
-        "process": "Burnin Test",
-        "sql": (
-            "SELECT hg.module_id AS module_id, "
-            "       bt.comment AS comment_text, "
-            "       COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), '') AS recorded_at, "
-            "       COALESCE(u.username, 'Unknown User') AS username, "
-            "       NULL AS sensor_name, "
-            "       NULL AS top_sensor, "
-            "       NULL AS bottom_sensor, "
-            "       NULL AS side, "
-            "       NULL AS quadrant, "
-            "       NULL AS status, "
-            "       NULL AS extra_info "
-            "FROM BurninTestTable bt "
-            "JOIN HybridGluingTable hg ON bt.hybri_gluing_id = hg.id "
-            "LEFT JOIN DateTimeTable d ON bt.date_time_id = d.id "
-            "LEFT JOIN UserTable u ON bt.user_id = u.id "
-            "WHERE bt.valid = 1 "
-            "  AND hg.valid = 1 "
-            "  AND hg.module_id IS NOT NULL "
-            "  AND TRIM(COALESCE(bt.comment, '')) <> ''"
-        ),
-        "module_filter": "hg.module_id = ?",
-    },
 ]
 
 
@@ -2272,7 +2247,6 @@ def get_module_process_summary(module_id):
 
     try:
         queries = {
-
             "Kapton Gluing": """
                 SELECT kg.id, d.working_datetime
                 FROM KaptonGluingTable kg
@@ -2282,7 +2256,6 @@ def get_module_process_summary(module_id):
                 LEFT JOIN DateTimeTable d ON kg.date_time_id = d.id
                 WHERE kg.valid = 1 AND sg.module_id = ?
             """,
-
             "Sensor HV Tail Bonding": """
                 SELECT b.id, d.working_datetime
                 FROM SensorHVTailBondingTable b
@@ -2292,7 +2265,6 @@ def get_module_process_summary(module_id):
                 LEFT JOIN DateTimeTable d ON b.date_time_id = d.id
                 WHERE b.valid = 1 AND sg.module_id = ?
             """,
-
             "Sensor HV Tail Encapsulation": """
                 SELECT e.id, d.working_datetime
                 FROM SensorHVTailEncapsulationTable e
@@ -2302,7 +2274,6 @@ def get_module_process_summary(module_id):
                 LEFT JOIN DateTimeTable d ON e.date_time_id = d.id
                 WHERE e.valid = 1 AND sg.module_id = ?
             """,
-
             "Sensor-Kapton HV Isolation Test": """
                 SELECT h.id, d.working_datetime
                 FROM HVTable h
@@ -2312,7 +2283,6 @@ def get_module_process_summary(module_id):
                 LEFT JOIN DateTimeTable d ON h.date_time_id = d.id
                 WHERE h.valid = 1 AND sg.module_id = ?
             """,
-
             "Sensor IV Test": """
                 SELECT i.id, d.working_datetime,s.sensor_id AS sensor_name
                 FROM IVTable i
@@ -2324,14 +2294,12 @@ def get_module_process_summary(module_id):
                     SELECT bottom_sensor_id FROM SensorGluingTable WHERE module_id = ? AND valid = 1
                 )
             """,
-
             "Sensor Gluing": """
                 SELECT sg.id, d.working_datetime
                 FROM SensorGluingTable sg
                 LEFT JOIN DateTimeTable d ON sg.date_time_id = d.id
                 WHERE sg.module_id = ? AND sg.valid = 1
             """,
-
             "Needle Metrology": """
                 SELECT nm.id, d.working_datetime
                 FROM NeedleMetrologyTable nm
@@ -2340,7 +2308,6 @@ def get_module_process_summary(module_id):
                     SELECT id FROM SensorGluingTable WHERE module_id = ? AND valid = 1
                 )
             """,
-
             "Skeleton Preparation": """
                 SELECT sk.id, d.working_datetime
                 FROM SkeletonTable sk
@@ -2362,14 +2329,12 @@ def get_module_process_summary(module_id):
                     )
                 )
             """,
-
             "Hybrid Gluing": """
                 SELECT hg.id, d.working_datetime
                 FROM HybridGluingTable hg
                 LEFT JOIN DateTimeTable d ON hg.date_time_id = d.id
                 WHERE hg.module_id = ? AND hg.valid = 1
             """,
-
             "Pull Test": """
                 SELECT pt.id, d.working_datetime
                 FROM PullTestTable pt
@@ -2378,15 +2343,13 @@ def get_module_process_summary(module_id):
                     SELECT id FROM HybridGluingTable WHERE module_id = ? AND valid = 1
                 )
             """,
-
-                "Wire Bonding": """
+            "Wire Bonding": """
                 SELECT wb.id, d.working_datetime
                 FROM WireBondingTable wb
                 JOIN HybridGluingTable hg ON wb.hybrid_gluing_id = hg.id
                 LEFT JOIN DateTimeTable d ON wb.date_time_id = d.id
                 WHERE wb.valid = 1 AND hg.module_id = ?
             """,
-
             "Module Encapsulation": """
                 SELECT me.id, d.working_datetime
                 FROM ModuleEncapsulationTable me
@@ -2394,7 +2357,6 @@ def get_module_process_summary(module_id):
                 LEFT JOIN DateTimeTable d ON me.date_time_id = d.id
                 WHERE me.valid = 1 AND hg.module_id = ?
             """,
-
             "Module Encapsulation Glue Height Test": """
                 SELECT ght.id, d.working_datetime
                 FROM ModuleEncapsulationGlueHeightTestTable ght
@@ -2403,7 +2365,6 @@ def get_module_process_summary(module_id):
                 LEFT JOIN DateTimeTable d ON ght.date_time_id = d.id
                 WHERE ght.valid = 1 AND me.valid = 1 AND hg.module_id = ?
             """,
-
             "Noise Test GIPHT": """
                 SELECT nt.id, d.working_datetime
                 FROM NoiseTestGIPHTTable nt
@@ -2412,14 +2373,12 @@ def get_module_process_summary(module_id):
                     SELECT id FROM HybridGluingTable WHERE module_id = ? AND valid = 1
                 )
             """,
-
-             "Module Final": """
+            "Module Final": """
                 SELECT mf.id, d.working_datetime
                 FROM ModuleFinalTable mf
                 LEFT JOIN DateTimeTable d ON mf.date_time_id = d.id
                 WHERE mf.valid = 1 AND mf.module_name = ?
             """,
-
             "Module Additional Comment": """
                 SELECT mac.id, d.working_datetime
                 FROM ModuleAdditionalCommentTable mac
@@ -2427,7 +2386,6 @@ def get_module_process_summary(module_id):
                 LEFT JOIN DateTimeTable d ON mac.date_time_id = d.id
                 WHERE mac.valid = 1 AND sg.valid = 1 AND sg.module_id = ?
             """,
-
         }
 
         for process, query in queries.items():
@@ -2502,7 +2460,9 @@ def get_elog_data():
             cur.execute(query)
             rows = cur.fetchall()
             cur.close()
-            return {row[0]: row[1] for row in rows if row and row[0] is not None and row[1]}
+            return {
+                row[0]: row[1] for row in rows if row and row[0] is not None and row[1]
+            }
 
         def build_map_from_helper(helper_func, key_field, value_field):
             try:

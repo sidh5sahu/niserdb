@@ -165,7 +165,8 @@ from utilities.save_dict_to_db import (
     save_material_receiving_data_to_db,
     save_burnin_test_data,
 )
-from utilities.fetch_list_from_db import (
+from utilities.list_service import (
+    filter_tuple_list,
     get_station_info,
     get_field_array,
     get_field_values_with_constraint,
@@ -174,8 +175,8 @@ from utilities.fetch_list_from_db import (
     get_field_array_with_foreign_id,
     get_table_data_dict_with_parent,
     get_field_values_by_given_ids,
-    sort_by_module_number,
-    sort_modules_by_number
+    sort_tuple_list_by_module_number,
+    sort_list_by_module_number,
 )
 from utilities.save_files import save_multi_files
 from utilities.dca_upload import is_success
@@ -682,7 +683,7 @@ def module_enotes():
         if module_key not in module_options:
             module_options.append(module_key)
 
-    module_options = sort_modules_by_number(module_options)
+    module_options = sort_list_by_module_number(module_options)
 
     if selected_module:
         module_keys = [selected_module]
@@ -974,7 +975,8 @@ def add_data():
                 valid_module_carrier_ids=valid_module_carrier_ids,
                 breadcrumbs=breadcrumbs,
                 select_material="Jig",
-                station_names=get_station_info(),
+                station_names=filter_tuple_list(get_station_info(), "assembly_table")
+                + filter_tuple_list(get_station_info(), "no_station")[1:],
             )
     elif workflow_name == "Visual Inspection":
         return render_template("visual_type.html", breadcrumbs=breadcrumbs)
@@ -1001,17 +1003,17 @@ def add_data():
             SensorTable, sensor_pks_selected, "sensor_id"
         )
         # print(get_field_values_by_given_ids(SensorTable,sensor_pks_selected, "sensor_id"))
-        form.kapton_long_strips.choices = get_field_values_with_id(
-            KaptonStripsTable, "kapton_id"
+        form.kapton_long_strips.choices = filter_tuple_list(
+            get_field_values_with_id(KaptonStripsTable, "kapton_id"), "kapton_long"
         )
-        form.kapton_short_strips.choices = get_field_values_with_id(
-            KaptonStripsTable, "kapton_id"
+        form.kapton_short_strips.choices = filter_tuple_list(
+            get_field_values_with_id(KaptonStripsTable, "kapton_id"), "kapton_short"
         )
-        form.part_A_batch_no.choices = get_field_values_with_id(
-            GlueTable, "glue_batch_id"
+        form.part_A_batch_no.choices = filter_tuple_list(
+            get_field_values_with_id(GlueTable, "glue_batch_id"), "601lv_part_a"
         )
-        form.part_B_batch_no.choices = get_field_values_with_id(
-            GlueTable, "glue_batch_id"
+        form.part_B_batch_no.choices = filter_tuple_list(
+            get_field_values_with_id(GlueTable, "glue_batch_id"), "601lv_part_b"
         )
         form.sensor_position.choices = [
             ("", "---"),
@@ -1024,8 +1026,10 @@ def add_data():
             ("Not Rotated", "Not Rotated"),
         ]
         form.cooling_point.choices = [5, 6]
-        form.jig_id.choices = get_field_values_with_id(JigTable, "name")
-        form.station.choices = get_station_info()
+        form.jig_id.choices = filter_tuple_list(
+            get_field_values_with_id(JigTable, "name"), "sgf"
+        )
+        form.station.choices = filter_tuple_list(get_station_info(), "glue_dispensor")
 
         if form.validate_on_submit():
             data_dict = get_dict_kapton_gluing_form(form)
@@ -1058,12 +1062,14 @@ def add_data():
         form.sensor_id.choices = get_field_values_by_given_ids(
             SensorTable, sensor_pks_selected, "sensor_id"
         )
-        form.jig_id.choices = get_field_values_with_id(JigTable, "name")
+        form.jig_id.choices = filter_tuple_list(
+            get_field_values_with_id(JigTable, "name"), "wbtf"
+        )
         form.bond_wire_id.choices = get_field_values_with_id(BondWireTable, "spool_id")
         form.wire_bonder_wedge_tool_id.choices = get_field_values_with_id(
             WireBonderWedgeToolTable, "wedge_tool_id"
         )
-        form.station_id.choices = get_station_info()
+        form.station_id.choices = filter_tuple_list(get_station_info(), "wire_bonder")
 
         if form.validate_on_submit():
             data_dict = get_dict_sensor_hv_tail_bonding_form(form)
@@ -1079,8 +1085,10 @@ def add_data():
     elif workflow_name == "Sensor HV Tail Pull Test":
         form = SensorHVTailPullTestForm()
         form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id")
-        form.station_id.choices = get_station_info()
-        form.jig_id.choices = get_field_values_with_id(JigTable, "name")
+        form.station_id.choices = filter_tuple_list(get_station_info(), "pull_test")
+        form.jig_id.choices = filter_tuple_list(
+            get_field_values_with_id(JigTable, "name"), "wbtf"
+        )
         if form.validate_on_submit():
             sensor_hv_tail_pull_test_data_dict = get_sensor_hv_tail_pull_test_form_data(
                 form
@@ -1098,7 +1106,7 @@ def add_data():
                     "workflow_viewer_route", workflow_name="Sensor HV Tail Pull Test"
                 )
             )
-        
+
     elif workflow_name == "Sensor HV Tail Encapsulation":
         form = SensorHVTailEncapsulationForm()
         sensor_hv_tail_fks = [
@@ -1122,14 +1130,18 @@ def add_data():
         form.sensor_id.choices = get_field_values_by_given_ids(
             SensorTable, sensor_pks_selected, "sensor_id"
         )
-        form.jig_id.choices = get_field_values_with_id(JigTable, "name")
-        form.glue_part_A_id.choices = get_field_values_with_id(
-            GlueTable, "glue_batch_id"
+        form.jig_id.choices = filter_tuple_list(
+            get_field_values_with_id(JigTable, "name"), "wbtf"
         )
-        form.glue_part_B_id.choices = get_field_values_with_id(
-            GlueTable, "glue_batch_id"
+        form.glue_part_A_id.choices = filter_tuple_list(
+            get_field_values_with_id(GlueTable, "glue_batch_id"), "sylgard_186_part_a"
         )
-        form.station_id.choices = get_station_info()
+        form.glue_part_B_id.choices = filter_tuple_list(
+            get_field_values_with_id(GlueTable, "glue_batch_id"), "sylgard_186_part_b"
+        )
+        form.station_id.choices = filter_tuple_list(
+            get_station_info(), "glue_dispensor"
+        )
         if form.validate_on_submit():
             data_dict = get_dict_sensor_hv_tail_encapsulation_form(form)
             save_sensor_hv_tail_encapsulation_data(data_dict)
@@ -1160,7 +1172,7 @@ def add_data():
         form.sensor_id.choices = get_field_values_by_given_ids(
             SensorTable, sensor_pks_selected, "sensor_id"
         )
-        form.station_id.choices = get_station_info()
+        form.station_id.choices = filter_tuple_list(get_station_info(), "probe_station")
         # form.sensor_id.choices = [(sensor.sensor_id, sensor.sensor_id) for sensor in sensor_ids]
         if form.validate_on_submit():
             dict_hv_data = get_dict_hv_form(form)
@@ -1194,7 +1206,7 @@ def add_data():
             SensorTable, sensor_pks_selected, "sensor_id"
         )
         # form.sensor_id.choices = get_field_values_with_id(SensorHVTailEncapsulationTable, "sensor_id")
-        form.station.choices = get_station_info()
+        form.station.choices = filter_tuple_list(get_station_info(), "probe_station")
         if form.validate_on_submit():
             dict_iv_data = get_dict_iv_form(form)
             save_iv_data(dict_iv_data)
@@ -1233,13 +1245,15 @@ def add_data():
             pk for pk in sensor_hv_tail_encaps_fks if pk not in sensor_gluing_fks
         ]
         form = SensorGluing()
-        form.part_A_batch_no.choices = get_field_values_with_id(
-            GlueTable, "glue_batch_id"
+        form.part_A_batch_no.choices = filter_tuple_list(
+            get_field_values_with_id(GlueTable, "glue_batch_id"), "polytec_tc437_part_a"
         )
-        form.part_B_batch_no.choices = get_field_values_with_id(
-            GlueTable, "glue_batch_id"
+        form.part_B_batch_no.choices = filter_tuple_list(
+            get_field_values_with_id(GlueTable, "glue_batch_id"), "polytec_tc437_part_b"
         )
-        form.jig_id.choices = get_field_values_with_id(JigTable, "name")
+        form.jig_id.choices = filter_tuple_list(
+            get_field_values_with_id(JigTable, "name"), "nis_sgf"
+        )
         form.top_sensor_id.choices = get_field_values_by_given_ids(
             SensorTable, sensor_pks_selected, "sensor_id"
         )
@@ -1262,12 +1276,14 @@ def add_data():
         form.module_carrier_id.choices = get_field_values_with_id(
             ModuleCarrierTable, "module_carrier_id"
         )
-        form.station_id.choices = get_station_info()
+        form.station_id.choices = filter_tuple_list(
+            get_station_info(), "center_assembly"
+        )
         if form.validate_on_submit():
             dict_sensor_gluing_data = get_dict_sensor_gluing_form(form)
 
             if dict_sensor_gluing_data:  # i.e dict_sensor_gluing_data is not empty
-                #print(dict_sensor_gluing_data)
+                # print(dict_sensor_gluing_data)
                 save_sens_gluing(dict_sensor_gluing_data)
                 return redirect(
                     url_for("workflow_viewer_route", workflow_name="Sensor Gluing")
@@ -1281,12 +1297,19 @@ def add_data():
 
     elif workflow_name == "Needle Metrology":
         form = NeedleMetrologyForm()
-        form.module_id.choices = get_field_values_with_id(
+        sensor_gluing_module_id_fks = get_field_values_with_id(
             SensorGluingTable, "module_id"
         )
-        form.jig_id.choices = get_field_values_with_id(JigTable, "name")
-        form.station_id.choices = get_station_info()
-        # form.module_id.choices = [(module.module_id, module.module_id) for module in module_ids]
+        hybrid_gluing_module_list = get_field_array(HybridGluingTable, "module_id")
+        form.module_id.choices = [
+            (x, y)
+            for (x, y) in sensor_gluing_module_id_fks
+            if y not in hybrid_gluing_module_list
+        ]
+        form.jig_id.choices = filter_tuple_list(
+            get_field_values_with_id(JigTable, "name"), "nis_nmf"
+        )
+        form.station_id.choices = filter_tuple_list(get_station_info(), "mitutoyo")
         if form.validate_on_submit():
             data_needle_form = get_dict_needle_metrology(form)
             print(data_needle_form)
@@ -1347,9 +1370,15 @@ def add_data():
             if y not in ground_balancer_already_attached
         ]
 
-        form.carrier_id.choices = get_field_values_with_id(JigTable, "name")
-        form.bending_tool_seh_id.choices = get_field_values_with_id(JigTable, "name")
-        form.bending_tool_gb_id.choices = get_field_values_with_id(JigTable, "name")
+        form.carrier_id.choices = filter_tuple_list(
+            get_field_values_with_id(JigTable, "name"), "nis_skcf"
+        )
+        form.bending_tool_seh_id.choices = filter_tuple_list(
+            get_field_values_with_id(JigTable, "name"), "nis_sehbt"
+        )
+        form.bending_tool_gb_id.choices = filter_tuple_list(
+            get_field_values_with_id(JigTable, "name"), "nis_gbbt"
+        )
         if form.validate_on_submit():
             skeleton_dict = get_skeleton_form_data(form)
             print(skeleton_dict)
@@ -1382,7 +1411,7 @@ def add_data():
         form.skeleton_id.choices = get_field_values_by_given_ids(
             SkeletonTable, selected_skeleton_pks, "skeleton_id"
         )
-        form.station_id.choices = get_station_info()
+        form.station_id.choices = filter_tuple_list(get_station_info(), "system_test")
         if form.validate_on_submit():
             skeleton_test_dict = get_skeleton_test_form_data(form)
             print(skeleton_test_dict)
@@ -1419,14 +1448,18 @@ def add_data():
         form.skeleton_id.choices = get_field_values_with_id(
             SkeletonTable, "skeleton_id"
         )
-        form.part_A_batch_no.choices = get_field_values_with_id(
-            GlueTable, "glue_batch_id"
+        form.part_A_batch_no.choices = filter_tuple_list(
+            get_field_values_with_id(GlueTable, "glue_batch_id"), "polytec_tc437_part_a"
         )
-        form.part_B_batch_no.choices = get_field_values_with_id(
-            GlueTable, "glue_batch_id"
+        form.part_B_batch_no.choices = filter_tuple_list(
+            get_field_values_with_id(GlueTable, "glue_batch_id"), "polytec_tc437_part_b"
         )
-        form.station_id.choices = get_station_info()
-        form.jig_id.choices = get_field_values_with_id(JigTable, "name")
+        form.station_id.choices = filter_tuple_list(
+            get_station_info(), "center_assembly"
+        )
+        form.jig_id.choices = filter_tuple_list(
+            get_field_values_with_id(JigTable, "name"), "nis_hgf"
+        )
         form.module_carrier_id.choices = get_field_values_with_id(
             ModuleCarrierTable, "module_carrier_id"
         )
@@ -1471,14 +1504,18 @@ def add_data():
         form.hybrid_gluing_id.choices = get_field_values_by_given_ids(
             HybridGluingTable, selected_module_keys, "module_id"
         )
-        form.glue_part_A_id.choices = get_field_values_with_id(
-            GlueTable, "glue_batch_id"
+        form.glue_part_A_id.choices = filter_tuple_list(
+            get_field_values_with_id(GlueTable, "glue_batch_id"), "sylgard_186_part_a"
         )
-        form.glue_part_B_id.choices = get_field_values_with_id(
-            GlueTable, "glue_batch_id"
+        form.glue_part_B_id.choices = filter_tuple_list(
+            get_field_values_with_id(GlueTable, "glue_batch_id"), "sylgard_186_part_b"
         )
-        form.jig_id.choices = get_field_values_with_id(JigTable, "name")
-        form.station_id.choices = get_station_info()
+        form.jig_id.choices = filter_tuple_list(
+            get_field_values_with_id(JigTable, "name"), "nis_enf"
+        )
+        form.station_id.choices = filter_tuple_list(
+            get_station_info(), "glue_dispensor"
+        )
         form.encapsulation_side.choices = ["Top", "Bottom"]
         if form.validate_on_submit():
             module_encapsulation_data_dict = get_module_encapsulation_form_data(form)
@@ -1520,7 +1557,9 @@ def add_data():
             for x in form.module_encapsulation_id.choices
             if x[0] not in module_encapsulation_wbe_completed_id
         ]
-        form.jig_id.choices = get_field_values_with_id(JigTable, "name")
+        form.jig_id.choices = filter_tuple_list(
+            get_field_values_with_id(JigTable, "name"), "enht"
+        )
         form.test_side.choices = ["Bottom"]
         form.test_passed.choices = [(0, "Fail"), (1, "Pass")]
         if form.validate_on_submit():
@@ -1564,8 +1603,10 @@ def add_data():
         form.hybrid_gluing_id.choices = get_field_values_by_given_ids(
             HybridGluingTable, selected_module_keys, "module_id"
         )
-        form.station_id.choices = get_station_info()
-        form.jig_id.choices = get_field_values_with_id(JigTable, "name")
+        form.station_id.choices = filter_tuple_list(get_station_info(), "pull_test")
+        form.jig_id.choices = filter_tuple_list(
+            get_field_values_with_id(JigTable, "name"), "nis_wbf"
+        )
         form.quadrant.choices = ["Bottom Left", "Bottom Right", "Top Left", "Top Right"]
         if form.validate_on_submit():
             pull_test_data_dict = get_pull_test_form_data(form)
@@ -1595,9 +1636,13 @@ def add_data():
         form.hybrid_gluing_id.choices = get_field_values_by_given_ids(
             HybridGluingTable, selected_module_keys, "module_id"
         )
-        form.station_id.choices = get_station_info()
-        form.top_jig_id.choices = get_field_values_with_id(JigTable, "name")
-        form.bottom_jig_id.choices = get_field_values_with_id(JigTable, "name")
+        form.station_id.choices = filter_tuple_list(get_station_info(), "wire_bonder")
+        form.top_jig_id.choices = filter_tuple_list(
+            get_field_values_with_id(JigTable, "name"), "wbf"
+        )
+        form.bottom_jig_id.choices = filter_tuple_list(
+            get_field_values_with_id(JigTable, "name"), "wbf"
+        )
         form.bond_wire_id.choices = get_field_values_with_id(BondWireTable, "spool_id")
         form.wire_bonder_wedge_tool_id.choices = get_field_values_with_id(
             WireBonderWedgeToolTable, "wedge_tool_id"
@@ -1618,7 +1663,7 @@ def add_data():
         form.hybrid_gluing_id.choices = get_field_values_with_id(
             HybridGluingTable, "module_id"
         )
-        form.station_id.choices = get_station_info()
+        form.station_id.choices = filter_tuple_list(get_station_info(), "system_test")
         form.run_type.choices = ["", "mod_bonded", "mod_final", "mod_finalCold"]
         form.test_type.choices = [
             "",
@@ -1709,9 +1754,9 @@ def add_data():
     elif workflow_name == "Module Additional Comment":
         form = ModuleAdditionalCommentForm()
         sensor_gluing_ids = get_field_values_with_id(SensorGluingTable, "module_id")
-        form.sensor_gluing_id.choices = [("", "---")] + sort_by_module_number(
-            sensor_gluing_ids[1:]
-        )
+        form.sensor_gluing_id.choices = [
+            ("", "---")
+        ] + sort_tuple_list_by_module_number(sensor_gluing_ids[1:])
 
         if form.validate_on_submit():
             data_dict = get_module_additional_comment_form_data(form)
@@ -1741,9 +1786,8 @@ def add_data():
             station_names=get_station_info(),
         )
     select2_fields = [
-    name for name, field in form._fields.items()
-    if field.type == "SelectField"
-]
+        name for name, field in form._fields.items() if field.type == "SelectField"
+    ]
     print("select2 fields:", select2_fields)
 
     return render_template(
@@ -1751,7 +1795,9 @@ def add_data():
         form=form,
         process_name=workflow_name,
         breadcrumbs=breadcrumbs,
-        select2_fields = select2_fields  , getattr = getattr )
+        select2_fields=select2_fields,
+        getattr=getattr,
+    )
 
 
 # < ---------------------- Visual Inspection Part ------------------------------
@@ -2408,7 +2454,9 @@ def module_pipeline():
         "Noise Test GIPHT",
     ]
 
-    def set_dca_status(module_id: str, step_name: str, flag, *, aggregate_with_and=False):
+    def set_dca_status(
+        module_id: str, step_name: str, flag, *, aggregate_with_and=False
+    ):
         if not module_id:
             return
         flag_value = bool(flag)
@@ -2752,7 +2800,7 @@ def module_pipeline():
         if prefix:
             module_prefixes.add(prefix)
 
-    sorted_modules = sort_modules_by_number(list(data.keys()))
+    sorted_modules = sort_list_by_module_number(list(data.keys()))
     sorted_data = {module: data[module] for module in sorted_modules}
 
     module_display_map = {}
@@ -2765,9 +2813,7 @@ def module_pipeline():
             if prefix:
                 module_prefixes.add(prefix)
 
-    module_prefix_display = (
-        "2S_18_C_NIS-" if module_prefixes else ""
-    )
+    module_prefix_display = "2S_18_C_NIS-" if module_prefixes else ""
 
     latest_comment_entries = get_module_comments()
     latest_comment_map = {}
