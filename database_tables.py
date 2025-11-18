@@ -1933,7 +1933,7 @@ class BurninTestTable(db.Model):
     date_time = relationship("DateTimeTable", back_populates="burnin_test")
 
     module1L_id: Mapped[int] = mapped_column(
-        ForeignKey("HybridGluingTable.id"), nullable=False
+        ForeignKey("HybridGluingTable.id"), nullable=True
     )
     module1L = relationship(
         "HybridGluingTable",
@@ -1942,7 +1942,7 @@ class BurninTestTable(db.Model):
     )
 
     module2L_id: Mapped[int] = mapped_column(
-        ForeignKey("HybridGluingTable.id"), nullable=False
+        ForeignKey("HybridGluingTable.id"), nullable=True
     )
     module2L = relationship(
         "HybridGluingTable",
@@ -1951,7 +1951,7 @@ class BurninTestTable(db.Model):
     )
 
     module3L_id: Mapped[int] = mapped_column(
-        ForeignKey("HybridGluingTable.id"), nullable=False
+        ForeignKey("HybridGluingTable.id"), nullable=True
     )
     module3L = relationship(
         "HybridGluingTable",
@@ -1960,7 +1960,7 @@ class BurninTestTable(db.Model):
     )
 
     module4L_id: Mapped[int] = mapped_column(
-        ForeignKey("HybridGluingTable.id"), nullable=False
+        ForeignKey("HybridGluingTable.id"), nullable=True
     )
     module4L = relationship(
         "HybridGluingTable",
@@ -1969,7 +1969,7 @@ class BurninTestTable(db.Model):
     )
 
     module5L_id: Mapped[int] = mapped_column(
-        ForeignKey("HybridGluingTable.id"), nullable=False
+        ForeignKey("HybridGluingTable.id"), nullable=True
     )
     module5L = relationship(
         "HybridGluingTable",
@@ -1978,7 +1978,7 @@ class BurninTestTable(db.Model):
     )
 
     module1R_id: Mapped[int] = mapped_column(
-        ForeignKey("HybridGluingTable.id"), nullable=False
+        ForeignKey("HybridGluingTable.id"), nullable=True
     )
     module1R = relationship(
         "HybridGluingTable",
@@ -1987,7 +1987,7 @@ class BurninTestTable(db.Model):
     )
 
     module2R_id: Mapped[int] = mapped_column(
-        ForeignKey("HybridGluingTable.id"), nullable=False
+        ForeignKey("HybridGluingTable.id"), nullable=True
     )
     module2R = relationship(
         "HybridGluingTable",
@@ -1996,7 +1996,7 @@ class BurninTestTable(db.Model):
     )
 
     module3R_id: Mapped[int] = mapped_column(
-        ForeignKey("HybridGluingTable.id"), nullable=False
+        ForeignKey("HybridGluingTable.id"), nullable=True
     )
     module3R = relationship(
         "HybridGluingTable",
@@ -2005,7 +2005,7 @@ class BurninTestTable(db.Model):
     )
 
     module4R_id: Mapped[int] = mapped_column(
-        ForeignKey("HybridGluingTable.id"), nullable=False
+        ForeignKey("HybridGluingTable.id"), nullable=True
     )
     module4R = relationship(
         "HybridGluingTable",
@@ -2014,7 +2014,7 @@ class BurninTestTable(db.Model):
     )
 
     module5R_id: Mapped[int] = mapped_column(
-        ForeignKey("HybridGluingTable.id"), nullable=False
+        ForeignKey("HybridGluingTable.id"), nullable=True
     )
     module5R = relationship(
         "HybridGluingTable",
