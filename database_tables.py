@@ -1921,6 +1921,7 @@ class BurninTestTable(db.Model):
     )
     dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
     dca_comment: Mapped[str] = mapped_column(Text, nullable=True)
+    files: Mapped[str] = mapped_column(String, nullable=True)
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
     # ------------------------ Parent Tables -------------------------------
 
