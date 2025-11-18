@@ -213,7 +213,6 @@ class TempHumiDewTable(db.Model):
     pull_test = relationship("PullTestTable", back_populates="temp_humi_dew")
     wire_bonding = relationship("WireBondingTable", back_populates="temp_humi_dew")
     noise_test = relationship("NoiseTestGiphtTable", back_populates="temp_humi_dew")
-    burnin_test = relationship("BurninTestTable", back_populates="temp_humi_dew")
     needle_metrology = relationship(
         "NeedleMetrologyTable", back_populates="temp_humi_dew"
     )
@@ -1576,7 +1575,56 @@ class HybridGluingTable(db.Model):
     pull_test = relationship("PullTestTable", back_populates="hybrid_gluing")
     wire_bonding = relationship("WireBondingTable", back_populates="hybrid_gluing")
     noise_test = relationship("NoiseTestGiphtTable", back_populates="hybrid_gluing")
-    burnin_test = relationship("BurninTestTable", back_populates="hybrid_gluing")
+    burnin_test_module1L = relationship(
+        "BurninTestTable",
+        foreign_keys="[BurninTestTable.module1L_id]",
+        back_populates="module1L",
+    )
+    burnin_test_module2L = relationship(
+        "BurninTestTable",
+        foreign_keys="[BurninTestTable.module2L_id]",
+        back_populates="module2L",
+    )
+    burnin_test_module3L = relationship(
+        "BurninTestTable",
+        foreign_keys="[BurninTestTable.module3L_id]",
+        back_populates="module3L",
+    )
+    burnin_test_module4L = relationship(
+        "BurninTestTable",
+        foreign_keys="[BurninTestTable.module4L_id]",
+        back_populates="module4L",
+    )
+    burnin_test_module5L = relationship(
+        "BurninTestTable",
+        foreign_keys="[BurninTestTable.module5L_id]",
+        back_populates="module5L",
+    )
+    burnin_test_module1R = relationship(
+        "BurninTestTable",
+        foreign_keys="[BurninTestTable.module1R_id]",
+        back_populates="module1R",
+    )
+    burnin_test_module2R = relationship(
+        "BurninTestTable",
+        foreign_keys="[BurninTestTable.module2R_id]",
+        back_populates="module2R",
+    )
+    burnin_test_module3R = relationship(
+        "BurninTestTable",
+        foreign_keys="[BurninTestTable.module3R_id]",
+        back_populates="module3R",
+    )
+    burnin_test_module4R = relationship(
+        "BurninTestTable",
+        foreign_keys="[BurninTestTable.module4R_id]",
+        back_populates="module4R",
+    )
+    burnin_test_module5R = relationship(
+        "BurninTestTable",
+        foreign_keys="[BurninTestTable.module5R_id]",
+        back_populates="module5R",
+    )
 
 
 class WireBondingTable(db.Model):
@@ -1860,22 +1908,12 @@ class BurninTestTable(db.Model):
     __tablename__ = "BurninTestTable"
     primary_id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
-    tracker_monitor_root_file: Mapped[str] = mapped_column(
-        String, nullable=True
-    )  # Tracker Monitor Root file
-    comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
-    tracker_root_file: Mapped[str] = mapped_column(
-        String, nullable=True
-    )  # Tracker Root File
-    press_supply_root_file: Mapped[str] = mapped_column(
-        String, nullable=True
-    )  # Press Supply Root File
-    burnin_box_root_file: Mapped[str] = mapped_column(
-        String, nullable=True
-    )  # Burnin Box Root File
-    all_module: Mapped[str] = mapped_column(
-        String, nullable=True
-    )  #  [module_id] later change it and build better relation
+    run: Mapped[int] = mapped_column(Integer, nullable=False)
+    cycle_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    tracker_monitor_root_file: Mapped[str] = mapped_column(String, nullable=True)
+    tracker_root_file: Mapped[str] = mapped_column(String, nullable=True)
+    power_supply_root_file: Mapped[str] = mapped_column(String, nullable=True)
+    burnin_box_root_file: Mapped[str] = mapped_column(String, nullable=True)
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     dca_upload_flag: Mapped[bool] = mapped_column(
@@ -1883,21 +1921,108 @@ class BurninTestTable(db.Model):
     )
     dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
     dca_comment: Mapped[str] = mapped_column(Text, nullable=True)
+    files: Mapped[str] = mapped_column(String, nullable=True)
+    comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
     # ------------------------ Parent Tables -------------------------------
+
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="burnin_test")
+
     date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
     )
     date_time = relationship("DateTimeTable", back_populates="burnin_test")
-    temp_humi_dew_id: Mapped[int] = mapped_column(
-        ForeignKey("TempHumiDewTable.id"), nullable=False
+
+    module1L_id: Mapped[int] = mapped_column(
+        ForeignKey("HybridGluingTable.id"), nullable=True
     )
-    temp_humi_dew = relationship("TempHumiDewTable", back_populates="burnin_test")
-    hybri_gluing_id: Mapped[int] = mapped_column(
-        ForeignKey("HybridGluingTable.id"), nullable=False
+    module1L = relationship(
+        "HybridGluingTable",
+        foreign_keys=[module1L_id],
+        back_populates="burnin_test_module1L",
     )
-    hybrid_gluing = relationship("HybridGluingTable", back_populates="burnin_test")
+
+    module2L_id: Mapped[int] = mapped_column(
+        ForeignKey("HybridGluingTable.id"), nullable=True
+    )
+    module2L = relationship(
+        "HybridGluingTable",
+        foreign_keys=[module2L_id],
+        back_populates="burnin_test_module2L",
+    )
+
+    module3L_id: Mapped[int] = mapped_column(
+        ForeignKey("HybridGluingTable.id"), nullable=True
+    )
+    module3L = relationship(
+        "HybridGluingTable",
+        foreign_keys=[module3L_id],
+        back_populates="burnin_test_module3L",
+    )
+
+    module4L_id: Mapped[int] = mapped_column(
+        ForeignKey("HybridGluingTable.id"), nullable=True
+    )
+    module4L = relationship(
+        "HybridGluingTable",
+        foreign_keys=[module4L_id],
+        back_populates="burnin_test_module4L",
+    )
+
+    module5L_id: Mapped[int] = mapped_column(
+        ForeignKey("HybridGluingTable.id"), nullable=True
+    )
+    module5L = relationship(
+        "HybridGluingTable",
+        foreign_keys=[module5L_id],
+        back_populates="burnin_test_module5L",
+    )
+
+    module1R_id: Mapped[int] = mapped_column(
+        ForeignKey("HybridGluingTable.id"), nullable=True
+    )
+    module1R = relationship(
+        "HybridGluingTable",
+        foreign_keys=[module1R_id],
+        back_populates="burnin_test_module1R",
+    )
+
+    module2R_id: Mapped[int] = mapped_column(
+        ForeignKey("HybridGluingTable.id"), nullable=True
+    )
+    module2R = relationship(
+        "HybridGluingTable",
+        foreign_keys=[module2R_id],
+        back_populates="burnin_test_module2R",
+    )
+
+    module3R_id: Mapped[int] = mapped_column(
+        ForeignKey("HybridGluingTable.id"), nullable=True
+    )
+    module3R = relationship(
+        "HybridGluingTable",
+        foreign_keys=[module3R_id],
+        back_populates="burnin_test_module3R",
+    )
+
+    module4R_id: Mapped[int] = mapped_column(
+        ForeignKey("HybridGluingTable.id"), nullable=True
+    )
+    module4R = relationship(
+        "HybridGluingTable",
+        foreign_keys=[module4R_id],
+        back_populates="burnin_test_module4R",
+    )
+
+    module5R_id: Mapped[int] = mapped_column(
+        ForeignKey("HybridGluingTable.id"), nullable=True
+    )
+    module5R = relationship(
+        "HybridGluingTable",
+        foreign_keys=[module5R_id],
+        back_populates="burnin_test_module5R",
+    )
+
     station_id: Mapped[int] = mapped_column(
         ForeignKey("StationTable.id"), nullable=False
     )
