@@ -58,6 +58,7 @@ from forms import (
     ModuleFinalForm,
     ModuleAdditionalCommentForm,
     EditEntryForm,
+    BurnInTestForm,
 )
 from database_tables import (
     db,
@@ -1707,6 +1708,7 @@ def add_data():
         ]
 
         if form.validate_on_submit():
+            print(form)
             data_dict = get_noise_test_Gipht_form_data(form)
             save_noise_Gipht_data(data_dict)
             print(data_dict)
@@ -1775,6 +1777,37 @@ def add_data():
             )
 
     elif workflow_name == "Burnin Test":
+        form = BurnInTestForm()
+        module_choices = get_field_values_with_id(
+            HybridGluingTable, "module_id"
+        )
+
+        form.module1L_id.choices = module_choices
+        form.module2L_id.choices = module_choices
+        form.module3L_id.choices = module_choices
+        form.module4L_id.choices = module_choices
+        form.module5L_id.choices = module_choices
+        form.module1R_id.choices = module_choices
+        form.module2R_id.choices = module_choices
+        form.module3R_id.choices = module_choices
+        form.module4R_id.choices = module_choices
+        form.module5R_id.choices = module_choices
+
+
+        
+        form.station_id.choices = filter_tuple_list(get_station_info(), "system_test")
+        if form.validate_on_submit():
+            data_dict = burnin_form_dict(form)
+            print("form data ", data_dict)
+            save_burnin_test_data(data_dict)
+            print(data_dict)
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Burn in Test")
+            )
+
+
+
+    """
         if request.method == "POST":
             data_dict = burnin_form_dict(request.form)
             save_burnin_test_data(data_dict)
@@ -1785,6 +1818,8 @@ def add_data():
             module_ids=get_field_values_with_id(HybridGluingTable, "module_id"),
             station_names=get_station_info(),
         )
+    """
+
     select2_fields = [
         name for name, field in form._fields.items() if field.type == "SelectField"
     ]
@@ -1798,7 +1833,6 @@ def add_data():
         select2_fields=select2_fields,
         getattr=getattr,
     )
-
 
 # < ---------------------- Visual Inspection Part ------------------------------
 @app.route("/visual_inspection_data", methods=["GET", "POST"])
