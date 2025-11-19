@@ -1103,6 +1103,7 @@ def save_burnin_test_data(data_dict):
         module4R_id=data_dict.get("module4R_id"),
         module5R_id=data_dict.get("module5R_id"),
         tracker_root_file=data_dict.get("tracker_root_file"),
+        burnin_box_root_file=data_dict.get("burnin_box_root_file"),
         power_supply_root_file = data_dict.get("power_supply_root_file"),
         tracker_monitor_root_file=data_dict.get("tracker_monitor_root_file"),
         files=data_dict.get("files"),

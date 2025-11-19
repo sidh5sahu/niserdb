@@ -552,6 +552,7 @@ class BurnInTestForm(FlaskForm):
     module4R_id = SelectField("Module 4R", validators=[DataRequired()])
     module5R_id = SelectField("Module 5R", validators=[DataRequired()])
     tracker_root_file = FileField("Upload Root File (Optional)")
+    burnin_box_root_file = FileField("Upload Burn-in Box Root File (Optional)")
     power_supply_root_file = FileField("Upload Power Supply Root File (Optional)")
     tracker_monitor_root_file = FileField("Upload Monitor Root File (Optional)")
     files = MultipleFileField("Upload File (Optional)")
