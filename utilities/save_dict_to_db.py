@@ -1086,7 +1086,7 @@ def save_burnin_test_data(data_dict):
     date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
     user_id = get_current_user_id()
     
-    burn_in_test_record = BurninTestTable(
+    burnin_test_record = BurninTestTable(
         date_time_id=date_time_id,
         user_id=user_id,
         station_id=data_dict.get("station_id"),
@@ -1109,14 +1109,14 @@ def save_burnin_test_data(data_dict):
         files=data_dict.get("files"),
         comment=data_dict.get("comment"),
     )
-    db.session.add(burn_in_test_record)
+    db.session.add(burnin_test_record)
     db.session.commit()
     save_elog_to_db(
         date_time_id=date_time_id,
         user_id=user_id,
         action="added",
         table_name=BurninTestTable.__tablename__,
-        table_rows=burn_in_test_record.id,
+        table_rows=burnin_test_record.id,
     )
 
 
