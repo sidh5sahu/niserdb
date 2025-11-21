@@ -574,19 +574,19 @@ def burnin_form_dict(form):
         "module5R_id": form.module5R_id.data,
 
         "tracker_root_file": save_single_file(
-            form.tracker_root_file.data, sub_directory="burn_in_test_resources"
+            form.tracker_root_file.data, sub_directory="burnin_test_resources"
         ),
         "burnin_box_root_file": save_single_file(
-            form.burnin_box_root_file.data, sub_directory="burn_in_test_resources"
+            form.burnin_box_root_file.data, sub_directory="burnin_test_resources"
         ),
         "power_supply_root_file": save_single_file(
-            form.power_supply_root_file.data, sub_directory="burn_in_test_resources"
+            form.power_supply_root_file.data, sub_directory="burnin_test_resources"
         ),
         "tracker_monitor_root_file": save_single_file(
-            form.tracker_monitor_root_file.data, sub_directory="burn_in_test_resources"
+            form.tracker_monitor_root_file.data, sub_directory="burnin_test_resources"
         ),
         "files": save_multi_files(
-            form.files.data, sub_directory="burn_in_test_resources"
+            form.files.data, sub_directory="burnin_test_resources"
         ),
         "comment": form.comment.data,
     }
