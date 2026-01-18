@@ -69,6 +69,8 @@
             height: auto;
         }
     </style>
+    {% include "common_styles.html" %}
+    {% import "common_styles.html" as file_utils %}
 </head>
 <body>
 
@@ -125,26 +127,34 @@
             <!-- Root Files Section -->
             <div id="root-files" class="tab-section" style="display: none;">
                 <div class="table-container">
-                    <table class="table table-bordered">
-                        <thead>
-                            <tr>
-                                <th>Tracker Monitor Root File</th>
-                                <th>Tracker Root File</th>
-                                <th>Press Supply Root File</th>
-                                <th>Burn-in Box Root File</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for burnin in burnin_tests %}
-                            <tr>
-                                <td>{{ burnin.tracker_monitor_root_file }}</td>
-                                <td>{{ burnin.tracker_root_file }}</td>
-                                <td>{{ burnin.press_supply_root_file }}</td>
-                                <td>{{ burnin.burnin_box_root_file }}</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+                    {% for burnin in burnin_tests %}
+                        {# Build named files list from known named fields #}
+                        {% set named = [] %}
+                        {% if burnin.tracker_monitor_root_file %}
+                            {% set _ = named.append({'label':'tracker_monitor_root_file','url': burnin.tracker_monitor_root_file, 'name': burnin.tracker_monitor_root_file.split('/')[-1]}) %}
+                        {% endif %}
+                        {% if burnin.tracker_root_file %}
+                            {% set _ = named.append({'label':'tracker_root_file','url': burnin.tracker_root_file, 'name': burnin.tracker_root_file.split('/')[-1]}) %}
+                        {% endif %}
+                        {% if burnin.press_supply_root_file %}
+                            {% set _ = named.append({'label':'press_supply_root_file','url': burnin.press_supply_root_file, 'name': burnin.press_supply_root_file.split('/')[-1]}) %}
+                        {% endif %}
+                        {% if burnin.burnin_box_root_file %}
+                            {% set _ = named.append({'label':'burnin_box_root_file','url': burnin.burnin_box_root_file, 'name': burnin.burnin_box_root_file.split('/')[-1]}) %}
+                        {% endif %}
+
+                        {# Render named files using shared macro #}
+                        {{ file_utils.render_named_files(named) }}
+
+                        {# Render any additional generic files if present (assumes burnin.all_files is a list of {url,name,mime}) #}
+                        {% if burnin.all_files %}
+                            {{ file_utils.render_files(burnin.all_files) }}
+                        {% endif %}
+
+                        <hr />
+                    {% else %}
+                        <p class="text-light-gray">No files available.</p>
+                    {% endfor %}
                 </div>
             </div>
 
