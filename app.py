@@ -1819,7 +1819,7 @@ def add_data():
         form.module5R_id.choices = module_choices
 
 
-        
+
         form.station_id.choices = filter_tuple_list(get_station_info(), "system_test")
         if form.validate_on_submit():
             data_dict = burnin_form_dict(form)
@@ -2815,19 +2815,43 @@ def module_pipeline():
         )
 
     # Burnin Test
-    # For Burnin test add TBA for now
+    # Collect module IDs from all module slots in burn-in records.
     bt_sql = text(
         """
-        SELECT DISTINCT primary_id AS module_id
-        FROM BurninTestTable
-        WHERE valid = 1
+        SELECT DISTINCT hg.module_id, d.working_datetime
+        FROM (
+            SELECT date_time_id, valid, module1L_id AS hg_id FROM BurninTestTable
+            UNION ALL
+            SELECT date_time_id, valid, module2L_id AS hg_id FROM BurninTestTable
+            UNION ALL
+            SELECT date_time_id, valid, module3L_id AS hg_id FROM BurninTestTable
+            UNION ALL
+            SELECT date_time_id, valid, module4L_id AS hg_id FROM BurninTestTable
+            UNION ALL
+            SELECT date_time_id, valid, module5L_id AS hg_id FROM BurninTestTable
+            UNION ALL
+            SELECT date_time_id, valid, module1R_id AS hg_id FROM BurninTestTable
+            UNION ALL
+            SELECT date_time_id, valid, module2R_id AS hg_id FROM BurninTestTable
+            UNION ALL
+            SELECT date_time_id, valid, module3R_id AS hg_id FROM BurninTestTable
+            UNION ALL
+            SELECT date_time_id, valid, module4R_id AS hg_id FROM BurninTestTable
+            UNION ALL
+            SELECT date_time_id, valid, module5R_id AS hg_id FROM BurninTestTable
+        ) slots
+        JOIN HybridGluingTable hg ON hg.id = slots.hg_id
+        LEFT JOIN DateTimeTable d ON slots.date_time_id = d.id
+        WHERE slots.hg_id IS NOT NULL
+          AND slots.valid = 1
+          AND hg.valid = 1
     """
     )
     for rec in db.session.execute(bt_sql).mappings().all():
         m = rec["module_id"]
         data.setdefault(m, {})["Burnin Test"] = {
-            "date": "TBA",
-            "module_id": rec["module_id"],
+            "date": _fmt_date(rec.get("working_datetime")),
+            "module_id": m,
         }
 
     # Module Final
