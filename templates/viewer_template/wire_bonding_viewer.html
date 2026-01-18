@@ -22,6 +22,7 @@
       <h2 class="custom-heading">Wire Bonding Viewer</h2>
 
       {% if wire_bonding_data %}
+      {{ file_utils.render_pagination(pagination) }}
       <div class="tile-container">
         {% for test in wire_bonding_data %}
         <div class="tile">
@@ -76,6 +77,7 @@
         </div>
         {% endfor %}
       </div>
+      {{ file_utils.render_pagination(pagination) }}
       {% else %}
         <p>⚠️ No Wire Bonding records found.</p>
       {% endif %}

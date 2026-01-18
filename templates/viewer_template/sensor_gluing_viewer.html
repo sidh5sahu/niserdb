@@ -54,6 +54,7 @@
 
 
       {% if sensor_gluing %}
+          {{ file_utils.render_pagination(pagination) }}
           <div class="tile-container">
               {% for test in sensor_gluing %}
               <div class="tile">
@@ -150,6 +151,7 @@
               </div>
               {% endfor %}
           </div>
+          {{ file_utils.render_pagination(pagination) }}
       {% else %}
           <p>⚠️ No Sensor Gluing records found.</p>
       {% endif %}

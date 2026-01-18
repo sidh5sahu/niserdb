@@ -34,6 +34,69 @@ MATERIAL_ID_MAPPING = {
 DB_PATH = "DATABASE/DB/nisers.db"
 
 
+def _paginate_list(data, page: int, per_page: int):
+    if per_page is None or per_page <= 0:
+        per_page = 25
+
+    total = len(data)
+    total_pages = max(1, (total + per_page - 1) // per_page) if total else 1
+
+    if page is None or page < 1:
+        page = 1
+    if total:
+        page = min(page, total_pages)
+        start = (page - 1) * per_page
+        end = start + per_page
+        sliced = data[start:end]
+    else:
+        page = 1
+        sliced = []
+
+    has_prev = page > 1
+    has_next = total > 0 and page < total_pages
+
+    pagination = {
+        "page": page,
+        "per_page": per_page,
+        "total": total,
+        "total_pages": total_pages if total else 1,
+        "has_prev": has_prev,
+        "has_next": has_next,
+        "prev_page": page - 1 if has_prev else 1,
+        "next_page": page + 1 if has_next else (total_pages if total else 1),
+        "first_page": 1,
+        "last_page": total_pages if total else 1,
+    }
+
+    return sliced, pagination
+
+
+def _render_paginated(template_name, data_key, data, extra_context, page, per_page):
+    items, pagination = _paginate_list(list(data), page, per_page)
+
+    base_params = request.args.to_dict(flat=True)
+    base_params.pop("page", None)
+    base_params.pop("per_page", None)
+
+    def _build_url(target_page):
+        return url_for(request.endpoint, **base_params, page=target_page)
+
+    pagination.update(
+        {
+            "first_url": _build_url(pagination["first_page"]),
+            "prev_url": _build_url(pagination["prev_page"]),
+            "next_url": _build_url(pagination["next_page"]),
+            "last_url": _build_url(pagination["last_page"]),
+        }
+    )
+
+    context = dict(extra_context or {})
+    context[data_key] = items
+    context["pagination"] = pagination
+
+    return render_template(template_name, **context)
+
+
 def sort_by_datetime(data, order="asc"):
     try:
         return sorted(
@@ -127,6 +190,10 @@ def workflow_viewer():
     username = request.args.get("user", "").lower()
     sort_by = request.args.get("sort_by")
     order = request.args.get("order", "asc")
+    page = request.args.get("page", default=1, type=int) or 1
+    per_page = request.args.get("per_page", default=25, type=int) or 25
+    if per_page <= 0:
+        per_page = 25
     materials = []
     inspections = []
 
@@ -156,13 +223,18 @@ def workflow_viewer():
         elif sort_by == "insertion":
             material_data = sort_by_insertion_datetime(material_data, order)
 
-        return render_template(
+        return _render_paginated(
             "viewer_template/material_receiver_viewer.html",
-            workflow_name="Material Receiver",
-            material_data=material_data,
-            sort_enabled=True,
-            custom_sort_fields=["material_name"],
-            category_selected=category,
+            "material_data",
+            material_data,
+            {
+                "workflow_name": "Material Receiver",
+                "sort_enabled": True,
+                "custom_sort_fields": ["material_name"],
+                "category_selected": category,
+            },
+            page,
+            per_page,
         )
 
     elif workflow_name == "Visual Inspection":
@@ -211,12 +283,18 @@ def workflow_viewer():
         print(f"Materials: {sorted(materials)}")
         print(f"Selected Material ID: {selected_material_id}")
 
-        return render_template(
+        material_options = sorted(materials)
+        return _render_paginated(
             "viewer_template/visual_inspection_viewer.html",
-            workflow_name=workflow_name,
-            inspections=inspections,
-            materials=sorted(materials),
-            selected_material_id=selected_material_id,
+            "inspections",
+            inspections,
+            {
+                "workflow_name": workflow_name,
+                "materials": material_options,
+                "selected_material_id": selected_material_id,
+            },
+            page,
+            per_page,
         )
 
     elif workflow_name == "Kapton Gluing":
@@ -243,12 +321,17 @@ def workflow_viewer():
         if sort_by == "sensor_name":
             kapton_gluing = sort_by_field(kapton_gluing, "sensor_name", order)
 
-        return render_template(
+        return _render_paginated(
             "viewer_template/kapton_gluing_viewer.html",
-            workflow_name=workflow_name,
-            kapton_gluing=kapton_gluing,
-            sort_enabled=True,
-            custom_sort_fields=["sensor_name"],
+            "kapton_gluing",
+            kapton_gluing,
+            {
+                "workflow_name": workflow_name,
+                "sort_enabled": True,
+                "custom_sort_fields": ["sensor_name"],
+            },
+            page,
+            per_page,
         )
 
     elif workflow_name == "Sensor HV Tail Bonding":
@@ -287,12 +370,17 @@ def workflow_viewer():
                 sensor_hv_tail_bonding, "sensor_id", order
             )
 
-        return render_template(
+        return _render_paginated(
             "viewer_template/sensor_hv_tail_bonding_viewer.html",
-            workflow_name=workflow_name,
-            sensor_hv_tail_bonding=sensor_hv_tail_bonding,
-            sort_enabled=True,
-            custom_sort_fields=["sensor_id"],
+            "sensor_hv_tail_bonding",
+            sensor_hv_tail_bonding,
+            {
+                "workflow_name": workflow_name,
+                "sort_enabled": True,
+                "custom_sort_fields": ["sensor_id"],
+            },
+            page,
+            per_page,
         )
 
     elif workflow_name == "Sensor HV Tail Pull Test":
@@ -352,12 +440,17 @@ def workflow_viewer():
                 sensor_hv_tail_encapsulation, "sensor_name", order
             )
 
-        return render_template(
+        return _render_paginated(
             "viewer_template/sensor_hv_tail_encapsulation_viewer.html",
-            workflow_name=workflow_name,
-            sensor_hv_tail_encapsulation=sensor_hv_tail_encapsulation,
-            sort_enabled=True,
-            custom_sort_fields=["sensor_name"],
+            "sensor_hv_tail_encapsulation",
+            sensor_hv_tail_encapsulation,
+            {
+                "workflow_name": workflow_name,
+                "sort_enabled": True,
+                "custom_sort_fields": ["sensor_name"],
+            },
+            page,
+            per_page,
         )
 
     elif workflow_name == "Sensor-Kapton HV Isolation Test":
@@ -386,12 +479,17 @@ def workflow_viewer():
         if sort_by == "sensor_name":
             hv_tests = sort_by_field(hv_tests, "sensor_name", order)
 
-        return render_template(
+        return _render_paginated(
             "viewer_template/sensor_kapton_hv_isolation_test_viewer.html",
-            workflow_name=workflow_name,
-            hv_tests=hv_tests,
-            sort_enabled=True,
-            custom_sort_fields=["sensor_name"],
+            "hv_tests",
+            hv_tests,
+            {
+                "workflow_name": workflow_name,
+                "sort_enabled": True,
+                "custom_sort_fields": ["sensor_name"],
+            },
+            page,
+            per_page,
         )
 
     elif workflow_name == "Sensor IV Test":
@@ -438,12 +536,17 @@ def workflow_viewer():
         if sort_by == "sensor_name":
             iv_tests = sort_by_field(iv_tests, "sensor_name", order)
 
-        return render_template(
+        return _render_paginated(
             "viewer_template/sensor_iv_test_viewer.html",
-            workflow_name=workflow_name,
-            iv_tests=iv_tests,
-            sort_enabled=True,
-            custom_sort_fields=["sensor_name"],
+            "iv_tests",
+            iv_tests,
+            {
+                "workflow_name": workflow_name,
+                "sort_enabled": True,
+                "custom_sort_fields": ["sensor_name"],
+            },
+            page,
+            per_page,
         )
 
     elif workflow_name == "Sensor Gluing":
@@ -518,12 +621,17 @@ def workflow_viewer():
         if sort_by == "module_id":
             sensor_gluing = sort_by_field(sensor_gluing, "module_id", order)
 
-        return render_template(
+        return _render_paginated(
             "viewer_template/sensor_gluing_viewer.html",
-            workflow_name=workflow_name,
-            sensor_gluing=sensor_gluing,
-            sort_enabled=True,
-            custom_sort_fields=["module_id"],
+            "sensor_gluing",
+            sensor_gluing,
+            {
+                "workflow_name": workflow_name,
+                "sort_enabled": True,
+                "custom_sort_fields": ["module_id"],
+            },
+            page,
+            per_page,
         )
 
     elif workflow_name == "Needle Metrology":
@@ -567,12 +675,17 @@ def workflow_viewer():
         if sort_by == "module_id":
             needle_metrology = sort_by_field(needle_metrology, "module_id", order)
 
-        return render_template(
+        return _render_paginated(
             "viewer_template/needle_metrology_viewer.html",
-            workflow_name=workflow_name,
-            needle_metrology=needle_metrology,
-            sort_enabled=True,
-            custom_sort_fields=["module_id"],
+            "needle_metrology",
+            needle_metrology,
+            {
+                "workflow_name": workflow_name,
+                "sort_enabled": True,
+                "custom_sort_fields": ["module_id"],
+            },
+            page,
+            per_page,
         )
 
     elif workflow_name == "Skeleton Preparation":
@@ -637,12 +750,17 @@ def workflow_viewer():
                 skeleton_preparation, "skeleton_skeleton_id", order
             )
 
-        return render_template(
+        return _render_paginated(
             "viewer_template/skeleton_preparation_viewer.html",
-            workflow_name=workflow_name,
-            skeleton_preparation=skeleton_preparation,
-            sort_enabled=True,
-            custom_sort_fields=["skeleton_id"],
+            "skeleton_preparation",
+            skeleton_preparation,
+            {
+                "workflow_name": workflow_name,
+                "sort_enabled": True,
+                "custom_sort_fields": ["skeleton_id"],
+            },
+            page,
+            per_page,
         )
 
     elif workflow_name == "Skeleton Test":
@@ -689,12 +807,17 @@ def workflow_viewer():
         if sort_by == "skeleton_id":
             skeleton_test = sort_by_field(skeleton_test, "skeleton_skeleton_id", order)
 
-        return render_template(
+        return _render_paginated(
             "viewer_template/skeleton_test_viewer.html",
-            workflow_name=workflow_name,
-            skeleton_tests=skeleton_test,
-            sort_enabled=True,
-            custom_sort_fields=["skeleton_id"],
+            "skeleton_tests",
+            skeleton_test,
+            {
+                "workflow_name": workflow_name,
+                "sort_enabled": True,
+                "custom_sort_fields": ["skeleton_id"],
+            },
+            page,
+            per_page,
         )
 
     elif workflow_name == "Hybrid Gluing":
@@ -730,12 +853,17 @@ def workflow_viewer():
         if sort_by == "module_id":
             hybrid_gluing = sort_by_field(hybrid_gluing, "module_id", order)
 
-        return render_template(
+        return _render_paginated(
             "viewer_template/hybrid_gluing_viewer.html",
-            workflow_name=workflow_name,
-            hybrid_gluing=hybrid_gluing,
-            sort_enabled=True,
-            custom_sort_fields=["module_id"],
+            "hybrid_gluing",
+            hybrid_gluing,
+            {
+                "workflow_name": workflow_name,
+                "sort_enabled": True,
+                "custom_sort_fields": ["module_id"],
+            },
+            page,
+            per_page,
         )
 
     elif workflow_name == "Pull Test":
@@ -772,12 +900,17 @@ def workflow_viewer():
         if sort_by == "module_id":
             pull_test = sort_by_field(pull_test, "module_id", order)
 
-        return render_template(
+        return _render_paginated(
             "viewer_template/pull_test_viewer.html",
-            workflow_name=workflow_name,
-            pull_test=pull_test,
-            sort_enabled=True,
-            custom_sort_fields=["module_id"],
+            "pull_test",
+            pull_test,
+            {
+                "workflow_name": workflow_name,
+                "sort_enabled": True,
+                "custom_sort_fields": ["module_id"],
+            },
+            page,
+            per_page,
         )
 
     elif workflow_name == "Wire Bonding":
@@ -832,11 +965,16 @@ def workflow_viewer():
         elif sort_by == "module_id":
             wire_bonding_data = sort_by_field(wire_bonding_data, "module_id", order)
 
-        return render_template(
+        return _render_paginated(
             "viewer_template/wire_bonding_viewer.html",
-            workflow_name=workflow_name,
-            wire_bonding_data=wire_bonding_data,
-            sort_enabled=True,
+            "wire_bonding_data",
+            wire_bonding_data,
+            {
+                "workflow_name": workflow_name,
+                "sort_enabled": True,
+            },
+            page,
+            per_page,
         )
 
     elif workflow_name == "Module Encapsulation":
@@ -886,12 +1024,17 @@ def workflow_viewer():
                 module_encapsulation, "module_id", order
             )
 
-        return render_template(
+        return _render_paginated(
             "viewer_template/module_encapsulation_viewer.html",
-            workflow_name=workflow_name,
-            module_encapsulation=module_encapsulation,
-            sort_enabled=True,
-            custom_sort_fields=["module_id"],
+            "module_encapsulation",
+            module_encapsulation,
+            {
+                "workflow_name": workflow_name,
+                "sort_enabled": True,
+                "custom_sort_fields": ["module_id"],
+            },
+            page,
+            per_page,
         )
 
     elif workflow_name == "Module Encapsulation Glue Height Test":
@@ -936,12 +1079,17 @@ def workflow_viewer():
         for entry in glue_height_tests:
             entry["result_badge"] = entry.get("result_label", "").upper()
 
-        return render_template(
+        return _render_paginated(
             "viewer_template/module_encapsulation_glue_height_test_viewer.html",
-            workflow_name=workflow_name,
-            glue_height_tests=glue_height_tests,
-            sort_enabled=True,
-            custom_sort_fields=["module_id"],
+            "glue_height_tests",
+            glue_height_tests,
+            {
+                "workflow_name": workflow_name,
+                "sort_enabled": True,
+                "custom_sort_fields": ["module_id"],
+            },
+            page,
+            per_page,
         )
 
     elif workflow_name == "Noise Test GIPHT":
@@ -987,12 +1135,17 @@ def workflow_viewer():
             noise_test_gipht = sort_by_insertion_datetime(noise_test_gipht, order)
         if sort_by == "module_id":
             noise_test_gipht = sort_by_field(noise_test_gipht, "module_id", order)
-        return render_template(
+        return _render_paginated(
             "viewer_template/noise_test_gipht_viewer.html",
-            workflow_name=workflow_name,
-            noise_test_gipht=noise_test_gipht,
-            sort_enabled=True,
-            custom_sort_fields=["module_id"],
+            "noise_test_gipht",
+            noise_test_gipht,
+            {
+                "workflow_name": workflow_name,
+                "sort_enabled": True,
+                "custom_sort_fields": ["module_id"],
+            },
+            page,
+            per_page,
         )
 
     elif workflow_name == "Module Final":
@@ -1071,12 +1224,20 @@ def workflow_viewer():
         elif sort_by == "insertion":
             elog_data = sort_by_insertion_datetime(elog_data, order)
 
-        return render_template(
+        return _render_paginated(
             "viewer_template/elog_viewer.html",
-            workflow_name=workflow_name,
-            elog_entries=elog_data,
-            sort_enabled=True,
-            custom_sort_fields=["username", "record_insertion_datetime"],
+            "elog_entries",
+            elog_data,
+            {
+                "workflow_name": workflow_name,
+                "sort_enabled": True,
+                "custom_sort_fields": [
+                    "username",
+                    "record_insertion_datetime",
+                ],
+            },
+            page,
+            per_page,
         )
 
     return render_template(

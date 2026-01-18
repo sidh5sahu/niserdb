@@ -36,6 +36,7 @@ window.skeletonToModuleMap = {};
       <h2 class="custom-heading">Hybrid Gluing Information</h2>
 
       {% if hybrid_gluing %}
+          {{ file_utils.render_pagination(pagination) }}
           <div class="tile-container">
               {% for test in hybrid_gluing %}
               <div class="tile">
@@ -128,6 +129,8 @@ window.skeletonToModuleMap = {};
               </div>
               {% endfor %}
           </div>
+            {{ file_utils.render_pagination(pagination) }}
+          {{ file_utils.render_pagination(pagination) }}
       {% else %}
           <p>⚠️ No Hybrid Gluing records found.</p>
       {% endif %}

@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <title>ELog Viewer</title>
   {% include "common_styles.html" %}
+  {% import "common_styles.html" as file_utils %}
 </head>
 
 <body>
@@ -20,6 +21,7 @@
   <h2 class="custom-heading text-center">ELog Entries</h2>
 
   {% if elog_entries %}
+  {{ file_utils.render_pagination(pagination) }}
   <div class="elog-tile-container">
     {% for log in elog_entries %}
     <div class="elog-tile">
@@ -31,6 +33,7 @@
     </div>
     {% endfor %}
   </div>
+  {{ file_utils.render_pagination(pagination) }}
   {% else %}
     <p class="text-center text-muted">⚠️ No ELog entries found.</p>
   {% endif %}
