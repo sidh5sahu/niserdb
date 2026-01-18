@@ -531,3 +531,33 @@ class EditEntryForm(FlaskForm):
     comment = TextAreaField("Comment", validators=[DataRequired()])
     file = MultipleFileField("Upload New File", validators=[Optional()])
     submit = SubmitField("Submit Update")
+
+# ------------------------------ Burn in Test Form (WorkFlow)------------------------------------->
+
+class BurnInTestForm(FlaskForm):
+    working_datetime = DateTimeLocalField(
+        "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
+    )
+    station_id = SelectField("Station ID", validators=[DataRequired()])
+    run = IntegerField("Run No", validators=[DataRequired()])
+    cycle_count = IntegerField("Cycles No", validators=[DataRequired()])
+    module1L_id = SelectField("Module 1L")
+    module2L_id = SelectField("Module 2L")
+    module3L_id = SelectField("Module 3L")
+    module4L_id = SelectField("Module 4L")
+    module5L_id = SelectField("Module 5L")
+    module1R_id = SelectField("Module 1R")
+    module2R_id = SelectField("Module 2R")
+    module3R_id = SelectField("Module 3R")
+    module4R_id = SelectField("Module 4R")
+    module5R_id = SelectField("Module 5R")
+    tracker_root_file = FileField("Upload Root File (Optional)")
+    burnin_box_root_file = FileField("Upload Burn-in Box Root File (Optional)")
+    power_supply_root_file = FileField("Upload Power Supply Root File (Optional)")
+    tracker_monitor_root_file = FileField("Upload Monitor Root File (Optional)")
+    files = MultipleFileField("Upload File (Optional)")
+    comment = TextAreaField("Comments", validators=[Optional()])
+    submit = SubmitField("Save")
+    view = SubmitField("View")
+
+# ------------------------------ Burn in Test Form End ------------------------------------->

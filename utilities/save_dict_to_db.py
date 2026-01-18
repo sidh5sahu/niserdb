@@ -1083,26 +1083,45 @@ def save_material_receiving_data_to_db(form_data_dict):
 
 
 def save_burnin_test_data(data_dict):
-    working_datetime = data_dict.get("workingDate")
-    if not working_datetime:
-        raise ValueError("Working date is required!")
-    temp_humi_dew_id = save_temp_humi_dew_to_db(
-        {
-            "temperature": float(data_dict.get("temperature", -999)),
-            "dew_point": float(data_dict.get("dewPoint", -999)),
-            "humidity": float(data_dict.get("humidity", -999)),
-        }
-    )
-
-    date_time_id = save_datetime_to_db(working_datetime)
+    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
     user_id = get_current_user_id()
-
-    module_id = (
-        int(data_dict["module_id"][0])
-        if isinstance(data_dict["module_id"], list)
-        else int(data_dict["module_id"])
+    
+    burnin_test_record = BurninTestTable(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        station_id=data_dict.get("station_id"),
+        run=data_dict.get("run"),
+        cycle_count=data_dict.get("cycle_count"),
+        module1L_id=data_dict.get("module1L_id"),
+        module2L_id=data_dict.get("module2L_id"),
+        module3L_id=data_dict.get("module3L_id"),
+        module4L_id=data_dict.get("module4L_id"),
+        module5L_id=data_dict.get("module5L_id"),
+        module1R_id=data_dict.get("module1R_id"),
+        module2R_id=data_dict.get("module2R_id"),
+        module3R_id=data_dict.get("module3R_id"),
+        module4R_id=data_dict.get("module4R_id"),
+        module5R_id=data_dict.get("module5R_id"),
+        tracker_root_file=data_dict.get("tracker_root_file"),
+        burnin_box_root_file=data_dict.get("burnin_box_root_file"),
+        power_supply_root_file = data_dict.get("power_supply_root_file"),
+        tracker_monitor_root_file=data_dict.get("tracker_monitor_root_file"),
+        files=data_dict.get("files"),
+        comment=data_dict.get("comment"),
+    )
+    db.session.add(burnin_test_record)
+    db.session.commit()
+    save_elog_to_db(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        action="added",
+        table_name=BurninTestTable.__tablename__,
+        table_rows=burnin_test_record.id,
     )
 
+
+
+    """
     # Create a new BurninTestTable record
     burnin_test_record = BurninTestTable(
         tracker_monitor_root_file=data_dict.get("tracker_monitor_root_file", None),
@@ -1130,3 +1149,4 @@ def save_burnin_test_data(data_dict):
     )
 
     return burnin_test_record
+    """

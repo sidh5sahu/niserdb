@@ -553,46 +553,41 @@ def wire_bonding_form_dict(form):
 
 
 def burnin_form_dict(form):
-    data_dict = {
-        "temperature": form.get("temperature"),
-        "humidity": form.get("humidity"),
-        "dewPoint": form.get("dewPoint"),
-        "workingDate": form.get("workingDate"),
-        "station_name": form.get("station_id"),
-        "module_id": form.getlist("module_id_left[]")
-        + form.getlist("module_id_right[]"),
-        "comment": form.get("comments"),
-        "tracker_root_file": None,
-        "tracker_monitor_root_file": None,
-        "press_supply_root_file": None,
-        "burnnin_box_root_file": None,
+   return {
+        "working_datetime": (
+            form.working_datetime.data.strftime("%Y-%m-%dT%H:%M")
+            if form.working_datetime.data
+            else None
+        ),
+        "station_id": int(form.station_id.data),
+        "run": form.run.data,
+        "cycle_count": form.cycle_count.data,
+        "module1L_id": form.module1L_id.data,
+        "module2L_id": form.module2L_id.data,
+        "module3L_id": form.module3L_id.data,
+        "module4L_id": form.module4L_id.data,
+        "module5L_id": form.module5L_id.data,
+        "module1R_id": form.module1R_id.data,
+        "module2R_id": form.module2R_id.data,
+        "module3R_id": form.module3R_id.data,
+        "module4R_id": form.module4R_id.data,
+        "module5R_id": form.module5R_id.data,
+
+        "tracker_root_file": save_single_file(
+            form.tracker_root_file.data, sub_directory="burnin_test_resources"
+        ),
+        "burnin_box_root_file": save_single_file(
+            form.burnin_box_root_file.data, sub_directory="burnin_test_resources"
+        ),
+        "power_supply_root_file": save_single_file(
+            form.power_supply_root_file.data, sub_directory="burnin_test_resources"
+        ),
+        "tracker_monitor_root_file": save_single_file(
+            form.tracker_monitor_root_file.data, sub_directory="burnin_test_resources"
+        ),
+        "files": save_multi_files(
+            form.files.data, sub_directory="burnin_test_resources"
+        ),
+        "comment": form.comment.data,
     }
 
-    if "Tracker ROOT File" in request.files:
-        tracker_root = request.files["Tracker ROOT File"]
-        if tracker_root:
-            data_dict["tracker_root_file"] = save_multi_request_files(
-                tracker_root, sub_directory="burnin_test_resources"
-            )
-
-    if "Tracker Monitor ROOT File" in request.files:
-        tracker_monitor_file = request.files["Tracker Monitor ROOT File"]
-        if tracker_monitor_file:
-            data_dict["tracker_monitor_root_file"] = save_multi_request_files(
-                tracker_monitor_file, sub_directory="burnin_test_resources"
-            )
-    if "Press Supply ROOT File" in request.files:
-        press_supply_file = request.files["Press Supply ROOT File"]
-        if press_supply_file:
-            data_dict["press_supply_root_file"] = save_multi_request_files(
-                press_supply_file, sub_directory="burnin_test_resources"
-            )
-
-    if "Press Supply ROOT File" in request.files:
-        burnin_box_file = request.files["Press Supply ROOT File"]
-        if burnin_box_file:
-            data_dict["burnnin_box_root_file"] = save_multi_request_files(
-                burnin_box_file, sub_directory="burnin_test_resources"
-            )
-
-    return data_dict

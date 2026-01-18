@@ -47,7 +47,55 @@
 
         {{ ckeditor.load() }}
         {{ ckeditor.config(name='comment') }}
-        {{ render_form(form, novalidate=True, button_map={"submit": "primary"}) }}
+
+        {# Custom layout for Burnin Test: show meta fields then 5 left + 5 right module selects #}
+        {% if process_name == 'Burnin Test' %}
+        <form method="POST" novalidate enctype="multipart/form-data">
+          {{ form.hidden_tag() }}
+
+          <div class="mb-3">{{ form.working_datetime.label }}{{ form.working_datetime(class="form-control") }}</div>
+          <div class="mb-3">{{ form.station_id.label }}{{ form.station_id(class="form-control") }}</div>
+          <div class="mb-3">{{ form.run.label }}{{ form.run(class="form-control") }}</div>
+          <div class="mb-3">{{ form.cycle_count.label }}{{ form.cycle_count(class="form-control") }}</div>
+
+          <div class="row">
+            <div class="col-md-6">
+              <div class="card p-3 mb-3">
+                <h5>Left Modules</h5>
+                <div class="mb-2">{{ form.module1L_id.label }}{{ form.module1L_id(class="form-control") }}</div>
+                <div class="mb-2">{{ form.module2L_id.label }}{{ form.module2L_id(class="form-control") }}</div>
+                <div class="mb-2">{{ form.module3L_id.label }}{{ form.module3L_id(class="form-control") }}</div>
+                <div class="mb-2">{{ form.module4L_id.label }}{{ form.module4L_id(class="form-control") }}</div>
+                <div class="mb-2">{{ form.module5L_id.label }}{{ form.module5L_id(class="form-control") }}</div>
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <div class="card p-3 mb-3">
+                <h5>Right Modules</h5>
+                <div class="mb-2">{{ form.module1R_id.label }}{{ form.module1R_id(class="form-control") }}</div>
+                <div class="mb-2">{{ form.module2R_id.label }}{{ form.module2R_id(class="form-control") }}</div>
+                <div class="mb-2">{{ form.module3R_id.label }}{{ form.module3R_id(class="form-control") }}</div>
+                <div class="mb-2">{{ form.module4R_id.label }}{{ form.module4R_id(class="form-control") }}</div>
+                <div class="mb-2">{{ form.module5R_id.label }}{{ form.module5R_id(class="form-control") }}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mb-3">{{ form.tracker_root_file.label }}{{ form.tracker_root_file() }}</div>
+          <div class="mb-3">{{ form.tracker_monitor_root_file.label }}{{ form.tracker_monitor_root_file() }}</div>
+          <div class="mb-3">{{ form.power_supply_root_file.label }}{{ form.power_supply_root_file() }}</div>
+          <div class="mb-3">{{ form.burnin_box_root_file.label }}{{ form.burnin_box_root_file() }}</div>
+
+          <div class="mb-3">{{ form.files.label }}{{ form.files() }}</div>
+
+          <div class="mb-3">{{ form.comment.label }}{{ form.comment(class="form-control") }}</div>
+
+          <div class="text-center">{{ form.submit(class="btn btn-primary") }}</div>
+        </form>
+        {% else %}
+          {{ render_form(form, novalidate=True, button_map={"submit": "primary"}) }}
+        {% endif %}
       </div>
     </div>
   </div>

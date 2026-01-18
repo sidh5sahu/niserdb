@@ -1906,7 +1906,7 @@ class ModuleAdditionalCommentTable(db.Model):
 
 class BurninTestTable(db.Model):
     __tablename__ = "BurninTestTable"
-    primary_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     run: Mapped[int] = mapped_column(Integer, nullable=False)
     cycle_count: Mapped[int] = mapped_column(Integer, nullable=False)

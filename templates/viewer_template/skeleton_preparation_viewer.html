@@ -22,6 +22,7 @@ window.skeletonToModuleMap = {
   <meta charset="UTF-8">
   <title>Skeleton Preparation Information</title>
   {% include "common_styles.html" %}
+  {% import "common_styles.html" as file_utils %}
 
 
 </head>
@@ -38,6 +39,7 @@ window.skeletonToModuleMap = {
       <h2 class="custom-heading">Skeleton Preparation Details</h2>
 
       {% if skeleton_preparation %}
+          {{ file_utils.render_pagination(pagination) }}
           <div class="tile-container">
               {% for skeleton in skeleton_preparation %}
               <div class="tile">
@@ -101,6 +103,7 @@ window.skeletonToModuleMap = {
               </div>
               {% endfor %}
           </div>
+          {{ file_utils.render_pagination(pagination) }}
       {% else %}
           <p>⚠️ No Skeleton Preparation records found.</p>
       {% endif %}

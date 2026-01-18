@@ -8,6 +8,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Visual Inspection Information</title>
+    {% import "common_styles.html" as file_utils %}
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -60,6 +61,31 @@
         th {
             background-color: #f2f2f2;
         }
+        .pagination-container {
+            margin-top: 20px;
+            text-align: center;
+        }
+        .pagination-inline {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+        .pagination-inline .pagination-summary {
+            font-weight: 600;
+        }
+        .pagination-inline .pagination-actions {
+            display: inline-flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .pagination-btn.disabled,
+        .pagination-btn.disabled:hover {
+            pointer-events: none;
+            opacity: 0.5;
+        }
     </style>
 
 </head>
@@ -77,6 +103,7 @@
           </nav>
         <h3>Visual Inspection Information</h3>
 
+        {{ file_utils.render_pagination(pagination) }}
         <table id="inspectionTable" class="table table-bordered table-striped">
             <thead>
                 <tr>
@@ -107,6 +134,7 @@
                 {% endfor %}
             </tbody>
         </table>
+        {{ file_utils.render_pagination(pagination) }}
     </div>
 
 </body>

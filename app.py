@@ -58,6 +58,7 @@ from forms import (
     ModuleFinalForm,
     ModuleAdditionalCommentForm,
     EditEntryForm,
+    BurnInTestForm,
 )
 from database_tables import (
     db,
@@ -852,13 +853,38 @@ This portion is the activated when stations is clicked basically it shows all th
 @app.route("/stations")
 @login_required
 def stations():
-    with app.app_context():
-        all_stations = get_station_info_for_viewer()
-        return render_template(
-            "all_stations.html",
-            all_stations=all_stations,
-            user_name=current_user.username,
-        )
+    page = request.args.get("page", 1, type=int)
+    per_page = 25
+
+    all_stations, total_records = get_station_info_for_viewer(
+        page=page, per_page=per_page
+    )
+
+    total_pages = max(1, (total_records + per_page - 1) // per_page)
+
+    if total_records > 0 and page > total_pages:
+        page = total_pages
+        all_stations, _ = get_station_info_for_viewer(page=page, per_page=per_page)
+
+    pagination = {
+        "page": page,
+        "per_page": per_page,
+        "total": total_records,
+        "total_pages": total_pages,
+        "has_prev": page > 1,
+        "has_next": page < total_pages,
+        "prev_page": page - 1 if page > 1 else 1,
+        "next_page": page + 1 if page < total_pages else total_pages,
+        "first_page": 1,
+        "last_page": total_pages,
+    }
+
+    return render_template(
+        "all_stations.html",
+        all_stations=all_stations,
+        user_name=current_user.username,
+        pagination=pagination,
+    )
 
 
 """
@@ -1707,6 +1733,7 @@ def add_data():
         ]
 
         if form.validate_on_submit():
+            print(form)
             data_dict = get_noise_test_Gipht_form_data(form)
             save_noise_Gipht_data(data_dict)
             print(data_dict)
@@ -1775,6 +1802,37 @@ def add_data():
             )
 
     elif workflow_name == "Burnin Test":
+        form = BurnInTestForm()
+        module_choices = get_field_values_with_id(
+            HybridGluingTable, "module_id"
+        )
+
+        form.module1L_id.choices = module_choices
+        form.module2L_id.choices = module_choices
+        form.module3L_id.choices = module_choices
+        form.module4L_id.choices = module_choices
+        form.module5L_id.choices = module_choices
+        form.module1R_id.choices = module_choices
+        form.module2R_id.choices = module_choices
+        form.module3R_id.choices = module_choices
+        form.module4R_id.choices = module_choices
+        form.module5R_id.choices = module_choices
+
+
+
+        form.station_id.choices = filter_tuple_list(get_station_info(), "system_test")
+        if form.validate_on_submit():
+            data_dict = burnin_form_dict(form)
+            print("form data ", data_dict)
+            save_burnin_test_data(data_dict)
+            print(data_dict)
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Burn in Test")
+            )
+
+
+
+    """
         if request.method == "POST":
             data_dict = burnin_form_dict(request.form)
             save_burnin_test_data(data_dict)
@@ -1785,6 +1843,8 @@ def add_data():
             module_ids=get_field_values_with_id(HybridGluingTable, "module_id"),
             station_names=get_station_info(),
         )
+    """
+
     select2_fields = [
         name for name, field in form._fields.items() if field.type == "SelectField"
     ]
@@ -1798,7 +1858,6 @@ def add_data():
         select2_fields=select2_fields,
         getattr=getattr,
     )
-
 
 # < ---------------------- Visual Inspection Part ------------------------------
 @app.route("/visual_inspection_data", methods=["GET", "POST"])
@@ -2756,19 +2815,43 @@ def module_pipeline():
         )
 
     # Burnin Test
-    # For Burnin test add TBA for now
+    # Collect module IDs from all module slots in burn-in records.
     bt_sql = text(
         """
-        SELECT DISTINCT primary_id AS module_id
-        FROM BurninTestTable
-        WHERE valid = 1
+        SELECT DISTINCT hg.module_id, d.working_datetime
+        FROM (
+            SELECT date_time_id, valid, module1L_id AS hg_id FROM BurninTestTable
+            UNION ALL
+            SELECT date_time_id, valid, module2L_id AS hg_id FROM BurninTestTable
+            UNION ALL
+            SELECT date_time_id, valid, module3L_id AS hg_id FROM BurninTestTable
+            UNION ALL
+            SELECT date_time_id, valid, module4L_id AS hg_id FROM BurninTestTable
+            UNION ALL
+            SELECT date_time_id, valid, module5L_id AS hg_id FROM BurninTestTable
+            UNION ALL
+            SELECT date_time_id, valid, module1R_id AS hg_id FROM BurninTestTable
+            UNION ALL
+            SELECT date_time_id, valid, module2R_id AS hg_id FROM BurninTestTable
+            UNION ALL
+            SELECT date_time_id, valid, module3R_id AS hg_id FROM BurninTestTable
+            UNION ALL
+            SELECT date_time_id, valid, module4R_id AS hg_id FROM BurninTestTable
+            UNION ALL
+            SELECT date_time_id, valid, module5R_id AS hg_id FROM BurninTestTable
+        ) slots
+        JOIN HybridGluingTable hg ON hg.id = slots.hg_id
+        LEFT JOIN DateTimeTable d ON slots.date_time_id = d.id
+        WHERE slots.hg_id IS NOT NULL
+          AND slots.valid = 1
+          AND hg.valid = 1
     """
     )
     for rec in db.session.execute(bt_sql).mappings().all():
         m = rec["module_id"]
         data.setdefault(m, {})["Burnin Test"] = {
-            "date": "TBA",
-            "module_id": rec["module_id"],
+            "date": _fmt_date(rec.get("working_datetime")),
+            "module_id": m,
         }
 
     # Module Final
