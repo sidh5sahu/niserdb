@@ -1053,7 +1053,7 @@ def add_data():
         ]
         form.cooling_point.choices = [5, 6]
         form.jig_id.choices = filter_tuple_list(
-            get_field_values_with_id(JigTable, "name"), "sgf"
+            get_field_values_with_id(JigTable, "name"), "kgf"
         )
         form.station.choices = filter_tuple_list(get_station_info(), "glue_dispensor")
 
