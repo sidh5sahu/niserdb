@@ -71,8 +71,27 @@ input {
 input:focus { box-shadow: inset 0 -5px 45px rgba(100,100,100,0.4), 0 1px 1px rgba(255,255,255,0.2); }
 
 .login-note {
-  font-size: 0.75em;
+  font-size: 0.75rem;
   color: #656565;
   text-align: center;
   margin-bottom: 10px;
+}
+
+/* using mainly for forgot password, but can be reused */
+/* hide checkbox */
+#toggle {
+display: none;
+}
+
+/* hidden message by default */
+.support-message {
+display: none;
+margin-top: 0px;
+font-size: 0.75rem;
+color: #888;
+}
+
+/* show message when checkbox is checked */
+#toggle:checked + .login-note + .support-message {
+display: block;
 }
