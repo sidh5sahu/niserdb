@@ -1,19 +1,18 @@
 import datetime
 from sqlalchemy.exc import IntegrityError
-from werkzeug.security import generate_password_hash
 from app import app  # Import `app`, `db`, and `User` from `main.py`
 from database_tables import db, UserTable
+from getpass import getpass
+from utilities.password_utils import password_checks
 
-def add_user(username, plain_password, name):
-    # Generate a hashed password
-    hashed_password = generate_password_hash(plain_password, method='pbkdf2:sha256', salt_length=8)
-
+def add_user(name, username, plain_password, plain_password2):
+    name, username, hashed_password = password_checks(name, username, plain_password, plain_password2)
     # Create a new User instance
     user_data = {
         "username": username,
         "password": hashed_password,
         "name": name,
-        "created_at": datetime.datetime.utcnow(),
+        "created_at": datetime.datetime.now(),
         "is_active": True
     }
 
@@ -30,8 +29,12 @@ def add_user(username, plain_password, name):
 
 # Get user details from terminal input
 if __name__ == "__main__":
-    username = input("Enter the username: ")
-    password = input("Enter the password: ")
     name = input("Enter the name: ")
+    username = input("Enter the username: ")
+    print("Recommendation: Password must be at least 15 characters long and cannot contain name or username.")
+    # don't show password2, show as *
+    password = input("Enter the password: ")
+    password2 = getpass("Re-enter the password (no-echo): ")
 
-    add_user(username, password, name)
+
+    add_user(name, username, password, password2)
