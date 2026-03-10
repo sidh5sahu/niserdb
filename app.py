@@ -2037,7 +2037,7 @@ def confirm_sensor_iv_upload():
 
 
 @app.route(
-    "/preview_sensor_gluing/<int:entry_id>/<module_id>/<top_sensor_name>/<top_sensor_orientation>/<bottom_sensor_name>/<bottom_sensor_orientation>/",
+    "/preview_sensor_gluing/<int:entry_id>/<module_id>/<top_sensor_name>/<top_sensor_orientation>/<bottom_sensor_name>/<bottom_sensor_orientation>/<carrier>",
     methods=["GET", "POST"],
 )
 def preview_sensor_gluing(
@@ -2047,6 +2047,7 @@ def preview_sensor_gluing(
     top_sensor_orientation,
     bottom_sensor_name,
     bottom_sensor_orientation,
+    carrier,
 ):
     from format_py4db.sensorGluing import sensorGluing
 
@@ -2058,6 +2059,7 @@ def preview_sensor_gluing(
         "top_orientation": top_sensor_orientation,
         "bottom_sensor": bottom_sensor_name,
         "bottom_orientation": bottom_sensor_orientation,
+        "carrier": carrier,
     }
 
     dca_dict = sensorGluing(
@@ -2066,6 +2068,7 @@ def preview_sensor_gluing(
         topSensorOrientation=top_sensor_orientation,
         bottomSensor=bottom_sensor_name,
         bottomSensorOrientation=bottom_sensor_orientation,
+        carrier=carrier,
         logDirectory=DCA_LOGS_SENSOR_GLUING,
     )
 
@@ -2095,6 +2098,7 @@ def confirm_sensor_gluing_upload():
         topSensorOrientation=data["top_orientation"],
         bottomSensor=data["bottom_sensor"],
         bottomSensorOrientation=data["bottom_orientation"],
+        carrier=data["carrier"],
         logDirectory=DCA_LOGS_SENSOR_GLUING,
         upload=True,
     )
