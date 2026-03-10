@@ -2234,10 +2234,10 @@ def confirm_needle_metrology_upload():
 
 
 @app.route(
-    "/preview_hybrid_gluing/<int:entry_id>/<module_id>/<feh_right>/<feh_left>/<seh>/<vtrx>/<carrier>",
+    "/preview_hybrid_gluing/<int:entry_id>/<module_id>/<feh_right>/<feh_left>/<seh>/<vtrx>",
     methods=["GET", "POST"],
 )
-def preview_hybrid_gluing(entry_id, module_id, feh_right, feh_left, seh, vtrx, carrier):
+def preview_hybrid_gluing(entry_id, module_id, feh_right, feh_left, seh, vtrx, seh_glued="No"):
     from format_py4db.hybridGluing import hybridGluing
 
     session["pending_upload_hybrid_gluing"] = {
@@ -2247,7 +2247,7 @@ def preview_hybrid_gluing(entry_id, module_id, feh_right, feh_left, seh, vtrx, c
         "feh_left": feh_left,
         "seh": seh,
         "vtrx": vtrx,
-        "carrier": carrier,
+        "seh_glued": seh_glued,
     }
 
     dca_dict = hybridGluing(
@@ -2256,7 +2256,7 @@ def preview_hybrid_gluing(entry_id, module_id, feh_right, feh_left, seh, vtrx, c
         fehLeft=feh_left,
         seh=seh,
         vtrx=vtrx,
-        carrier=carrier,
+        sehGlued=seh_glued,
         logDirectory=DCA_LOGS_HYBRID_GLUING,
     )
 
@@ -2286,7 +2286,7 @@ def confirm_hybrid_gluing_upload():
         fehLeft=data["feh_left"],
         seh=data["seh"],
         vtrx=data["vtrx"],
-        carrier=data["carrier"],
+        sehGlued=data["seh_glued"],
         logDirectory=DCA_LOGS_HYBRID_GLUING,
         upload=True,
     )
