@@ -135,7 +135,7 @@
                                top_sensor_orientation=test.top_sensor_orientation,
                                bottom_sensor_name=test.bottom_sensor_name,
                                bottom_sensor_orientation=test.bottom_sensor_orientation,
-                               carrier=test.module_carrier_id
+                               carrier=(test.module_carrier_id if test.module_carrier_id else 'NONE')
                                ) }}"
                             class="btn btn-info">
                             <i class="bi bi-cloud-upload"></i> DCA
