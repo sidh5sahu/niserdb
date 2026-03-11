@@ -7,7 +7,8 @@ import mimetypes
 from datetime import datetime
 
 # Configure Logger
-LOG_FILE = "app.log"
+today = datetime.now().strftime("%Y-%m-%d")
+LOG_FILE = f"logs/{today}.log"
 logging.basicConfig(
     level=logging.DEBUG,  # Change to INFO for less verbosity
     format="%(asctime)s - %(levelname)s - %(message)s",
