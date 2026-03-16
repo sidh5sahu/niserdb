@@ -382,20 +382,33 @@ def login():
         )
         if user:
             if not user.is_active:
+                logger_add(message=f"{username}: account is inactive")
                 flash("Your account is inactive. Please contact support.")
                 return redirect(url_for("login"))
 
             # Verify password
             if check_password_hash(user.password, password):
                 login_user(user)
+                logger_add(message=f"{username}: password matched proceeding to secrets page")
                 return redirect(url_for("secrets"))
+            else:
+                logger_add(
+                    message=f"{username}: password did not match, redirecting to login page",
+                    level="WARNING",
+                )
+        else:
+            logger_add(
+                message=f"{username}: user not found in database, redirecting to login page",
+                level="WARNING",
+            )
+    logger_add(message="user not logged in, redirecting to login page")
     return render_template("login.html")
 
 
 @app.route("/secrets")
 @login_required
 def secrets():
-    logger.info(f"{current_user.username} is logged in")
+    logger_add(message="user logged in successfully")
     return render_template("home.html")
 
 
@@ -952,6 +965,7 @@ def show_form():
 @app.route("/logout")
 @login_required
 def logout():
+    logger_add("User logged out")
     logout_user()
     return redirect(url_for("home"))
 
