@@ -6,20 +6,6 @@ from pathlib import Path
 import mimetypes
 from datetime import datetime
 
-# Configure Logger
-today = datetime.now().strftime("%Y-%m-%d")
-LOG_FILE = f"logs/{today}.log"
-logging.basicConfig(
-    level=logging.DEBUG,  # Change to INFO for less verbosity
-    format="%(asctime)s - %(levelname)s - %(message)s",
-    handlers=[
-        logging.FileHandler(LOG_FILE),  # Save logs to file
-        logging.StreamHandler(),  # Display logs in console
-    ],
-)
-logger = logging.getLogger(__name__)
-
-
 def process_uploaded_files(file_string, base_url):
     file_entries = [f.strip() for f in (file_string or "").split(",") if f.strip()]
     return [

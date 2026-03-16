@@ -7,6 +7,8 @@ import sqlparse
 import re
 from collections import defaultdict, OrderedDict
 from flask import (
+    g,
+    has_request_context,
     Flask,
     session,
     render_template,
@@ -181,6 +183,32 @@ from utilities.list_service import (
 )
 from utilities.save_files import save_multi_files
 from utilities.dca_upload import is_success
+import logging
+
+old_factory = logging.getLogRecordFactory()
+def record_factory(*args, **kwargs):
+    record = old_factory(*args, **kwargs)
+    if has_request_context():
+        record.username = getattr(g, "username", "notloggedin")
+    else:
+        record.username = "noflaskcontext"
+    return record
+
+logging.setLogRecordFactory(record_factory)
+
+# Configure Logger
+today = datetime.datetime.now().strftime("%Y-%m-%d")
+LOG_FILE = f"logs/{today}.log"
+logging.basicConfig(
+    level=logging.DEBUG,  # Change to INFO for less verbosity
+    format="%(asctime)s - %(levelname)s - %(username)s - %(message)s",
+    handlers=[
+        logging.FileHandler(LOG_FILE),  # Save logs to file
+        logging.StreamHandler(),  # Display logs in console
+    ],
+)
+
+logger = logging.getLogger(__name__)
 
 workflow_model_map = {
     "Material Receiver": MaterialReceivingCommonTable,
@@ -315,6 +343,11 @@ def inject_port():
     return {"port": request.environ.get("SERVER_PORT")}
 
 
+@app.before_request
+def attach_user():
+    g.username = getattr(current_user, "username", "notloggedin")
+
+
 @app.route("/")
 def home():
     if not current_user.is_authenticated:
@@ -351,6 +384,7 @@ def login():
 @app.route("/secrets")
 @login_required
 def secrets():
+    logger.info(f"{current_user.username} is logged in")
     return render_template("home.html")
 
 
