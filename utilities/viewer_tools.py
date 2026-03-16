@@ -6,6 +6,7 @@ from pathlib import Path
 import mimetypes
 from datetime import datetime
 
+
 def process_uploaded_files(file_string, base_url):
     file_entries = [f.strip() for f in (file_string or "").split(",") if f.strip()]
     return [
