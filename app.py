@@ -1690,7 +1690,7 @@ def add_data():
             HybridGluingTable, "module_id"
         )
         form.station_id.choices = filter_tuple_list(get_station_info(), "system_test")
-        form.run_type.choices = ["", "mod_bonded", "mod_final", "mod_finalCold"]
+        form.run_type.choices = ["", "inc_mod_bonded", "inc_mod_final", "inc_mod_finalCold", "mod_bonded", "mod_final", "mod_finalCold"]
         form.test_type.choices = [
             "",
             "2SquickTest",
