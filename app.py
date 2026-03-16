@@ -337,11 +337,11 @@ def inject_port():
 
 @app.before_request
 def attach_user():
-    g.username = getattr(current_user, "username", "notloggedin")
+    g.username = getattr(current_user, "username", "nouser")
 
 @app.after_request
 def log_request(response):
-    username = getattr(g, "username", "notloggedin")
+    username = getattr(g, "username", "nouser")
     ip = request.remote_addr
     method = request.method
     path = request.path
@@ -351,7 +351,7 @@ def log_request(response):
     return response
 
 def logger_add(message="", level="INFO"):
-    username = getattr(g, "username", "notloggedin")
+    username = getattr(g, "username", "nouser")
     ip = request.remote_addr
 
     logger.log(getattr(logging, level), f"{username} - {ip} - {message}")
