@@ -357,6 +357,7 @@ def logger_add(message="", level="INFO"):
     username = getattr(g, "username", "nouser")
     ip = request.remote_addr
 
+    level = level.upper()
     logger.log(getattr(logging, level), f"{username} - {ip} - {message}", stacklevel=2)
 
 
