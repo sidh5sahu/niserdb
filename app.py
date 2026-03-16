@@ -7,6 +7,8 @@ import sqlparse
 import re
 from collections import defaultdict, OrderedDict
 from flask import (
+    g,
+    has_request_context,
     Flask,
     session,
     render_template,
@@ -181,6 +183,25 @@ from utilities.list_service import (
 )
 from utilities.save_files import save_multi_files
 from utilities.dca_upload import is_success
+import logging
+from logging.handlers import TimedRotatingFileHandler
+
+handler = TimedRotatingFileHandler("logs/app.log", when="midnight", backupCount=1000)
+
+# disable werkzeug logger
+logging.getLogger("werkzeug").disabled = True
+
+# Configure Logger
+logging.basicConfig(
+    level=logging.DEBUG,
+    format="%(asctime)s - %(levelname)s - %(filename)s:%(lineno)d - %(message)s",
+    handlers=[
+        handler,
+        logging.StreamHandler(),  # Display logs in console
+    ],
+)
+
+logger = logging.getLogger(__name__)
 
 workflow_model_map = {
     "Material Receiver": MaterialReceivingCommonTable,
@@ -315,6 +336,31 @@ def inject_port():
     return {"port": request.environ.get("SERVER_PORT")}
 
 
+@app.before_request
+def attach_user():
+    g.username = getattr(current_user, "username", "nouser")
+
+
+@app.after_request
+def log_request(response):
+    username = getattr(g, "username", "nouser")
+    ip = request.remote_addr
+    method = request.method
+    path = request.path
+    status = response.status_code
+
+    logger.info(f"{username} - {ip} - {method} - {path} - {status}")
+    return response
+
+
+def logger_add(message="", level="INFO"):
+    username = getattr(g, "username", "nouser")
+    ip = request.remote_addr
+
+    level = level.upper()
+    logger.log(getattr(logging, level), f"{username} - {ip} - {message}", stacklevel=2)
+
+
 @app.route("/")
 def home():
     if not current_user.is_authenticated:
@@ -338,19 +384,35 @@ def login():
         )
         if user:
             if not user.is_active:
+                logger_add(message=f"{username}: account is inactive")
                 flash("Your account is inactive. Please contact support.")
                 return redirect(url_for("login"))
 
             # Verify password
             if check_password_hash(user.password, password):
                 login_user(user)
+                logger_add(
+                    message=f"{username}: password matched proceeding to secrets page"
+                )
                 return redirect(url_for("secrets"))
+            else:
+                logger_add(
+                    message=f"{username}: password did not match, redirecting to login page",
+                    level="WARNING",
+                )
+        else:
+            logger_add(
+                message=f"{username}: user not found in database, redirecting to login page",
+                level="WARNING",
+            )
+    logger_add(message="user not logged in, redirecting to login page")
     return render_template("login.html")
 
 
 @app.route("/secrets")
 @login_required
 def secrets():
+    logger_add(message="user logged in successfully")
     return render_template("home.html")
 
 
@@ -907,6 +969,7 @@ def show_form():
 @app.route("/logout")
 @login_required
 def logout():
+    logger_add("User logged out")
     logout_user()
     return redirect(url_for("home"))
 
@@ -1803,9 +1866,7 @@ def add_data():
 
     elif workflow_name == "Burnin Test":
         form = BurnInTestForm()
-        module_choices = get_field_values_with_id(
-            HybridGluingTable, "module_id"
-        )
+        module_choices = get_field_values_with_id(HybridGluingTable, "module_id")
 
         form.module1L_id.choices = module_choices
         form.module2L_id.choices = module_choices
@@ -1818,8 +1879,6 @@ def add_data():
         form.module4R_id.choices = module_choices
         form.module5R_id.choices = module_choices
 
-
-
         form.station_id.choices = filter_tuple_list(get_station_info(), "system_test")
         if form.validate_on_submit():
             data_dict = burnin_form_dict(form)
@@ -1829,8 +1888,6 @@ def add_data():
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Burn in Test")
             )
-
-
 
     """
         if request.method == "POST":
@@ -1858,6 +1915,7 @@ def add_data():
         select2_fields=select2_fields,
         getattr=getattr,
     )
+
 
 # < ---------------------- Visual Inspection Part ------------------------------
 @app.route("/visual_inspection_data", methods=["GET", "POST"])
@@ -2241,7 +2299,9 @@ def confirm_needle_metrology_upload():
     "/preview_hybrid_gluing/<int:entry_id>/<module_id>/<feh_right>/<feh_left>/<seh>/<vtrx>",
     methods=["GET", "POST"],
 )
-def preview_hybrid_gluing(entry_id, module_id, feh_right, feh_left, seh, vtrx, seh_glued="No"):
+def preview_hybrid_gluing(
+    entry_id, module_id, feh_right, feh_left, seh, vtrx, seh_glued="No"
+):
     from format_py4db.hybridGluing import hybridGluing
 
     session["pending_upload_hybrid_gluing"] = {
