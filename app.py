@@ -184,18 +184,21 @@ from utilities.list_service import (
 from utilities.save_files import save_multi_files
 from utilities.dca_upload import is_success
 import logging
+from logging.handlers import TimedRotatingFileHandler
+
+handler = TimedRotatingFileHandler(
+    "logs/app.log", when="midnight", backupCount=1000
+)
 
 # disable werkzeug logger
 logging.getLogger("werkzeug").disabled = True
 
 # Configure Logger
-today = datetime.datetime.now().strftime("%Y-%m-%d")
-LOG_FILE = f"logs/{today}.log"
 logging.basicConfig(
-    level=logging.DEBUG,  # Change to INFO for less verbosity
+    level=logging.DEBUG,
     format="%(asctime)s - %(levelname)s - %(filename)s:%(lineno)d - %(message)s",
     handlers=[
-        logging.FileHandler(LOG_FILE),  # Save logs to file
+        handler,
         logging.StreamHandler(),  # Display logs in console
     ],
 )
