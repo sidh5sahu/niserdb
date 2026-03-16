@@ -185,23 +185,15 @@ from utilities.save_files import save_multi_files
 from utilities.dca_upload import is_success
 import logging
 
-old_factory = logging.getLogRecordFactory()
-def record_factory(*args, **kwargs):
-    record = old_factory(*args, **kwargs)
-    if has_request_context():
-        record.username = getattr(g, "username", "notloggedin")
-    else:
-        record.username = "noflaskcontext"
-    return record
-
-logging.setLogRecordFactory(record_factory)
+# disable werkzeug logger
+logging.getLogger("werkzeug").disabled = True
 
 # Configure Logger
 today = datetime.datetime.now().strftime("%Y-%m-%d")
 LOG_FILE = f"logs/{today}.log"
 logging.basicConfig(
     level=logging.DEBUG,  # Change to INFO for less verbosity
-    format="%(asctime)s - %(levelname)s - %(username)s - %(message)s",
+    format="%(asctime)s - %(levelname)s - %(message)s",
     handlers=[
         logging.FileHandler(LOG_FILE),  # Save logs to file
         logging.StreamHandler(),  # Display logs in console
@@ -346,6 +338,25 @@ def inject_port():
 @app.before_request
 def attach_user():
     g.username = getattr(current_user, "username", "notloggedin")
+
+@app.after_request
+def log_request(response):
+    username = getattr(g, "username", "notloggedin")
+    ip = request.remote_addr
+    method = request.method
+    path = request.path
+    status = response.status_code
+
+    logger.info(f"{username} - {ip} - {method} - {path} - {status}")
+    return response
+
+def logger_add(message="", level="INFO"):
+    username = getattr(g, "username", "notloggedin")
+    ip = request.remote_addr
+    path = request.path
+    method = request.method
+
+    logger.log(getattr(logging, level), f"{username} - {ip} - {method} - {path} - {message}")
 
 
 @app.route("/")
