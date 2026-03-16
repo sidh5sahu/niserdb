@@ -357,7 +357,7 @@ def logger_add(message="", level="INFO"):
     username = getattr(g, "username", "nouser")
     ip = request.remote_addr
 
-    logger.log(getattr(logging, level), f"{username} - {ip} - {message}")
+    logger.log(getattr(logging, level), f"{username} - {ip} - {message}", stacklevel=2)
 
 
 @app.route("/")
