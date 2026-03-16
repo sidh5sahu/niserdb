@@ -193,7 +193,7 @@ today = datetime.datetime.now().strftime("%Y-%m-%d")
 LOG_FILE = f"logs/{today}.log"
 logging.basicConfig(
     level=logging.DEBUG,  # Change to INFO for less verbosity
-    format="%(asctime)s - %(levelname)s - %(message)s",
+    format="%(asctime)s - %(levelname)s - %(filename)s:%(lineno)d - %(message)s",
     handlers=[
         logging.FileHandler(LOG_FILE),  # Save logs to file
         logging.StreamHandler(),  # Display logs in console
@@ -353,10 +353,8 @@ def log_request(response):
 def logger_add(message="", level="INFO"):
     username = getattr(g, "username", "notloggedin")
     ip = request.remote_addr
-    path = request.path
-    method = request.method
 
-    logger.log(getattr(logging, level), f"{username} - {ip} - {method} - {path} - {message}")
+    logger.log(getattr(logging, level), f"{username} - {ip} - {message}")
 
 
 @app.route("/")
