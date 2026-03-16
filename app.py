@@ -3006,6 +3006,13 @@ def sensor_pipeline():
         "Sensor Gluing",
     ]
     data = {}
+    dca_status_map = {}
+    dca_highlight_steps = ["Sensor IV Test"]
+
+    def set_dca_status(sensor_name: str, step_name: str, flag):
+        if not sensor_name:
+            return
+        dca_status_map.setdefault(sensor_name, {})[step_name] = bool(flag)
 
     def _parse_datetime(value):
         if isinstance(value, datetime.datetime):
@@ -3081,7 +3088,7 @@ def sensor_pipeline():
     # Sensor IV Test
     iv_sql = text(
         """
-        SELECT s.sensor_id, d.working_datetime
+        SELECT s.sensor_id, d.working_datetime, iv.dca_upload_flag
         FROM IVTable iv
         LEFT JOIN DateTimeTable d ON iv.date_time_id = d.id
         LEFT JOIN SensorTable s ON iv.sensor_id = s.id
@@ -3094,6 +3101,7 @@ def sensor_pipeline():
             "date": _fmt_date(rec["working_datetime"]),
             "sensor_id": rec["sensor_id"],
         }
+        set_dca_status(m, "Sensor IV Test", rec["dca_upload_flag"])
 
     # Sensor-Kapton HV Isolation Test
     skh_sql = text(
@@ -3123,7 +3131,11 @@ def sensor_pipeline():
         sorted_data[sensor_name] = steps
 
     return render_template(
-        "sensor_pipeline.html", workflow_steps=workflow_steps, data=sorted_data
+        "sensor_pipeline.html",
+        workflow_steps=workflow_steps,
+        data=sorted_data,
+        dca_status_map=dca_status_map,
+        dca_highlight_steps=dca_highlight_steps,
     )
 
 
