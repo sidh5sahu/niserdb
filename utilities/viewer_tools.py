@@ -2249,40 +2249,48 @@ def get_module_process_summary(module_id):
     try:
         queries = {
             "Kapton Gluing": """
-                SELECT kg.id, d.working_datetime
+                SELECT kg.id, d.working_datetime, s.sensor_id AS sensor_name
                 FROM KaptonGluingTable kg
-                JOIN SensorTable s ON kg.sensor_id = s.id
-                JOIN SensorGluingTable sg
-                       ON sg.valid = 1 AND (sg.top_sensor_id = s.id OR sg.bottom_sensor_id = s.id)
                 LEFT JOIN DateTimeTable d ON kg.date_time_id = d.id
-                WHERE kg.valid = 1 AND sg.module_id = ?
+                LEFT JOIN SensorTable s ON kg.sensor_id = s.id
+                WHERE kg.valid = 1 AND kg.sensor_id IN (
+                      SELECT top_sensor_id FROM SensorGluingTable WHERE module_id = ? AND valid = 1
+                      UNION
+                      SELECT bottom_sensor_id FROM SensorGluingTable WHERE module_id = ? AND valid = 1
+                  )
             """,
             "Sensor HV Tail Bonding": """
-                SELECT b.id, d.working_datetime
+                SELECT b.id, d.working_datetime,s.sensor_id AS sensor_name
                 FROM SensorHVTailBondingTable b
-                JOIN SensorTable s ON b.sensor_id = s.id
-                JOIN SensorGluingTable sg
-                       ON sg.valid = 1 AND (sg.top_sensor_id = s.id OR sg.bottom_sensor_id = s.id)
                 LEFT JOIN DateTimeTable d ON b.date_time_id = d.id
-                WHERE b.valid = 1 AND sg.module_id = ?
+                LEFT JOIN SensorTable s ON b.sensor_id = s.id
+                WHERE b.sensor_id IN (
+                      SELECT top_sensor_id FROM SensorGluingTable WHERE module_id = ? AND valid = 1
+                      UNION
+                      SELECT bottom_sensor_id FROM SensorGluingTable WHERE module_id = ? AND valid = 1
+                  )
             """,
             "Sensor HV Tail Encapsulation": """
-                SELECT e.id, d.working_datetime
+                SELECT e.id, d.working_datetime, s.sensor_id AS sensor_name
                 FROM SensorHVTailEncapsulationTable e
-                JOIN SensorTable s ON e.sensor_id = s.id
-                JOIN SensorGluingTable sg
-                       ON sg.valid = 1 AND (sg.top_sensor_id = s.id OR sg.bottom_sensor_id = s.id)
                 LEFT JOIN DateTimeTable d ON e.date_time_id = d.id
-                WHERE e.valid = 1 AND sg.module_id = ?
+                LEFT JOIN SensorTable s ON e.sensor_id = s.id
+                WHERE e.sensor_id IN (
+                      SELECT top_sensor_id FROM SensorGluingTable WHERE module_id = ? AND valid = 1
+                      UNION
+                      SELECT bottom_sensor_id FROM SensorGluingTable WHERE module_id = ? AND valid = 1
+                  )
             """,
             "Sensor-Kapton HV Isolation Test": """
-                SELECT h.id, d.working_datetime
+                SELECT h.id, d.working_datetime, s.sensor_id AS sensor_name
                 FROM HVTable h
-                JOIN SensorTable s ON h.sensor_id = s.id
-                JOIN SensorGluingTable sg
-                       ON sg.valid = 1 AND (sg.top_sensor_id = s.id OR sg.bottom_sensor_id = s.id)
                 LEFT JOIN DateTimeTable d ON h.date_time_id = d.id
-                WHERE h.valid = 1 AND sg.module_id = ?
+                LEFT JOIN SensorTable s ON h.sensor_id = s.id
+                WHERE h.sensor_id IN (
+                      SELECT top_sensor_id FROM SensorGluingTable WHERE module_id = ? AND valid = 1
+                      UNION
+                      SELECT bottom_sensor_id FROM SensorGluingTable WHERE module_id = ? AND valid = 1
+                  )
             """,
             "Sensor IV Test": """
                 SELECT i.id, d.working_datetime,s.sensor_id AS sensor_name
@@ -2390,7 +2398,7 @@ def get_module_process_summary(module_id):
         }
 
         for process, query in queries.items():
-            if process == "Sensor IV Test":
+            if process in {"Sensor IV Test", "Sensor HV Tail Bonding", "Sensor HV Tail Encapsulation","Sensor-Kapton HV Isolation Test", "Kapton Gluing"}:
                 cursor.execute(query, (module_id, module_id))
             elif process == "Module Final":
                 cursor.execute(query, (module_id,))
