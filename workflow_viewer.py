@@ -299,8 +299,10 @@ def workflow_viewer():
 
     elif workflow_name == "Kapton Gluing":
         sensor_id = request.args.get("sensor_id")
+        module_id_filter = request.args.get("module_id")
         kapton_gluing = get_kapton_gluing_data()
         kapton_gluing = [t for t in kapton_gluing if t.get("valid", True) == True]
+
 
         if raw_id:
             try:
@@ -314,6 +316,8 @@ def workflow_viewer():
             ]
         if sensor_id:
             kapton_gluing = [t for t in kapton_gluing if t["sensor_name"] == sensor_id]
+        if module_id_filter:
+            kapton_gluing = [t for t in kapton_gluing if t.get("module_id") == module_id_filter]
         if sort_by == "date":
             kapton_gluing = sort_by_datetime(kapton_gluing, order)
         elif sort_by == "insertion":
@@ -336,6 +340,7 @@ def workflow_viewer():
 
     elif workflow_name == "Sensor HV Tail Bonding":
         sensor_id = request.args.get("sensor_id")
+        module_id_filter = request.args.get("module_id")
         sensor_hv_tail_bonding = get_sensor_hv_tail_bonding()
         sensor_hv_tail_bonding = [
             t for t in sensor_hv_tail_bonding if t.get("valid", True) == True
@@ -354,6 +359,12 @@ def workflow_viewer():
                 t
                 for t in sensor_hv_tail_bonding
                 if t.get("username", "").lower() == username
+            ]
+        if module_id_filter:
+            sensor_hv_tail_bonding = [
+                t
+                for t in sensor_hv_tail_bonding
+                if t.get("module_id") == module_id_filter
             ]
         if sensor_id:
             sensor_hv_tail_bonding = [
@@ -404,6 +415,7 @@ def workflow_viewer():
 
     elif workflow_name == "Sensor HV Tail Encapsulation":
         sensor_id = request.args.get("sensor_id")
+        module_id_filter = request.args.get("module_id")
         sensor_hv_tail_encapsulation = get_sensor_hv_tail_encapsulation()
         sensor_hv_tail_encapsulation = [
             t for t in sensor_hv_tail_encapsulation if t.get("valid", True) == True
@@ -422,6 +434,12 @@ def workflow_viewer():
                 t
                 for t in sensor_hv_tail_encapsulation
                 if t.get("username", "").lower() == username
+            ]
+        if module_id_filter:
+            sensor_hv_tail_encapsulation = [
+                t
+                for t in sensor_hv_tail_encapsulation
+                if t.get("module_id") == module_id_filter
             ]
         if sensor_id:
             sensor_hv_tail_encapsulation = [
@@ -456,6 +474,7 @@ def workflow_viewer():
     elif workflow_name == "Sensor-Kapton HV Isolation Test":
         hv_tests = []
         sensor_id = request.args.get("sensor_id")
+        module_id_filter = request.args.get("module_id")
         hv_tests = get_sensor_hv_isolation_tests()
         hv_tests = [t for t in hv_tests if t.get("valid", True) == True]
 
@@ -471,6 +490,8 @@ def workflow_viewer():
             ]
         if sensor_id:
             hv_tests = [t for t in hv_tests if t["sensor_name"] == sensor_id]
+        if module_id_filter:
+            hv_tests = [t for t in hv_tests if t.get("module_id") == module_id_filter]
         print(hv_tests)
         if sort_by == "date":
             hv_tests = sort_by_datetime(hv_tests, order)

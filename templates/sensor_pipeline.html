@@ -12,6 +12,40 @@
     z-index: 2;
     background-color: #f8f9fa;
   }
+  .table th,
+  .table td {
+    font-size: 0.85rem;
+    padding: 4px 6px !important;
+  }
+  .dca-flag-true {
+    background-color: #d1f7c4 !important;
+    color: #0b421a !important;
+  }
+  .dca-flag-false {
+    background-color: #cfe2ff !important;
+    color: #084298 !important;
+  }
+  .dca-legend {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    font-size: 0.85rem;
+    color: #212529;
+    margin-top: 0.75rem;
+    margin-bottom: 0.5rem;
+  }
+  .dca-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dca-color-swatch {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    display: inline-block;
+  }
 </style>
 
 <main class="mb-4">
@@ -19,6 +53,16 @@
     <h2 class="text-center text-white bg-primary py-2 px-4 rounded shadow-sm">
       Sensor Pipeline
     </h2>
+    <div class="dca-legend">
+      <div class="dca-legend-item">
+        <span class="dca-color-swatch dca-flag-true"></span>
+        <span>DCA upload complete for this workflow</span>
+      </div>
+      <div class="dca-legend-item">
+        <span class="dca-color-swatch dca-flag-false"></span>
+        <span>DCA upload pending / not recorded</span>
+      </div>
+    </div>
 
     <div class="table-responsive mt-4" style="max-height: 700px; overflow-y: auto;">
 
@@ -39,17 +83,29 @@
               <td class="col-module"><a href="{{ url_for('sensor_summary', sensor_name=sensor) }}" class="text-black text-decoration-underline">
                 <strong>{{ sensor }}</strong></a>
               </td>
+              {% set sensor_dca = dca_status_map.get(sensor, {}) %}
               {% for step in workflow_steps %}
                 {% set cell = steps.get(step) %}
+                {% set highlight = step in (dca_highlight_steps or []) %}
+                {% set dca_status = sensor_dca.get(step) %}
+                {% if highlight %}
+                  {% if dca_status %}
+                    {% set cell_class = "dca-flag-true text-dark" %}
+                  {% else %}
+                    {% set cell_class = "dca-flag-false text-dark" %}
+                  {% endif %}
+                {% else %}
+                  {% set cell_class = "bg-white text-dark" %}
+                {% endif %}
                 {% if cell and cell.date %}
-                  <td class="bg-white text-dark">
+                  <td class="{{ cell_class }}">
                     <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ step|urlencode }}&sensor_id={{ cell.sensor_id|urlencode }}"
                        class="text-black text-decoration-underline">
                       {{ cell.date }}
                     </a>
                   </td>
                 {% else %}
-                  <td class="bg-white text-dark">—</td>
+                  <td class="{{ cell_class }}">—</td>
                 {% endif %}
               {% endfor %}
             </tr>

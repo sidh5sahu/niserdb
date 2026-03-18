@@ -2559,9 +2559,10 @@ def module_pipeline():
         "Hybrid Gluing",
         "Pull Test",
         "Wire Bonding",
+        "Quick Noise Test",
         "Module Encapsulation",
         "WBEH",
-        "Noise Test GIPHT",
+        "Full Noise Test",
         "Burnin Test",
         "Module Final",
     ]
@@ -2574,7 +2575,8 @@ def module_pipeline():
         "Needle Metrology",
         "Hybrid Gluing",
         "Pull Test",
-        "Noise Test GIPHT",
+        "Quick Noise Test",
+        "Full Noise Test",
     ]
 
     def set_dca_status(
@@ -2697,7 +2699,7 @@ def module_pipeline():
     # Noise Test GIPHT
     nt_sql = text(
         """
-        SELECT hg.module_id, d.working_datetime, nt.dca_upload_flag
+        SELECT hg.module_id, d.working_datetime, nt.dca_upload_flag, nt.test_type, nt.run_type
         FROM NoiseTestGiphtTable nt
         JOIN HybridGluingTable hg ON nt.hybrid_gluing_id = hg.id
         LEFT JOIN DateTimeTable d ON nt.date_time_id = d.id
@@ -2706,12 +2708,27 @@ def module_pipeline():
     )
     for rec in db.session.execute(nt_sql).mappings().all():
         m = rec["module_id"]
-        data.setdefault(m, {})["Noise Test GIPHT"] = {
+        test_type = (rec.get("test_type") )
+        run_type = (rec.get("run_type") )
+
+        step_name = None
+        if test_type == "2SquickTest" and "mod_bonded" in run_type:
+            step_name = "Quick Noise Test"
+        elif test_type == "2SfullTest" and "mod_final" in run_type:
+            step_name = "Full Noise Test"
+
+        if not step_name:
+            continue
+
+        data.setdefault(m, {})[step_name] = {
             "date": _fmt_date(rec["working_datetime"]),
             "module_id": rec["module_id"],
             "dca_upload_flag": rec["dca_upload_flag"],
+            "test_type": rec["test_type"],
+            "run_type": rec["run_type"],
+            "workflow_name": "Noise Test GIPHT",
         }
-        set_dca_status(m, "Noise Test GIPHT", rec["dca_upload_flag"])
+        set_dca_status(m, step_name, rec["dca_upload_flag"])
 
     # Needle Metrology
     nm_sql = text(
@@ -3006,6 +3023,13 @@ def sensor_pipeline():
         "Sensor Gluing",
     ]
     data = {}
+    dca_status_map = {}
+    dca_highlight_steps = ["Sensor IV Test"]
+
+    def set_dca_status(sensor_name: str, step_name: str, flag):
+        if not sensor_name:
+            return
+        dca_status_map.setdefault(sensor_name, {})[step_name] = bool(flag)
 
     def _parse_datetime(value):
         if isinstance(value, datetime.datetime):
@@ -3081,7 +3105,7 @@ def sensor_pipeline():
     # Sensor IV Test
     iv_sql = text(
         """
-        SELECT s.sensor_id, d.working_datetime
+        SELECT s.sensor_id, d.working_datetime, iv.dca_upload_flag
         FROM IVTable iv
         LEFT JOIN DateTimeTable d ON iv.date_time_id = d.id
         LEFT JOIN SensorTable s ON iv.sensor_id = s.id
@@ -3094,6 +3118,7 @@ def sensor_pipeline():
             "date": _fmt_date(rec["working_datetime"]),
             "sensor_id": rec["sensor_id"],
         }
+        set_dca_status(m, "Sensor IV Test", rec["dca_upload_flag"])
 
     # Sensor-Kapton HV Isolation Test
     skh_sql = text(
@@ -3123,7 +3148,11 @@ def sensor_pipeline():
         sorted_data[sensor_name] = steps
 
     return render_template(
-        "sensor_pipeline.html", workflow_steps=workflow_steps, data=sorted_data
+        "sensor_pipeline.html",
+        workflow_steps=workflow_steps,
+        data=sorted_data,
+        dca_status_map=dca_status_map,
+        dca_highlight_steps=dca_highlight_steps,
     )
 
 
