@@ -1,0 +1,88 @@
+#!/bin/bash
+
+# Exit immediately if a command exits with a non-zero status
+set -e
+
+# --- Configuration ---
+SERVICE_NAME="flask-app.service"
+SERVICE_FILE_NAME="${SERVICE_NAME}"
+SERVICE_DIR="$HOME/.config/systemd/user"
+SERVICE_FILE_PATH="${SERVICE_DIR}/${SERVICE_FILE_NAME}"
+
+# --- Detection ---
+CURRENT_USER=$(whoami)
+PYTHON_PATH=$(which python3)
+CURRENT_DIR=$(pwd)
+APP_SCRIPT="app.py"
+
+# --- Validation ---
+
+# Check if python3 is found
+if [ -z "$PYTHON_PATH" ]; then
+    echo "Error: python3 not found in PATH."
+    exit 1
+fi
+
+# Check if python3 path contains current working directory
+if [[ ${PYTHON_PATH} =~ ${CURRENT_DIR} ]]; then
+    :
+else
+    echo "Error: python3 path does not contain current working directory."
+    exit 2
+fi
+
+# Check if app.py exists in current directory
+if [ ! -f "${CURRENT_DIR}/${APP_SCRIPT}" ]; then
+    echo "Error: '${APP_SCRIPT}' not found in current directory: ${CURRENT_DIR}"
+    echo "Please run this script from the directory containing 'app.py'."
+    exit 3
+fi
+
+# Check if systemd user instance is available
+if ! systemctl --user status > /dev/null 2>&1; then
+    echo "Warning: systemd --user does not appear to be running."
+    echo "This script will create the file, but the service may not start automatically."
+fi
+
+# --- Preparation ---
+# Create the systemd user directory if it doesn't exist
+mkdir -pv "${SERVICE_DIR}"
+
+echo "Creating systemd user service file for user: ${CURRENT_USER}"
+echo "Python Path: ${PYTHON_PATH}"
+echo "Working Directory: ${CURRENT_DIR}"
+
+# --- Generate Service File ---
+cat > "${SERVICE_FILE_PATH}" <<EOF
+[Unit]
+Description=Flask App for ${CURRENT_USER}
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=${CURRENT_DIR}
+ExecStart=${PYTHON_PATH} ${CURRENT_DIR}/${APP_SCRIPT}
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target
+EOF
+
+# --- Activation ---
+echo "Reloading systemd user daemon..."
+systemctl --user daemon-reload
+
+echo "Enabling service (start at default.target)..."
+systemctl --user enable "${SERVICE_FILE_NAME}"
+
+echo "Starting service..."
+systemctl --user start "${SERVICE_FILE_NAME}"
+
+echo ""
+echo "=== Success ==="
+echo "Service file created at: ${SERVICE_FILE_PATH}"
+echo "To check status: systemctl --user status ${SERVICE_FILE_NAME}"
+echo "To view logs: journalctl --user -u ${SERVICE_FILE_NAME} -f"
