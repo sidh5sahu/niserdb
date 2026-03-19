@@ -47,6 +47,7 @@ fi
 # --- Preparation ---
 # Create the systemd user directory if it doesn't exist
 mkdir -pv "${SERVICE_DIR}"
+mkdir -pv "${HOME}/.local/share/flask-app"
 
 echo "Creating systemd user service file for user: ${CURRENT_USER}"
 echo "Python Path: ${PYTHON_PATH}"
@@ -61,11 +62,12 @@ After=network.target
 [Service]
 Type=simple
 WorkingDirectory=${CURRENT_DIR}
-ExecStart=${PYTHON_PATH} ${CURRENT_DIR}/${APP_SCRIPT}
+ExecStart=${PYTHON_PATH} -u ${CURRENT_DIR}/${APP_SCRIPT}
 Restart=always
 RestartSec=5
-StandardOutput=journal
-StandardError=journal
+StandardOutput=append:${HOME}/.local/share/flask-app/app.log
+StandardError=append:${HOME}/.local/share/flask-app/app.err
+
 
 [Install]
 WantedBy=default.target
@@ -76,13 +78,14 @@ echo "Reloading systemd user daemon..."
 systemctl --user daemon-reload
 
 echo "Enabling service (start at default.target)..."
-systemctl --user enable "${SERVICE_FILE_NAME}"
+systemctl --user is-enabled "${SERVICE_FILE_NAME}" || systemctl --user enable "${SERVICE_FILE_NAME}"
 
 echo "Starting service..."
-systemctl --user start "${SERVICE_FILE_NAME}"
+systemctl --user restart "${SERVICE_FILE_NAME}"
 
 echo ""
 echo "=== Success ==="
 echo "Service file created at: ${SERVICE_FILE_PATH}"
 echo "To check status: systemctl --user status ${SERVICE_FILE_NAME}"
-echo "To view logs: journalctl --user -u ${SERVICE_FILE_NAME} -f"
+echo "To view logs: tail -f ${HOME}/.local/share/flask-app/app.log"
+echo "To view errors: tail -f ${HOME}/.local/share/flask-app/app.err"
