@@ -65,8 +65,8 @@ WorkingDirectory=${CURRENT_DIR}
 ExecStart=${PYTHON_PATH} -u ${CURRENT_DIR}/${APP_SCRIPT}
 Restart=always
 RestartSec=5
-StandardOutput=append:${HOME}/.local/share/flask-app/app.log
-StandardError=append:${HOME}/.local/share/flask-app/app.err
+StandardOutput=append:${CURRENT_DIR}/logs/systemd.log
+StandardError=append:${CURRENT_DIR}/logs/systemd.err
 
 
 [Install]
@@ -87,5 +87,5 @@ echo ""
 echo "=== Success ==="
 echo "Service file created at: ${SERVICE_FILE_PATH}"
 echo "To check status: systemctl --user status ${SERVICE_FILE_NAME}"
-echo "To view logs: tail -f ${HOME}/.local/share/flask-app/app.log"
-echo "To view errors: tail -f ${HOME}/.local/share/flask-app/app.err"
+echo "To view logs: tail -f ${CURRENT_DIR}/logs/systemd.log"
+echo "To view errors: tail -f ${CURRENT_DIR}/logs/systemd.err"
