@@ -373,6 +373,33 @@ def home():
     else:
         return redirect(url_for("secrets"))
 
+def get_next_page(request, default_route):
+    """
+    Safely extracts the 'next' parameter from the request (GET or POST).
+    Validates the URL to prevent Open Redirect attacks.
+
+    :param request: Flask request object
+    :param default_route: The name of the route (e.g., 'secrets') to redirect to if no next page exists.
+    :return: A valid URL string or the default URL.
+    """
+    # 1. Check if next is in the query string (GET request)
+    next_page = request.args.get('next')
+
+    # 2. If not found, check if it was sent via form (POST request)
+    if not next_page:
+        next_page = request.form.get('next')
+
+    # 3. Security Check: Ensure it's a local URL to prevent Open Redirects
+    # If next_page is None, empty, or starts with //, or is not a local path
+    if not next_page:
+        return url_for(default_route)
+
+    if not next_page.startswith('/') or next_page.startswith('//'):
+        logger_add(f"Attempted open redirect detected: {next_page}", level="WARNING")
+        return url_for(default_route)
+
+    return next_page
+
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
@@ -395,16 +422,11 @@ def login():
                 login_user(user)
                 logger_add(message=f"{username}: password matched proceeding to requested page")
 
-                # Get the page they originally wanted to visit
-                next_page = request.args.get('next') or request.form.get('next')
+                # Use the helper function to determine where to go
+                # We pass 'secrets' as the default if 'next' is not found
+                next_destination = get_next_page(request, 'secrets')
 
-                # Security: Ensure it's a local URL to prevent Open Redirect attacks
-                if next_page:
-                    if not next_page.startswith('/') or next_page.startswith('//'):
-                        next_page = url_for("secrets")
-                    return redirect(next_page)
-
-                return redirect(url_for("secrets"))
+                return redirect(next_destination)
             else:
                 logger_add(message=f"{username}: password did not match", level="WARNING")
         else:
@@ -412,8 +434,10 @@ def login():
 
         flash("Invalid username or password")
 
-    logger_add(message="user not logged in, redirecting to login page")
-    return render_template("login.html")
+    # For GET requests (displaying the form), we still need to check if 'next' was passed
+    # to render it in the form hidden input
+    return render_template("login.html", next_page=request.args.get('next'))
+
 
 @app.route("/logout")
 @login_required

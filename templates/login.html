@@ -21,6 +21,8 @@
       placeholder="Password"
       required="required"
     />
+    <!-- THIS LINE IS REQUIRED FOR THE REDIRECT TO WORK -->
+    <input type="hidden" name="next" value="{{ next_page if next_page else '' }}">
     <button type="submit" class="btn btn-primary btn-block btn-large">
       Let me in.
     </button>
