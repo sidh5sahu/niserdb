@@ -61,7 +61,8 @@ def next_run_time(cron_expr, now=None):
 
         candidate += timedelta(minutes=1)
 
-    raise RuntimeError("No matching time found within 1 year")
+    print("No matching time found within 1 year")
+    return datetime.max
 
 def get_crontime_from_config():
     crontime_array = []

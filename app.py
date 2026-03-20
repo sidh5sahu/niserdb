@@ -185,6 +185,7 @@ from utilities.save_files import save_multi_files
 from utilities.dca_upload import is_success
 import logging
 from logging.handlers import TimedRotatingFileHandler
+from utilities.nextcrontime import get_crontime_from_config
 
 handler = TimedRotatingFileHandler("logs/app.log", when="midnight", backupCount=1000)
 
@@ -340,6 +341,16 @@ with app.app_context():
 def inject_port():
     return {"port": request.environ.get("SERVER_PORT")}
 
+@app.context_processor
+def utility_processor():
+    deltatime_array, crontime_array = get_crontime_from_config()
+
+    min_time = min(deltatime_array)
+
+    # get min time in minutes
+    min_time_s = int(min_time.total_seconds())
+
+    return {'session_remaining': min_time_s}
 
 @app.before_request
 def attach_user():
