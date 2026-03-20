@@ -62,7 +62,7 @@ After=network.target
 [Service]
 Type=simple
 WorkingDirectory=${CURRENT_DIR}
-ExecStart=${PYTHON_PATH} -u ${CURRENT_DIR}/${APP_SCRIPT}
+ExecStart=/bin/bash -c "source ${CURRENT_DIR}/setup.sh && env && ${PYTHON_PATH} -u ${CURRENT_DIR}/app.py"
 Restart=always
 RestartSec=5
 StandardOutput=append:${CURRENT_DIR}/logs/systemd.log
