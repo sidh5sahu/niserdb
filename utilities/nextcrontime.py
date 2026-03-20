@@ -72,7 +72,22 @@ def get_crontime_from_config():
             else:
                 crontime_array.append(next_run_time(line.strip()))
 
-    return crontime_array
+    current_time = datetime.now()
+    delta_array = [crontime - current_time for crontime in crontime_array]
+
+    return delta_array, crontime_array
 
 if __name__ == "__main__":
-    print(get_crontime_from_config())
+    delta_time, crontime_array = get_crontime_from_config()
+
+    # get least of delta_time
+    min_time = min(delta_time)
+
+    # get min time in minutes
+    min_time_s = min_time.total_seconds()
+
+    if min_time_s < 100:
+        print(f"Next cron after: {min_time_s} seconds")
+    else:
+        min_time_m = min_time_s / 60
+        print(f"Next cron after: {min_time_m:.0f} minutes")
