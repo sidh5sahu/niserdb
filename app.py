@@ -323,7 +323,7 @@ login_manager = LoginManager()
 login_manager.init_app(app)
 
 login_manager.login_view = 'login'  # Tells Flask-Login to redirect here if not logged in
-login_manager.login_message = ''
+login_manager.login_message = 'Please log in to access page.'
 login_manager.login_message_category = 'info'
 
 
