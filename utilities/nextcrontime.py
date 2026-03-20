@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta
 
+
 def parse_field(field, min_val, max_val):
     """Parse a cron field into a sorted set of valid integers."""
     values = set()
@@ -52,17 +53,20 @@ def next_run_time(cron_expr, now=None):
 
     # brute-force search (safe for typical cron usage)
     for _ in range(525600):  # up to 1 year
-        if (candidate.minute in minutes and
-            candidate.hour in hours and
-            candidate.day in dom and
-            candidate.month in months and
-            candidate.weekday() in dow):
+        if (
+            candidate.minute in minutes
+            and candidate.hour in hours
+            and candidate.day in dom
+            and candidate.month in months
+            and candidate.weekday() in dow
+        ):
             return candidate
 
         candidate += timedelta(minutes=1)
 
     print("No matching time found within 1 year")
     return datetime.max
+
 
 def get_crontime_from_config():
     crontime_array = []
@@ -77,6 +81,7 @@ def get_crontime_from_config():
     delta_array = [crontime - current_time for crontime in crontime_array]
 
     return delta_array, crontime_array
+
 
 if __name__ == "__main__":
     delta_time, crontime_array = get_crontime_from_config()
