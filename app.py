@@ -227,29 +227,6 @@ workflow_model_map = {
     "Elog": ElogTable,
 }
 
-#  create the flask object and follow some rules
-app = Flask(__name__)
-
-# check if there is a secret key file
-if not os.path.exists(".secret_key"):
-    # generate a secret key and write it to a file
-    secret_key = secrets.token_hex(32)
-    with open(".secret_key", "w") as f:
-        f.write(secret_key)
-
-with open(".secret_key") as f:
-    app.config["SECRET_KEY"] = f.read()
-
-app.config["UPLOADS"] = "DATABASE/UPLOADS"
-os.makedirs(app.config["UPLOADS"], exist_ok=True)
-ckeditor = CKEditor(app)
-Bootstrap5(app)
-
-db_dir = os.path.join(os.path.abspath(os.path.dirname(__file__)), "DATABASE/DB")
-app.config["SQLALCHEMY_DATABASE_URI"] = f'sqlite:///{os.path.join(db_dir, "nisers.db")}'
-db.init_app(app)
-migrate = Migrate(app, db)
-
 TABLES = {
     "ModuleFinalTable": ModuleFinalTable,
     "KaptonGluingTable": KaptonGluingTable,
@@ -315,11 +292,39 @@ FORM_MAPPING_VISUAL_INSPECTION = {
     ],
 }
 
+#  create the flask object and follow some rules
+app = Flask(__name__)
+
+# check if there is a secret key file
+if not os.path.exists(".secret_key"):
+    # generate a secret key and write it to a file
+    secret_key = secrets.token_hex(32)
+    with open(".secret_key", "w") as f:
+        f.write(secret_key)
+
+with open(".secret_key") as f:
+    app.config["SECRET_KEY"] = f.read()
+
+app.config["UPLOADS"] = "DATABASE/UPLOADS"
+os.makedirs(app.config["UPLOADS"], exist_ok=True)
+ckeditor = CKEditor(app)
+Bootstrap5(app)
+
+db_dir = os.path.join(os.path.abspath(os.path.dirname(__file__)), "DATABASE/DB")
+app.config["SQLALCHEMY_DATABASE_URI"] = f'sqlite:///{os.path.join(db_dir, "nisers.db")}'
+db.init_app(app)
+migrate = Migrate(app, db)
+
+
 app.register_blueprint(endpoints_bp)
 # Flask log-in  ,this part is crucial for authenticaton
 
 login_manager = LoginManager()
 login_manager.init_app(app)
+
+login_manager.login_view = 'login'  # Tells Flask-Login to redirect here if not logged in
+login_manager.login_message = ''
+login_manager.login_message_category = 'info'
 
 
 @login_manager.user_loader
@@ -374,42 +379,55 @@ def login():
     if request.method == "POST":
         username = request.form.get("username")
         password = request.form.get("password")
-        # Query the Users table based on the username
+
         result = db.session.execute(
             db.select(UserTable).where(UserTable.username == username)
-        )  # change niser to username later
-        user = result.scalar()
-        count_result = db.session.execute(
-            db.select(func.count()).select_from(UserTable)
         )
+        user = result.scalar()
+
         if user:
             if not user.is_active:
                 logger_add(message=f"{username}: account is inactive")
                 flash("Your account is inactive. Please contact support.")
                 return redirect(url_for("login"))
 
-            # Verify password
             if check_password_hash(user.password, password):
                 login_user(user)
-                logger_add(
-                    message=f"{username}: password matched proceeding to secrets page"
-                )
+                logger_add(message=f"{username}: password matched proceeding to requested page")
+
+                # Get the page they originally wanted to visit
+                next_page = request.args.get('next') or request.form.get('next')
+
+                # Security: Ensure it's a local URL to prevent Open Redirect attacks
+                if next_page:
+                    if not next_page.startswith('/') or next_page.startswith('//'):
+                        next_page = url_for("secrets")
+                    return redirect(next_page)
+
                 return redirect(url_for("secrets"))
             else:
-                logger_add(
-                    message=f"{username}: password did not match, redirecting to login page",
-                    level="WARNING",
-                )
+                logger_add(message=f"{username}: password did not match", level="WARNING")
         else:
-            logger_add(
-                message=f"{username}: user not found in database, redirecting to login page",
-                level="WARNING",
-            )
+            logger_add(message=f"{username}: user not found", level="WARNING")
+
+        flash("Invalid username or password")
+
     logger_add(message="user not logged in, redirecting to login page")
     return render_template("login.html")
 
+@app.route("/logout")
+@login_required
+def logout():
+    logger_add("User logged out")
+    logout_user()
+    return redirect(url_for("login"))
 
-@app.route("/secrets")
+@app.route("/nologin")
+def nologin():
+    logger_add(message="user not logged in, redirecting to login page")
+    return redirect(url_for("login"))
+
+@app.route("/home")
 @login_required
 def secrets():
     logger_add(message="user logged in successfully")
@@ -423,6 +441,7 @@ def work_flow():
 
 
 @app.route("/workflow_viewer")
+@login_required
 def workflow_viewer_route():
     return workflow_viewer()
 
@@ -966,12 +985,6 @@ def show_form():
     return render_template("add_station_form.html", form=form)
 
 
-@app.route("/logout")
-@login_required
-def logout():
-    logger_add("User logged out")
-    logout_user()
-    return redirect(url_for("home"))
 
 
 """
