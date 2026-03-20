@@ -323,9 +323,11 @@ app.register_blueprint(endpoints_bp)
 login_manager = LoginManager()
 login_manager.init_app(app)
 
-login_manager.login_view = 'login'  # Tells Flask-Login to redirect here if not logged in
-login_manager.login_message = 'Please log in to access page.'
-login_manager.login_message_category = 'info'
+login_manager.login_view = (
+    "login"  # Tells Flask-Login to redirect here if not logged in
+)
+login_manager.login_message = "Please log in to access page."
+login_manager.login_message_category = "info"
 
 
 @login_manager.user_loader
@@ -341,6 +343,7 @@ with app.app_context():
 def inject_port():
     return {"port": request.environ.get("SERVER_PORT")}
 
+
 @app.context_processor
 def utility_processor():
     deltatime_array, crontime_array = get_crontime_from_config()
@@ -350,7 +353,8 @@ def utility_processor():
     # get min time in minutes
     min_time_s = int(min_time.total_seconds())
 
-    return {'session_remaining': min_time_s}
+    return {"session_remaining": min_time_s}
+
 
 @app.before_request
 def attach_user():
@@ -384,6 +388,7 @@ def home():
     else:
         return redirect(url_for("secrets"))
 
+
 def get_next_page(request, default_route):
     """
     Safely extracts the 'next' parameter from the request (GET or POST).
@@ -394,18 +399,18 @@ def get_next_page(request, default_route):
     :return: A valid URL string or the default URL.
     """
     # 1. Check if next is in the query string (GET request)
-    next_page = request.args.get('next')
+    next_page = request.args.get("next")
 
     # 2. If not found, check if it was sent via form (POST request)
     if not next_page:
-        next_page = request.form.get('next')
+        next_page = request.form.get("next")
 
     # 3. Security Check: Ensure it's a local URL to prevent Open Redirects
     # If next_page is None, empty, or starts with //, or is not a local path
     if not next_page:
         return url_for(default_route)
 
-    if not next_page.startswith('/') or next_page.startswith('//'):
+    if not next_page.startswith("/") or next_page.startswith("//"):
         logger_add(f"Attempted open redirect detected: {next_page}", level="WARNING")
         return url_for(default_route)
 
@@ -431,15 +436,19 @@ def login():
 
             if check_password_hash(user.password, password):
                 login_user(user)
-                logger_add(message=f"{username}: password matched proceeding to requested page")
+                logger_add(
+                    message=f"{username}: password matched proceeding to requested page"
+                )
 
                 # Use the helper function to determine where to go
                 # We pass 'secrets' as the default if 'next' is not found
-                next_destination = get_next_page(request, 'secrets')
+                next_destination = get_next_page(request, "secrets")
 
                 return redirect(next_destination)
             else:
-                logger_add(message=f"{username}: password did not match", level="WARNING")
+                logger_add(
+                    message=f"{username}: password did not match", level="WARNING"
+                )
         else:
             logger_add(message=f"{username}: user not found", level="WARNING")
 
@@ -447,7 +456,7 @@ def login():
 
     # For GET requests (displaying the form), we still need to check if 'next' was passed
     # to render it in the form hidden input
-    return render_template("login.html", next_page=request.args.get('next'))
+    return render_template("login.html", next_page=request.args.get("next"))
 
 
 @app.route("/logout")
@@ -457,10 +466,12 @@ def logout():
     logout_user()
     return redirect(url_for("login"))
 
+
 @app.route("/nologin")
 def nologin():
     logger_add(message="user not logged in, redirecting to login page")
     return redirect(url_for("login"))
+
 
 @app.route("/home")
 @login_required
@@ -1018,8 +1029,6 @@ def show_form():
         save_station_to_db(form_data_dict)
         return redirect(url_for("stations"))
     return render_template("add_station_form.html", form=form)
-
-
 
 
 """
@@ -1801,7 +1810,15 @@ def add_data():
             HybridGluingTable, "module_id"
         )
         form.station_id.choices = filter_tuple_list(get_station_info(), "system_test")
-        form.run_type.choices = ["", "inc_mod_bonded", "inc_mod_final", "inc_mod_finalCold", "mod_bonded", "mod_final", "mod_finalCold"]
+        form.run_type.choices = [
+            "",
+            "inc_mod_bonded",
+            "inc_mod_final",
+            "inc_mod_finalCold",
+            "mod_bonded",
+            "mod_final",
+            "mod_finalCold",
+        ]
         form.test_type.choices = [
             "",
             "2SquickTest",
@@ -2756,8 +2773,8 @@ def module_pipeline():
     )
     for rec in db.session.execute(nt_sql).mappings().all():
         m = rec["module_id"]
-        test_type = (rec.get("test_type") )
-        run_type = (rec.get("run_type") )
+        test_type = rec.get("test_type")
+        run_type = rec.get("run_type")
 
         step_name = None
         if test_type == "2SquickTest" and "mod_bonded" in run_type:
