@@ -20,6 +20,11 @@
           Material Receiver
         </h2>
 
+        <!-- Show an error message if one exists -->
+        {% if error_message %}
+          <div class="alert alert-danger mt-3">{{ error_message }}</div>
+        {% endif %}
+
         <!-- Material selector -->
         <div class="form-group mt-4">
           <label for="material-select" class="form-label">Select Material Type</label>
@@ -27,32 +32,33 @@
                   class="form-control"
                   onchange="updateMaterialForm()">
             <option value="" selected disabled>Select Material</option>
-            <option value="Sensor">Sensor</option>
-            <option value="FEH">FEH</option>
-            <option value="SEH">SEH</option>
-            <option value="VTRx">VTRx</option>
-            <option value="Module Carrier">Module Carrier</option>
-            <option value="Ground Balancer">Ground Balancer</option>
-            <option value="Jig">Jigs & Fixtures</option>
-            <option value="Main Bridge">Main Bridge</option>
-            <option value="Stump Bridge">Stump Bridge</option>
-            <option value="Kapton Strips">Kapton Strips</option>
-            <option value="Glue">Glue</option>
-            <option value="Bond Wire">Bond Wire</option>
-            <option value="Wire Bonder Wedge Tool">Wire Bonder Wedge Tool</option>
+            <option value="Sensor" {% if form_data and form_data.getlist('material_type[]')[0] == 'Sensor' %}selected{% endif %}>Sensor</option>
+            <option value="FEH" {% if form_data and form_data.getlist('material_type[]')[0] == 'FEH' %}selected{% endif %}>FEH</option>
+            <option value="SEH" {% if form_data and form_data.getlist('material_type[]')[0] == 'SEH' %}selected{% endif %}>SEH</option>
+            <option value="VTRx" {% if form_data and form_data.getlist('material_type[]')[0] == 'VTRx' %}selected{% endif %}>VTRx</option>
+            <option value="Module Carrier" {% if form_data and form_data.getlist('material_type[]')[0] == 'Module Carrier' %}selected{% endif %}>Module Carrier</option>
+            <option value="Ground Balancer" {% if form_data and form_data.getlist('material_type[]')[0] == 'Ground Balancer' %}selected{% endif %}>Ground Balancer</option>
+            <option value="Jig" {% if form_data and form_data.getlist('material_type[]')[0] == 'Jig' %}selected{% endif %}>Jigs & Fixtures</option>
+            <option value="Main Bridge" {% if form_data and form_data.getlist('material_type[]')[0] == 'Main Bridge' %}selected{% endif %}>Main Bridge</option>
+            <option value="Stump Bridge" {% if form_data and form_data.getlist('material_type[]')[0] == 'Stump Bridge' %}selected{% endif %}>Stump Bridge</option>
+            <option value="Kapton Strips" {% if form_data and form_data.getlist('material_type[]')[0] == 'Kapton Strips' %}selected{% endif %}>Kapton Strips</option>
+            <option value="Glue" {% if form_data and form_data.getlist('material_type[]')[0] == 'Glue' %}selected{% endif %}>Glue</option>
+            <option value="Bond Wire" {% if form_data and form_data.getlist('material_type[]')[0] == 'Bond Wire' %}selected{% endif %}>Bond Wire</option>
+            <option value="Wire Bonder Wedge Tool" {% if form_data and form_data.getlist('material_type[]')[0] == 'Wire Bonder Wedge Tool' %}selected{% endif %}>Wire Bonder Wedge Tool</option>
           </select>
         </div>
 
-        <!-- Main form – contains a single textarea for IDs -->
+        <!-- Main form – retains previous values when an error occurs -->
         <form id="material-form"
               method="POST"
               enctype="multipart/form-data"
               class="mt-4 d-none">
 
-          <!-- hidden field that carries the selected material type -->
+          <!-- Hidden field that carries the selected material type -->
           <input type="hidden"
                  name="material_type[]"
-                 id="material-type-hidden" />
+                 id="material-type-hidden"
+                 value="{% if form_data %}{{ form_data.getlist('material_type[]')[0] }}{% endif %}" />
 
           <h3 id="form-title" class="text-center"></h3>
 
@@ -63,6 +69,7 @@
                      name="received_from"
                      id="received-from"
                      class="form-control"
+                     value="{% if form_data %}{{ form_data.get('received_from','') }}{% endif %}"
                      required />
             </div>
             <div class="col">
@@ -71,6 +78,7 @@
                      name="date"
                      id="date"
                      class="form-control"
+                     value="{% if form_data %}{{ form_data.get('date','') }}{% endif %}"
                      required
                      step="60" />
             </div>
@@ -80,6 +88,7 @@
                      name="po_number"
                      id="po-number"
                      class="form-control"
+                     value="{% if form_data %}{{ form_data.get('po_number','') }}{% endif %}"
                      required />
             </div>
           </div>
@@ -93,7 +102,8 @@
                      name="temperature"
                      id="temperature"
                      class="form-control"
-                     step="any" />
+                     step="any"
+                     value="{% if form_data %}{{ form_data.get('temperature','') }}{% endif %}" />
             </div>
             <div class="col">
               <label for="humidity" class="form-label">
@@ -103,7 +113,8 @@
                      name="humidity"
                      id="humidity"
                      class="form-control"
-                     step="any" />
+                     step="any"
+                     value="{% if form_data %}{{ form_data.get('humidity','') }}{% endif %}" />
             </div>
 
             <div class="col">
@@ -113,7 +124,10 @@
                       class="form-control"
                       required>
                 {% for station_name in station_names %}
-                  <option value="{{ station_name[0] }}">{{ station_name[1] }}</option>
+                  <option value="{{ station_name[0] }}"
+                    {% if form_data and form_data.get('station_name')|string == station_name[0]|string %}selected{% endif %}>
+                    {{ station_name[1] }}
+                  </option>
                 {% endfor %}
               </select>
             </div>
@@ -132,27 +146,26 @@
               <label for="material-comment" class="form-label">Comment</label>
               <textarea name="material_comment"
                         id="material-comment"
-                        class="form-control"></textarea>
+                        class="form-control">{% if form_data %}{{ form_data.get('material_comment','') }}{% endif %}</textarea>
             </div>
           </div>
 
-          <!-- Single large textarea for IDs -->
+          <!-- Single large textarea for IDs (preserves user input on error) -->
           <div class="form-group mt-4">
             <label for="material-ids" class="form-label">
               Enter <span id="material-label">Material</span> IDs
               <small class="text-muted">
-                (comma, space, tab or newline separated – empty lines are ignored)
+                (comma, space or newline separated – empty lines are ignored)
               </small>
             </label>
             <textarea id="material-ids"
                       name="material_ids_raw"
                       class="form-control"
                       rows="6"
-                      placeholder="e.g. 12345, 67890&#10;ABC-001&#10;XYZ_007"
-                      required></textarea>
+                      required>{% if form_data %}{{ form_data.get('material_ids_raw','') }}{% endif %}</textarea>
           </div>
 
-          <!-- Expiry date – shown only for Glue / Bond Wire -->
+          <!-- Expiry date – only shown for Glue / Bond Wire -->
           <div class="form-group mt-3 d-none" id="expiry-group">
             <label for="expiry-date" class="form-label">
               Expiry Date (applies to every ID entered above)
@@ -160,7 +173,8 @@
             <input type="date"
                    id="expiry-date"
                    name="expiry_date"
-                   class="form-control" />
+                   class="form-control"
+                   value="{% if form_data %}{{ form_data.get('expiry_date','') }}{% endif %}" />
           </div>
 
           <div class="form-group text-center mt-4">
@@ -192,7 +206,7 @@ const allExistingIds = {
 };
 let existingIds = [];
 
-/* Update form when material type changes */
+/* Update form visibility when the material selector changes */
 function updateMaterialForm() {
   const materialSelect   = document.getElementById("material-select");
   const materialForm     = document.getElementById("material-form");
@@ -208,10 +222,10 @@ function updateMaterialForm() {
   const selected = materialSelect.value;
   existingIds = allExistingIds[selected] || [];
 
-  // store the selected material type for the backend
+  // store the selected type for the hidden field
   hiddenTypeInput.value = selected;
 
-  // update the label next to the textarea
+  // update the label that appears next to the textarea
   labelSpan.textContent = selected;
 
   materialForm.classList.remove("d-none");
@@ -222,5 +236,15 @@ function updateMaterialForm() {
     expiryGroup.classList.remove("d-none");
   }
 }
+
+/* When the page loads after a validation error, re‑open the form */
+document.addEventListener('DOMContentLoaded', function () {
+  {% if form_data %}
+    const sel = document.getElementById('material-select');
+    sel.value = "{{ form_data.getlist('material_type[]')[0] }}";
+    sel.dispatchEvent(new Event('change'));
+  {% endif %}
+});
 </script>
+
 {% endblock %}

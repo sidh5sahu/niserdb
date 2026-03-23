@@ -1038,27 +1038,21 @@ Also the visual_inspection.html renders the form
 @login_required
 def add_data():
     workflow_name = request.args.get("workflow_name", "Workflow Editor")
-
-    # Initialize breadcrumbs
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
 
     if workflow_name == "Material Receiver":
         # -----------------------------------------------------------------
-        # Load the list of already‑used IDs for every concrete material type.
-        # These will be used later to guarantee that a new ID never collides
-        # with an existing one.
+        # Load existing IDs for every concrete material type (used for
+        # uniqueness validation)
         # -----------------------------------------------------------------
         valid_sensor_ids = [
-            s.sensor_id
-            for s in db.session.query(SensorTable).filter_by(valid=True).all()
+            s.sensor_id for s in db.session.query(SensorTable).filter_by(valid=True).all()
         ]
         valid_glue_ids = [
-            g.glue_batch_id
-            for g in db.session.query(GlueTable).filter_by(valid=True).all()
+            g.glue_batch_id for g in db.session.query(GlueTable).filter_by(valid=True).all()
         ]
         valid_bond_wire_ids = [
-            b.spool_id
-            for b in db.session.query(BondWireTable).filter_by(valid=True).all()
+            b.spool_id for b in db.session.query(BondWireTable).filter_by(valid=True).all()
         ]
         valid_wedge_tool_ids = [
             w.wedge_tool_id
@@ -1082,8 +1076,7 @@ def add_data():
             j.name for j in db.session.query(JigTable).filter_by(valid=True).all()
         ]
         valid_kapton_ids = [
-            k.kapton_id
-            for k in db.session.query(KaptonStripsTable).filter_by(valid=True).all()
+            k.kapton_id for k in db.session.query(KaptonStripsTable).filter_by(valid=True).all()
         ]
         valid_vtrx_ids = [
             v.vtrx_id for v in db.session.query(VTRxTable).filter_by(valid=True).all()
@@ -1097,7 +1090,6 @@ def add_data():
             for m in db.session.query(ModuleCarrierTable).filter_by(valid=True).all()
         ]
 
-        # Build a dictionary that maps material type → list of IDs already stored.
         existing_ids = {
             "Sensor": valid_sensor_ids,
             "Glue": valid_glue_ids,
@@ -1115,14 +1107,39 @@ def add_data():
         }
 
         if request.method == "POST":
-            # Pass the existing‑ids map to the helper so it can enforce
-            # uniqueness before any DB writes.
-            form_data_dict = material_receiver_form_dict(
-                request.form, request.files, existing_ids
-            )
-            save_material_receiving_data_to_db(form_data_dict)
-            return redirect(url_for("work_flow"))
+            try:
+                # Pass the existing‑ids map so the helper can enforce uniqueness
+                form_data_dict = material_receiver_form_dict(
+                    request.form, request.files, existing_ids
+                )
+                save_material_receiving_data_to_db(form_data_dict)
+                return redirect(url_for("work_flow"))
+            except ValueError as err:
+                # Validation failed – re‑render the same page with the user’s
+                # previously entered data and an error message.
+                return render_template(
+                    "material_reciever.html",
+                    valid_sensor_ids=valid_sensor_ids,
+                    valid_glue_ids=valid_glue_ids,
+                    valid_bond_wire_ids=valid_bond_wire_ids,
+                    valid_wedge_tool_ids=valid_wedge_tool_ids,
+                    valid_feh_ids=valid_feh_ids,
+                    valid_seh_ids=valid_seh_ids,
+                    valid_main_bridge_ids=valid_main_bridge_ids,
+                    valid_stump_bridge_ids=valid_stump_bridge_ids,
+                    valid_jig_ids=valid_jig_ids,
+                    valid_kapton_ids=valid_kapton_ids,
+                    valid_vtrx_ids=valid_vtrx_ids,
+                    valid_ground_balancer_ids=valid_ground_balancer_ids,
+                    valid_module_carrier_ids=valid_module_carrier_ids,
+                    breadcrumbs=breadcrumbs,
+                    station_names=filter_tuple_list(get_station_info(), "assembly_table")
+                    + filter_tuple_list(get_station_info(), "no_station")[1:],
+                    error_message=str(err),
+                    form_data=request.form,          # keep what the user typed
+                )
         else:
+            # GET – first time the page is shown
             return render_template(
                 "material_reciever.html",
                 valid_sensor_ids=valid_sensor_ids,
