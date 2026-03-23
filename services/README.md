@@ -1,8 +1,36 @@
-# Service files
+# systemd service for a Flask app
 
-- Making userlevel systemd file
-- Flask logs are saved in `logs/` with `app.log`
-- And current log are available in `logs/systemd.log` and stderr at `logs/systemd.err`
+- Turn **Flask** application (`app.py`) into a **systemd user service**.
+- Run the script from the base directory and it will:
+    - Create a user systemd service file (`~/.config/systemd/user/flask-app.service`).
+    ```bash
+    ./services/create_flask_service.sh
+    ```
+
+- After the script finishes you can manage the service with the usual `systemctl --user` commands:
+
+```bash
+# Check status
+systemctl --user status flask-app.service
+
+# Stop / restart
+systemctl --user stop  flask-app.service
+systemctl --user start flask-app.service
+systemctl --user restart flask-app.service
+```
+
+## View live logs
+
+- flask log:
+    ```bash
+    tail -f logs/app.log
+    ```
+
+- systemd logs:
+```
+tail -f logs/systemd.log
+tail -f logs/systemd.err # these contains flask logs as well
+```
 
 # Crontab
 
