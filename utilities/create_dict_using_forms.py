@@ -40,9 +40,13 @@ def get_add_station_form_data(form):
         "station_location": form.station_location.data,
     }
 
-def material_receiver_form_dict(form, request_files):
+def material_receiver_form_dict(form, request_files, existing_ids_map):
     """
     Build the dictionary expected by ``save_material_receiving_data_to_db``.
+    This version also validates that every submitted material ID:
+        1. Does not already exist in the database for the selected material.
+        2. Is not duplicated within the same submission.
+    If a violation is detected a ``ValueError`` is raised.
     """
 
     # -----------------------------------------------------------------
@@ -75,17 +79,44 @@ def material_receiver_form_dict(form, request_files):
         raise ValueError("Material type not supplied – the hidden field is missing.")
     material_type = material_type_list[0]
 
+    if material_type == "Other":
+        raise ValueError("'Other' material type has been removed from the code base.")
     materials["material_type"] = material_type
 
     # -----------------------------------------------------------------
     # Normalise the raw ID list (comma/space/tab/newline separated)
     # -----------------------------------------------------------------
     raw_ids = form.get("material_ids_raw", "")
+    # split on commas, any whitespace (space, tab, newline); drop empties
     material_ids = [
         part.strip()
         for part in re.split(r"[,\s]+", raw_ids)
         if part.strip()
     ]
+
+    # -----------------------------------------------------------------
+    # Validate uniqueness:
+    #   * No duplicate inside the submitted list.
+    #   * No duplicate against IDs already stored in the DB.
+    # -----------------------------------------------------------------
+    # 1) intra‑submission duplicates
+    duplicate_in_submission = {
+        mid for mid in material_ids if material_ids.count(mid) > 1
+    }
+    if duplicate_in_submission:
+        raise ValueError(
+            f"The following IDs appear more than once in the submitted list: "
+            f"{', '.join(sorted(duplicate_in_submission))}"
+        )
+
+    # 2) against existing IDs in the DB
+    existing_for_type = existing_ids_map.get(material_type, [])
+    colliding_ids = {mid for mid in material_ids if mid in existing_for_type}
+    if colliding_ids:
+        raise ValueError(
+            f"The following IDs already exist in the database for material "
+            f"'{material_type}': {', '.join(sorted(colliding_ids))}"
+        )
 
     # -----------------------------------------------------------------
     # Build the material‑specific payload
@@ -103,7 +134,7 @@ def material_receiver_form_dict(form, request_files):
             "expiry_dates": [expiry] * len(material_ids)
         }
     else:
-        # All other types need only the list of IDs
+        # All other material types need only the list of IDs
         materials["material_data"] = {"material_ids": material_ids}
 
     return materials

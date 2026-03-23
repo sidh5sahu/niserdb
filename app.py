@@ -1043,6 +1043,11 @@ def add_data():
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
 
     if workflow_name == "Material Receiver":
+        # -----------------------------------------------------------------
+        # Load the list of already‑used IDs for every concrete material type.
+        # These will be used later to guarantee that a new ID never collides
+        # with an existing one.
+        # -----------------------------------------------------------------
         valid_sensor_ids = [
             s.sensor_id
             for s in db.session.query(SensorTable).filter_by(valid=True).all()
@@ -1057,9 +1062,7 @@ def add_data():
         ]
         valid_wedge_tool_ids = [
             w.wedge_tool_id
-            for w in db.session.query(WireBonderWedgeToolTable)
-            .filter_by(valid=True)
-            .all()
+            for w in db.session.query(WireBonderWedgeToolTable).filter_by(valid=True).all()
         ]
         valid_feh_ids = [
             f.feh_id for f in db.session.query(FEHTable).filter_by(valid=True).all()
@@ -1094,10 +1097,29 @@ def add_data():
             for m in db.session.query(ModuleCarrierTable).filter_by(valid=True).all()
         ]
 
+        # Build a dictionary that maps material type → list of IDs already stored.
+        existing_ids = {
+            "Sensor": valid_sensor_ids,
+            "Glue": valid_glue_ids,
+            "Bond Wire": valid_bond_wire_ids,
+            "Wire Bonder Wedge Tool": valid_wedge_tool_ids,
+            "FEH": valid_feh_ids,
+            "SEH": valid_seh_ids,
+            "Main Bridge": valid_main_bridge_ids,
+            "Stump Bridge": valid_stump_bridge_ids,
+            "Jig": valid_jig_ids,
+            "Kapton Strips": valid_kapton_ids,
+            "VTRx": valid_vtrx_ids,
+            "Ground Balancer": valid_ground_balancer_ids,
+            "Module Carrier": valid_module_carrier_ids,
+        }
+
         if request.method == "POST":
-            print("all files", request.files)
-            form_data_dict = material_receiver_form_dict(request.form, request.files)
-            print("form data dict", form_data_dict)
+            # Pass the existing‑ids map to the helper so it can enforce
+            # uniqueness before any DB writes.
+            form_data_dict = material_receiver_form_dict(
+                request.form, request.files, existing_ids
+            )
             save_material_receiving_data_to_db(form_data_dict)
             return redirect(url_for("work_flow"))
         else:
@@ -1117,10 +1139,10 @@ def add_data():
                 valid_ground_balancer_ids=valid_ground_balancer_ids,
                 valid_module_carrier_ids=valid_module_carrier_ids,
                 breadcrumbs=breadcrumbs,
-                select_material="Jig",
                 station_names=filter_tuple_list(get_station_info(), "assembly_table")
                 + filter_tuple_list(get_station_info(), "no_station")[1:],
             )
+
     elif workflow_name == "Visual Inspection":
         return render_template("visual_type.html", breadcrumbs=breadcrumbs)
 
