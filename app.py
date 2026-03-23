@@ -417,6 +417,10 @@ def get_next_page(request, default_route):
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    # Get the “next” value from either the query string or the posted form.
+    # `request.values` merges args and form, so it works for both cases.
+    next_page = request.values.get("next")
+
     if request.method == "POST":
         username = request.form.get("username")
         password = request.form.get("password")
@@ -430,31 +434,30 @@ def login():
             if not user.is_active:
                 logger_add(message=f"{username}: account is inactive")
                 flash("Your account is inactive. Please contact support.")
-                return redirect(url_for("login"))
+                # stay on the login page, keep the next value
+                return render_template("login.html", next_page=next_page)
 
             if check_password_hash(user.password, password):
                 login_user(user)
                 logger_add(
                     message=f"{username}: password matched proceeding to requested page"
                 )
-
-                # Use the helper function to determine where to go
-                # We pass 'secrets' as the default if 'next' is not found
+                # Determine where to go after a successful login
                 next_destination = get_next_page(request, "secrets")
-
                 return redirect(next_destination)
+
             else:
-                logger_add(
-                    message=f"{username}: password did not match", level="WARNING"
-                )
+                logger_add(message=f"{username}: password did not match",
+                           level="WARNING")
         else:
             logger_add(message=f"{username}: user not found", level="WARNING")
 
         flash("Invalid username or password")
+        # <-- after a failure, render the form again **with the stored next_page**
+        return render_template("login.html", next_page=next_page)
 
-    # For GET requests (displaying the form), we still need to check if 'next' was passed
-    # to render it in the form hidden input
-    return render_template("login.html", next_page=request.args.get("next"))
+    # GET request – just show the form (next may come from the query string)
+    return render_template("login.html", next_page=next_page)
 
 
 @app.route("/logout")
