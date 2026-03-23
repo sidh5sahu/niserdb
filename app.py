@@ -76,7 +76,6 @@ from database_tables import (
     MainBridgeTable,
     StumpBridgeTable,
     KaptonStripsTable,
-    OtherTable,
     VTRxTable,
     GroundBalancerTable,
     GlueTable,
@@ -262,7 +261,6 @@ TABLES = {
     "GlueTable": GlueTable,
     "BondWireTable": BondWireTable,
     "WireBonderWedgeToolTable": WireBonderWedgeToolTable,
-    "OtherTable": OtherTable,
     "VSensorTable": VSensorTable,
     "VFEHTable": VFEHTable,
     "VSEHTable": VSEHTable,
@@ -506,7 +504,6 @@ material_category_model_mapping = {
     "module carrier": ModuleCarrierTable,
     "ground balancer": GroundBalancerTable,
     "vtrx": VTRxTable,
-    "others": OtherTable,
 }
 
 category_display_names = {

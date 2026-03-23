@@ -20,9 +20,7 @@
           Material Receiver
         </h2>
 
-        <!-- -------------------------------------------------
-             Material selector
-        --------------------------------------------------->
+        <!-- Material selector -->
         <div class="form-group mt-4">
           <label for="material-select" class="form-label">Select Material Type</label>
           <select id="material-select"
@@ -42,29 +40,10 @@
             <option value="Glue">Glue</option>
             <option value="Bond Wire">Bond Wire</option>
             <option value="Wire Bonder Wedge Tool">Wire Bonder Wedge Tool</option>
-            <option value="Other">Other (Specify Material)</option>
           </select>
         </div>
 
-        <!-- -------------------------------------------------
-             Other material name
-        --------------------------------------------------->
-        <div class="form-group mt-4 d-none" id="other-material-group">
-          <label for="other-material-name" class="form-label">Enter Material Name</label>
-          <input type="text"
-                 id="other-material-name"
-                 class="form-control"
-                 placeholder="Enter material name"
-                 oninput="toggleEnterButton()" />
-          <button type="button"
-                  class="btn btn-primary mt-2 d-none"
-                  id="enter-button"
-                  onclick="submitOtherMaterial()">Enter</button>
-        </div>
-
-        <!-- -------------------------------------------------
-             Main form – now contains a **single** textarea for IDs
-        --------------------------------------------------->
+        <!-- Main form – contains a single textarea for IDs -->
         <form id="material-form"
               method="POST"
               enctype="multipart/form-data"
@@ -157,23 +136,7 @@
             </div>
           </div>
 
-          <!-- -------------------------------------------------
-               Expiry date – only shown for Glue / Bond Wire
-               --------------------------------------------------->
-          <div class="form-group mt-3 d-none" id="expiry-group">
-            <label for="expiry-date" class="form-label">
-              Expiry Date (applies to every ID entered above)
-            </label>
-            <input type="date"
-                   id="expiry-date"
-                   name="expiry_date"
-                   class="form-control" />
-          </div>
-
-
-          <!-- -------------------------------------------------
-               ONE BIG TEXTAREA – user can paste any list of IDs
-               --------------------------------------------------->
+          <!-- Single large textarea for IDs -->
           <div class="form-group mt-4">
             <label for="material-ids" class="form-label">
               Enter <span id="material-label">Material</span> IDs
@@ -189,6 +152,17 @@
                       required></textarea>
           </div>
 
+          <!-- Expiry date – shown only for Glue / Bond Wire -->
+          <div class="form-group mt-3 d-none" id="expiry-group">
+            <label for="expiry-date" class="form-label">
+              Expiry Date (applies to every ID entered above)
+            </label>
+            <input type="date"
+                   id="expiry-date"
+                   name="expiry_date"
+                   class="form-control" />
+          </div>
+
           <div class="form-group text-center mt-4">
             <button type="submit" class="btn btn-primary">Submit</button>
           </div>
@@ -200,9 +174,7 @@
 </main>
 
 <script>
-/* ------------------------------------------------------------------
-   GLOBAL DATA – the dict you already passed from the view.
-   ------------------------------------------------------------------ */
+/* Global data injected from Flask */
 const allExistingIds = {
   "Sensor": {{ valid_sensor_ids | tojson }},
   "Glue": {{ valid_glue_ids | tojson }},
@@ -220,70 +192,35 @@ const allExistingIds = {
 };
 let existingIds = [];
 
-/* ------------------------------------------------------------------
-   When the material selector changes – store the type in the hidden
-   ------------------------------------------------------------------ */
+/* Update form when material type changes */
 function updateMaterialForm() {
   const materialSelect   = document.getElementById("material-select");
   const materialForm     = document.getElementById("material-form");
   const formTitle        = document.getElementById("form-title");
-  const otherGroup       = document.getElementById("other-material-group");
   const expiryGroup      = document.getElementById("expiry-group");
   const hiddenTypeInput  = document.getElementById("material-type-hidden");
   const labelSpan        = document.getElementById("material-label");
 
   // hide everything first
   materialForm.classList.add("d-none");
-  otherGroup.classList.add("d-none");
   expiryGroup.classList.add("d-none");
 
   const selected = materialSelect.value;
   existingIds = allExistingIds[selected] || [];
 
-  // store the selected value in the hidden input that the server reads
+  // store the selected material type for the backend
   hiddenTypeInput.value = selected;
 
-  // update the label that appears next to the textarea
+  // update the label next to the textarea
   labelSpan.textContent = selected;
-
-  if (selected === "Other") {
-    otherGroup.classList.remove("d-none");
-    return;
-  }
 
   materialForm.classList.remove("d-none");
   formTitle.textContent = `${selected} Details`;
 
-  // Show expiry field only for Glue / Bond Wire
+  // show expiry field only for Glue or Bond Wire
   if (selected === "Glue" || selected === "Bond Wire") {
     expiryGroup.classList.remove("d-none");
   }
 }
-
-/* ------------------------------------------------------------------
-   Other – capture the free‑text name and store it in the hidden
-   ------------------------------------------------------------------ */
-function toggleEnterButton() {
-  const btn  = document.getElementById("enter-button");
-  const name = document.getElementById("other-material-name").value.trim();
-  btn.classList.toggle("d-none", !name);
-}
-function submitOtherMaterial() {
-  const name = document.getElementById("other-material-name").value.trim();
-  if (!name) return;
-
-  // put the free‑text name into the hidden field
-  document.getElementById("material-type-hidden").value = name;
-
-  // also reflect it in the dropdown (purely cosmetic)
-  document.getElementById("material-select").value = name;
-
-  // update the label next to the textarea
-  document.getElementById("material-label").textContent = name;
-
-  document.getElementById("form-title").textContent = `${name} Details`;
-  document.getElementById("material-form").classList.remove("d-none");
-}
 </script>
-
 {% endblock %}

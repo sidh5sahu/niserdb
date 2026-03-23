@@ -42,15 +42,11 @@ def get_add_station_form_data(form):
 
 def material_receiver_form_dict(form, request_files):
     """
-    Build the dictionary that ``save_material_receiving_data_to_db`` expects.
-    The only difference from the original version is that we now receive a
-    *single* textarea (named ``material_ids_raw``) that may contain many IDs
-    separated by commas, spaces, tabs or new‑lines.  This function normalises
-    that string into a Python list called ``material_ids``.
+    Build the dictionary expected by ``save_material_receiving_data_to_db``.
     """
 
     # -----------------------------------------------------------------
-    # Common data
+    # Common data (unchanged)
     # -----------------------------------------------------------------
     materials = {"material_type": None, "common_data": None, "material_data": None}
     materials["common_data"] = {
@@ -72,23 +68,19 @@ def material_receiver_form_dict(form, request_files):
     }
 
     # -----------------------------------------------------------------
-    # Material type (sent as a hidden field ``material_type[]``)
+    # Material type (must be present)
     # -----------------------------------------------------------------
-    # ``form.getlist`` always returns a list – we take the first element.
-    # If the list is empty we raise a clear error (this should never happen
-    # because the UI always fills the hidden field before the form is shown).
     material_type_list = form.getlist("material_type[]")
     if not material_type_list:
         raise ValueError("Material type not supplied – the hidden field is missing.")
-    materials["material_type"] = material_type_list[0]
+    material_type = material_type_list[0]
+
+    materials["material_type"] = material_type
 
     # -----------------------------------------------------------------
-    # Normalise the raw ID list
+    # Normalise the raw ID list (comma/space/tab/newline separated)
     # -----------------------------------------------------------------
     raw_ids = form.get("material_ids_raw", "")
-    # Split on commas, any whitespace (space, tab, newline); drop empty strings
-    # ``re.split`` returns a list; we also ``strip`` each element to get rid of
-    # surrounding spaces/tabs.
     material_ids = [
         part.strip()
         for part in re.split(r"[,\s]+", raw_ids)
@@ -98,28 +90,23 @@ def material_receiver_form_dict(form, request_files):
     # -----------------------------------------------------------------
     # Build the material‑specific payload
     # -----------------------------------------------------------------
-    # Glue and Bond Wire need an expiry date – the UI supplies a *single*
-    # date that we repeat for every ID.
-    if materials["material_type"] == "Glue":
-        expiry = form.get("expiry_date")  # may be empty string
-        # If the user left the field blank we keep ``None`` – the DB layer will
-        # raise an error if the column is NOT NULL, which is fine.
+    if material_type == "Glue":
+        expiry = form.get("expiry_date")
         materials["material_data"] = {
             "material_ids": material_ids,
             "expiry_dates": [expiry] * len(material_ids)
         }
-    elif materials["material_type"] == "Bond Wire":
+    elif material_type == "Bond Wire":
         expiry = form.get("expiry_date")
         materials["material_data"] = {
             "material_ids": material_ids,
             "expiry_dates": [expiry] * len(material_ids)
         }
     else:
-        # All other material types need only the list of IDs
+        # All other types need only the list of IDs
         materials["material_data"] = {"material_ids": material_ids}
 
     return materials
-
 
 def get_dict_form_visual(form, filenames_cs, material_type):
     return {
