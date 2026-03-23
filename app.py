@@ -7,6 +7,8 @@ import sqlparse
 import re
 from collections import defaultdict, OrderedDict
 from flask import (
+    g,
+    has_request_context,
     Flask,
     session,
     render_template,
@@ -181,6 +183,26 @@ from utilities.list_service import (
 )
 from utilities.save_files import save_multi_files
 from utilities.dca_upload import is_success
+import logging
+from logging.handlers import TimedRotatingFileHandler
+from utilities.nextcrontime import get_crontime_from_config
+
+handler = TimedRotatingFileHandler("logs/app.log", when="midnight", backupCount=1000)
+
+# disable werkzeug logger
+logging.getLogger("werkzeug").disabled = True
+
+# Configure Logger
+logging.basicConfig(
+    level=logging.DEBUG,
+    format="%(asctime)s - %(levelname)s - %(filename)s:%(lineno)d - %(message)s",
+    handlers=[
+        handler,
+        logging.StreamHandler(),  # Display logs in console
+    ],
+)
+
+logger = logging.getLogger(__name__)
 
 workflow_model_map = {
     "Material Receiver": MaterialReceivingCommonTable,
@@ -205,29 +227,6 @@ workflow_model_map = {
     "Burnin Test": BurninTestTable,
     "Elog": ElogTable,
 }
-
-#  create the flask object and follow some rules
-app = Flask(__name__)
-
-# check if there is a secret key file
-if not os.path.exists(".secret_key"):
-    # generate a secret key and write it to a file
-    secret_key = secrets.token_hex(32)
-    with open(".secret_key", "w") as f:
-        f.write(secret_key)
-
-with open(".secret_key") as f:
-    app.config["SECRET_KEY"] = f.read()
-
-app.config["UPLOADS"] = "DATABASE/UPLOADS"
-os.makedirs(app.config["UPLOADS"], exist_ok=True)
-ckeditor = CKEditor(app)
-Bootstrap5(app)
-
-db_dir = os.path.join(os.path.abspath(os.path.dirname(__file__)), "DATABASE/DB")
-app.config["SQLALCHEMY_DATABASE_URI"] = f'sqlite:///{os.path.join(db_dir, "nisers.db")}'
-db.init_app(app)
-migrate = Migrate(app, db)
 
 TABLES = {
     "ModuleFinalTable": ModuleFinalTable,
@@ -294,11 +293,41 @@ FORM_MAPPING_VISUAL_INSPECTION = {
     ],
 }
 
+#  create the flask object and follow some rules
+app = Flask(__name__)
+
+# check if there is a secret key file
+if not os.path.exists(".secret_key"):
+    # generate a secret key and write it to a file
+    secret_key = secrets.token_hex(32)
+    with open(".secret_key", "w") as f:
+        f.write(secret_key)
+
+with open(".secret_key") as f:
+    app.config["SECRET_KEY"] = f.read()
+
+app.config["UPLOADS"] = "DATABASE/UPLOADS"
+os.makedirs(app.config["UPLOADS"], exist_ok=True)
+ckeditor = CKEditor(app)
+Bootstrap5(app)
+
+db_dir = os.path.join(os.path.abspath(os.path.dirname(__file__)), "DATABASE/DB")
+app.config["SQLALCHEMY_DATABASE_URI"] = f'sqlite:///{os.path.join(db_dir, "nisers.db")}'
+db.init_app(app)
+migrate = Migrate(app, db)
+
+
 app.register_blueprint(endpoints_bp)
 # Flask log-in  ,this part is crucial for authenticaton
 
 login_manager = LoginManager()
 login_manager.init_app(app)
+
+login_manager.login_view = (
+    "login"  # Tells Flask-Login to redirect here if not logged in
+)
+login_manager.login_message = "Please log in to access page."
+login_manager.login_message_category = "info"
 
 
 @login_manager.user_loader
@@ -315,6 +344,43 @@ def inject_port():
     return {"port": request.environ.get("SERVER_PORT")}
 
 
+@app.context_processor
+def utility_processor():
+    deltatime_array, crontime_array = get_crontime_from_config()
+
+    min_time = min(deltatime_array)
+
+    # get min time in minutes
+    min_time_s = int(min_time.total_seconds())
+
+    return {"session_remaining": min_time_s}
+
+
+@app.before_request
+def attach_user():
+    g.username = getattr(current_user, "username", "nouser")
+
+
+@app.after_request
+def log_request(response):
+    username = getattr(g, "username", "nouser")
+    ip = request.remote_addr
+    method = request.method
+    path = request.path
+    status = response.status_code
+
+    logger.info(f"{username} - {ip} - {method} - {path} - {status}")
+    return response
+
+
+def logger_add(message="", level="INFO"):
+    username = getattr(g, "username", "nouser")
+    ip = request.remote_addr
+
+    level = level.upper()
+    logger.log(getattr(logging, level), f"{username} - {ip} - {message}", stacklevel=2)
+
+
 @app.route("/")
 def home():
     if not current_user.is_authenticated:
@@ -323,34 +389,94 @@ def home():
         return redirect(url_for("secrets"))
 
 
+def get_next_page(request, default_route):
+    """
+    Safely extracts the 'next' parameter from the request (GET or POST).
+    Validates the URL to prevent Open Redirect attacks.
+
+    :param request: Flask request object
+    :param default_route: The name of the route (e.g., 'secrets') to redirect to if no next page exists.
+    :return: A valid URL string or the default URL.
+    """
+    # 1. Check if next is in the query string (GET request)
+    next_page = request.args.get("next")
+
+    # 2. If not found, check if it was sent via form (POST request)
+    if not next_page:
+        next_page = request.form.get("next")
+
+    # 3. Security Check: Ensure it's a local URL to prevent Open Redirects
+    # If next_page is None, empty, or starts with //, or is not a local path
+    if not next_page:
+        return url_for(default_route)
+
+    if not next_page.startswith("/") or next_page.startswith("//"):
+        logger_add(f"Attempted open redirect detected: {next_page}", level="WARNING")
+        return url_for(default_route)
+
+    return next_page
+
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
         username = request.form.get("username")
         password = request.form.get("password")
-        # Query the Users table based on the username
+
         result = db.session.execute(
             db.select(UserTable).where(UserTable.username == username)
-        )  # change niser to username later
-        user = result.scalar()
-        count_result = db.session.execute(
-            db.select(func.count()).select_from(UserTable)
         )
+        user = result.scalar()
+
         if user:
             if not user.is_active:
+                logger_add(message=f"{username}: account is inactive")
                 flash("Your account is inactive. Please contact support.")
                 return redirect(url_for("login"))
 
-            # Verify password
             if check_password_hash(user.password, password):
                 login_user(user)
-                return redirect(url_for("secrets"))
-    return render_template("login.html")
+                logger_add(
+                    message=f"{username}: password matched proceeding to requested page"
+                )
+
+                # Use the helper function to determine where to go
+                # We pass 'secrets' as the default if 'next' is not found
+                next_destination = get_next_page(request, "secrets")
+
+                return redirect(next_destination)
+            else:
+                logger_add(
+                    message=f"{username}: password did not match", level="WARNING"
+                )
+        else:
+            logger_add(message=f"{username}: user not found", level="WARNING")
+
+        flash("Invalid username or password")
+
+    # For GET requests (displaying the form), we still need to check if 'next' was passed
+    # to render it in the form hidden input
+    return render_template("login.html", next_page=request.args.get("next"))
 
 
-@app.route("/secrets")
+@app.route("/logout")
+@login_required
+def logout():
+    logger_add("User logged out")
+    logout_user()
+    return redirect(url_for("login"))
+
+
+@app.route("/nologin")
+def nologin():
+    logger_add(message="user not logged in, redirecting to login page")
+    return redirect(url_for("login"))
+
+
+@app.route("/home")
 @login_required
 def secrets():
+    logger_add(message="user logged in successfully")
     return render_template("home.html")
 
 
@@ -361,6 +487,7 @@ def work_flow():
 
 
 @app.route("/workflow_viewer")
+@login_required
 def workflow_viewer_route():
     return workflow_viewer()
 
@@ -902,13 +1029,6 @@ def show_form():
         save_station_to_db(form_data_dict)
         return redirect(url_for("stations"))
     return render_template("add_station_form.html", form=form)
-
-
-@app.route("/logout")
-@login_required
-def logout():
-    logout_user()
-    return redirect(url_for("home"))
 
 
 """
@@ -1690,7 +1810,15 @@ def add_data():
             HybridGluingTable, "module_id"
         )
         form.station_id.choices = filter_tuple_list(get_station_info(), "system_test")
-        form.run_type.choices = ["", "mod_bonded", "mod_final", "mod_finalCold"]
+        form.run_type.choices = [
+            "",
+            "inc_mod_bonded",
+            "inc_mod_final",
+            "inc_mod_finalCold",
+            "mod_bonded",
+            "mod_final",
+            "mod_finalCold",
+        ]
         form.test_type.choices = [
             "",
             "2SquickTest",
@@ -1803,9 +1931,7 @@ def add_data():
 
     elif workflow_name == "Burnin Test":
         form = BurnInTestForm()
-        module_choices = get_field_values_with_id(
-            HybridGluingTable, "module_id"
-        )
+        module_choices = get_field_values_with_id(HybridGluingTable, "module_id")
 
         form.module1L_id.choices = module_choices
         form.module2L_id.choices = module_choices
@@ -1818,8 +1944,6 @@ def add_data():
         form.module4R_id.choices = module_choices
         form.module5R_id.choices = module_choices
 
-
-
         form.station_id.choices = filter_tuple_list(get_station_info(), "system_test")
         if form.validate_on_submit():
             data_dict = burnin_form_dict(form)
@@ -1829,8 +1953,6 @@ def add_data():
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Burn in Test")
             )
-
-
 
     """
         if request.method == "POST":
@@ -1858,6 +1980,7 @@ def add_data():
         select2_fields=select2_fields,
         getattr=getattr,
     )
+
 
 # < ---------------------- Visual Inspection Part ------------------------------
 @app.route("/visual_inspection_data", methods=["GET", "POST"])
@@ -2241,7 +2364,9 @@ def confirm_needle_metrology_upload():
     "/preview_hybrid_gluing/<int:entry_id>/<module_id>/<feh_right>/<feh_left>/<seh>/<vtrx>",
     methods=["GET", "POST"],
 )
-def preview_hybrid_gluing(entry_id, module_id, feh_right, feh_left, seh, vtrx, seh_glued="No"):
+def preview_hybrid_gluing(
+    entry_id, module_id, feh_right, feh_left, seh, vtrx, seh_glued="No"
+):
     from format_py4db.hybridGluing import hybridGluing
 
     session["pending_upload_hybrid_gluing"] = {
@@ -2499,9 +2624,10 @@ def module_pipeline():
         "Hybrid Gluing",
         "Pull Test",
         "Wire Bonding",
+        "Quick Noise Test",
         "Module Encapsulation",
         "WBEH",
-        "Noise Test GIPHT",
+        "Full Noise Test",
         "Burnin Test",
         "Module Final",
     ]
@@ -2514,7 +2640,8 @@ def module_pipeline():
         "Needle Metrology",
         "Hybrid Gluing",
         "Pull Test",
-        "Noise Test GIPHT",
+        "Quick Noise Test",
+        "Full Noise Test",
     ]
 
     def set_dca_status(
@@ -2637,7 +2764,7 @@ def module_pipeline():
     # Noise Test GIPHT
     nt_sql = text(
         """
-        SELECT hg.module_id, d.working_datetime, nt.dca_upload_flag
+        SELECT hg.module_id, d.working_datetime, nt.dca_upload_flag, nt.test_type, nt.run_type
         FROM NoiseTestGiphtTable nt
         JOIN HybridGluingTable hg ON nt.hybrid_gluing_id = hg.id
         LEFT JOIN DateTimeTable d ON nt.date_time_id = d.id
@@ -2646,12 +2773,27 @@ def module_pipeline():
     )
     for rec in db.session.execute(nt_sql).mappings().all():
         m = rec["module_id"]
-        data.setdefault(m, {})["Noise Test GIPHT"] = {
+        test_type = rec.get("test_type")
+        run_type = rec.get("run_type")
+
+        step_name = None
+        if test_type == "2SquickTest" and "mod_bonded" in run_type:
+            step_name = "Quick Noise Test"
+        elif test_type == "2SfullTest" and "mod_final" in run_type:
+            step_name = "Full Noise Test"
+
+        if not step_name:
+            continue
+
+        data.setdefault(m, {})[step_name] = {
             "date": _fmt_date(rec["working_datetime"]),
             "module_id": rec["module_id"],
             "dca_upload_flag": rec["dca_upload_flag"],
+            "test_type": rec["test_type"],
+            "run_type": rec["run_type"],
+            "workflow_name": "Noise Test GIPHT",
         }
-        set_dca_status(m, "Noise Test GIPHT", rec["dca_upload_flag"])
+        set_dca_status(m, step_name, rec["dca_upload_flag"])
 
     # Needle Metrology
     nm_sql = text(
@@ -2946,6 +3088,13 @@ def sensor_pipeline():
         "Sensor Gluing",
     ]
     data = {}
+    dca_status_map = {}
+    dca_highlight_steps = ["Sensor IV Test"]
+
+    def set_dca_status(sensor_name: str, step_name: str, flag):
+        if not sensor_name:
+            return
+        dca_status_map.setdefault(sensor_name, {})[step_name] = bool(flag)
 
     def _parse_datetime(value):
         if isinstance(value, datetime.datetime):
@@ -3021,7 +3170,7 @@ def sensor_pipeline():
     # Sensor IV Test
     iv_sql = text(
         """
-        SELECT s.sensor_id, d.working_datetime
+        SELECT s.sensor_id, d.working_datetime, iv.dca_upload_flag
         FROM IVTable iv
         LEFT JOIN DateTimeTable d ON iv.date_time_id = d.id
         LEFT JOIN SensorTable s ON iv.sensor_id = s.id
@@ -3034,6 +3183,7 @@ def sensor_pipeline():
             "date": _fmt_date(rec["working_datetime"]),
             "sensor_id": rec["sensor_id"],
         }
+        set_dca_status(m, "Sensor IV Test", rec["dca_upload_flag"])
 
     # Sensor-Kapton HV Isolation Test
     skh_sql = text(
@@ -3063,7 +3213,11 @@ def sensor_pipeline():
         sorted_data[sensor_name] = steps
 
     return render_template(
-        "sensor_pipeline.html", workflow_steps=workflow_steps, data=sorted_data
+        "sensor_pipeline.html",
+        workflow_steps=workflow_steps,
+        data=sorted_data,
+        dca_status_map=dca_status_map,
+        dca_highlight_steps=dca_highlight_steps,
     )
 
 
