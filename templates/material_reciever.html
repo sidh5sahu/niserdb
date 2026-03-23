@@ -11,131 +11,185 @@
       </li>
     </ol>
   </nav>
+
   <div class="container">
     <div class="row">
       <div class="col-lg-8 col-md-10 mx-auto">
-        <h2 class="text-center text-white bg-primary py-2 px-4 rounded shadow-sm">Material Receiver</h2>
 
-        <div class="container">
-          <!-- <nav aria-label="breadcrumb">
-            <ol class="breadcrumb">
-              <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
-              <li class="breadcrumb-item"><a href="{{ url_for('work_flow') }}">Workflow Editor</a></li>
-              <li class="breadcrumb-item">
-                <a href="{{ url_for('add_data', workflow_name='Material Receiver') }}">Material Receiver</a>
-              </li>
-            </ol>
-          </nav> -->
+        <h2 class="text-center text-white bg-primary py-2 px-4 rounded shadow-sm">
+          Material Receiver
+        </h2>
 
-          <!-- <h2>Material Receiver</h2> -->
-        </div>
+        <!-- Show an error message if one exists -->
+        {% if error_message %}
+          <div class="alert alert-danger mt-3">{{ error_message }}</div>
+        {% endif %}
 
-        <!-- Material Dropdown -->
+        <!-- Material selector -->
         <div class="form-group mt-4">
           <label for="material-select" class="form-label">Select Material Type</label>
-          <select id="material-select" class="form-control" onchange="updateMaterialForm()">
+          <select id="material-select"
+                  class="form-control"
+                  onchange="updateMaterialForm()">
             <option value="" selected disabled>Select Material</option>
-            <option value="Sensor">Sensor</option>
-            <option value="FEH">FEH</option>
-            <option value="SEH">SEH</option>
-            <option value="VTRx">VTRx</option>
-            <option value="Module Carrier">Module Carrier</option>
-            <option value="Ground Balancer">Ground Balancer</option>
-            <option value="Jig">Jigs & Fixtures</option>
-            <option value="Main Bridge">Main Bridge</option>
-            <option value="Stump Bridge">Stump Bridge</option>
-            <option value="Kapton Strips">Kapton Strips</option>
-            <option value="Glue">Glue</option>
-            <option value="Bond Wire">Bond Wire</option>
-            <option value="Wire Bonder Wedge Tool">Wire Bonder Wedge Tool</option>
-            <option value="Other">Other (Specify Material)</option>
+            <option value="Sensor" {% if form_data and form_data.getlist('material_type[]')[0] == 'Sensor' %}selected{% endif %}>Sensor</option>
+            <option value="FEH" {% if form_data and form_data.getlist('material_type[]')[0] == 'FEH' %}selected{% endif %}>FEH</option>
+            <option value="SEH" {% if form_data and form_data.getlist('material_type[]')[0] == 'SEH' %}selected{% endif %}>SEH</option>
+            <option value="VTRx" {% if form_data and form_data.getlist('material_type[]')[0] == 'VTRx' %}selected{% endif %}>VTRx</option>
+            <option value="Module Carrier" {% if form_data and form_data.getlist('material_type[]')[0] == 'Module Carrier' %}selected{% endif %}>Module Carrier</option>
+            <option value="Ground Balancer" {% if form_data and form_data.getlist('material_type[]')[0] == 'Ground Balancer' %}selected{% endif %}>Ground Balancer</option>
+            <option value="Jig" {% if form_data and form_data.getlist('material_type[]')[0] == 'Jig' %}selected{% endif %}>Jigs & Fixtures</option>
+            <option value="Main Bridge" {% if form_data and form_data.getlist('material_type[]')[0] == 'Main Bridge' %}selected{% endif %}>Main Bridge</option>
+            <option value="Stump Bridge" {% if form_data and form_data.getlist('material_type[]')[0] == 'Stump Bridge' %}selected{% endif %}>Stump Bridge</option>
+            <option value="Kapton Strips" {% if form_data and form_data.getlist('material_type[]')[0] == 'Kapton Strips' %}selected{% endif %}>Kapton Strips</option>
+            <option value="Glue" {% if form_data and form_data.getlist('material_type[]')[0] == 'Glue' %}selected{% endif %}>Glue</option>
+            <option value="Bond Wire" {% if form_data and form_data.getlist('material_type[]')[0] == 'Bond Wire' %}selected{% endif %}>Bond Wire</option>
+            <option value="Wire Bonder Wedge Tool" {% if form_data and form_data.getlist('material_type[]')[0] == 'Wire Bonder Wedge Tool' %}selected{% endif %}>Wire Bonder Wedge Tool</option>
           </select>
         </div>
 
-        <!-- Other Material Name Input (Hidden Initially) -->
-        <div class="form-group mt-4 d-none" id="other-material-group">
-            <label for="other-material-name" class="form-label">Enter Material Name</label>
-            <input type="text" id="other-material-name" class="form-control" placeholder="Enter material name" oninput="toggleEnterButton()" />
-            <button type="button" class="btn btn-primary mt-2 d-none" id="enter-button" onclick="submitOtherMaterial()">Enter</button>
-          </div>
+        <!-- Main form – retains previous values when an error occurs -->
+        <form id="material-form"
+              method="POST"
+              enctype="multipart/form-data"
+              class="mt-4 d-none">
 
+          <!-- Hidden field that carries the selected material type -->
+          <input type="hidden"
+                 name="material_type[]"
+                 id="material-type-hidden"
+                 value="{% if form_data %}{{ form_data.getlist('material_type[]')[0] }}{% endif %}" />
 
-        <!-- Material Form -->
-        <form id="material-form" method="POST" enctype="multipart/form-data" class="mt-4 d-none">
           <h3 id="form-title" class="text-center"></h3>
 
-          <!-- Received From, Date, and PO Number -->
           <div class="row mt-3">
             <div class="col">
               <label for="received-from" class="form-label">Received From</label>
-              <input type="text" name="received_from" id="received-from" class="form-control" required />
+              <input type="text"
+                     name="received_from"
+                     id="received-from"
+                     class="form-control"
+                     value="{% if form_data %}{{ form_data.get('received_from','') }}{% endif %}"
+                     required />
             </div>
             <div class="col">
               <label for="date" class="form-label">Datetime</label>
-              <input type="datetime-local" name="date" id="date" class="form-control" required step="60" \>
+              <input type="datetime-local"
+                     name="date"
+                     id="date"
+                     class="form-control"
+                     value="{% if form_data %}{{ form_data.get('date','') }}{% endif %}"
+                     required
+                     step="60" />
             </div>
             <div class="col">
               <label for="po-number" class="form-label">PO Number</label>
-              <input type="text" name="po_number" id="po-number" class="form-control" required />
+              <input type="text"
+                     name="po_number"
+                     id="po-number"
+                     class="form-control"
+                     value="{% if form_data %}{{ form_data.get('po_number','') }}{% endif %}"
+                     required />
             </div>
           </div>
 
-          <!-- Temperature, Humidity, Dew Point Row -->
           <div class="row mt-3">
             <div class="col">
-              <label for="temperature" class="form-label">Temperature (°C) (Optional)</label>
-              <input type="number" name="temperature" id="temperature" class="form-control" step="any"/>
+              <label for="temperature" class="form-label">
+                Temperature (°C) (Optional)
+              </label>
+              <input type="number"
+                     name="temperature"
+                     id="temperature"
+                     class="form-control"
+                     step="any"
+                     value="{% if form_data %}{{ form_data.get('temperature','') }}{% endif %}" />
             </div>
             <div class="col">
-              <label for="humidity" class="form-label">Humidity (%) (Optional)</label>
-              <input type="number" name="humidity" id="humidity" class="form-control" step="any"/>
+              <label for="humidity" class="form-label">
+                Humidity (%) (Optional)
+              </label>
+              <input type="number"
+                     name="humidity"
+                     id="humidity"
+                     class="form-control"
+                     step="any"
+                     value="{% if form_data %}{{ form_data.get('humidity','') }}{% endif %}" />
             </div>
 
             <div class="col">
               <label for="station_name" class="form-label">Station</label>
-              <select name="station_name" id="station_name" class="form-control" required>
+              <select name="station_name"
+                      id="station_name"
+                      class="form-control"
+                      required>
                 {% for station_name in station_names %}
-                  <option value="{{ station_name[0] }}">{{ station_name[1] }}</option>
+                  <option value="{{ station_name[0] }}"
+                    {% if form_data and form_data.get('station_name')|string == station_name[0]|string %}selected{% endif %}>
+                    {{ station_name[1] }}
+                  </option>
                 {% endfor %}
               </select>
             </div>
           </div>
 
-          <!-- Image Upload and Comment -->
           <div class="row mt-3">
             <div class="col">
               <label for="material-image" class="form-label">Upload Files (Optional)</label>
-              <input type="file" name="material_image" id="material-image" class="form-control" multiple/>
+              <input type="file"
+                     name="material_image"
+                     id="material-image"
+                     class="form-control"
+                     multiple />
             </div>
             <div class="col">
               <label for="material-comment" class="form-label">Comment</label>
-              <textarea name="material_comment" id="material-comment" class="form-control"></textarea>
+              <textarea name="material_comment"
+                        id="material-comment"
+                        class="form-control">{% if form_data %}{{ form_data.get('material_comment','') }}{% endif %}</textarea>
             </div>
           </div>
 
-          <!-- Material-Specific Table -->
-          <h4 class="text-center mt-4"></h4>
-          <table class="table table-bordered text-center" id="material-table">
-            <thead id="table-header"></thead>
-            <tbody id="table-body"></tbody>
-          </table>
-	  <div class="d-flex gap-2">
-  <button type="button" class="btn btn-secondary" onclick="addMaterialRow()">Add Row</button>
-  <button type="button" class="btn btn-danger" id="remove-button" onclick="removeMaterialRow()" style="display: none;">Delete Row</button>
-</div>
+          <!-- Single large textarea for IDs (preserves user input on error) -->
+          <div class="form-group mt-4">
+            <label for="material-ids" class="form-label">
+              Enter <span id="material-label">Material</span> IDs
+              <small class="text-muted">
+                (comma, space or newline separated – empty lines are ignored)
+              </small>
+            </label>
+            <textarea id="material-ids"
+                      name="material_ids_raw"
+                      class="form-control"
+                      rows="6"
+                      required>{% if form_data %}{{ form_data.get('material_ids_raw','') }}{% endif %}</textarea>
+          </div>
 
-          <!-- Submit Button -->
+          <!-- Expiry date – only shown for Glue / Bond Wire -->
+          <div class="form-group mt-3 d-none" id="expiry-group">
+            <label for="expiry-date" class="form-label">
+              Expiry Date (applies to every ID entered above)
+            </label>
+            <input type="date"
+                   id="expiry-date"
+                   name="expiry_date"
+                   class="form-control"
+                   value="{% if form_data %}{{ form_data.get('expiry_date','') }}{% endif %}" />
+          </div>
+
           <div class="form-group text-center mt-4">
             <button type="submit" class="btn btn-primary">Submit</button>
           </div>
         </form>
+
       </div>
     </div>
   </div>
 </main>
 
 <script>
-  const allExistingIds = {
+/* Global data injected from Flask */
+const allExistingIds = {
   "Sensor": {{ valid_sensor_ids | tojson }},
   "Glue": {{ valid_glue_ids | tojson }},
   "Bond Wire": {{ valid_bond_wire_ids | tojson }},
@@ -150,184 +204,47 @@
   "Ground Balancer": {{ valid_ground_balancer_ids | tojson }},
   "Module Carrier": {{ valid_module_carrier_ids | tojson }}
 };
-   let existingIds = [];
-  function validateMaterialId(input) {
-  const enteredId = input.value.trim();
-  const errorColor = '#f8d7da';
-  const defaultColor = '';
+let existingIds = [];
 
-  if (existingIds.includes(enteredId)) {
-    input.setCustomValidity("This ID already exists in the database.");
-    input.style.backgroundColor = errorColor;
-  } else {
-    input.setCustomValidity("");
-    input.style.backgroundColor = defaultColor;
+/* Update form visibility when the material selector changes */
+function updateMaterialForm() {
+  const materialSelect   = document.getElementById("material-select");
+  const materialForm     = document.getElementById("material-form");
+  const formTitle        = document.getElementById("form-title");
+  const expiryGroup      = document.getElementById("expiry-group");
+  const hiddenTypeInput  = document.getElementById("material-type-hidden");
+  const labelSpan        = document.getElementById("material-label");
+
+  // hide everything first
+  materialForm.classList.add("d-none");
+  expiryGroup.classList.add("d-none");
+
+  const selected = materialSelect.value;
+  existingIds = allExistingIds[selected] || [];
+
+  // store the selected type for the hidden field
+  hiddenTypeInput.value = selected;
+
+  // update the label that appears next to the textarea
+  labelSpan.textContent = selected;
+
+  materialForm.classList.remove("d-none");
+  formTitle.textContent = `${selected} Details`;
+
+  // show expiry field only for Glue or Bond Wire
+  if (selected === "Glue" || selected === "Bond Wire") {
+    expiryGroup.classList.remove("d-none");
   }
 }
 
-  function updateMaterialForm() {
-    const materialSelect = document.getElementById("material-select");
-    const materialForm = document.getElementById("material-form");
-    const formTitle = document.getElementById("form-title");
-    const tableHeader = document.getElementById("table-header");
-    const tableBody = document.getElementById("table-body");
-    const otherMaterialGroup = document.getElementById("other-material-group");
-    //const selectedMaterial = materialSelect.value;
-    // Reset the form
-    materialForm.classList.add("d-none");
-    otherMaterialGroup.classList.add("d-none");
-    tableHeader.innerHTML = "";
-    tableBody.innerHTML = "";
-
-
-    //existingIds = allExistingIds[selectedMaterial] || [];
-
-    const selectedMaterial = materialSelect.value;
-    existingIds = allExistingIds[selectedMaterial] || [];
-    console.log("Selected Material:", selectedMaterial);
-console.log("existingIds:", existingIds);
-    if (selectedMaterial === "Other") {
-      otherMaterialGroup.classList.remove("d-none");
-    } else if (selectedMaterial === "Glue") {
-      materialForm.classList.remove("d-none");
-      formTitle.textContent = "Glue Details";
-      tableHeader.innerHTML = `
-        <tr>
-          <th>S.No</th>
-          <th>Glue Batch ID</th>
-          <th>Expiry Date</th>
-        </tr>`;
-    } else if (selectedMaterial === "Bond Wire") {
-      materialForm.classList.remove("d-none");
-      formTitle.textContent = "Bond Wire Details";
-      tableHeader.innerHTML = `
-        <tr>
-          <th>S.No</th>
-          <th>Spool ID</th>
-          <th>Expiry Date</th>
-        </tr>`;
-    } else if (selectedMaterial === "Wire Bonder Wedge Tool") {
-      materialForm.classList.remove("d-none");
-      formTitle.textContent = "Wire Bonder Wedge Tool Details";
-      tableHeader.innerHTML = `
-        <tr>
-          <th>S.No</th>
-          <th>Wedge Tool ID</th>
-        </tr>`;
-    } else if (selectedMaterial) {
-      materialForm.classList.remove("d-none");
-      formTitle.textContent = `${selectedMaterial} Details`;
-      tableHeader.innerHTML = `
-        <tr>
-          <th>S.No</th>
-          <th>${selectedMaterial} ID</th>
-        </tr>`;
-    }
-
-    // Add the first row for the selected material
-    addMaterialRow();
-  }
-
-  function toggleEnterButton() {
-    document.getElementById("enter-button").classList.toggle("d-none", !document.getElementById("other-material-name").value.trim());
-  }
-
-  function submitOtherMaterial() {
-    const materialName = document.getElementById("other-material-name").value.trim();
-    if (materialName) {
-      document.getElementById("material-form").classList.remove("d-none");
-      document.getElementById("form-title").textContent = `${materialName} Details`;
-      document.getElementById("table-header").innerHTML = `<tr><th>S.No</th><th>${materialName} ID</th></tr>`;
-
-      // Store the entered material name in a hidden input so it's sent in the form submission
-      const hiddenInput = document.createElement("input");
-      hiddenInput.type = "hidden";
-      hiddenInput.name = "material_type[]";
-      hiddenInput.value = materialName;
-      document.getElementById("material-form").appendChild(hiddenInput);
-      addMaterialRow();
-    }
-  }
-
-  function handleOtherMaterialEnter(event) {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      const otherMaterialName = document.getElementById("other-material-name").value;
-      const formTitle = document.getElementById("form-title");
-      const tableHeader = document.getElementById("table-header");
-      const tableBody = document.getElementById("table-body");
-      const materialForm = document.getElementById("material-form");
-
-      if (otherMaterialName.trim() !== "") {
-        formTitle.textContent = `${otherMaterialName} Details`;
-        tableHeader.innerHTML = `
-          <tr>
-            <th>S.No</th>
-            <th>${otherMaterialName} ID</th>
-          </tr>`;
-        materialForm.classList.remove("d-none");
-        tableBody.innerHTML = ""; // Clear any previous rows
-        addMaterialRow();
-      }
-    }
-  }
-
-function addMaterialRow() {
-    const tableBody = document.getElementById("table-body");
-    const rowCount = tableBody.rows.length + 1;
-
-    const selectedMaterial = document.getElementById("material-select").value;
-    let materialType = selectedMaterial;
-
-    // If "Other" is selected, get the user-defined material name
-    if (selectedMaterial === "Other") {
-        const otherMaterialName = document.getElementById("other-material-name").value.trim();
-        materialType = otherMaterialName; // Set materialType to the entered name
-    }
-
-
-    let rowContent = `<tr><td>${rowCount}</td>`;
-
-    if (selectedMaterial === "Glue") {
-      rowContent += `
-        <td><input type="text" name="material_id[]" class="form-control" required oninput="validateMaterialId(this)" /></td>
-        <input type="hidden" name="material_type[]" value="${selectedMaterial}" />
-        <td><input type="date" name="expiry_date[]" class="form-control" required /></td>`;
-    } else if (selectedMaterial === "Bond Wire") {
-      rowContent += `
-        <td><input type="text" name="material_id[]" class="form-control" required oninput="validateMaterialId(this)"/></td>
-        <input type="hidden" name="spool_id[]" value="${selectedMaterial}" />
-        <td><input type="date" name="expiry_date[]" class="form-control" required /></td>`;
-    }
-     else {
-  rowContent += `
-  <td><input type="text" name="material_id[]" class="form-control" required oninput="validateMaterialId(this)" /></td>
-  <input type="hidden" name="material_type[]" value="${selectedMaterial}" />`;
-}
-
-    // Add a hidden input to capture material type for each row
-    rowContent += `<input type="hidden" name="material_type[]" value="${selectedMaterial}" />`;
-    rowContent += `</tr>`;
-
-      // Append the new row instead of replacing existing ones
-    tableBody.insertAdjacentHTML('beforeend', rowContent);
-    toggleRemoveButton();
-  }
-function removeMaterialRow() {
-    const tableBody = document.getElementById("table-body");
-    if (tableBody.rows.length > 1) {
-        tableBody.deleteRow(tableBody.rows.length - 1);
-    }
-    toggleRemoveButton();
-}
-
-function toggleRemoveButton() {
-    const removeButton = document.getElementById("remove-button");
-    const tableBody = document.getElementById("table-body");
-    removeButton.style.display = tableBody.rows.length > 1 ? "block" : "none";
-}
-
-
+/* When the page loads after a validation error, re‑open the form */
+document.addEventListener('DOMContentLoaded', function () {
+  {% if form_data %}
+    const sel = document.getElementById('material-select');
+    sel.value = "{{ form_data.getlist('material_type[]')[0] }}";
+    sel.dispatchEvent(new Event('change'));
+  {% endif %}
+});
 </script>
 
 {% endblock %}

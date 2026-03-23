@@ -40,8 +40,18 @@ def get_add_station_form_data(form):
         "station_location": form.station_location.data,
     }
 
+def material_receiver_form_dict(form, request_files, existing_ids_map):
+    """
+    Build the dictionary expected by ``save_material_receiving_data_to_db``.
+    This version also validates that every submitted material ID:
+        1. Does not already exist in the database for the selected material.
+        2. Is not duplicated within the same submission.
+    If a violation is detected a ``ValueError`` is raised.
+    """
 
-def material_receiver_form_dict(form, request_files):
+    # -----------------------------------------------------------------
+    # Common data (unchanged)
+    # -----------------------------------------------------------------
     materials = {"material_type": None, "common_data": None, "material_data": None}
     materials["common_data"] = {
         "received_from": form.get("received_from", "Unknown"),
@@ -50,7 +60,8 @@ def material_receiver_form_dict(form, request_files):
         "temperature": form.get("temperature", "Unknown"),
         "humidity": form.get("humidity", "Unknown"),
         "dew_point": calculate_dew_point(
-            form.get("temperature", "Unknown"), form.get("humidity", "Unknown")
+            form.get("temperature", "Unknown"),
+            form.get("humidity", "Unknown")
         ),
         "station_id": int(form.get("station_name", "Unknown")),
         "material_comment": form.get("material_comment", ""),
@@ -59,35 +70,74 @@ def material_receiver_form_dict(form, request_files):
             request_files, sub_directory="material_receiver_resources"
         ),
     }
-    material_data = {
-        "Sensor": None,
-        "FEH": None,
-        "SEH": None,
-        "Main Bridge": None,
-        "Stump Bridge": None,
-        "Glue": None,
-        "Kapton Strips": None,
-        "Optical Fibre": None,
-        "Bond Wire": None,
-        "Other": [],
+
+    # -----------------------------------------------------------------
+    # Material type (must be present)
+    # -----------------------------------------------------------------
+    material_type_list = form.getlist("material_type[]")
+    if not material_type_list:
+        raise ValueError("Material type not supplied – the hidden field is missing.")
+    material_type = material_type_list[0]
+
+    if material_type == "Other":
+        raise ValueError("'Other' material type has been removed from the code base.")
+    materials["material_type"] = material_type
+
+    # -----------------------------------------------------------------
+    # Normalise the raw ID list (comma/space/tab/newline separated)
+    # -----------------------------------------------------------------
+    raw_ids = form.get("material_ids_raw", "")
+    # split on commas, any whitespace (space, tab, newline); drop empties
+    material_ids = [
+        part.strip()
+        for part in re.split(r"[,\s]+", raw_ids)
+        if part.strip()
+    ]
+
+    # -----------------------------------------------------------------
+    # Validate uniqueness:
+    #   * No duplicate inside the submitted list.
+    #   * No duplicate against IDs already stored in the DB.
+    # -----------------------------------------------------------------
+    # 1) intra‑submission duplicates
+    duplicate_in_submission = {
+        mid for mid in material_ids if material_ids.count(mid) > 1
     }
-    materials["material_type"] = form.getlist("material_type[]")[0]
-    if form.getlist("material_type[]")[0] == "Glue":
+    if duplicate_in_submission:
+        raise ValueError(
+            f"The following IDs appear more than once in the submitted list: "
+            f"{', '.join(sorted(duplicate_in_submission))}"
+        )
+
+    # 2) against existing IDs in the DB
+    existing_for_type = existing_ids_map.get(material_type, [])
+    colliding_ids = {mid for mid in material_ids if mid in existing_for_type}
+    if colliding_ids:
+        raise ValueError(
+            f"The following IDs already exist in the database for material "
+            f"'{material_type}': {', '.join(sorted(colliding_ids))}"
+        )
+
+    # -----------------------------------------------------------------
+    # Build the material‑specific payload
+    # -----------------------------------------------------------------
+    if material_type == "Glue":
+        expiry = form.get("expiry_date")
         materials["material_data"] = {
-            "material_ids": form.getlist("material_id[]"),
-            "expiry_dates": form.getlist("expiry_date[]"),
+            "material_ids": material_ids,
+            "expiry_dates": [expiry] * len(material_ids)
         }
-    elif form.getlist("material_type[]")[0] == "Bond Wire":
+    elif material_type == "Bond Wire":
+        expiry = form.get("expiry_date")
         materials["material_data"] = {
-            "material_ids": form.getlist("material_id[]"),
-            "expiry_dates": form.getlist("expiry_date[]"),
-            "spool_numbers": form.getlist("spool_number[]"),
-            "wedge_tool_numbers": form.getlist("wedge_tool_no[]"),
+            "material_ids": material_ids,
+            "expiry_dates": [expiry] * len(material_ids)
         }
     else:
-        materials["material_data"] = {"material_ids": form.getlist("material_id[]")}
-    return materials
+        # All other material types need only the list of IDs
+        materials["material_data"] = {"material_ids": material_ids}
 
+    return materials
 
 def get_dict_form_visual(form, filenames_cs, material_type):
     return {

@@ -14,7 +14,6 @@ from database_tables import (
     MainBridgeTable,
     StumpBridgeTable,
     KaptonStripsTable,
-    OtherTable,
     VTRxTable,
     GroundBalancerTable,
     GlueTable,
@@ -1049,15 +1048,6 @@ def save_material_receiving_data_to_db(form_data_dict):
                 for wedge_tool_id in form_data_dict["material_data"]["material_ids"]
             ]
 
-        elif form_data_dict["material_type"] == "Other":
-            materials = [
-                OtherTable(
-                    material_id=other_id,
-                    material_receiver_common_id=material_common_id,
-                )
-                for other_id in form_data_dict["material_data"]["material_ids"]
-            ]
-
         else:
             print("Unknown material type")
 
@@ -1085,7 +1075,7 @@ def save_material_receiving_data_to_db(form_data_dict):
 def save_burnin_test_data(data_dict):
     date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
     user_id = get_current_user_id()
-    
+
     burnin_test_record = BurninTestTable(
         date_time_id=date_time_id,
         user_id=user_id,
