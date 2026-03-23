@@ -232,20 +232,18 @@
                         </ul>
                     </li>
 
-                    {% if not current_user.is_authenticated %}
-                        <li class="nav-item">
-                            <a class="nav-link {% if request.endpoint == 'login' %}active{% endif %}" href="{{ url_for('login') }}">Login</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link {% if request.endpoint == 'register' %}active{% endif %}" href="{{ url_for('register') }}">Register</a>
-                        </li>
-                    {% else %}
                     <li class="nav-item">
                         <a class="nav-link" href="{{ url_for('logout') }}">
-                            <i class="bi bi-box-arrow-right"></i> ({{ current_user.username }})
+
+                        <i class="bi bi-box-arrow-right"></i>
+                            <!-- Display the value passed from Flask via context_processor -->
+                            <!-- If session_remaining is 0, show "No Session" -->
+                            <b id="timeout-display">
+                                    {{ session_remaining }}s
+                            </b>
+                                {{ current_user.username }}
                         </a>
                     </li>
-                    {% endif %}
 
                 </ul>
             </div>
@@ -330,3 +328,51 @@
 
 </body>
 </html>
+
+<script>
+    // We get the initial value from Flask/Jinja2
+    let remainingSeconds = {{ session_remaining }};
+
+    // Function to update the display
+    function updateTimer() {
+        const displayElement = document.getElementById('timeout-display');
+
+        // Safety check to ensure element exists
+        if (!displayElement) return;
+
+        if (remainingSeconds <= 0) {
+            displayElement.innerText = "Logged Out";
+            displayElement.style.color = "red";
+            displayElement.style.fontWeight = "bold";
+            return;
+        }
+
+        // 2. Handle Large Values (> 6000 seconds) -> Hide Output
+        if (remainingSeconds > 6000) {
+            displayElement.innerText = "";
+            displayElement.style.display = 'none';
+        }
+        // 3. Handle Small Values (< 100 seconds) -> Show Seconds
+        else if (remainingSeconds < 100) {
+            displayElement.innerText = "(" + remainingSeconds + "s)";
+            // make it blink
+            displayElement.style.color = "black";
+            displayElement.style.fontWeight = "bold";
+        }
+        // 4. Handle Medium Values (100 to 6000 seconds) -> Show Minutes
+        else {
+            let minutes = Math.floor(remainingSeconds / 60);
+            displayElement.innerText = "(" + minutes + "m)";
+            displayElement.style.color = "black";
+            // remove bold
+            displayElement.style.fontWeight = "normal";
+        }
+
+        // Decrease the counter
+        remainingSeconds--;
+    }
+
+    // Run immediately, then every 1 second
+    updateTimer();
+    setInterval(updateTimer, 1000);
+</script>

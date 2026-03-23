@@ -2,6 +2,17 @@
 
 <div class="box">
   <h1>Login</h1>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="alert alert-danger" role="alert">
+          <ul class="mb-0">
+            {% for category, message in messages %}
+              <li>{{ message }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+    {% endwith %}
   <form action="{{ url_for('login') }}" method="post">
     <input type="text" name="username" placeholder="username" required="required" />
     <input
@@ -10,6 +21,8 @@
       placeholder="Password"
       required="required"
     />
+    <!-- THIS LINE IS REQUIRED FOR THE REDIRECT TO WORK -->
+    <input type="hidden" name="next" value="{{ next_page if next_page else '' }}">
     <button type="submit" class="btn btn-primary btn-block btn-large">
       Let me in.
     </button>

@@ -35,7 +35,9 @@ pip install -r requirements.txt
 pip install -r format_py4db/py4dbupload/requirements.txt
 ```
 
-1. **Run the Application:**
+1. **For running Application in production:** follow <./services/README.md>
+
+1. **For running the Application interactively**
 ```bash
 source setup.sh
 python3 app.py

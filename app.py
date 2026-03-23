@@ -185,6 +185,7 @@ from utilities.save_files import save_multi_files
 from utilities.dca_upload import is_success
 import logging
 from logging.handlers import TimedRotatingFileHandler
+from utilities.nextcrontime import get_crontime_from_config
 
 handler = TimedRotatingFileHandler("logs/app.log", when="midnight", backupCount=1000)
 
@@ -226,29 +227,6 @@ workflow_model_map = {
     "Burnin Test": BurninTestTable,
     "Elog": ElogTable,
 }
-
-#  create the flask object and follow some rules
-app = Flask(__name__)
-
-# check if there is a secret key file
-if not os.path.exists(".secret_key"):
-    # generate a secret key and write it to a file
-    secret_key = secrets.token_hex(32)
-    with open(".secret_key", "w") as f:
-        f.write(secret_key)
-
-with open(".secret_key") as f:
-    app.config["SECRET_KEY"] = f.read()
-
-app.config["UPLOADS"] = "DATABASE/UPLOADS"
-os.makedirs(app.config["UPLOADS"], exist_ok=True)
-ckeditor = CKEditor(app)
-Bootstrap5(app)
-
-db_dir = os.path.join(os.path.abspath(os.path.dirname(__file__)), "DATABASE/DB")
-app.config["SQLALCHEMY_DATABASE_URI"] = f'sqlite:///{os.path.join(db_dir, "nisers.db")}'
-db.init_app(app)
-migrate = Migrate(app, db)
 
 TABLES = {
     "ModuleFinalTable": ModuleFinalTable,
@@ -315,11 +293,41 @@ FORM_MAPPING_VISUAL_INSPECTION = {
     ],
 }
 
+#  create the flask object and follow some rules
+app = Flask(__name__)
+
+# check if there is a secret key file
+if not os.path.exists(".secret_key"):
+    # generate a secret key and write it to a file
+    secret_key = secrets.token_hex(32)
+    with open(".secret_key", "w") as f:
+        f.write(secret_key)
+
+with open(".secret_key") as f:
+    app.config["SECRET_KEY"] = f.read()
+
+app.config["UPLOADS"] = "DATABASE/UPLOADS"
+os.makedirs(app.config["UPLOADS"], exist_ok=True)
+ckeditor = CKEditor(app)
+Bootstrap5(app)
+
+db_dir = os.path.join(os.path.abspath(os.path.dirname(__file__)), "DATABASE/DB")
+app.config["SQLALCHEMY_DATABASE_URI"] = f'sqlite:///{os.path.join(db_dir, "nisers.db")}'
+db.init_app(app)
+migrate = Migrate(app, db)
+
+
 app.register_blueprint(endpoints_bp)
 # Flask log-in  ,this part is crucial for authenticaton
 
 login_manager = LoginManager()
 login_manager.init_app(app)
+
+login_manager.login_view = (
+    "login"  # Tells Flask-Login to redirect here if not logged in
+)
+login_manager.login_message = "Please log in to access page."
+login_manager.login_message_category = "info"
 
 
 @login_manager.user_loader
@@ -334,6 +342,18 @@ with app.app_context():
 @app.context_processor
 def inject_port():
     return {"port": request.environ.get("SERVER_PORT")}
+
+
+@app.context_processor
+def utility_processor():
+    deltatime_array, crontime_array = get_crontime_from_config()
+
+    min_time = min(deltatime_array)
+
+    # get min time in minutes
+    min_time_s = int(min_time.total_seconds())
+
+    return {"session_remaining": min_time_s}
 
 
 @app.before_request
@@ -369,47 +389,91 @@ def home():
         return redirect(url_for("secrets"))
 
 
+def get_next_page(request, default_route):
+    """
+    Safely extracts the 'next' parameter from the request (GET or POST).
+    Validates the URL to prevent Open Redirect attacks.
+
+    :param request: Flask request object
+    :param default_route: The name of the route (e.g., 'secrets') to redirect to if no next page exists.
+    :return: A valid URL string or the default URL.
+    """
+    # 1. Check if next is in the query string (GET request)
+    next_page = request.args.get("next")
+
+    # 2. If not found, check if it was sent via form (POST request)
+    if not next_page:
+        next_page = request.form.get("next")
+
+    # 3. Security Check: Ensure it's a local URL to prevent Open Redirects
+    # If next_page is None, empty, or starts with //, or is not a local path
+    if not next_page:
+        return url_for(default_route)
+
+    if not next_page.startswith("/") or next_page.startswith("//"):
+        logger_add(f"Attempted open redirect detected: {next_page}", level="WARNING")
+        return url_for(default_route)
+
+    return next_page
+
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
         username = request.form.get("username")
         password = request.form.get("password")
-        # Query the Users table based on the username
+
         result = db.session.execute(
             db.select(UserTable).where(UserTable.username == username)
-        )  # change niser to username later
-        user = result.scalar()
-        count_result = db.session.execute(
-            db.select(func.count()).select_from(UserTable)
         )
+        user = result.scalar()
+
         if user:
             if not user.is_active:
                 logger_add(message=f"{username}: account is inactive")
                 flash("Your account is inactive. Please contact support.")
                 return redirect(url_for("login"))
 
-            # Verify password
             if check_password_hash(user.password, password):
                 login_user(user)
                 logger_add(
-                    message=f"{username}: password matched proceeding to secrets page"
+                    message=f"{username}: password matched proceeding to requested page"
                 )
-                return redirect(url_for("secrets"))
+
+                # Use the helper function to determine where to go
+                # We pass 'secrets' as the default if 'next' is not found
+                next_destination = get_next_page(request, "secrets")
+
+                return redirect(next_destination)
             else:
                 logger_add(
-                    message=f"{username}: password did not match, redirecting to login page",
-                    level="WARNING",
+                    message=f"{username}: password did not match", level="WARNING"
                 )
         else:
-            logger_add(
-                message=f"{username}: user not found in database, redirecting to login page",
-                level="WARNING",
-            )
+            logger_add(message=f"{username}: user not found", level="WARNING")
+
+        flash("Invalid username or password")
+
+    # For GET requests (displaying the form), we still need to check if 'next' was passed
+    # to render it in the form hidden input
+    return render_template("login.html", next_page=request.args.get("next"))
+
+
+@app.route("/logout")
+@login_required
+def logout():
+    logger_add("User logged out")
+    logout_user()
+    return redirect(url_for("login"))
+
+
+@app.route("/nologin")
+def nologin():
     logger_add(message="user not logged in, redirecting to login page")
-    return render_template("login.html")
+    return redirect(url_for("login"))
 
 
-@app.route("/secrets")
+@app.route("/home")
 @login_required
 def secrets():
     logger_add(message="user logged in successfully")
@@ -423,6 +487,7 @@ def work_flow():
 
 
 @app.route("/workflow_viewer")
+@login_required
 def workflow_viewer_route():
     return workflow_viewer()
 
@@ -964,14 +1029,6 @@ def show_form():
         save_station_to_db(form_data_dict)
         return redirect(url_for("stations"))
     return render_template("add_station_form.html", form=form)
-
-
-@app.route("/logout")
-@login_required
-def logout():
-    logger_add("User logged out")
-    logout_user()
-    return redirect(url_for("home"))
 
 
 """
@@ -1753,7 +1810,15 @@ def add_data():
             HybridGluingTable, "module_id"
         )
         form.station_id.choices = filter_tuple_list(get_station_info(), "system_test")
-        form.run_type.choices = ["", "inc_mod_bonded", "inc_mod_final", "inc_mod_finalCold", "mod_bonded", "mod_final", "mod_finalCold"]
+        form.run_type.choices = [
+            "",
+            "inc_mod_bonded",
+            "inc_mod_final",
+            "inc_mod_finalCold",
+            "mod_bonded",
+            "mod_final",
+            "mod_finalCold",
+        ]
         form.test_type.choices = [
             "",
             "2SquickTest",
@@ -2708,8 +2773,8 @@ def module_pipeline():
     )
     for rec in db.session.execute(nt_sql).mappings().all():
         m = rec["module_id"]
-        test_type = (rec.get("test_type") )
-        run_type = (rec.get("run_type") )
+        test_type = rec.get("test_type")
+        run_type = rec.get("run_type")
 
         step_name = None
         if test_type == "2SquickTest" and "mod_bonded" in run_type:
