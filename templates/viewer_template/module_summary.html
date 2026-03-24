@@ -24,7 +24,7 @@
         <label for="module-select" class="form-label">Select a Module:</label>
 
         <!-- ONE SELECT – ALWAYS VISIBLE -->
-        <select id="module-select" class="form-select w-50">
+        <select id="module-select" class="form-select" style="max-width: 250px;">
           <option value="">-- Search or Select a Module --</option>
           {% for module in all_modules %}
             <option value="{{ module }}" {% if module == preselected %}selected{% endif %}>
@@ -60,8 +60,6 @@ $(function () {
         .select2({
             placeholder: '-- Search or Select a Module --',
             allowClear: true,
-            tags: true,          // lets the user type a new value
-            width: '100%'
         })
         .on('change', function () {
             fetchModuleSummary(this.value);   // load data for the chosen module
