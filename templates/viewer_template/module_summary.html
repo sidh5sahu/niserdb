@@ -1,5 +1,4 @@
 {% extends "postlogin_base.html" %}
-
 {% block content %}
 
 <!-- Breadcrumb Navigation -->
@@ -20,36 +19,22 @@
     </div>
 
     <div class="card-body">
-      <!-- Module Selector -->
+      <!-- --------------------  MODULE SELECTOR  -------------------- -->
       <div class="mb-3" id="module-selector-wrapper">
         <label for="module-select" class="form-label">Select a Module:</label>
 
-        {% if preselected %}
-          <!-- Show selected module with change button -->
-          <div class="d-flex align-items-center gap-2">
-            <input type="text" class="form-control w-50" id="module-select" value="{{ preselected }}" disabled>
-            <button class="btn btn-outline-secondary btn-sm " onclick="enableModuleSelector()">Change Module</button>
-          </div>
-
-          <!-- Hidden dropdown to enable selection -->
-          <select id="module-dropdown" class="form-select w-50 mt-2 d-none" onchange="fetchModuleSummary(this.value)">
-            <option value="">-- Select a Module --</option>
-            {% for module in all_modules %}
-              <option value="{{ module }}">{{ module }}</option>
-            {% endfor %}
-          </select>
-        {% else %}
-          <!-- Default dropdown shown if no preselected module -->
-          <select id="module-select" class="form-select w-50 " onchange="fetchModuleSummary(this.value)">
-            <option value="">-- Search or Select a Module --</option>
-            {% for module in all_modules %}
-              <option value="{{ module }}">{{ module }}</option>
-            {% endfor %}
-          </select>
-        {% endif %}
+        <!-- ONE SELECT – ALWAYS VISIBLE -->
+        <select id="module-select" class="form-select w-50">
+          <option value="">-- Search or Select a Module --</option>
+          {% for module in all_modules %}
+            <option value="{{ module }}" {% if module == preselected %}selected{% endif %}>
+              {{ module }}
+            </option>
+          {% endfor %}
+        </select>
       </div>
 
-      <!-- Summary Display -->
+      <!-- --------------------  SUMMARY DISPLAY  -------------------- -->
       <div id="module-summary-output">
         {% if not preselected %}
           <div class="alert alert-info">Select a module to view its process summary.</div>
@@ -59,67 +44,83 @@
   </div>
 </div>
 
+<!-- ----------  SELECT2 assets (load only once per page) ---------- -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.10/css/select2.min.css"
+      rel="stylesheet" />
+<script src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.10/js/select2.min.js"></script>
+
 <script>
-function enableModuleSelector() {
-  document.getElementById("module-select").classList.add("d-none");
-  document.querySelector("button.btn-outline-secondary").classList.add("d-none");
-  document.getElementById("module-dropdown").classList.remove("d-none");
-}
+/* --------------------------------------------------------------
+   Initialise Select2 on the always‑visible <select> and bind the
+   change handler that loads the summary.
+--------------------------------------------------------------- */
+$(function () {
+    $('#module-select')
+        .select2({
+            placeholder: '-- Search or Select a Module --',
+            allowClear: true,
+            tags: true,          // lets the user type a new value
+            width: '100%'
+        })
+        .on('change', function () {
+            fetchModuleSummary(this.value);   // load data for the chosen module
+        });
+});
 
+/* --------------------------------------------------------------
+   Fetch the module summary (unchanged from your original code)
+--------------------------------------------------------------- */
 function fetchModuleSummary(moduleId) {
-  if (!moduleId) return;
+    if (!moduleId) return;
 
-  fetch(`/api/module_summary/${moduleId}`)
-    .then(res => res.json())
-    .then(data => {
-      const outputDiv = document.getElementById("module-summary-output");
-      outputDiv.innerHTML = `<h5 class="fw-bold mb-3">Summary for Module: <span class="text-primary">${moduleId}</span></h5>`;
+    fetch(`/api/module_summary/${moduleId}`)
+        .then(res => res.json())
+        .then(data => {
+            const outputDiv = document.getElementById("module-summary-output");
+            outputDiv.innerHTML = `<h5 class="fw-bold mb-3">Summary for Module: <span class="text-primary">${moduleId}</span></h5>`;
 
-      if (!data.length) {
-        outputDiv.innerHTML += `<div class="alert alert-warning">No process history found for this module.</div>`;
-        return;
-      }
+            if (!data.length) {
+                outputDiv.innerHTML += `<div class="alert alert-warning">No process history found for this module.</div>`;
+                return;
+            }
 
-      const grouped = {};
-      data.forEach(item => {
-        if (!grouped[item.process]) grouped[item.process] = [];
-        grouped[item.process].push(item);
-      });
+            const grouped = {};
+            data.forEach(item => (grouped[item.process] = grouped[item.process] || []).push(item));
 
-      let html = "<ul class='list-group'>";
-      Object.entries(grouped).forEach(([process, entries]) => {
-        const sorted = entries.sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
-        const start = sorted[0].datetime?.slice(0, 10) || "N/A";
-        const end = sorted[sorted.length - 1].datetime?.slice(0, 10) || "N/A";
-        const count = entries.length;
+            let html = "<ul class='list-group'>";
+            Object.entries(grouped).forEach(([process, entries]) => {
+                const sorted = entries.sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
+                const start = sorted[0].datetime?.slice(0, 10) || "N/A";
+                const end   = sorted[sorted.length - 1].datetime?.slice(0, 10) || "N/A";
+                const count = entries.length;
 
-        html += `
-          <li class="list-group-item d-flex justify-content-between align-items-center">
-            <a class="fw-bold text-primary" href="${entries[0].url}">
-                ${process}
-            </a>
-            <span class="badge bg-secondary rounded-pill text-end text-wrap">
-              ${count} entr${count === 1 ? 'y' : 'ies'}<br><small>${end} → ${start}</small>
-            </span>
-          </li>`;
-      });
-
-      html += "</ul>";
-      outputDiv.innerHTML += html;
-    })
-    .catch(err => {
-      console.error("Error fetching summary:", err);
-      document.getElementById("module-summary-output").innerHTML =
-        `<div class="alert alert-danger">Error loading summary.</div>`;
-    });
+                html += `
+                  <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <a class="fw-bold text-primary" href="${entries[0].url}">${process}</a>
+                    <span class="badge bg-secondary rounded-pill text-end text-wrap">
+                      ${count} entr${count===1?'y':'ies'}<br><small>${end} → ${start}</small>
+                    </span>
+                  </li>`;
+            });
+            html += "</ul>";
+            outputDiv.innerHTML += html;
+        })
+        .catch(err => {
+            console.error("Error fetching summary:", err);
+            document.getElementById("module-summary-output").innerHTML =
+                `<div class="alert alert-danger">Error loading summary.</div>`;
+        });
 }
 
-// Auto-load if preselected
-window.addEventListener("DOMContentLoaded", () => {
-  const preselected = "{{ preselected }}";
-  if (preselected) {
-    fetchModuleSummary(preselected);
-  }
+/* --------------------------------------------------------------
+   Auto‑load if a module was already pre‑selected.
+--------------------------------------------------------------- */
+$(function () {
+    const preselected = "{{ preselected }}";
+    if (preselected) {
+        fetchModuleSummary(preselected);
+    }
 });
 </script>
 
