@@ -110,6 +110,9 @@ rsync ${RSYNCFLAGS} -e "ssh -o StrictHostKeyChecking=no -i ${SSHCERT}" ${BACKUP_
 # if not DRY-RUN
 if [ "${DRY_RUN}" = false ]; then
     echo
+    # rm all nisers.db* and move nisers_backup.db to nisers.db
+    rm -vf ${DATABASE_DIR}/DB/nisers.db*
+    mv -v ${DATABASE_DIR}/DB/nisers_backup.db ${DATABASE_DIR}/DB/nisers.db
     echo "Sync completed"
     echo "Restart flask server to apply changes"
 fi
