@@ -1785,6 +1785,9 @@ class ModuleEncapsulationGlueHeightTestTable(db.Model):
     files: Mapped[str] = mapped_column(String, nullable=True)
     test_side: Mapped[str] = mapped_column(String, nullable=False)
     test_passed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     # ------------------ Parent Tables --------------------------------

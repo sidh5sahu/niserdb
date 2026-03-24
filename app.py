@@ -1717,20 +1717,14 @@ def add_data():
     elif workflow_name == "Module Encapsulation Glue Height Test":
         form = ModuleEncapsulationGlueHeightTestForm()
         module_encapsulation_id = get_field_values_with_foreign_id(
-            ModuleEncapsulationTable, "hybrid_gluing_id", "module_id", sort=False
+            ModuleEncapsulationTable, "hybrid_gluing_id", "module_id", sort=False # from module encapsulation table, get module id from hybrid_gluging foreign table
         )
         module_encapsulation_side = get_field_values_with_id(
             ModuleEncapsulationTable, "encapsulation_side", sort=False
         )
-        module_encapsulation_glue_height_test_id = get_field_values_with_foreign_id(
-            ModuleEncapsulationGlueHeightTestTable,
-            "module_encapsulation_id",
-            "hybrid_gluing_id",
-            sort=False,
-        )
-        form.module_encapsulation_id.choices = [
-            x
-            for x, y in zip(module_encapsulation_id, module_encapsulation_side)
+        bottom_module_encapsulation_id = [
+            (y[0], x[1])    # encapsulation id and module id
+            for (x,y) in zip(module_encapsulation_id, module_encapsulation_side)
             if y[1] == "Bottom"
         ]
         module_encapsulation_wbe_completed_id = get_field_array(
@@ -1739,8 +1733,8 @@ def add_data():
         )
         form.module_encapsulation_id.choices = [
             x
-            for x in form.module_encapsulation_id.choices
-            if x[0] not in module_encapsulation_wbe_completed_id
+            for x in bottom_module_encapsulation_id
+            if x[1] not in module_encapsulation_wbe_completed_id
         ]
         form.jig_id.choices = filter_tuple_list(
             get_field_values_with_id(JigTable, "name"), "enht"
@@ -2601,6 +2595,25 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id):
     flash(f"Marked DCA upload for module {module_id}", "success")
     return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
 
+@app.route(
+    "/mark_uploaded_module_encapsulation_glue_height_test/<int:entry_id>/<module_id>",
+    methods=["GET", "POST"],
+)
+def mark_uploaded_module_encapsulation_glue_height_test(entry_id, module_id):
+    user_id = get_current_user_id()
+    current_datetime = datetime.datetime.now()
+    save_elog_to_db(
+        date_time_id=save_datetime_to_db(current_datetime),
+        user_id=user_id,
+        action="Marked DCA upload",
+        table_name=ModuleEncapsulationGlueHeightTestTable.__tablename__,
+        table_rows=entry_id,
+    )
+
+    update_record(ModuleEncapsulationGlueHeightTestTable, entry_id, "dca_upload_flag", True)
+
+    flash(f"Marked DCA upload for module {module_id}", "success")
+    return redirect(url_for("workflow_viewer_route", workflow_name="Module Encapsulation Glue Height Test"))
 
 @app.route("/invalidate_entry/<workflow_name>/<int:entry_id>", methods=["POST"])
 def invalidate_entry(workflow_name, entry_id):
