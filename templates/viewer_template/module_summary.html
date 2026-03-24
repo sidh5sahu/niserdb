@@ -24,7 +24,7 @@
         <label for="module-select" class="form-label">Select a Module:</label>
 
         <!-- ONE SELECT – ALWAYS VISIBLE -->
-        <select id="module-select" class="form-select" style="max-width: 250px;">
+        <select id="module-select" class="form-select" style="max-width: 300px;">
           <option value="">-- Search or Select a Module --</option>
           {% for module in all_modules %}
             <option value="{{ module }}" {% if module == preselected %}selected{% endif %}>
@@ -62,13 +62,13 @@ $(function () {
             allowClear: true,
         })
         .on('change', function () {
-            fetchModuleSummary(this.value);   // load data for the chosen module
+            var moduleId = this.value;
+            if (!moduleId) return;
+            var target = '/module_summary/' + encodeURIComponent(moduleId);
+            window.location.href = target;
         });
 });
 
-/* --------------------------------------------------------------
-   Fetch the module summary (unchanged from your original code)
---------------------------------------------------------------- */
 function fetchModuleSummary(moduleId) {
     if (!moduleId) return;
 
