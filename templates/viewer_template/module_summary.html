@@ -60,6 +60,7 @@ $(function () {
         .select2({
             placeholder: '-- Search or Select a Module --',
             allowClear: true,
+            width: 'resolve'          // respects the max‑width set on the element
         })
         .on('change', function () {
             var moduleId = this.value;
