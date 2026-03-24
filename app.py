@@ -1723,6 +1723,7 @@ def add_data():
             ModuleEncapsulationTable, "encapsulation_side", sort=False
         )
         bottom_module_encapsulation_id = [
+                ("", "") ] + [
             (y[0], x[1])    # encapsulation id and module id
             for (x,y) in zip(module_encapsulation_id, module_encapsulation_side)
             if y[1] == "Bottom"
