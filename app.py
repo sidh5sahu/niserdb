@@ -2592,6 +2592,25 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id):
     flash(f"Marked DCA upload for module {module_id}", "success")
     return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
 
+@app.route(
+    "/mark_uploaded_module_encapsulation_glue_height_test/<int:entry_id>/<module_id>",
+    methods=["GET", "POST"],
+)
+def mark_uploaded_module_encapsulation_glue_height_test(entry_id, module_id):
+    user_id = get_current_user_id()
+    current_datetime = datetime.datetime.now()
+    save_elog_to_db(
+        date_time_id=save_datetime_to_db(current_datetime),
+        user_id=user_id,
+        action="Marked DCA upload",
+        table_name=ModuleEncapsulationGlueHeightTestTable.__tablename__,
+        table_rows=entry_id,
+    )
+
+    update_record(ModuleEncapsulationGlueHeightTestTable, entry_id, "dca_upload_flag", True)
+
+    flash(f"Marked DCA upload for module {module_id}", "success")
+    return redirect(url_for("workflow_viewer_route", workflow_name="Module Encapsulation Glue Height Test"))
 
 @app.route("/invalidate_entry/<workflow_name>/<int:entry_id>", methods=["POST"])
 def invalidate_entry(workflow_name, entry_id):
