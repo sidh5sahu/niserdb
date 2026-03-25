@@ -21,34 +21,24 @@
     </div>
 
     <div class="card-body">
-      <!-- Sensor Selector -->
-      <div class="mb-3" id="sensor-selector-wrapper">
-        <label for="sensor-select" class="form-label">Select a Sensor:</label>
+    <!-- Sensor Selector – **always a visible Select2 dropdown** -->
+    <div class="mb-3" id="sensor-selector-wrapper">
+      <label for="sensor-select" class="form-label">Select a Sensor:</label>
 
-        {% if preselected %}
-          <!-- Show selected sensor with change button -->
-          <div class="d-flex align-items-center gap-2">
-            <input type="text" class="form-control w-50" id="sensor-select" value="{{ preselected }}" disabled>
-            <button class="btn btn-outline-secondary btn-sm" onclick="enableSensorSelector()">Change Sensor</button>
-          </div>
-
-          <!-- Hidden dropdown to enable selection -->
-          <select id="sensor-dropdown" class="form-select w-50 mt-2 d-none" onchange="fetchSensorSummary(this.value)">
-            <option value="">-- Select a Sensor --</option>
-            {% for sensor in all_sensors %}
-              <option value="{{ sensor }}">{{ sensor }}</option>
-            {% endfor %}
-          </select>
-        {% else %}
-          <!-- Default dropdown shown if no preselected sensor -->
-          <select id="sensor-select" class="form-select w-50" onchange="fetchSensorSummary(this.value)">
-            <option value="">-- Search or Select a Sensor --</option>
-            {% for sensor in all_sensors %}
-              <option value="{{ sensor }}">{{ sensor }}</option>
-            {% endfor %}
-          </select>
-        {% endif %}
-      </div>
+      <!-- Single <select> that is always rendered.  If a sensor is already
+           pre‑selected we mark the matching <option> as selected. -->
+      <select id="sensor-select"
+              class="form-select w-50"
+              style="max-width: 300px;">   <!-- keep the same width you used for modules -->
+        <option value="">-- Search or Select a Sensor --</option>
+        {% for sensor in all_sensors %}
+          <option value="{{ sensor }}"
+              {% if sensor == preselected %}selected{% endif %}>
+              {{ sensor }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
 
       <!-- Summary Display -->
       <div id="sensor-summary-output">
@@ -60,12 +50,32 @@
   </div>
 </div>
 
+<link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.10/css/select2.min.css"
+      rel="stylesheet" />
+<script src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.10/js/select2.min.js"></script>
 <script>
-function enableSensorSelector() {
-  document.getElementById("sensor-select").classList.add("d-none");
-  document.querySelector("button.btn-outline-secondary").classList.add("d-none");
-  document.getElementById("sensor-dropdown").classList.remove("d-none");
-}
+/* --------------------------------------------------------------
+   Initialise Select2 on the always‑visible sensor selector.
+   When the user picks (or types) a sensor we redirect to the
+   dedicated summary page: /sensor_summary/<sensor_id>
+   (you can change the URL pattern if your route differs).
+--------------------------------------------------------------- */
+$(function () {
+    $('#sensor-select')
+        .select2({
+            placeholder: '-- Search or Select a Sensor --',
+            allowClear: true,
+            width: 'resolve'          // respects the max‑width set on the element
+        })
+        .on('change', function () {
+            var sensorId = this.value;
+            if (!sensorId) return;    // ignore the empty “placeholder” option
+            // Build the URL – adjust if your route name is different
+            var target = '/sensor_summary/' + encodeURIComponent(sensorId);
+            window.location.href = target;
+        });
+});
 
 function fetchSensorSummary(sensorId) {
   if (!sensorId) return;
@@ -115,12 +125,14 @@ function fetchSensorSummary(sensorId) {
     });
 }
 
-// Auto-load if preselected
-window.addEventListener("DOMContentLoaded", () => {
-  const preselected = "{{ preselected }}";
-  if (preselected) {
-    fetchSensorSummary(preselected);
-  }
+/* --------------------------------------------------------------
+   Auto‑load if a sensor was already pre‑selected.
+--------------------------------------------------------------- */
+$(function () {
+    const preselected = "{{ preselected }}";
+    if (preselected) {
+        fetchSensorSummary(preselected);
+    }
 });
 </script>
 
