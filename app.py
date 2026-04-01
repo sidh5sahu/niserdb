@@ -31,7 +31,7 @@ from flask_login import (
     current_user,
     logout_user,
 )
-from sqlalchemy import func
+from sqlalchemy import func, text
 from routes.resources_endpoints import endpoints_bp
 from workflow_viewer import workflow_viewer
 from forms import (
@@ -2577,10 +2577,10 @@ def confirm_pull_test_upload():
 
 
 @app.route(
-    "/mark_uploaded_noise_test_gipht/<int:entry_id>/<module_id>",
+    "/mark_uploaded_noise_test_gipht/<int:entry_id>/<module_id>/<run_type>/<test_type>/<date_time>",
     methods=["GET", "POST"],
 )
-def mark_uploaded_noise_test_gipht(entry_id, module_id):
+def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, date_time):
     user_id = get_current_user_id()
     current_datetime = datetime.datetime.now()
     save_elog_to_db(
@@ -2591,8 +2591,30 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id):
         table_rows=entry_id,
     )
 
-    update_record(NoiseTestGiphtTable, entry_id, "dca_upload_flag", True)
 
+    final_modules = get_field_array(ModuleFinalTable, "module_name")
+    if "2SfullTest" == test_type and "mod_final" in run_type and module_id not in final_modules:
+        sensor_gluing_tuple = get_field_values_with_constraint(
+            SensorGluingTable, "module_id", text(f"module_id='{module_id}'")
+        )[1:]
+
+        if len(sensor_gluing_tuple) != 1:
+            flash(f"More than one sensor gluing entries for module {module_id}", "danger")
+            return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+
+        sensor_gluing_id = sensor_gluing_tuple[0][0]
+
+        module_final_dict = {
+            "working_datetime": date_time.replace(" ", "T"),
+            "module_name": module_id,
+            "sensor_gluing_id": sensor_gluing_id,
+            "status": "Under test",
+            "files": None,
+            "comment": ""
+        }
+        save_module_final_data(module_final_dict)
+
+    update_record(NoiseTestGiphtTable, entry_id, "dca_upload_flag", True)
     flash(f"Marked DCA upload for module {module_id}", "success")
     return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
 
@@ -2650,9 +2672,6 @@ def invalidate_entry(workflow_name, entry_id):
         return redirect(next_url)
 
     return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
-
-
-from sqlalchemy import text
 
 
 def _fmt_date(dt):
