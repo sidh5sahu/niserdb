@@ -12,11 +12,18 @@
             <label for="module-select" class="col-form-label">Module</label>
           </div>
           <div class="col-md-4 col-sm-6">
-            <select id="module-select" name="module_id" class="form-select" onchange="this.form.submit()">
-              <option value="">All modules</option>
-              {% for module in modules %}
-                <option value="{{ module }}" {% if module == selected_module %}selected{% endif %}>{{ module }}</option>
-              {% endfor %}
+              <!-- searchable / type‑ahead select -->
+            <select id="module-select"
+                    name="module_id"
+                    class="form-select select2"
+                    onchange="this.form.submit()">
+                <option value="">All modules</option>
+                {% for module in modules %}
+                    <option value="{{ module }}"
+                        {% if module == selected_module %}selected{% endif %}>
+                        {{ module }}
+                    </option>
+                {% endfor %}
             </select>
           </div>
           {% if selected_module %}
@@ -82,5 +89,25 @@
     {% endif %}
   </div>
 </main>
+
+<link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.10/css/select2.min.css" rel="stylesheet" />
+<script src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.10/js/select2.min.js"></script>
+<script>
+    $(document).ready(function () {
+        // Turn the <select> into a searchable / type‑ahead combo box
+        $('#module-select').select2({
+            placeholder: 'All modules',   // shows the “All modules” hint
+            allowClear: true,              // lets the user clear the selection
+            tags: true,                    // **enables free‑typing of new values**
+            width: '100%'                  // make it fill the column
+        });
+
+        // Submit the form automatically whenever the value changes (by pick or by typing)
+        $('#module-select').on('change', function () {
+            $(this).closest('form').submit();
+        });
+    });
+</script>
 
 {% endblock %}

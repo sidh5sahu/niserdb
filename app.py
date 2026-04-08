@@ -31,7 +31,7 @@ from flask_login import (
     current_user,
     logout_user,
 )
-from sqlalchemy import func
+from sqlalchemy import func, text
 from routes.resources_endpoints import endpoints_bp
 from workflow_viewer import workflow_viewer
 from forms import (
@@ -76,7 +76,6 @@ from database_tables import (
     MainBridgeTable,
     StumpBridgeTable,
     KaptonStripsTable,
-    OtherTable,
     VTRxTable,
     GroundBalancerTable,
     GlueTable,
@@ -185,6 +184,7 @@ from utilities.save_files import save_multi_files
 from utilities.dca_upload import is_success
 import logging
 from logging.handlers import TimedRotatingFileHandler
+from utilities.nextcrontime import get_crontime_from_config
 
 handler = TimedRotatingFileHandler("logs/app.log", when="midnight", backupCount=1000)
 
@@ -227,29 +227,6 @@ workflow_model_map = {
     "Elog": ElogTable,
 }
 
-#  create the flask object and follow some rules
-app = Flask(__name__)
-
-# check if there is a secret key file
-if not os.path.exists(".secret_key"):
-    # generate a secret key and write it to a file
-    secret_key = secrets.token_hex(32)
-    with open(".secret_key", "w") as f:
-        f.write(secret_key)
-
-with open(".secret_key") as f:
-    app.config["SECRET_KEY"] = f.read()
-
-app.config["UPLOADS"] = "DATABASE/UPLOADS"
-os.makedirs(app.config["UPLOADS"], exist_ok=True)
-ckeditor = CKEditor(app)
-Bootstrap5(app)
-
-db_dir = os.path.join(os.path.abspath(os.path.dirname(__file__)), "DATABASE/DB")
-app.config["SQLALCHEMY_DATABASE_URI"] = f'sqlite:///{os.path.join(db_dir, "nisers.db")}'
-db.init_app(app)
-migrate = Migrate(app, db)
-
 TABLES = {
     "ModuleFinalTable": ModuleFinalTable,
     "KaptonGluingTable": KaptonGluingTable,
@@ -284,7 +261,6 @@ TABLES = {
     "GlueTable": GlueTable,
     "BondWireTable": BondWireTable,
     "WireBonderWedgeToolTable": WireBonderWedgeToolTable,
-    "OtherTable": OtherTable,
     "VSensorTable": VSensorTable,
     "VFEHTable": VFEHTable,
     "VSEHTable": VSEHTable,
@@ -315,11 +291,41 @@ FORM_MAPPING_VISUAL_INSPECTION = {
     ],
 }
 
+#  create the flask object and follow some rules
+app = Flask(__name__)
+
+# check if there is a secret key file
+if not os.path.exists(".secret_key"):
+    # generate a secret key and write it to a file
+    secret_key = secrets.token_hex(32)
+    with open(".secret_key", "w") as f:
+        f.write(secret_key)
+
+with open(".secret_key") as f:
+    app.config["SECRET_KEY"] = f.read()
+
+app.config["UPLOADS"] = "DATABASE/UPLOADS"
+os.makedirs(app.config["UPLOADS"], exist_ok=True)
+ckeditor = CKEditor(app)
+Bootstrap5(app)
+
+db_dir = os.path.join(os.path.abspath(os.path.dirname(__file__)), "DATABASE/DB")
+app.config["SQLALCHEMY_DATABASE_URI"] = f'sqlite:///{os.path.join(db_dir, "nisers.db")}'
+db.init_app(app)
+migrate = Migrate(app, db)
+
+
 app.register_blueprint(endpoints_bp)
 # Flask log-in  ,this part is crucial for authenticaton
 
 login_manager = LoginManager()
 login_manager.init_app(app)
+
+login_manager.login_view = (
+    "login"  # Tells Flask-Login to redirect here if not logged in
+)
+login_manager.login_message = "Please log in to access page."
+login_manager.login_message_category = "info"
 
 
 @login_manager.user_loader
@@ -334,6 +340,18 @@ with app.app_context():
 @app.context_processor
 def inject_port():
     return {"port": request.environ.get("SERVER_PORT")}
+
+
+@app.context_processor
+def utility_processor():
+    deltatime_array, crontime_array = get_crontime_from_config()
+
+    min_time = min(deltatime_array)
+
+    # get min time in minutes
+    min_time_s = int(min_time.total_seconds())
+
+    return {"session_remaining": min_time_s}
 
 
 @app.before_request
@@ -369,47 +387,94 @@ def home():
         return redirect(url_for("secrets"))
 
 
+def get_next_page(request, default_route):
+    """
+    Safely extracts the 'next' parameter from the request (GET or POST).
+    Validates the URL to prevent Open Redirect attacks.
+
+    :param request: Flask request object
+    :param default_route: The name of the route (e.g., 'secrets') to redirect to if no next page exists.
+    :return: A valid URL string or the default URL.
+    """
+    # 1. Check if next is in the query string (GET request)
+    next_page = request.args.get("next")
+
+    # 2. If not found, check if it was sent via form (POST request)
+    if not next_page:
+        next_page = request.form.get("next")
+
+    # 3. Security Check: Ensure it's a local URL to prevent Open Redirects
+    # If next_page is None, empty, or starts with //, or is not a local path
+    if not next_page:
+        return url_for(default_route)
+
+    if not next_page.startswith("/") or next_page.startswith("//"):
+        logger_add(f"Attempted open redirect detected: {next_page}", level="WARNING")
+        return url_for(default_route)
+
+    return next_page
+
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    # Get the “next” value from either the query string or the posted form.
+    # `request.values` merges args and form, so it works for both cases.
+    next_page = request.values.get("next")
+
     if request.method == "POST":
         username = request.form.get("username")
         password = request.form.get("password")
-        # Query the Users table based on the username
+
         result = db.session.execute(
             db.select(UserTable).where(UserTable.username == username)
-        )  # change niser to username later
-        user = result.scalar()
-        count_result = db.session.execute(
-            db.select(func.count()).select_from(UserTable)
         )
+        user = result.scalar()
+
         if user:
             if not user.is_active:
                 logger_add(message=f"{username}: account is inactive")
                 flash("Your account is inactive. Please contact support.")
-                return redirect(url_for("login"))
+                # stay on the login page, keep the next value
+                return render_template("login.html", next_page=next_page)
 
-            # Verify password
             if check_password_hash(user.password, password):
                 login_user(user)
                 logger_add(
-                    message=f"{username}: password matched proceeding to secrets page"
+                    message=f"{username}: password matched proceeding to requested page"
                 )
-                return redirect(url_for("secrets"))
+                # Determine where to go after a successful login
+                next_destination = get_next_page(request, "secrets")
+                return redirect(next_destination)
+
             else:
-                logger_add(
-                    message=f"{username}: password did not match, redirecting to login page",
-                    level="WARNING",
-                )
+                logger_add(message=f"{username}: password did not match",
+                           level="WARNING")
         else:
-            logger_add(
-                message=f"{username}: user not found in database, redirecting to login page",
-                level="WARNING",
-            )
+            logger_add(message=f"{username}: user not found", level="WARNING")
+
+        flash("Invalid username or password")
+        # <-- after a failure, render the form again **with the stored next_page**
+        return render_template("login.html", next_page=next_page)
+
+    # GET request – just show the form (next may come from the query string)
+    return render_template("login.html", next_page=next_page)
+
+
+@app.route("/logout")
+@login_required
+def logout():
+    logger_add("User logged out")
+    logout_user()
+    return redirect(url_for("login"))
+
+
+@app.route("/nologin")
+def nologin():
     logger_add(message="user not logged in, redirecting to login page")
-    return render_template("login.html")
+    return redirect(url_for("login"))
 
 
-@app.route("/secrets")
+@app.route("/home")
 @login_required
 def secrets():
     logger_add(message="user logged in successfully")
@@ -423,6 +488,7 @@ def work_flow():
 
 
 @app.route("/workflow_viewer")
+@login_required
 def workflow_viewer_route():
     return workflow_viewer()
 
@@ -441,7 +507,6 @@ material_category_model_mapping = {
     "module carrier": ModuleCarrierTable,
     "ground balancer": GroundBalancerTable,
     "vtrx": VTRxTable,
-    "others": OtherTable,
 }
 
 category_display_names = {
@@ -966,14 +1031,6 @@ def show_form():
     return render_template("add_station_form.html", form=form)
 
 
-@app.route("/logout")
-@login_required
-def logout():
-    logger_add("User logged out")
-    logout_user()
-    return redirect(url_for("home"))
-
-
 """
 Here the main thing comes , in the workflow page when you select a process , the num gets it's value which is defined in the workflow.html have a look , that number will tell(see the logic below)  which form to show and after we have to save the data entered in the form to the database once the form is validated
 Also the visual_inspection.html renders the form
@@ -984,28 +1041,25 @@ Also the visual_inspection.html renders the form
 @login_required
 def add_data():
     workflow_name = request.args.get("workflow_name", "Workflow Editor")
-
-    # Initialize breadcrumbs
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
 
     if workflow_name == "Material Receiver":
+        # -----------------------------------------------------------------
+        # Load existing IDs for every concrete material type (used for
+        # uniqueness validation)
+        # -----------------------------------------------------------------
         valid_sensor_ids = [
-            s.sensor_id
-            for s in db.session.query(SensorTable).filter_by(valid=True).all()
+            s.sensor_id for s in db.session.query(SensorTable).filter_by(valid=True).all()
         ]
         valid_glue_ids = [
-            g.glue_batch_id
-            for g in db.session.query(GlueTable).filter_by(valid=True).all()
+            g.glue_batch_id for g in db.session.query(GlueTable).filter_by(valid=True).all()
         ]
         valid_bond_wire_ids = [
-            b.spool_id
-            for b in db.session.query(BondWireTable).filter_by(valid=True).all()
+            b.spool_id for b in db.session.query(BondWireTable).filter_by(valid=True).all()
         ]
         valid_wedge_tool_ids = [
             w.wedge_tool_id
-            for w in db.session.query(WireBonderWedgeToolTable)
-            .filter_by(valid=True)
-            .all()
+            for w in db.session.query(WireBonderWedgeToolTable).filter_by(valid=True).all()
         ]
         valid_feh_ids = [
             f.feh_id for f in db.session.query(FEHTable).filter_by(valid=True).all()
@@ -1025,8 +1079,7 @@ def add_data():
             j.name for j in db.session.query(JigTable).filter_by(valid=True).all()
         ]
         valid_kapton_ids = [
-            k.kapton_id
-            for k in db.session.query(KaptonStripsTable).filter_by(valid=True).all()
+            k.kapton_id for k in db.session.query(KaptonStripsTable).filter_by(valid=True).all()
         ]
         valid_vtrx_ids = [
             v.vtrx_id for v in db.session.query(VTRxTable).filter_by(valid=True).all()
@@ -1040,13 +1093,56 @@ def add_data():
             for m in db.session.query(ModuleCarrierTable).filter_by(valid=True).all()
         ]
 
+        existing_ids = {
+            "Sensor": valid_sensor_ids,
+            "Glue": valid_glue_ids,
+            "Bond Wire": valid_bond_wire_ids,
+            "Wire Bonder Wedge Tool": valid_wedge_tool_ids,
+            "FEH": valid_feh_ids,
+            "SEH": valid_seh_ids,
+            "Main Bridge": valid_main_bridge_ids,
+            "Stump Bridge": valid_stump_bridge_ids,
+            "Jig": valid_jig_ids,
+            "Kapton Strips": valid_kapton_ids,
+            "VTRx": valid_vtrx_ids,
+            "Ground Balancer": valid_ground_balancer_ids,
+            "Module Carrier": valid_module_carrier_ids,
+        }
+
         if request.method == "POST":
-            print("all files", request.files)
-            form_data_dict = material_receiver_form_dict(request.form, request.files)
-            print("form data dict", form_data_dict)
-            save_material_receiving_data_to_db(form_data_dict)
-            return redirect(url_for("work_flow"))
+            try:
+                # Pass the existing‑ids map so the helper can enforce uniqueness
+                form_data_dict = material_receiver_form_dict(
+                    request.form, request.files, existing_ids
+                )
+                save_material_receiving_data_to_db(form_data_dict)
+                return redirect(url_for("work_flow"))
+            except ValueError as err:
+                # Validation failed – re‑render the same page with the user’s
+                # previously entered data and an error message.
+                return render_template(
+                    "material_reciever.html",
+                    valid_sensor_ids=valid_sensor_ids,
+                    valid_glue_ids=valid_glue_ids,
+                    valid_bond_wire_ids=valid_bond_wire_ids,
+                    valid_wedge_tool_ids=valid_wedge_tool_ids,
+                    valid_feh_ids=valid_feh_ids,
+                    valid_seh_ids=valid_seh_ids,
+                    valid_main_bridge_ids=valid_main_bridge_ids,
+                    valid_stump_bridge_ids=valid_stump_bridge_ids,
+                    valid_jig_ids=valid_jig_ids,
+                    valid_kapton_ids=valid_kapton_ids,
+                    valid_vtrx_ids=valid_vtrx_ids,
+                    valid_ground_balancer_ids=valid_ground_balancer_ids,
+                    valid_module_carrier_ids=valid_module_carrier_ids,
+                    breadcrumbs=breadcrumbs,
+                    station_names=filter_tuple_list(get_station_info(), "assembly_table")
+                    + filter_tuple_list(get_station_info(), "no_station")[1:],
+                    error_message=str(err),
+                    form_data=request.form,          # keep what the user typed
+                )
         else:
+            # GET – first time the page is shown
             return render_template(
                 "material_reciever.html",
                 valid_sensor_ids=valid_sensor_ids,
@@ -1063,10 +1159,10 @@ def add_data():
                 valid_ground_balancer_ids=valid_ground_balancer_ids,
                 valid_module_carrier_ids=valid_module_carrier_ids,
                 breadcrumbs=breadcrumbs,
-                select_material="Jig",
                 station_names=filter_tuple_list(get_station_info(), "assembly_table")
                 + filter_tuple_list(get_station_info(), "no_station")[1:],
             )
+
     elif workflow_name == "Visual Inspection":
         return render_template("visual_type.html", breadcrumbs=breadcrumbs)
 
@@ -1621,20 +1717,15 @@ def add_data():
     elif workflow_name == "Module Encapsulation Glue Height Test":
         form = ModuleEncapsulationGlueHeightTestForm()
         module_encapsulation_id = get_field_values_with_foreign_id(
-            ModuleEncapsulationTable, "hybrid_gluing_id", "module_id", sort=False
+            ModuleEncapsulationTable, "hybrid_gluing_id", "module_id", sort=False # from module encapsulation table, get module id from hybrid_gluging foreign table
         )
         module_encapsulation_side = get_field_values_with_id(
             ModuleEncapsulationTable, "encapsulation_side", sort=False
         )
-        module_encapsulation_glue_height_test_id = get_field_values_with_foreign_id(
-            ModuleEncapsulationGlueHeightTestTable,
-            "module_encapsulation_id",
-            "hybrid_gluing_id",
-            sort=False,
-        )
-        form.module_encapsulation_id.choices = [
-            x
-            for x, y in zip(module_encapsulation_id, module_encapsulation_side)
+        bottom_module_encapsulation_id = [
+                ("", "") ] + [
+            (y[0], x[1])    # encapsulation id and module id
+            for (x,y) in zip(module_encapsulation_id, module_encapsulation_side)
             if y[1] == "Bottom"
         ]
         module_encapsulation_wbe_completed_id = get_field_array(
@@ -1643,8 +1734,8 @@ def add_data():
         )
         form.module_encapsulation_id.choices = [
             x
-            for x in form.module_encapsulation_id.choices
-            if x[0] not in module_encapsulation_wbe_completed_id
+            for x in bottom_module_encapsulation_id
+            if x[1] not in module_encapsulation_wbe_completed_id
         ]
         form.jig_id.choices = filter_tuple_list(
             get_field_values_with_id(JigTable, "name"), "enht"
@@ -1753,7 +1844,15 @@ def add_data():
             HybridGluingTable, "module_id"
         )
         form.station_id.choices = filter_tuple_list(get_station_info(), "system_test")
-        form.run_type.choices = ["", "inc_mod_bonded", "inc_mod_final", "inc_mod_finalCold", "mod_bonded", "mod_final", "mod_finalCold"]
+        form.run_type.choices = [
+            "",
+            "inc_mod_bonded",
+            "inc_mod_final",
+            "inc_mod_finalCold",
+            "mod_bonded",
+            "mod_final",
+            "mod_finalCold",
+        ]
         form.test_type.choices = [
             "",
             "2SquickTest",
@@ -2478,10 +2577,10 @@ def confirm_pull_test_upload():
 
 
 @app.route(
-    "/mark_uploaded_noise_test_gipht/<int:entry_id>/<module_id>",
+    "/mark_uploaded_noise_test_gipht/<int:entry_id>/<module_id>/<run_type>/<test_type>/<date_time>",
     methods=["GET", "POST"],
 )
-def mark_uploaded_noise_test_gipht(entry_id, module_id):
+def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, date_time):
     user_id = get_current_user_id()
     current_datetime = datetime.datetime.now()
     save_elog_to_db(
@@ -2492,11 +2591,52 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id):
         table_rows=entry_id,
     )
 
-    update_record(NoiseTestGiphtTable, entry_id, "dca_upload_flag", True)
 
+    final_modules = get_field_array(ModuleFinalTable, "module_name")
+    if "2SfullTest" == test_type and "mod_final" in run_type and module_id not in final_modules:
+        sensor_gluing_tuple = get_field_values_with_constraint(
+            SensorGluingTable, "module_id", text(f"module_id='{module_id}'")
+        )[1:]
+
+        if len(sensor_gluing_tuple) != 1:
+            flash(f"More than one sensor gluing entries for module {module_id}", "danger")
+            return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+
+        sensor_gluing_id = sensor_gluing_tuple[0][0]
+
+        module_final_dict = {
+            "working_datetime": date_time.replace(" ", "T"),
+            "module_name": module_id,
+            "sensor_gluing_id": sensor_gluing_id,
+            "status": "Under test",
+            "files": None,
+            "comment": ""
+        }
+        save_module_final_data(module_final_dict)
+
+    update_record(NoiseTestGiphtTable, entry_id, "dca_upload_flag", True)
     flash(f"Marked DCA upload for module {module_id}", "success")
     return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
 
+@app.route(
+    "/mark_uploaded_module_encapsulation_glue_height_test/<int:entry_id>/<module_id>",
+    methods=["GET", "POST"],
+)
+def mark_uploaded_module_encapsulation_glue_height_test(entry_id, module_id):
+    user_id = get_current_user_id()
+    current_datetime = datetime.datetime.now()
+    save_elog_to_db(
+        date_time_id=save_datetime_to_db(current_datetime),
+        user_id=user_id,
+        action="Marked DCA upload",
+        table_name=ModuleEncapsulationGlueHeightTestTable.__tablename__,
+        table_rows=entry_id,
+    )
+
+    update_record(ModuleEncapsulationGlueHeightTestTable, entry_id, "dca_upload_flag", True)
+
+    flash(f"Marked DCA upload for module {module_id}", "success")
+    return redirect(url_for("workflow_viewer_route", workflow_name="Module Encapsulation Glue Height Test"))
 
 @app.route("/invalidate_entry/<workflow_name>/<int:entry_id>", methods=["POST"])
 def invalidate_entry(workflow_name, entry_id):
@@ -2532,9 +2672,6 @@ def invalidate_entry(workflow_name, entry_id):
         return redirect(next_url)
 
     return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
-
-
-from sqlalchemy import text
 
 
 def _fmt_date(dt):
@@ -2719,7 +2856,7 @@ def module_pipeline():
     for rec in db.session.execute(nt_sql).mappings().all():
         m = rec["module_id"]
         test_type = rec.get("test_type")
-        run_type = rec.get("run_type") or ""
+        run_type = rec.get("run_type")
 
         step_name = None
         if test_type == "2SquickTest" and "mod_bonded" in run_type:
