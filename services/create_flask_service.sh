@@ -62,13 +62,17 @@ After=network.target
 [Service]
 Type=simple
 WorkingDirectory=${CURRENT_DIR}
-ExecStartPre=/bin/sh -c "echo STARTING flask-app at \$(date) >> ${CURRENT_DIR}/logs/systemd.log"
-ExecStart=/bin/bash -c "source ${CURRENT_DIR}/venv/bin/activate && source ${CURRENT_DIR}/setup.sh && env && ${PYTHON_PATH} -u ${CURRENT_DIR}/app.py"
-ExecStop=/bin/sh -c "echo STOPPING flask-app at \$(date) >> ${CURRENT_DIR}/logs/systemd.log && echo >> ${CURRENT_DIR}/logs/systemd.log"
+ExecStartPre=/bin/sh -c "echo STARTING flask-app at \$(date) >> ${CURRENT_DIR}/logs/systemd.log.\$(date -I)"
+ExecStart=/bin/bash -c "source ${CURRENT_DIR}/venv/bin/activate && \
+    source ${CURRENT_DIR}/setup.sh && \
+    exec >> ${CURRENT_DIR}/logs/systemd.log.\$(date -I) 2>> ${CURRENT_DIR}/logs/systemd.err.\$(date -I) && \
+    ln -svrf ${CURRENT_DIR}/logs/systemd.log.\$(date -I) ${CURRENT_DIR}/logs/systemd.log && \
+    ln -svrf ${CURRENT_DIR}/logs/systemd.err.\$(date -I) ${CURRENT_DIR}/logs/systemd.err && \
+    env && \
+    ${PYTHON_PATH} -u ${CURRENT_DIR}/app.py"
+ExecStop=/bin/sh -c "echo STOPPING flask-app at \$(date) >> ${CURRENT_DIR}/logs/systemd.log.\$(date -I) && echo >> ${CURRENT_DIR}/logs/systemd.log.\$(date -I)"
 Restart=always
 RestartSec=5
-StandardOutput=append:${CURRENT_DIR}/logs/systemd.log
-StandardError=append:${CURRENT_DIR}/logs/systemd.err
 
 
 [Install]

@@ -31,7 +31,7 @@ from flask_login import (
     current_user,
     logout_user,
 )
-from sqlalchemy import func
+from sqlalchemy import func, text
 from routes.resources_endpoints import endpoints_bp
 from workflow_viewer import workflow_viewer
 from forms import (
@@ -2577,10 +2577,10 @@ def confirm_pull_test_upload():
 
 
 @app.route(
-    "/mark_uploaded_noise_test_gipht/<int:entry_id>/<module_id>",
+    "/mark_uploaded_noise_test_gipht/<int:entry_id>/<module_id>/<run_type>/<test_type>/<date_time>",
     methods=["GET", "POST"],
 )
-def mark_uploaded_noise_test_gipht(entry_id, module_id):
+def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, date_time):
     user_id = get_current_user_id()
     current_datetime = datetime.datetime.now()
     save_elog_to_db(
@@ -2591,8 +2591,30 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id):
         table_rows=entry_id,
     )
 
-    update_record(NoiseTestGiphtTable, entry_id, "dca_upload_flag", True)
 
+    final_modules = get_field_array(ModuleFinalTable, "module_name")
+    if "2SfullTest" == test_type and "mod_final" in run_type and module_id not in final_modules:
+        sensor_gluing_tuple = get_field_values_with_constraint(
+            SensorGluingTable, "module_id", text(f"module_id='{module_id}'")
+        )[1:]
+
+        if len(sensor_gluing_tuple) != 1:
+            flash(f"More than one sensor gluing entries for module {module_id}", "danger")
+            return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+
+        sensor_gluing_id = sensor_gluing_tuple[0][0]
+
+        module_final_dict = {
+            "working_datetime": date_time.replace(" ", "T"),
+            "module_name": module_id,
+            "sensor_gluing_id": sensor_gluing_id,
+            "status": "Under test",
+            "files": None,
+            "comment": ""
+        }
+        save_module_final_data(module_final_dict)
+
+    update_record(NoiseTestGiphtTable, entry_id, "dca_upload_flag", True)
     flash(f"Marked DCA upload for module {module_id}", "success")
     return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
 
@@ -2652,9 +2674,6 @@ def invalidate_entry(workflow_name, entry_id):
     return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
 
 
-from sqlalchemy import text
-
-
 def _fmt_date(dt):
     if not dt:
         return ""
@@ -2677,10 +2696,10 @@ def module_pipeline():
         "Hybrid Gluing",
         "Pull Test",
         "Wire Bonding",
-        "Quick Noise Test",
+        "Quick Test",
         "Module Encapsulation",
         "WBEH",
-        "Full Noise Test",
+        "Full Test",
         "Burnin Test",
         "Module Final",
     ]
@@ -2693,8 +2712,8 @@ def module_pipeline():
         "Needle Metrology",
         "Hybrid Gluing",
         "Pull Test",
-        "Quick Noise Test",
-        "Full Noise Test",
+        "Quick Test",
+        "Full Test",
     ]
 
     def set_dca_status(
@@ -2708,6 +2727,15 @@ def module_pipeline():
             module_entry[step_name] = module_entry[step_name] and flag_value
         else:
             module_entry[step_name] = flag_value
+
+    def _sort_datetime(value):
+        if not value:
+            return datetime.datetime.min
+
+        try:
+            return datetime.datetime.fromisoformat(str(value))
+        except Exception:
+            return datetime.datetime.min
 
     def derive_module_type(module_name: str, vtrx_name: str = None):
         if not module_name or not isinstance(module_name, str):
@@ -2821,9 +2849,10 @@ def module_pipeline():
         FROM NoiseTestGiphtTable nt
         JOIN HybridGluingTable hg ON nt.hybrid_gluing_id = hg.id
         LEFT JOIN DateTimeTable d ON nt.date_time_id = d.id
-        WHERE hg.valid = 1
+        WHERE hg.valid = 1 AND nt.valid = 1
     """
     )
+    noise_tests = {}
     for rec in db.session.execute(nt_sql).mappings().all():
         m = rec["module_id"]
         test_type = rec.get("test_type")
@@ -2831,14 +2860,14 @@ def module_pipeline():
 
         step_name = None
         if test_type == "2SquickTest" and "mod_bonded" in run_type:
-            step_name = "Quick Noise Test"
+            step_name = "Quick Test"
         elif test_type == "2SfullTest" and "mod_final" in run_type:
-            step_name = "Full Noise Test"
+            step_name = "Full Test"
 
         if not step_name:
             continue
 
-        data.setdefault(m, {})[step_name] = {
+        candidate = {
             "date": _fmt_date(rec["working_datetime"]),
             "module_id": rec["module_id"],
             "dca_upload_flag": rec["dca_upload_flag"],
@@ -2846,7 +2875,28 @@ def module_pipeline():
             "run_type": rec["run_type"],
             "workflow_name": "Noise Test GIPHT",
         }
-        set_dca_status(m, step_name, rec["dca_upload_flag"])
+        existing = noise_tests.setdefault(m, {}).get(step_name)
+
+        candidate_key = (bool(rec["dca_upload_flag"]),_sort_datetime(rec["working_datetime"]),)
+        existing_key = (bool(existing["dca_upload_flag"]),_sort_datetime(existing["working_datetime"]),) if existing else None
+
+        if existing is None or candidate_key > existing_key:
+            noise_tests[m][step_name] = {
+                **candidate,
+                "working_datetime": rec["working_datetime"],
+            }
+
+    for m, step_entries in noise_tests.items():
+        for step_name, rec in step_entries.items():
+            data.setdefault(m, {})[step_name] = {
+                "date": rec["date"],
+                "module_id": rec["module_id"],
+                "dca_upload_flag": rec["dca_upload_flag"],
+                "test_type": rec["test_type"],
+                "run_type": rec["run_type"],
+                "workflow_name": rec["workflow_name"],
+            }
+            set_dca_status(m, step_name, rec["dca_upload_flag"])
 
     # Needle Metrology
     nm_sql = text(
