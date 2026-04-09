@@ -2696,10 +2696,10 @@ def module_pipeline():
         "Hybrid Gluing",
         "Pull Test",
         "Wire Bonding",
-        "Quick Noise Test",
+        "Quick Test",
         "Module Encapsulation",
         "WBEH",
-        "Full Noise Test",
+        "Full Test",
         "Burnin Test",
         "Module Final",
     ]
@@ -2712,8 +2712,8 @@ def module_pipeline():
         "Needle Metrology",
         "Hybrid Gluing",
         "Pull Test",
-        "Quick Noise Test",
-        "Full Noise Test",
+        "Quick Test",
+        "Full Test",
     ]
 
     def set_dca_status(
@@ -2727,6 +2727,15 @@ def module_pipeline():
             module_entry[step_name] = module_entry[step_name] and flag_value
         else:
             module_entry[step_name] = flag_value
+
+    def _sort_datetime(value):
+        if not value:
+            return datetime.datetime.min
+
+        try:
+            return datetime.datetime.fromisoformat(str(value))
+        except Exception:
+            return datetime.datetime.min
 
     def derive_module_type(module_name: str, vtrx_name: str = None):
         if not module_name or not isinstance(module_name, str):
@@ -2840,9 +2849,10 @@ def module_pipeline():
         FROM NoiseTestGiphtTable nt
         JOIN HybridGluingTable hg ON nt.hybrid_gluing_id = hg.id
         LEFT JOIN DateTimeTable d ON nt.date_time_id = d.id
-        WHERE hg.valid = 1
+        WHERE hg.valid = 1 AND nt.valid = 1
     """
     )
+    noise_tests = {}
     for rec in db.session.execute(nt_sql).mappings().all():
         m = rec["module_id"]
         test_type = rec.get("test_type")
@@ -2850,14 +2860,14 @@ def module_pipeline():
 
         step_name = None
         if test_type == "2SquickTest" and "mod_bonded" in run_type:
-            step_name = "Quick Noise Test"
+            step_name = "Quick Test"
         elif test_type == "2SfullTest" and "mod_final" in run_type:
-            step_name = "Full Noise Test"
+            step_name = "Full Test"
 
         if not step_name:
             continue
 
-        data.setdefault(m, {})[step_name] = {
+        candidate = {
             "date": _fmt_date(rec["working_datetime"]),
             "module_id": rec["module_id"],
             "dca_upload_flag": rec["dca_upload_flag"],
@@ -2865,7 +2875,28 @@ def module_pipeline():
             "run_type": rec["run_type"],
             "workflow_name": "Noise Test GIPHT",
         }
-        set_dca_status(m, step_name, rec["dca_upload_flag"])
+        existing = noise_tests.setdefault(m, {}).get(step_name)
+
+        candidate_key = (bool(rec["dca_upload_flag"]),_sort_datetime(rec["working_datetime"]),)
+        existing_key = (bool(existing["dca_upload_flag"]),_sort_datetime(existing["working_datetime"]),) if existing else None
+
+        if existing is None or candidate_key > existing_key:
+            noise_tests[m][step_name] = {
+                **candidate,
+                "working_datetime": rec["working_datetime"],
+            }
+
+    for m, step_entries in noise_tests.items():
+        for step_name, rec in step_entries.items():
+            data.setdefault(m, {})[step_name] = {
+                "date": rec["date"],
+                "module_id": rec["module_id"],
+                "dca_upload_flag": rec["dca_upload_flag"],
+                "test_type": rec["test_type"],
+                "run_type": rec["run_type"],
+                "workflow_name": rec["workflow_name"],
+            }
+            set_dca_status(m, step_name, rec["dca_upload_flag"])
 
     # Needle Metrology
     nm_sql = text(
