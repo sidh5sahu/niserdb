@@ -134,13 +134,17 @@ class DateTimeTable(db.Model):
     module_additional_comment = relationship(
         "ModuleAdditionalCommentTable", back_populates="date_time"
     )
-    run_start_burnin_test = relationship("BurninTestTable",
-                               foreign_keys="BurninTestTable.run_start_date_time_id",
-                               back_populates="run_start_date_time")
+    run_start_burnin_test = relationship(
+        "BurninTestTable",
+        foreign_keys="BurninTestTable.run_start_date_time_id",
+        back_populates="run_start_date_time",
+    )
 
-    run_stop_burnin_test = relationship("BurninTestTable",
-                               foreign_keys="BurninTestTable.run_stop_date_time_id",
-                               back_populates="run_stop_date_time")
+    run_stop_burnin_test = relationship(
+        "BurninTestTable",
+        foreign_keys="BurninTestTable.run_stop_date_time_id",
+        back_populates="run_stop_date_time",
+    )
 
 
 class StationTable(db.Model):
@@ -1943,17 +1947,20 @@ class BurninTestTable(db.Model):
     run_start_date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
     )
-    run_start_date_time = relationship("DateTimeTable",
-                                       foreign_keys=[run_start_date_time_id],
-                                       back_populates="run_start_burnin_test")
+    run_start_date_time = relationship(
+        "DateTimeTable",
+        foreign_keys=[run_start_date_time_id],
+        back_populates="run_start_burnin_test",
+    )
 
     run_stop_date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=True
     )
-    run_stop_date_time = relationship("DateTimeTable",
-                                      foreign_keys=[run_stop_date_time_id],
-                                      back_populates="run_stop_burnin_test")
-
+    run_stop_date_time = relationship(
+        "DateTimeTable",
+        foreign_keys=[run_stop_date_time_id],
+        back_populates="run_stop_burnin_test",
+    )
 
     module1L_id: Mapped[int] = mapped_column(
         ForeignKey("HybridGluingTable.id"), nullable=True
