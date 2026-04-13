@@ -1922,10 +1922,6 @@ class BurninTestTable(db.Model):
     run_status: Mapped[str] = mapped_column(String(255), nullable=True)
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    tracker_monitor_root_file: Mapped[str] = mapped_column(String, nullable=True)
-    tracker_root_file: Mapped[str] = mapped_column(String, nullable=True)
-    power_supply_root_file: Mapped[str] = mapped_column(String, nullable=True)
-    burnin_box_root_file: Mapped[str] = mapped_column(String, nullable=True)
     dca_upload_flag: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False
     )
@@ -1933,6 +1929,10 @@ class BurninTestTable(db.Model):
     dca_comment: Mapped[str] = mapped_column(Text, nullable=True)
     files: Mapped[str] = mapped_column(String, nullable=True)
     module_placement: Mapped[str] = mapped_column(String, nullable=True)
+    burnin_box_root_file: Mapped[str] = mapped_column(String, nullable=True)
+    power_supply_root_file: Mapped[str] = mapped_column(String, nullable=True)
+    tracker_root_file: Mapped[str] = mapped_column(String, nullable=True)
+    tracker_monitor_root_file: Mapped[str] = mapped_column(String, nullable=True)
     iteration_list: Mapped[str] = mapped_column(String, nullable=False)
     cycle_count: Mapped[int] = mapped_column(Integer, nullable=False)
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
