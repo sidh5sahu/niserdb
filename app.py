@@ -1978,14 +1978,14 @@ def add_data():
         form.module4R_id.choices = module_choices
         form.module5R_id.choices = module_choices
 
-        form.station_id.choices = filter_tuple_list(get_station_info(), "system_test")
+        form.station_id.choices = filter_tuple_list(get_station_info(), "burnin")
         if form.validate_on_submit():
             data_dict = burnin_form_dict(form)
             print("form data ", data_dict)
             save_burnin_test_data(data_dict)
             print(data_dict)
             return redirect(
-                url_for("workflow_viewer_route", workflow_name="Burn in Test")
+                url_for("workflow_viewer_route", workflow_name="Burnin Test")
             )
 
     """
