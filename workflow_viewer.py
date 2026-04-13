@@ -1227,6 +1227,10 @@ def workflow_viewer():
                     workflow_name=workflow_display_name,
                     id=row_id,
                 )
+            elif table_name == "StationTable":
+                entry["viewer_url"] = url_for(
+                    "stations", id=row_id
+                )
             else:
                 entry["viewer_url"] = "#"
 
