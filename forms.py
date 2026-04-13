@@ -532,7 +532,9 @@ class EditEntryForm(FlaskForm):
     file = MultipleFileField("Upload New File", validators=[Optional()])
     submit = SubmitField("Submit Update")
 
+
 # ------------------------------ Burn in Test Form (WorkFlow)------------------------------------->
+
 
 class BurninTestStartForm(FlaskForm):
     run_start_datetime = DateTimeLocalField(
@@ -555,5 +557,6 @@ class BurninTestStartForm(FlaskForm):
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
     view = SubmitField("View")
+
 
 # ------------------------------ Burn in Test Form End ------------------------------------->
