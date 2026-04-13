@@ -525,6 +525,7 @@ category_display_names = {
 
 
 @app.route("/material-viewer/<category>")
+@login_required
 def material_receiver_category_route(category):
     category_lower = category.lower()
     model = material_category_model_mapping.get(category_lower)
@@ -679,6 +680,7 @@ def get_image(filename):
 
 @app.route("/sensor_summary_all", endpoint="sensor_summary_all")
 @app.route("/sensor_summary/<sensor_name>", endpoint="sensor_summary")
+@login_required
 def sensor_summary_viewer(sensor_name=None):
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
     cursor = conn.cursor()
@@ -703,6 +705,7 @@ def get_sensor_summary_api(sensor_name):
 
 @app.route("/module_summary_all", endpoint="module_summary_all")
 @app.route("/module_summary/<module_id>", endpoint="module_summary")
+@login_required
 def module_summary_viewer(module_id=None):
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
     cursor = conn.cursor()
@@ -740,6 +743,7 @@ def api_module_summary(module_id):
 
 
 @app.route("/module_enotes")
+@login_required
 def module_enotes():
     selected_module = (request.args.get("module_id") or "").strip() or None
 
@@ -2043,6 +2047,7 @@ def visual_inspection_data():
 
 
 @app.route("/edit_entry/<workflow_name>/<int:entry_id>", methods=["GET", "POST"])
+@login_required
 def edit_entry(workflow_name, entry_id):
     model_class = workflow_model_map.get(workflow_name)
     if not model_class:
@@ -2102,6 +2107,7 @@ def edit_entry(workflow_name, entry_id):
     "/preview_sensor_iv/<int:entry_id>/<date_time>/<sensor_name>/<temp>/<rh>",
     methods=["GET", "POST"],
 )
+@login_required
 def preview_sensor_iv(entry_id, date_time, sensor_name, temp, rh):
     from format_py4db.IVcsvProbeStation import IVcsvProbeStation
 
@@ -2137,6 +2143,7 @@ def preview_sensor_iv(entry_id, date_time, sensor_name, temp, rh):
 
 
 @app.route("/confirm_sensor_iv_upload", methods=["POST"])
+@login_required
 def confirm_sensor_iv_upload():
     data = session.pop("pending_upload_sensor_iv", None)
     if not data:
@@ -2197,6 +2204,7 @@ def confirm_sensor_iv_upload():
     "/preview_sensor_gluing/<int:entry_id>/<module_id>/<top_sensor_name>/<top_sensor_orientation>/<bottom_sensor_name>/<bottom_sensor_orientation>/<carrier>",
     methods=["GET", "POST"],
 )
+@login_required
 def preview_sensor_gluing(
     entry_id,
     module_id,
@@ -2241,6 +2249,7 @@ def preview_sensor_gluing(
 
 
 @app.route("/confirm_sensor_gluing_upload", methods=["POST"])
+@login_required
 def confirm_sensor_gluing_upload():
     data = session.pop("pending_upload_sensor_gluing", None)
     if not data:
@@ -2297,6 +2306,7 @@ def confirm_sensor_gluing_upload():
     "/preview_needle_metrology/<int:entry_id>/<module_id>/<date_time>/<station>",
     methods=["GET", "POST"],
 )
+@login_required
 def preview_needle_metrology(entry_id, module_id, date_time, station):
     from format_py4db.moduleMetrology import moduleMetrology
 
@@ -2334,6 +2344,7 @@ def preview_needle_metrology(entry_id, module_id, date_time, station):
 
 
 @app.route("/confirm_needle_metrology_upload", methods=["POST"])
+@login_required
 def confirm_needle_metrology_upload():
     data = session.pop("pending_upload_needle_metrology", None)
     if not data:
@@ -2398,6 +2409,7 @@ def confirm_needle_metrology_upload():
     "/preview_hybrid_gluing/<int:entry_id>/<module_id>/<feh_right>/<feh_left>/<seh>/<vtrx>",
     methods=["GET", "POST"],
 )
+@login_required
 def preview_hybrid_gluing(
     entry_id, module_id, feh_right, feh_left, seh, vtrx, seh_glued="No"
 ):
@@ -2435,6 +2447,7 @@ def preview_hybrid_gluing(
 
 
 @app.route("/confirm_hybrid_gluing_upload", methods=["POST"])
+@login_required
 def confirm_hybrid_gluing_upload():
     data = session.pop("pending_upload_hybrid_gluing", None)
     if not data:
@@ -2491,6 +2504,7 @@ def confirm_hybrid_gluing_upload():
 @app.route(
     "/preview_pull_test/<int:entry_id>/<module_id>/<date_time>", methods=["GET", "POST"]
 )
+@login_required
 def preview_pull_test(entry_id, module_id, date_time):
     from format_py4db.wireBondPulltestFormat import wireBondPulltestFormat
 
@@ -2523,6 +2537,7 @@ def preview_pull_test(entry_id, module_id, date_time):
 
 
 @app.route("/confirm_pull_test_upload", methods=["POST"])
+@login_required
 def confirm_pull_test_upload():
     data = session.pop("pending_upload_pull_test", None)
     if not data:
@@ -2580,6 +2595,7 @@ def confirm_pull_test_upload():
     "/mark_uploaded_noise_test_gipht/<int:entry_id>/<module_id>/<run_type>/<test_type>/<date_time>",
     methods=["GET", "POST"],
 )
+@login_required
 def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, date_time):
     user_id = get_current_user_id()
     current_datetime = datetime.datetime.now()
@@ -2622,6 +2638,7 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, dat
     "/mark_uploaded_module_encapsulation_glue_height_test/<int:entry_id>/<module_id>",
     methods=["GET", "POST"],
 )
+@login_required
 def mark_uploaded_module_encapsulation_glue_height_test(entry_id, module_id):
     user_id = get_current_user_id()
     current_datetime = datetime.datetime.now()
@@ -2639,6 +2656,7 @@ def mark_uploaded_module_encapsulation_glue_height_test(entry_id, module_id):
     return redirect(url_for("workflow_viewer_route", workflow_name="Module Encapsulation Glue Height Test"))
 
 @app.route("/invalidate_entry/<workflow_name>/<int:entry_id>", methods=["POST"])
+@login_required
 def invalidate_entry(workflow_name, entry_id):
     model_class = workflow_model_map.get(workflow_name)
     if not model_class:
@@ -2686,6 +2704,7 @@ def _fmt_date(dt):
 
 
 @app.route("/module_pipeline")
+@login_required
 def module_pipeline():
     workflow_steps = [
         "Module Type",
@@ -3181,6 +3200,7 @@ def module_pipeline():
 
 
 @app.route("/sensor_pipeline")
+@login_required
 def sensor_pipeline():
     workflow_steps = [
         "Kapton Gluing",
