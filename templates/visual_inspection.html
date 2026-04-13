@@ -53,15 +53,15 @@
         <form method="POST" novalidate enctype="multipart/form-data">
           {{ form.hidden_tag() }}
 
-          <div class="mb-3">{{ form.working_datetime.label }}{{ form.working_datetime(class="form-control") }}</div>
+          <div class="mb-3">{{ form.run_start_datetime.label }}{{ form.run_start_datetime(class="form-control") }}</div>
           <div class="mb-3">{{ form.station_id.label }}{{ form.station_id(class="form-control") }}</div>
           <div class="mb-3">{{ form.run.label }}{{ form.run(class="form-control") }}</div>
-          <div class="mb-3">{{ form.cycle_count.label }}{{ form.cycle_count(class="form-control") }}</div>
+          <div class="mb-3">{{ form.iteration_plan.label }}{{ form.iteration_plan(class="form-control") }}</div>
 
           <div class="row">
             <div class="col-md-6">
               <div class="card p-3 mb-3">
-                <h5>Left Modules</h5>
+                <h5 class="text-center">Left Modules</h5>
                 <div class="mb-2">{{ form.module1L_id.label }}{{ form.module1L_id(class="form-control") }}</div>
                 <div class="mb-2">{{ form.module2L_id.label }}{{ form.module2L_id(class="form-control") }}</div>
                 <div class="mb-2">{{ form.module3L_id.label }}{{ form.module3L_id(class="form-control") }}</div>
@@ -72,7 +72,7 @@
 
             <div class="col-md-6">
               <div class="card p-3 mb-3">
-                <h5>Right Modules</h5>
+                <h5 class="text-center">Right Modules</h5>
                 <div class="mb-2">{{ form.module1R_id.label }}{{ form.module1R_id(class="form-control") }}</div>
                 <div class="mb-2">{{ form.module2R_id.label }}{{ form.module2R_id(class="form-control") }}</div>
                 <div class="mb-2">{{ form.module3R_id.label }}{{ form.module3R_id(class="form-control") }}</div>
@@ -81,11 +81,6 @@
               </div>
             </div>
           </div>
-
-          <div class="mb-3">{{ form.tracker_root_file.label }}{{ form.tracker_root_file() }}</div>
-          <div class="mb-3">{{ form.tracker_monitor_root_file.label }}{{ form.tracker_monitor_root_file() }}</div>
-          <div class="mb-3">{{ form.power_supply_root_file.label }}{{ form.power_supply_root_file() }}</div>
-          <div class="mb-3">{{ form.burnin_box_root_file.label }}{{ form.burnin_box_root_file() }}</div>
 
           <div class="mb-3">{{ form.files.label }}{{ form.files() }}</div>
 

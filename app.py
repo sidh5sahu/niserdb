@@ -60,7 +60,7 @@ from forms import (
     ModuleFinalForm,
     ModuleAdditionalCommentForm,
     EditEntryForm,
-    BurnInTestForm,
+    BurninTestStartForm,
 )
 from database_tables import (
     db,
@@ -1964,7 +1964,7 @@ def add_data():
             )
 
     elif workflow_name == "Burnin Test":
-        form = BurnInTestForm()
+        form = BurninTestStartForm()
         module_choices = get_field_values_with_id(HybridGluingTable, "module_id")
 
         form.module1L_id.choices = module_choices
@@ -3329,3 +3329,4 @@ if __name__ == "__main__":
     port = get_port()
     print(f"\033[1mRunning the application on port: {port}\033[0m")
     app.run(host="0.0.0.0", port=port, debug=True)
+
