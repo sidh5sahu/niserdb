@@ -57,8 +57,8 @@ fi
 
 #
 BACKUP_USER=dev
-BACKUP_SERVER=10.4.13.100
-BACKUP_SERVER_DIR=DATABASE
+BACKUP_SERVER=10.4.12.217
+BACKUP_SERVER_DIR=/tank/DATABASE
 # check if BACKUP_SERVER is reachable and exit if not
 if ! ping -c 1 ${BACKUP_SERVER} > /dev/null 2>&1; then
     echo "Backup server ${BACKUP_SERVER} is not reachable."
@@ -96,7 +96,8 @@ fi
 
 if [ "${SNAPSHOTS}" = true ]; then
     # print directories with ssh
-    SNAPSHOTS_DIRS=$(ssh -o StrictHostKeyChecking=no -i ${SSHCERT} ${BACKUP_USER}@${BACKUP_SERVER} "ls -d snapshots/*/")
+    echo ssh -o StrictHostKeyChecking=no -i ${SSHCERT} ${BACKUP_USER}@${BACKUP_SERVER} "ls -d /tank/DATABASE/.zfs/snapshot/*/"
+    SNAPSHOTS_DIRS=$(ssh -o StrictHostKeyChecking=no -i ${SSHCERT} ${BACKUP_USER}@${BACKUP_SERVER} "ls -d /tank/DATABASE/.zfs/snapshot/*/")
 
     # Counter for numbering directories
     i=1
