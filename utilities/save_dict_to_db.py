@@ -1098,7 +1098,7 @@ def save_burnin_test_start_data(data_dict):
     db.session.add(burnin_test_record)
     db.session.commit()
     save_elog_to_db(
-        date_time_id=date_time_id,
+        date_time_id=run_start_date_time_id,
         user_id=user_id,
         action="started",
         table_name=BurninTestTable.__tablename__,

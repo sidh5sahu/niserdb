@@ -1937,7 +1937,7 @@ class BurninTestTable(db.Model):
     tracker_root_file: Mapped[str] = mapped_column(String, nullable=True)
     tracker_monitor_root_file: Mapped[str] = mapped_column(String, nullable=True)
     iteration_list: Mapped[str] = mapped_column(String, nullable=True)
-    cycle_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    cycle_count: Mapped[int] = mapped_column(Integer, nullable=True)
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
     # ------------------------ Parent Tables -------------------------------
 
