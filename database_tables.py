@@ -1919,7 +1919,6 @@ class BurninTestTable(db.Model):
     # fields
     run: Mapped[int] = mapped_column(Integer, nullable=False)
     iteration_plan: Mapped[str] = mapped_column(String, nullable=False)
-    run_status: Mapped[str] = mapped_column(String(255), nullable=True)
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     dca_upload_flag: Mapped[bool] = mapped_column(
@@ -1933,7 +1932,7 @@ class BurninTestTable(db.Model):
     power_supply_root_file: Mapped[str] = mapped_column(String, nullable=True)
     tracker_root_file: Mapped[str] = mapped_column(String, nullable=True)
     tracker_monitor_root_file: Mapped[str] = mapped_column(String, nullable=True)
-    iteration_list: Mapped[str] = mapped_column(String, nullable=False)
+    iteration_list: Mapped[str] = mapped_column(String, nullable=True)
     cycle_count: Mapped[int] = mapped_column(Integer, nullable=False)
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
     # ------------------------ Parent Tables -------------------------------
@@ -1949,7 +1948,7 @@ class BurninTestTable(db.Model):
                                        back_populates="run_start_burnin_test")
 
     run_stop_date_time_id: Mapped[int] = mapped_column(
-        ForeignKey("DateTimeTable.id"), nullable=False
+        ForeignKey("DateTimeTable.id"), nullable=True
     )
     run_stop_date_time = relationship("DateTimeTable",
                                       foreign_keys=[run_stop_date_time_id],
