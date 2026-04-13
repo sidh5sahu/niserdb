@@ -1988,23 +1988,10 @@ def add_data():
                 url_for("workflow_viewer_route", workflow_name="Burnin Test")
             )
 
-    """
-        if request.method == "POST":
-            data_dict = burnin_form_dict(request.form)
-            save_burnin_test_data(data_dict)
-            print(data_dict)
-            return redirect(url_for("work_flow"))
-        return render_template(
-            "BurninTest.html",
-            module_ids=get_field_values_with_id(HybridGluingTable, "module_id"),
-            station_names=get_station_info(),
-        )
-    """
 
     select2_fields = [
         name for name, field in form._fields.items() if field.type == "SelectField"
     ]
-    print("select2 fields:", select2_fields)
 
     return render_template(
         "visual_inspection.html",
