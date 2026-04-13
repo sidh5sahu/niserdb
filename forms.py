@@ -553,7 +553,7 @@ class BurninTestStartForm(FlaskForm):
     module3R_id = SelectField("Module 3R")
     module4R_id = SelectField("Module 4R")
     module5R_id = SelectField("Module 5R")
-    files = MultipleFileField("Upload File (Optional)")
+    files = MultipleFileField("Upload Files (Optional): ")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
     view = SubmitField("View")
