@@ -537,7 +537,7 @@ class EditEntryForm(FlaskForm):
 
 
 class BurninTestStartForm(FlaskForm):
-    run_start_datetime = DateTimeLocalField(
+    run_start_date_time = DateTimeLocalField(
         "Run Start Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
     station_id = SelectField("Station ID", validators=[DataRequired()])

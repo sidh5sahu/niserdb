@@ -136,7 +136,7 @@ from utilities.create_dict_using_forms import (
     get_noise_test_Gipht_form_data,
     get_module_final_form_data,
     get_module_additional_comment_form_data,
-    burnin_form_dict,
+    burnin_test_start_form_dict,
 )
 from utilities.save_dict_to_db import (
     update_record,
@@ -165,7 +165,7 @@ from utilities.save_dict_to_db import (
     save_module_additional_comment_data,
     save_station_to_db,
     save_material_receiving_data_to_db,
-    save_burnin_test_data,
+    save_burnin_test_start_data,
 )
 from utilities.list_service import (
     filter_tuple_list,
@@ -1991,9 +1991,9 @@ def add_data():
 
         form.station_id.choices = filter_tuple_list(get_station_info(), "burnin")
         if form.validate_on_submit():
-            data_dict = burnin_form_dict(form)
-            print("form data ", data_dict)
-            save_burnin_test_data(data_dict)
+            data_dict = burnin_test_start_form_dict(form)
+            logger_add(f"Form Data: {data_dict}")
+            save_burnin_test_start_data(data_dict)
             print(data_dict)
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Burnin Test")

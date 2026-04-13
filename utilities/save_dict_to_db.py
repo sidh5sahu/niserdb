@@ -1072,16 +1072,16 @@ def save_material_receiving_data_to_db(form_data_dict):
         raise e
 
 
-def save_burnin_test_data(data_dict):
-    date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
+def save_burnin_test_start_data(data_dict):
+    run_start_date_time_id = save_datetime_to_db(data_dict.get("run_start_date_time"))
     user_id = get_current_user_id()
 
     burnin_test_record = BurninTestTable(
-        date_time_id=date_time_id,
+        run_start_date_time_id=run_start_date_time_id,
         user_id=user_id,
         station_id=data_dict.get("station_id"),
         run=data_dict.get("run"),
-        cycle_count=data_dict.get("cycle_count"),
+        iteration_plan=data_dict.get("iteration_plan"),
         module1L_id=data_dict.get("module1L_id"),
         module2L_id=data_dict.get("module2L_id"),
         module3L_id=data_dict.get("module3L_id"),
@@ -1092,10 +1092,6 @@ def save_burnin_test_data(data_dict):
         module3R_id=data_dict.get("module3R_id"),
         module4R_id=data_dict.get("module4R_id"),
         module5R_id=data_dict.get("module5R_id"),
-        tracker_root_file=data_dict.get("tracker_root_file"),
-        burnin_box_root_file=data_dict.get("burnin_box_root_file"),
-        power_supply_root_file = data_dict.get("power_supply_root_file"),
-        tracker_monitor_root_file=data_dict.get("tracker_monitor_root_file"),
         files=data_dict.get("files"),
         comment=data_dict.get("comment"),
     )
@@ -1104,39 +1100,7 @@ def save_burnin_test_data(data_dict):
     save_elog_to_db(
         date_time_id=date_time_id,
         user_id=user_id,
-        action="added",
+        action="started",
         table_name=BurninTestTable.__tablename__,
         table_rows=burnin_test_record.id,
     )
-
-
-
-    """
-    # Create a new BurninTestTable record
-    burnin_test_record = BurninTestTable(
-        tracker_monitor_root_file=data_dict.get("tracker_monitor_root_file", None),
-        tracker_root_file=data_dict.get("tracker_root_file", None),
-        press_supply_root_file=data_dict.get("press_supply_root_file", None),
-        burnin_box_root_file=data_dict.get("burnnin_box_root_file", None),
-        comment=data_dict.get("comment", ""),
-        all_module=str(data_dict["module_id"]),
-        user_id=user_id,  # Function to fetch current user ID
-        date_time_id=date_time_id,
-        temp_humi_dew_id=temp_humi_dew_id,
-        hybri_gluing_id=module_id,  # Hybrid gluing foreign key
-        station_id=int(data_dict.get("station_id", 0)),  # Convert station name to ID
-    )
-
-    # Add to session and commit
-    db.session.add(burnin_test_record)
-    db.session.commit()
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=BurninTestTable.__tablename__,
-        table_rows=burnin_test_record.id,
-    )
-
-    return burnin_test_record
-    """
