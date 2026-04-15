@@ -1922,14 +1922,40 @@ class BurninTestTable(db.Model):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     run: Mapped[int] = mapped_column(Integer, nullable=False)
+    run_status: Mapped[str] = mapped_column(String, nullable=False)
     iteration_plan: Mapped[str] = mapped_column(String, nullable=False)
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    dca_upload_flag: Mapped[bool] = mapped_column(
+    module1L_dca_upload_flag: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False
     )
-    dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
-    dca_comment: Mapped[str] = mapped_column(Text, nullable=True)
+    module2L_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    module3L_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    module4L_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    module5L_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    module1R_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    module2R_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    module3R_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    module4R_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    module5R_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
     files: Mapped[str] = mapped_column(String, nullable=True)
     module_placement: Mapped[str] = mapped_column(String, nullable=True)
     burnin_box_root_file: Mapped[str] = mapped_column(String, nullable=True)

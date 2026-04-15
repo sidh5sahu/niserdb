@@ -1081,6 +1081,7 @@ def save_burnin_test_start_data(data_dict):
         user_id=user_id,
         station_id=data_dict.get("station_id"),
         run=data_dict.get("run"),
+        run_status=data_dict.get("run_status"),
         iteration_plan=data_dict.get("iteration_plan"),
         module1L_id=data_dict.get("module1L_id"),
         module2L_id=data_dict.get("module2L_id"),
