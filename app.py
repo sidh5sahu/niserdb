@@ -602,7 +602,7 @@ from werkzeug.utils import safe_join
 
 
 # when you click on the modules in the homepage this method is called and modules.html is rendered
-@app.route("/download_<folder_name>_file/<filename>")
+@app.route("/download_<folder_name>_file/<path:filename>")
 def download_file(folder_name, filename):
     """
     Generic route to download files from various upload folders.
