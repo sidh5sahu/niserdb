@@ -2062,7 +2062,7 @@ def burnin_test_stop(run_id, run_number):
     return render_template(
         "visual_inspection.html",
         form=form,
-        process_name="Burin Test Complete",
+        process_name="Burin Test Stop",
         getattr=getattr,
     )
 
