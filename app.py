@@ -2115,13 +2115,8 @@ def edit_entry(workflow_name, entry_id):
 
             new_files = save_multi_files(form.file.data, sub_directory)
 
-            if entry.files:
-                existing = entry.files.strip().split(",")
-                additional = new_files.strip().split(",")
-                combined = existing + additional
-                entry.files = ",".join(f.strip() for f in combined if f.strip())
-            else:
-                entry.files = new_files.strip()
+            entry.files = new_files + "," + entry.files.strip()
+            entry.files = entry.files.strip(",")
 
         db.session.commit()
         current_datetime = datetime.datetime.now()
