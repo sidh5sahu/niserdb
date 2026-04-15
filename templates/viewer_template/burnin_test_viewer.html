@@ -40,7 +40,8 @@
                 {% for burnin in burnin_tests %}
                 <div class="tile">
                     <div class="tile-content">
-                        <h4>{% if burnin.run %}  Run {{ burnin.run }}{% endif %}</h4>
+                        <!-- add link in Run number to http://10.4.11.79/Run_<run_number> -->
+                        <h4>{% if burnin.run %}<a href="http://10.4.11.79/Run_{{ burnin.run }}" target="_blank">Run {{ burnin.run }}</a>{% endif %}</h4>
                         <table class="burnin-slot-table">
                             <thead>
                                 <tr>
@@ -76,13 +77,11 @@
                         <p><strong>Iteration Plan:</strong> {{  burnin.iteration_plan }}</p>
                         <p><strong>Status:</strong> {{  burnin.run_status }}</p>
                         <p><strong>Cycle Count:</strong> {{  burnin.cycle_count }}</p>
-                        <p><strong>Iteration List:</strong> {{  burnin.iteration_list }}</p>
-                        <p><strong>Placement:</strong> {{  burnin.module_placement }}</p>
-                        <p><strong>Working Date-Time:</strong> {{ burnin.working_datetime }}</p>
+                        <p><strong>Run Start Date-Time:</strong> {{ burnin.working_datetime }}</p>
                         <p><strong>Comment:</strong>
-                            <span class="{% if not burnin.comment %}text-light-gray{% endif %}" style="white-space: pre-wrap">
-                                {{ burnin.comment or '' }}
-                            </span>
+                        <span class="{% if not burnin.comment %}text-light-gray{% endif %}" style="white-space: pre-wrap"
+                            >{{ burnin.comment.strip() if burnin.comment else "No Comment" }}
+                        </span>
                         </p>
 
                     </div>
@@ -90,6 +89,8 @@
                     <div class="tile-content">
                         <h4>Files</h4>
                         <div class="mb-3">
+                        <p><strong>Iteration List:</strong> {{  burnin.iteration_list }}</p>
+                        <p><strong>Placement:</strong> {{  burnin.module_placement }}</p>
                             <strong>Root Files</strong>
                             <div class="file-list">
                                 {% if burnin.tracker_monitor_root_file %}
