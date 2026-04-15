@@ -74,10 +74,11 @@
                         </table>
 
                         <p><strong>ID:</strong> {{  burnin.primary_id }}</p>
+                        <p><strong>Run Start Date-Time:</strong> {{ burnin.working_datetime }}</p>
+                        <p><strong>Run Started by:</strong> {{  burnin.run_start_user }}</p>
                         <p><strong>Iteration Plan:</strong> {{  burnin.iteration_plan }}</p>
                         <p><strong>Status:</strong> {{  burnin.run_status }}</p>
                         <p><strong>Cycle Count:</strong> {{  burnin.cycle_count }}</p>
-                        <p><strong>Run Start Date-Time:</strong> {{ burnin.working_datetime }}</p>
                         <p><strong>Comment:</strong>
                         <span class="{% if not burnin.comment %}text-light-gray{% endif %}" style="white-space: pre-wrap"
                             >{{ burnin.comment.strip() if burnin.comment else "No Comment" }}
