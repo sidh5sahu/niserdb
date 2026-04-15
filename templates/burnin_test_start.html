@@ -1,0 +1,97 @@
+{# -------------------------------------------------------------
+   File: templates/burnin_test.html
+   This template is used only for the “Burnin Test” visual inspection.
+   It expects the following context variables:
+       - form               (BurninTestStartForm instance)
+       - process_name       (string, will be “Burnin Test”)
+       - breadcrumbs        (list of (label, url) tuples)
+       - select2_fields     (list of SelectField names – optional)
+   ------------------------------------------------------------- #}
+
+{% extends "postlogin_base.html" %}
+{% block content %}
+
+<main class="mb-4">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+      {% for label, url in breadcrumbs %}
+        {% if not loop.last %}
+          <li class="breadcrumb-item"><a href="{{ url }}">{{ label }}</a></li>
+        {% else %}
+          <li class="breadcrumb-item active" aria-current="page">{{ label }}</li>
+        {% endif %}
+      {% endfor %}
+    </ol>
+  </nav>
+
+  <div class="container content-container">
+
+    <div class="col-lg-8 col-md-10 mx-auto text-center">
+      <h2 class="custom-heading" id="dynamic-heading">{{ process_name }}</h2>
+    </div>
+
+    <div class="col-lg-8 col-md-10 mx-auto">
+
+      {{ ckeditor.load() }}
+      {{ ckeditor.config(name='comment') }}
+
+      <form method="POST" novalidate enctype="multipart/form-data">
+        {{ form.hidden_tag() }}
+
+        <div class="mb-3">{{ form.run_start_date_time.label }}{{ form.run_start_date_time(class="form-control") }}</div>
+        <div class="mb-3">{{ form.station_id.label }}{{ form.station_id(class="form-control") }}</div>
+        <div class="mb-3">{{ form.run.label }}{{ form.run(class="form-control") }}</div>
+        <div class="mb-3">{{ form.iteration_plan.label }}{{ form.iteration_plan(class="form-control") }}</div>
+
+        <div class="row">
+          <div class="col-md-6">
+            <div class="card p-3 mb-3">
+              <h5 class="text-center">Left Modules</h5>
+              <div class="mb-2">{{ form.module1L_id(class="form-control") }}</div>
+              <div class="mb-2">{{ form.module2L_id(class="form-control") }}</div>
+              <div class="mb-2">{{ form.module3L_id(class="form-control") }}</div>
+              <div class="mb-2">{{ form.module4L_id(class="form-control") }}</div>
+              <div class="mb-2">{{ form.module5L_id(class="form-control") }}</div>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <div class="card p-3 mb-3">
+              <h5 class="text-center">Right Modules</h5>
+              <div class="mb-2">{{ form.module1R_id(class="form-control") }}</div>
+              <div class="mb-2">{{ form.module2R_id(class="form-control") }}</div>
+              <div class="mb-2">{{ form.module3R_id(class="form-control") }}</div>
+              <div class="mb-2">{{ form.module4R_id(class="form-control") }}</div>
+              <div class="mb-2">{{ form.module5R_id(class="form-control") }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-3">{{ form.files.label }}{{ form.files() }}</div>
+
+        <div class="mb-3">{{ form.comment.label }}{{ form.comment(class="form-control") }}</div>
+
+        <div class="text-center">{{ form.submit(class="btn btn-primary") }}</div>
+      </form>
+
+    </div>
+  </div>
+</main>
+
+<script src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.10/css/select2.min.css" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.10/js/select2.min.js"></script>
+<script>
+$(document).ready(function() {
+    {% if select2_fields %}
+        {% for field_name in select2_fields %}
+            $('#{{ field_name }}').select2({
+                placeholder: "{{ getattr(form, field_name).label.text }}",
+                allowClear: true,
+                width: "resolve"});
+        {% endfor %}
+    {% endif %}
+});
+</script>
+
+{% endblock %}
