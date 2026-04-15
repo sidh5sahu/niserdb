@@ -2035,7 +2035,7 @@ def add_data():
 
 @app.route("/burnin_test_stop/<int:primary_id>/<int:run_number>", methods=["GET", "POST"])
 @login_required
-def burnin_test_stop(run_id, run_number):
+def burnin_test_stop(primary_id, run_number):
     # fetch comment, files from db
     run_from_db = get_field_values_by_given_ids(BurninTestTable, [primary_id], "run")[1][1]
     if run_from_db != run_number:
