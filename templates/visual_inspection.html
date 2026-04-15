@@ -48,6 +48,7 @@
         {{ ckeditor.load() }}
         {{ ckeditor.config(name='comment') }}
 
+        {{ render_form(form, novalidate=True, button_map={"submit": "primary"}) }}
       </div>
     </div>
   </div>
