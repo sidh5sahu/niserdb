@@ -168,6 +168,7 @@ from utilities.save_dict_to_db import (
     save_station_to_db,
     save_material_receiving_data_to_db,
     save_burnin_test_start_data,
+    save_burnin_test_stop_data,
 )
 from utilities.list_service import (
     filter_tuple_list,
@@ -2053,6 +2054,7 @@ def burnin_test_stop(run_id, run_number):
         data_dict["files"] = (earlier_files or "") + "," + (data_dict["files"] or "")
         # remove starting or trailing comma
         data_dict["files"] = data_dict["files"].strip(",")
+        data_dict["run_id"] = run_id
 
         logger_add(f"Burnin Complete Data: {data_dict}")
 

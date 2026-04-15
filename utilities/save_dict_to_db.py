@@ -1109,6 +1109,7 @@ def save_burnin_test_start_data(data_dict):
 def save_burnin_test_stop_data(data_dict):
     run_stop_date_time_id = save_datetime_to_db(data_dict.get("run_stop_date_time"))
     user_id = get_current_user_id()
+    primary_id=data_dict.get("run_id"),
 
     burnin_test_record = BurninTestTable(
         run_stop_date_time_id=run_stop_date_time_id,
@@ -1124,8 +1125,10 @@ def save_burnin_test_stop_data(data_dict):
         comment=data_dict.get("comment"),
     )
 
-    db.session.add(burnin_test_record)
+    #db.session.add(burnin_test_record)
+    # instead of adding, update the record using primary_id, which is id in BurninTestTable
     db.session.commit()
+
     save_elog_to_db(
         date_time_id=run_stop_date_time_id,
         user_id=user_id,
