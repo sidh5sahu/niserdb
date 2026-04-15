@@ -61,6 +61,7 @@ from forms import (
     ModuleAdditionalCommentForm,
     EditEntryForm,
     BurninTestStartForm,
+    BurninTestCompleteForm,
 )
 from database_tables import (
     db,
@@ -137,6 +138,7 @@ from utilities.create_dict_using_forms import (
     get_module_final_form_data,
     get_module_additional_comment_form_data,
     burnin_test_start_form_dict,
+    burnin_test_complete_form_dict,
 )
 from utilities.save_dict_to_db import (
     update_record,
@@ -2023,6 +2025,24 @@ def add_data():
         process_name=workflow_name,
         breadcrumbs=breadcrumbs,
         select2_fields=select2_fields,
+        getattr=getattr,
+    )
+
+@app.route("/burnin_test_complete/<int:run_id>/<int:run_number>", methods=["GET", "POST"])
+@login_required
+def burnin_test_complete(run_id, run_number):
+    form = BurninTestCompleteForm()
+    form.run.choices = [run_number]
+    if form.validate_on_submit():
+        data_dict = burnin_test_complete_form_dict(form)
+        logger_add(f"Burnin Complete Data: {data_dict}")
+        #save_burnin_test_complete_data(data_dict)
+        return redirect(url_for("work_flow"))
+
+    return render_template(
+        "visual_inspection.html",
+        form=form,
+        process_name="Burin Test Complete",
         getattr=getattr,
     )
 

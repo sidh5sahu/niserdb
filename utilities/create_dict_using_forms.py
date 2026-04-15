@@ -630,3 +630,29 @@ def burnin_test_start_form_dict(form):
         "comment": form.comment.data,
     }
 
+def burnin_test_complete_form_dict(form):
+   return {
+        "run_stop_date_time": (
+            form.run_start_date_time.data.strftime("%Y-%m-%dT%H:%M")
+            if form.run_start_date_time.data
+            else None
+        ),
+        "iteration_list": save_single_file(
+            form.iteration_list.data, sub_directory="burnin_test_resources"),
+        "module_placement": save_single_file(
+            form.module_placement.data, sub_directory="burnin_test_resources"),
+        "burnin_box_root_file": save_single_file(
+            form.burnin_box_root_file.data, sub_directory="burnin_test_resources"),
+        "power_supply_root_file": save_single_file(
+            form.power_supply_root_file.data, sub_directory="burnin_test_resources"),
+        "tracker_root_file": save_single_file(
+            form.tracker_root_file.data, sub_directory="burnin_test_resources"),
+        "tracker_monitor_root_file": save_single_file(
+            form.tracker_monitor_root_file.data, sub_directory="burnin_test_resources"),
+        "run_status": "Completed",
+        "files": save_multi_files(
+            form.files.data, sub_directory="burnin_test_resources"
+        ),
+        "comment": form.comment.data,
+    }
+

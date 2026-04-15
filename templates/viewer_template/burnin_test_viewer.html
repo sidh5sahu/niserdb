@@ -145,9 +145,11 @@
                                class="btn btn-primary w-100">
                                 Update
                             </a>
-                            <button type="button" class="btn btn-success w-100" disabled title="Complete functionality can be added later">
+
+                            <a href="{{ url_for('burnin_test_complete', run_id=burnin.primary_id, run_number=burnin.run) }}"
+                                class="btn btn-success w-100">
                                 Burn-in Complete
-                            </button>
+                            </a>
                         </div>
                     </div>
                 </div>

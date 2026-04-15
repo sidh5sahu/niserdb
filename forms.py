@@ -558,5 +558,20 @@ class BurninTestStartForm(FlaskForm):
     submit = SubmitField("Save")
     view = SubmitField("View")
 
+class BurninTestCompleteForm(FlaskForm):
+    run_stop_date_time = DateTimeLocalField(
+        "Run Stop Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
+    )
+    run = SelectField("Run Number", validators=[DataRequired()])
+    iteration_list = FileField("Iteration List Json", validators=[DataRequired()])
+    module_placement = FileField("Module Placement Json", validators=[DataRequired()])
+    burnin_box_root_file = FileField("Burninbox Root File", validators=[DataRequired()])
+    power_supply_root_file = FileField("Power Supply Root File", validators=[DataRequired()])
+    tracker_root_file = FileField("Tracker Root File", validators=[DataRequired()])
+    tracker_monitor_root_file = FileField("Tracker Monitor Root File", validators=[DataRequired()])
+    files = MultipleFileField("Upload Files (Optional): ")
+    comment = TextAreaField("Comments", validators=[Optional()])
+    submit = SubmitField("Save")
+    view = SubmitField("View")
 
 # ------------------------------ Burn in Test Form End ------------------------------------->
