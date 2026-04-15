@@ -134,7 +134,17 @@ class DateTimeTable(db.Model):
     module_additional_comment = relationship(
         "ModuleAdditionalCommentTable", back_populates="date_time"
     )
-    burnin_test = relationship("BurninTestTable", back_populates="date_time")
+    run_start_burnin_test = relationship(
+        "BurninTestTable",
+        foreign_keys="BurninTestTable.run_start_date_time_id",
+        back_populates="run_start_date_time",
+    )
+
+    run_stop_burnin_test = relationship(
+        "BurninTestTable",
+        foreign_keys="BurninTestTable.run_stop_date_time_id",
+        back_populates="run_stop_date_time",
+    )
 
 
 class StationTable(db.Model):
@@ -1912,29 +1922,71 @@ class BurninTestTable(db.Model):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     run: Mapped[int] = mapped_column(Integer, nullable=False)
-    cycle_count: Mapped[int] = mapped_column(Integer, nullable=False)
-    tracker_monitor_root_file: Mapped[str] = mapped_column(String, nullable=True)
-    tracker_root_file: Mapped[str] = mapped_column(String, nullable=True)
-    power_supply_root_file: Mapped[str] = mapped_column(String, nullable=True)
-    burnin_box_root_file: Mapped[str] = mapped_column(String, nullable=True)
+    run_status: Mapped[str] = mapped_column(String, nullable=False)
+    iteration_plan: Mapped[str] = mapped_column(String, nullable=False)
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    dca_upload_flag: Mapped[bool] = mapped_column(
+    module1L_dca_upload_flag: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False
     )
-    dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
-    dca_comment: Mapped[str] = mapped_column(Text, nullable=True)
+    module2L_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    module3L_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    module4L_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    module5L_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    module1R_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    module2R_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    module3R_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    module4R_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    module5R_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
     files: Mapped[str] = mapped_column(String, nullable=True)
+    module_placement: Mapped[str] = mapped_column(String, nullable=True)
+    burnin_box_root_file: Mapped[str] = mapped_column(String, nullable=True)
+    power_supply_root_file: Mapped[str] = mapped_column(String, nullable=True)
+    tracker_root_file: Mapped[str] = mapped_column(String, nullable=True)
+    tracker_monitor_root_file: Mapped[str] = mapped_column(String, nullable=True)
+    iteration_list: Mapped[str] = mapped_column(String, nullable=True)
+    cycle_count: Mapped[int] = mapped_column(Integer, nullable=True)
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
     # ------------------------ Parent Tables -------------------------------
 
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="burnin_test")
 
-    date_time_id: Mapped[int] = mapped_column(
+    run_start_date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
     )
-    date_time = relationship("DateTimeTable", back_populates="burnin_test")
+    run_start_date_time = relationship(
+        "DateTimeTable",
+        foreign_keys=[run_start_date_time_id],
+        back_populates="run_start_burnin_test",
+    )
+
+    run_stop_date_time_id: Mapped[int] = mapped_column(
+        ForeignKey("DateTimeTable.id"), nullable=True
+    )
+    run_stop_date_time = relationship(
+        "DateTimeTable",
+        foreign_keys=[run_stop_date_time_id],
+        back_populates="run_stop_burnin_test",
+    )
 
     module1L_id: Mapped[int] = mapped_column(
         ForeignKey("HybridGluingTable.id"), nullable=True
