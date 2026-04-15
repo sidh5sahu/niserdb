@@ -2115,19 +2115,20 @@ def edit_entry(workflow_name, entry_id):
     if form.validate_on_submit():
         entry.comment = form.comment.data
 
+        current_datetime = datetime.datetime.now()
+        time_stamp = current_datetime.strftime("%Y%m%d_%H%M%S.%f")
         if form.file.data:
             if workflow_name == "Noise Test GIPHT":
                 sub_directory = "noise_test_resources"
             else:
                 sub_directory = f"{workflow_name.lower().replace(' ', '_')}_resources"
 
-            new_files = save_multi_files(form.file.data, sub_directory)
+            new_files = save_multi_files(form.file.data, sub_directory, date_time_directory=time_stamp)
 
             entry.files = (new_files or "") + "," + (entry.files or "")
             entry.files = entry.files.strip(",")
 
         db.session.commit()
-        current_datetime = datetime.datetime.now()
 
         save_elog_to_db(
             date_time_id=save_datetime_to_db(current_datetime),
