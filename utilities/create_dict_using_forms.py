@@ -611,6 +611,7 @@ def burnin_test_start_form_dict(form):
         ),
         "station_id": int(form.station_id.data),
         "run": form.run.data,
+        "run_status": "Started",
         "iteration_plan": form.iteration_plan.data,
         "module1L_id": form.module1L_id.data,
         "module2L_id": form.module2L_id.data,
