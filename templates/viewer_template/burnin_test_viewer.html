@@ -5,7 +5,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Burn-in Test Viewer</title>
+    <title>Burnin Test Viewer</title>
 
     {% include "common_styles.html" %}
     {% import "common_styles.html" as file_utils %}
@@ -27,12 +27,12 @@
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
             <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Burn-in Test Viewer</li>
+            <li class="breadcrumb-item active" aria-current="page">Burnin Test Viewer</li>
         </ol>
     </nav>
 
     <div class="container content-container">
-        <h2 class="custom-heading">Burn-in Test Viewer</h2>
+        <h2 class="custom-heading">Burnin Test Viewer</h2>
 
         {% if burnin_tests %}
             {{ file_utils.render_pagination(pagination) }}
@@ -111,7 +111,7 @@
                                 {% endif %}
                                 {% if burnin.burnin_box_root_file %}
                                     <a href="{{ url_for('download_burnin_file', filename=burnin.burnin_box_root_file) }}" target="_blank">
-                                        Burn-in Box Root File
+                                        Burnin Box Root File
                                     </a>
                                 {% endif %}
                                 {% if not (burnin.tracker_monitor_root_file or burnin.tracker_root_file or burnin.power_supply_root_file or burnin.burnin_box_root_file) %}
@@ -149,7 +149,7 @@
 
                             <a href="{{ url_for('burnin_test_stop', run_id=burnin.primary_id, run_number=burnin.run) }}"
                                 class="btn btn-success w-100">
-                                Burn-in Complete
+                                Burnin Complete
                             </a>
                         </div>
                     </div>
@@ -158,7 +158,7 @@
             </div>
             {{ file_utils.render_pagination(pagination) }}
         {% else %}
-            <p class="text-light-gray">No Burn-in records found.</p>
+            <p class="text-light-gray">No Burnin records found.</p>
         {% endif %}
     </div>
 </div>
