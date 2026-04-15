@@ -1596,7 +1596,7 @@ def get_burnin_test_data():
     The structure mirrors the other *get_* helpers (e.g. get_noise_test)
     – we pull the core fields, join the DateTimeTable for timestamps,
     turn the CSV‑style file list into a list of dicts, and expose the
-    ten module foreign‑keys (module1L … module5R) as plain integers.
+    ten burn-in module slots as full module names from HybridGluingTable.
     """
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -1610,7 +1610,7 @@ def get_burnin_test_data():
                 b.id                AS primary_id,
                 b.run,
                 b.iteration_plan,
-                b.status,
+                b.run_status,
                 b.files             AS test_files,
                 b.comment,
                 b.module_placement,
@@ -1634,18 +1634,28 @@ def get_burnin_test_data():
                 b.user_id,
                 COALESCE(d.working_datetime, 'N/A')          AS working_datetime,
                 COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
-                b.module1L_id,
-                b.module2L_id,
-                b.module3L_id,
-                b.module4L_id,
-                b.module5L_id,
-                b.module1R_id,
-                b.module2R_id,
-                b.module3R_id,
-                b.module4R_id,
-                b.module5R_id
+                hg1l.module_id AS module1L_id,
+                hg2l.module_id AS module2L_id,
+                hg3l.module_id AS module3L_id,
+                hg4l.module_id AS module4L_id,
+                hg5l.module_id AS module5L_id,
+                hg1r.module_id AS module1R_id,
+                hg2r.module_id AS module2R_id,
+                hg3r.module_id AS module3R_id,
+                hg4r.module_id AS module4R_id,
+                hg5r.module_id AS module5R_id
             FROM BurninTestTable b
             LEFT JOIN DateTimeTable d ON b.run_start_date_time_id = d.id
+            LEFT JOIN HybridGluingTable hg1l ON b.module1L_id = hg1l.id
+            LEFT JOIN HybridGluingTable hg2l ON b.module2L_id = hg2l.id
+            LEFT JOIN HybridGluingTable hg3l ON b.module3L_id = hg3l.id
+            LEFT JOIN HybridGluingTable hg4l ON b.module4L_id = hg4l.id
+            LEFT JOIN HybridGluingTable hg5l ON b.module5L_id = hg5l.id
+            LEFT JOIN HybridGluingTable hg1r ON b.module1R_id = hg1r.id
+            LEFT JOIN HybridGluingTable hg2r ON b.module2R_id = hg2r.id
+            LEFT JOIN HybridGluingTable hg3r ON b.module3R_id = hg3r.id
+            LEFT JOIN HybridGluingTable hg4r ON b.module4R_id = hg4r.id
+            LEFT JOIN HybridGluingTable hg5r ON b.module5R_id = hg5r.id
             ORDER BY d.working_datetime DESC, b.id DESC
             """
         )
