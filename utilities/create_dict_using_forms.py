@@ -630,7 +630,7 @@ def burnin_test_start_form_dict(form):
         "comment": form.comment.data,
     }
 
-def burnin_test_complete_form_dict(form):
+def burnin_test_stop_form_dict(form):
    return {
         "run_stop_date_time": (
             form.run_stop_date_time.data.strftime("%Y-%m-%dT%H:%M")

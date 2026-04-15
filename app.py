@@ -61,7 +61,7 @@ from forms import (
     ModuleAdditionalCommentForm,
     EditEntryForm,
     BurninTestStartForm,
-    BurninTestCompleteForm,
+    BurninTestStopForm,
 )
 from database_tables import (
     db,
@@ -2028,9 +2028,9 @@ def add_data():
         getattr=getattr,
     )
 
-@app.route("/burnin_test_complete/<int:run_id>/<int:run_number>", methods=["GET", "POST"])
+@app.route("/burnin_test_stop/<int:run_id>/<int:run_number>", methods=["GET", "POST"])
 @login_required
-def burnin_test_complete(run_id, run_number):
+def burnin_test_stop(run_id, run_number):
     # fetch comment, files from db
     run_from_db = get_field_values_by_given_ids(BurninTestTable, [run_id], "run")[1][1]
     if run_from_db != run_number:
@@ -2039,17 +2039,17 @@ def burnin_test_complete(run_id, run_number):
     comment = get_field_values_by_given_ids(BurninTestTable, [run_id], "comment")[1][1]
     files = get_field_values_by_given_ids(BurninTestTable, [run_id], "files")[1][1]
 
-    form = BurninTestCompleteForm()
+    form = BurninTestStopForm()
     form.run.choices = [run_number]
     form.comment.data = comment
 
     if form.validate_on_submit():
-        data_dict = burnin_test_complete_form_dict(form)
+        data_dict = burnin_test_stop_form_dict(form)
         if data_dict.get("files") and files:
             data_dict["files"] = files + "," + data_dict["files"]
         logger_add(f"Burnin Complete Data: {data_dict}")
 
-        save_burnin_test_complete_data(data_dict)
+        save_burnin_test_stop_data(data_dict)
         return redirect(url_for("work_flow"))
 
     return render_template(

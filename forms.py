@@ -558,7 +558,7 @@ class BurninTestStartForm(FlaskForm):
     submit = SubmitField("Save")
     view = SubmitField("View")
 
-class BurninTestCompleteForm(FlaskForm):
+class BurninTestStopForm(FlaskForm):
     run_stop_date_time = DateTimeLocalField(
         "Run Stop Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
