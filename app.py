@@ -2033,16 +2033,16 @@ def add_data():
         getattr=getattr,
     )
 
-@app.route("/burnin_test_stop/<int:run_id>/<int:run_number>", methods=["GET", "POST"])
+@app.route("/burnin_test_stop/<int:primary_id>/<int:run_number>", methods=["GET", "POST"])
 @login_required
 def burnin_test_stop(run_id, run_number):
     # fetch comment, files from db
-    run_from_db = get_field_values_by_given_ids(BurninTestTable, [run_id], "run")[1][1]
+    run_from_db = get_field_values_by_given_ids(BurninTestTable, [primary_id], "run")[1][1]
     if run_from_db != run_number:
         raise ValueError("Run number mismatch")
 
-    comment = get_field_values_by_given_ids(BurninTestTable, [run_id], "comment")[1][1]
-    earlier_files = get_field_values_by_given_ids(BurninTestTable, [run_id], "files")[1][1]
+    comment = get_field_values_by_given_ids(BurninTestTable, [primary_id], "comment")[1][1]
+    earlier_files = get_field_values_by_given_ids(BurninTestTable, [primary_id], "files")[1][1]
 
     form = BurninTestStopForm()
     form.run.choices = [run_number]
@@ -2054,7 +2054,7 @@ def burnin_test_stop(run_id, run_number):
         data_dict["files"] = (earlier_files or "") + "," + (data_dict["files"] or "")
         # remove starting or trailing comma
         data_dict["files"] = data_dict["files"].strip(",")
-        data_dict["run_id"] = run_id
+        data_dict["primary_id"] = primary_id
 
         logger_add(f"Burnin Complete Data: {data_dict}")
 

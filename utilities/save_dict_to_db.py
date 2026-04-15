@@ -1109,9 +1109,9 @@ def save_burnin_test_start_data(data_dict):
 def save_burnin_test_stop_data(data_dict):
     run_stop_date_time_id = save_datetime_to_db(data_dict.get("run_stop_date_time"))
     user_id = get_current_user_id()
-    primary_id=data_dict.get("run_id"),
 
     burnin_test_record = BurninTestTable(
+        id=data_dict.get("primary_id"),
         run_stop_date_time_id=run_stop_date_time_id,
         run_stop_user_id=user_id,
         iteration_list=data_dict.get("iteration_list"),
