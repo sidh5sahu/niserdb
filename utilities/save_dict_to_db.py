@@ -1078,7 +1078,7 @@ def save_burnin_test_start_data(data_dict):
 
     burnin_test_record = BurninTestTable(
         run_start_date_time_id=run_start_date_time_id,
-        user_id=user_id,
+        run_start_user_id=user_id,
         station_id=data_dict.get("station_id"),
         run=data_dict.get("run"),
         run_status=data_dict.get("run_status"),
@@ -1101,7 +1101,35 @@ def save_burnin_test_start_data(data_dict):
     save_elog_to_db(
         date_time_id=run_start_date_time_id,
         user_id=user_id,
-        action="started",
+        action=data_dict.get("run_status"),
+        table_name=BurninTestTable.__tablename__,
+        table_rows=burnin_test_record.id,
+    )
+
+def save_burnin_test_complete_data(data_dict):
+    run_stop_date_time_id = save_datetime_to_db(data_dict.get("run_stop_date_time"))
+    user_id = get_current_user_id()
+
+    burnin_test_record = BurninTestTable(
+        run_stop_date_time_id=run_stop_date_time_id,
+        run_stop_user_id=user_id,
+        iteration_list=data_dict.get("iteration_list"),
+        module_placement=data_dict.get("module_placement"),
+        burnin_box_root_file=data_dict.get("burnin_box_root_file"),
+        power_supply_root_file=data_dict.get("power_supply_root_file"),
+        tracker_root_file=data_dict.get("tracker_root_file"),
+        tracker_monitor_root_file=data_dict.get("tracker_monitor_root_file"),
+        run_status=data_dict.get("run_status"),
+        files=data_dict.get("files"),
+        comment=data_dict.get("comment"),
+    )
+
+    db.session.add(burnin_test_record)
+    db.session.commit()
+    save_elog_to_db(
+        date_time_id=run_stop_date_time_id,
+        user_id=user_id,
+        action=data_dict.get("run_status"),
         table_name=BurninTestTable.__tablename__,
         table_rows=burnin_test_record.id,
     )

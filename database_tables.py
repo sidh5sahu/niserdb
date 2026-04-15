@@ -80,7 +80,18 @@ class UserTable(UserMixin, db.Model):
     module_additional_comment = relationship(
         "ModuleAdditionalCommentTable", back_populates="user"
     )
-    burnin_test = relationship("BurninTestTable", back_populates="user")
+    run_start_burnin_test = relationship(
+        "BurninTestTable",
+        foreign_keys="[BurninTestTable.run_start_user_id]",
+        back_populates="run_start_user",          # matches the child side name
+    )
+
+    run_stop_burnin_test = relationship(
+        "BurninTestTable",
+        foreign_keys="[BurninTestTable.run_stop_user_id]",
+        back_populates="run_stop_user",           # matches the child side name
+    )
+
 
 
 class DateTimeTable(db.Model):
@@ -1967,8 +1978,23 @@ class BurninTestTable(db.Model):
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
     # ------------------------ Parent Tables -------------------------------
 
-    user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
-    user = relationship("UserTable", back_populates="burnin_test")
+    run_start_user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"),
+                                                   nullable=False)
+
+    run_start_user = relationship(
+        "UserTable",
+        foreign_keys=[run_start_user_id],
+        back_populates="run_start_burnin_test",
+    )
+
+    run_stop_user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"),
+                                                  nullable=True)
+
+    run_stop_user = relationship(
+        "UserTable",
+        foreign_keys=[run_stop_user_id],
+        back_populates="run_stop_burnin_test",
+    )
 
     run_start_date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False

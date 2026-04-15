@@ -633,8 +633,8 @@ def burnin_test_start_form_dict(form):
 def burnin_test_complete_form_dict(form):
    return {
         "run_stop_date_time": (
-            form.run_start_date_time.data.strftime("%Y-%m-%dT%H:%M")
-            if form.run_start_date_time.data
+            form.run_stop_date_time.data.strftime("%Y-%m-%dT%H:%M")
+            if form.run_stop_date_time.data
             else None
         ),
         "iteration_list": save_single_file(
