@@ -2037,7 +2037,7 @@ def burnin_test_stop(run_id, run_number):
         raise ValueError("Run number mismatch")
 
     comment = get_field_values_by_given_ids(BurninTestTable, [run_id], "comment")[1][1]
-    files = get_field_values_by_given_ids(BurninTestTable, [run_id], "files")[1][1]
+    earlier_files = get_field_values_by_given_ids(BurninTestTable, [run_id], "files")[1][1]
 
     form = BurninTestStopForm()
     form.run.choices = [run_number]
@@ -2045,8 +2045,11 @@ def burnin_test_stop(run_id, run_number):
 
     if form.validate_on_submit():
         data_dict = burnin_test_stop_form_dict(form)
-        if data_dict.get("files") and files:
-            data_dict["files"] = files + "," + data_dict["files"]
+
+        data_dict["files"] = earlier_files + "," + data_dict["files"]
+        # remove starting or trailing comma
+        data_dict["files"] = data_dict["files"].strip(",")
+
         logger_add(f"Burnin Complete Data: {data_dict}")
 
         save_burnin_test_stop_data(data_dict)
