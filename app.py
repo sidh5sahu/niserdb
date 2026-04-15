@@ -138,7 +138,7 @@ from utilities.create_dict_using_forms import (
     get_module_final_form_data,
     get_module_additional_comment_form_data,
     burnin_test_start_form_dict,
-    burnin_test_complete_form_dict,
+    burnin_test_stop_form_dict,
 )
 from utilities.save_dict_to_db import (
     update_record,
