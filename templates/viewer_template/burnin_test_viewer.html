@@ -1,4 +1,4 @@
-{% extends "postlogin_base.html" %} 
+{% extends "postlogin_base.html" %}
 
 {% block content %}
 <!DOCTYPE html>
@@ -6,196 +6,214 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Burn-in Test Information</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            padding: 20px;
-            background-color: rgb(18, 62, 193);
-        }
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            background-color: #fff;
-            border-radius: 8px;
-            padding: 20px;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-        }
-        h3 {
-            color: #333;
-        }
-        .nav-tabs {
-            display: flex;
-            margin-bottom: 20px;
-            border-bottom: 2px solid #ddd;
-        }
-        .nav-tabs a {
-            padding: 10px 20px;
-            text-decoration: none;
-            color: #007bff;
-            border: 1px solid #ddd;
-            margin-right: 5px;
-            border-bottom: none;
-            background-color: #f8f9fa;
-        }
-        .nav-tabs a.active {
-            background-color: white;
-            border-top: 2px solid #007bff;
-        }
-        .tab-content {
-            padding: 20px;
-            border: 1px solid #ddd;
-            background-color: white;
-        }
-        .table-container {
-            overflow-x: auto;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-        }
-        th, td {
-            border: 1px solid #ddd;
-            padding: 8px;
-            text-align: left;
-        }
-        th {
-            background-color: #f2f2f2;
-        }
-        img {
-            width: 100px;
-            height: auto;
-        }
-    </style>
+    <title>Burn‑in Test Viewer</title>
+
     {% include "common_styles.html" %}
-    {% import "common_styles.html" as file_utils %}
+    {% import "common_styles.html" as file_utils %}   {# macros for file rendering #}
+    <style>
+        .burnin-row { border-bottom: 1px solid #eaeaea; padding: 15px 0; }
+        .module-table th, .module-table td { text-align: center; vertical-align: middle; }
+        .module-table th { background:#f8f9fa; }
+        .info-table th { width: 150px; }
+        .info-table td { word-break: break-all; }
+        .action-btn { margin-right: 5px; }
+    </style>
 </head>
 <body>
 
-    <div class="container">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb">
-              <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
-              <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
-              <li class="breadcrumb-item">
-                <a href="{{ url_for('workflow_viewer_route', workflow_name='Burnin Test') }}">Burnin Test Viewer</a>
-              </li>
-            </ol>
-          </nav>
-        <h3>Burn-in Test Information</h3>
+<div class="container mt-4">
 
-        <!-- Tab Navigation -->
-        <div class="nav-tabs">
-            <a href="#" class="tab-link active" data-tab="general-info">General Info</a>
-            <a href="#" class="tab-link" data-tab="root-files">Root Files</a>
-            <a href="#" class="tab-link" data-tab="metadata">Metadata</a>
+    <!-- Breadcrumbs -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Burn‑in Test Viewer</li>
+        </ol>
+    </nav>
+
+    <h3 class="mb-4">Burn‑in Test Information</h3>
+
+    {% for burnin in burnin_tests %}
+    <div class="burnin-row row">
+
+        <!-- MODULE LIST (LEFT COLUMN) -->
+        <div class="col-lg-3 col-md-4">
+            <h5 class="mb-2">Modules (ID)</h5>
+            <table class="table table-sm table-bordered module-table">
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th colspan="5" class="text-center">Left</th>
+                        <th colspan="5" class="text-center">Right</th>
+                    </tr>
+                    <tr>
+                        <th>#</th>
+                        <th>1L</th><th>2L</th><th>3L</th><th>4L</th><th>5L</th>
+                        <th>1R</th><th>2R</th><th>3R</th><th>4R</th><th>5R</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>{{ burnin.primary_id }}</td>
+                        <td>{{ burnin.module1L_id or '---' }}</td>
+                        <td>{{ burnin.module2L_id or '---' }}</td>
+                        <td>{{ burnin.module3L_id or '---' }}</td>
+                        <td>{{ burnin.module4L_id or '---' }}</td>
+                        <td>{{ burnin.module5L_id or '---' }}</td>
+
+                        <td>{{ burnin.module1R_id or '---' }}</td>
+                        <td>{{ burnin.module2R_id or '---' }}</td>
+                        <td>{{ burnin.module3R_id or '---' }}</td>
+                        <td>{{ burnin.module4R_id or '---' }}</td>
+                        <td>{{ burnin.module5R_id or '---' }}</td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
 
-        <div class="tab-content">
-            <!-- General Info Section -->
-            <div id="general-info" class="tab-section active">
-                <div class="table-container">
-                    <table class="table table-bordered">
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Comment</th>
-                                <th>User ID</th>
-                                <th>Working DateTime</th>
-                                <th>Record Insertion DateTime</th>
-                                <th>Station ID</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for burnin in burnin_tests %}
-                            <tr>
-                                <td>{{ burnin.primary_id }}</td>
-                                <td>{{ burnin.comment }}</td>
-                                <td>{{ burnin.userid }}</td>
-                                <td>{{ burnin.working_datetime }}</td>  
-                                <td>{{ burnin.record_insertion_datetime }}</td
-                                <td>{{ burnin.station_id }}</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+        <!-- DETAILS & FILES (MIDDLE COLUMN) -->
+        <div class="col-lg-6 col-md-5">
+            <h5 class="mb-2">Details</h5>
+            <table class="table table-sm table-striped info-table">
+                <tbody>
+                    <tr>
+                        <th>Run</th>
+                        <td>{{ burnin.run }}</td>
+                    </tr>
+                    <tr>
+                        <th>Iteration Plan</th>
+                        <td>{{ burnin.iteration_plan }}</td>
+                    </tr>
+                    <tr>
+                        <th>Status</th>
+                        <td>{{ burnin.status or '—' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Cycle Count</th>
+                        <td>{{ burnin.cycle_count or '—' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Iteration List</th>
+                        <td>{{ burnin.iteration_list or '—' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Placement</th>
+                        <td>{{ burnin.module_placement or '—' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Comment</th>
+                        <td>{{ burnin.comment or '—' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Working Date‑Time</th>
+                        <td>{{ burnin.working_datetime }}</td>
+                    </tr>
+                    <tr>
+                        <th>Record Insertion</th>
+                        <td>{{ burnin.record_insertion_datetime }}</td>
+                    </tr>
+                </tbody>
+            </table>
 
-            <!-- Root Files Section -->
-            <div id="root-files" class="tab-section" style="display: none;">
-                <div class="table-container">
-                    {% for burnin in burnin_tests %}
-                        {# Build named files list from known named fields #}
-                        {% set named = [] %}
-                        {% if burnin.tracker_monitor_root_file %}
-                            {% set _ = named.append({'label':'tracker_monitor_root_file','url': burnin.tracker_monitor_root_file, 'name': burnin.tracker_monitor_root_file.split('/')[-1]}) %}
-                        {% endif %}
-                        {% if burnin.tracker_root_file %}
-                            {% set _ = named.append({'label':'tracker_root_file','url': burnin.tracker_root_file, 'name': burnin.tracker_root_file.split('/')[-1]}) %}
-                        {% endif %}
-                        {% if burnin.press_supply_root_file %}
-                            {% set _ = named.append({'label':'press_supply_root_file','url': burnin.press_supply_root_file, 'name': burnin.press_supply_root_file.split('/')[-1]}) %}
-                        {% endif %}
-                        {% if burnin.burnin_box_root_file %}
-                            {% set _ = named.append({'label':'burnin_box_root_file','url': burnin.burnin_box_root_file, 'name': burnin.burnin_box_root_file.split('/')[-1]}) %}
-                        {% endif %}
+            {# ---- ROOT FILES --------------------------------------------------- #}
+            <h6 class="mt-3 mb-2">Root Files</h6>
+            <ul class="list-unstyled">
+                {% if burnin.tracker_monitor_root_file %}
+                    <li>
+                        <a href="{{ url_for('download_burnin_file', filename=burnin.tracker_monitor_root_file) }}" target="_blank">
+                            Tracker Monitor Root File
+                        </a>
+                    </li>
+                {% endif %}
+                {% if burnin.tracker_root_file %}
+                    <li>
+                        <a href="{{ url_for('download_burnin_file', filename=burnin.tracker_root_file) }}" target="_blank">
+                            Tracker Root File
+                        </a>
+                    </li>
+                {% endif %}
+                {% if burnin.power_supply_root_file %}
+                    <li>
+                        <a href="{{ url_for('download_burnin_file', filename=burnin.power_supply_root_file) }}" target="_blank">
+                            Power Supply Root File
+                        </a>
+                    </li>
+                {% endif %}
+                {% if burnin.burnin_box_root_file %}
+                    <li>
+                        <a href="{{ url_for('download_burnin_file', filename=burnin.burnin_box_root_file) }}" target="_blank">
+                            Burn‑in Box Root File
+                        </a>
+                    </li>
+                {% endif %}
+                {% if not (burnin.tracker_monitor_root_file or burnin.tracker_root_file
+                         or burnin.power_supply_root_file or burnin.burnin_box_root_file) %}
+                    <li class="text-muted">No root files uploaded.</li>
+                {% endif %}
+            </ul>
 
-                        {# Render named files using shared macro #}
-                        {{ file_utils.render_named_files(named) }}
+            {# ---- UPLOADED FILES (any other files) ---------------------------- #}
+            {% if burnin.all_files %}
+                <h6 class="mt-3 mb-2">Uploaded Files</h6>
+                {{ file_utils.render_files(burnin.all_files) }}
+            {% endif %}
 
-                        {# Render any additional generic files if present (assumes burnin.all_files is a list of {url,name,mime}) #}
-                        {% if burnin.all_files %}
-                            {{ file_utils.render_files(burnin.all_files) }}
-                        {% endif %}
+            {# ---- DCA LOGFILES (optional) -------------------------------------- #}
+            {% if burnin.dca_logfiles %}
+                <h6 class="mt-3 mb-2">DCA Logfiles</h6>
+                {% set dca_files = burnin.dca_logfiles.split(',') %}
+                {% set dca_render = [] %}
+                {% for f in dca_files %}
+                    {% set _ = dca_render.append({
+                        'url': '/download_burnin_file/' + f|trim,
+                        'name': f|trim,
+                        'mime': 'application/octet-stream'
+                    }) %}
+                {% endfor %}
+                {{ file_utils.render_files(dca_render) }}
+            {% endif %}
 
-                        <hr />
-                    {% else %}
-                        <p class="text-light-gray">No files available.</p>
-                    {% endfor %}
-                </div>
-            </div>
-
-            <!-- Metadata Section -->
-            <div id="metadata" class="tab-section" style="display: none;">
-                <div class="table-container">
-                    <table class="table table-bordered">
-                        <thead>
-                            <tr>
-                                <th>All Module</th>
-                                <th>Temp/Humidity/Dew ID</th>
-                                <th>Hybrid Gluing ID</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for burnin in burnin_tests %}
-                            <tr>
-                                <td>{{ burnin.all_module }}</td>
-                                <td>{{ burnin.temp_humi_dew_id }}</td>
-                                <td>{{ burnin.hybri_gluing_id }}</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
         </div>
-    </div>
 
-    <script>
-        document.querySelectorAll('.tab-link').forEach(tab => {
-            tab.addEventListener('click', function() {
-                document.querySelectorAll('.tab-link').forEach(t => t.classList.remove('active'));
-                document.querySelectorAll('.tab-section').forEach(section => section.style.display = 'none');
+        <!-- BUTTONS (RIGHT COLUMN) -->
+        <div class="col-lg-3 col-md-3 d-flex flex-column align-items-start">
+            <h5 class="mb-2">Actions</h5>
 
-                document.getElementById(this.dataset.tab).style.display = 'block';
-                this.classList.add('active');
-            });
-        });
-    </script>
+            {# Edit – opens the generic table‑editor for this row #}
+            <a href="{{ url_for('show_database_table',
+                                table_name='BurninTestTable',
+                                invert=True,
+                                id=burnin.primary_id) }}"
+               class="btn btn-sm btn-primary action-btn"
+               title="Edit this Burn‑in record">
+                Edit
+            </a>
 
+            {# View – you can replace this with any custom view you need #}
+            <a href="{{ url_for('workflow_viewer_route',
+                                workflow_name='Burnin Test',
+                                id=burnin.primary_id) }}"
+               class="btn btn-sm btn-outline-secondary action-btn"
+               title="Open the record in the generic viewer">
+                View
+            </a>
+
+            {# Optional – a button to mark the test as completed (you can hook it to a route) #}
+            <button type="button"
+                    class="btn btn-sm btn-success action-btn mt-2"
+                    disabled
+                    title="Complete functionality can be added later">
+                Burn‑in Complete
+            </button>
+        </div>
+
+    </div>   {# end .burnin-row #}
+    {% else %}
+        <p class="text-muted">No Burn‑in records found.</p>
+    {% endfor %}
+
+</div>   {# end .container #}
 </body>
 </html>
 {% endblock %}

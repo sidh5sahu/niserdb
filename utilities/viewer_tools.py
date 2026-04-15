@@ -1588,6 +1588,81 @@ def get_module_final_data():
     return module_final_data
 
 
+def get_burnin_test_data():
+    """
+    Fetch Burn‑in Test records (BurninTestTable) and return a list of
+    dictionaries ready for the viewer.
+
+    The structure mirrors the other *get_* helpers (e.g. get_noise_test)
+    – we pull the core fields, join the DateTimeTable for timestamps,
+    turn the CSV‑style file list into a list of dicts, and expose the
+    ten module foreign‑keys (module1L … module5R) as plain integers.
+    """
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    cur = conn.cursor()
+    burnin = []
+
+    try:
+        cur.execute(
+            """
+            SELECT
+                b.id                AS primary_id,
+                b.run,
+                b.iteration_plan,
+                b.status,
+                b.files             AS test_files,
+                b.comment,
+                b.module_placement,
+                b.burnin_box_root_file,
+                b.power_supply_root_file,
+                b.tracker_root_file,
+                b.tracker_monitor_root_file,
+                b.iteration_list,
+                b.cycle_count,
+                b.dca_upload_flag,
+                b.dca_logfiles,
+                b.dca_comment,
+                b.station_id,
+                b.user_id,
+                COALESCE(d.working_datetime, 'N/A')          AS working_datetime,
+                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
+                b.module1L_id,
+                b.module2L_id,
+                b.module3L_id,
+                b.module4L_id,
+                b.module5L_id,
+                b.module1R_id,
+                b.module2R_id,
+                b.module3R_id,
+                b.module4R_id,
+                b.module5R_id
+            FROM BurninTestTable b
+            LEFT JOIN DateTimeTable d ON b.run_start_date_time_id = d.id
+            ORDER BY d.working_datetime DESC, b.id DESC
+            """
+        )
+        rows = cur.fetchall()
+        for r in rows:
+            row = dict(r)          # convert Row → dict
+
+            # Turn the comma‑separated file string into a list of dicts
+            row["all_files"] = process_uploaded_files(
+                row.get("test_files"), base_url="/download_burnin_file"
+            )
+
+            # Keep the root‑files as simple strings – the template already knows
+            # how to render them (it uses `burnin.tracker_monitor_root_file`,
+            # `tracker_root_file`, etc.).
+            burnin.append(row)
+
+    finally:
+        cur.close()
+        conn.close()
+
+    return burnin
+
+
 def get_sensor_process_summary(sensor_name):
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
