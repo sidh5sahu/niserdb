@@ -3106,28 +3106,28 @@ def module_pipeline():
         """
         SELECT DISTINCT hg.module_id, d.working_datetime
         FROM (
-            SELECT date_time_id, valid, module1L_id AS hg_id FROM BurninTestTable
+            SELECT run_stop_date_time_id, valid, module1L_id AS hg_id FROM BurninTestTable
             UNION ALL
-            SELECT date_time_id, valid, module2L_id AS hg_id FROM BurninTestTable
+            SELECT run_stop_date_time_id, valid, module2L_id AS hg_id FROM BurninTestTable
             UNION ALL
-            SELECT date_time_id, valid, module3L_id AS hg_id FROM BurninTestTable
+            SELECT run_stop_date_time_id, valid, module3L_id AS hg_id FROM BurninTestTable
             UNION ALL
-            SELECT date_time_id, valid, module4L_id AS hg_id FROM BurninTestTable
+            SELECT run_stop_date_time_id, valid, module4L_id AS hg_id FROM BurninTestTable
             UNION ALL
-            SELECT date_time_id, valid, module5L_id AS hg_id FROM BurninTestTable
+            SELECT run_stop_date_time_id, valid, module5L_id AS hg_id FROM BurninTestTable
             UNION ALL
-            SELECT date_time_id, valid, module1R_id AS hg_id FROM BurninTestTable
+            SELECT run_stop_date_time_id, valid, module1R_id AS hg_id FROM BurninTestTable
             UNION ALL
-            SELECT date_time_id, valid, module2R_id AS hg_id FROM BurninTestTable
+            SELECT run_stop_date_time_id, valid, module2R_id AS hg_id FROM BurninTestTable
             UNION ALL
-            SELECT date_time_id, valid, module3R_id AS hg_id FROM BurninTestTable
+            SELECT run_stop_date_time_id, valid, module3R_id AS hg_id FROM BurninTestTable
             UNION ALL
-            SELECT date_time_id, valid, module4R_id AS hg_id FROM BurninTestTable
+            SELECT run_stop_date_time_id, valid, module4R_id AS hg_id FROM BurninTestTable
             UNION ALL
-            SELECT date_time_id, valid, module5R_id AS hg_id FROM BurninTestTable
+            SELECT run_stop_date_time_id, valid, module5R_id AS hg_id FROM BurninTestTable
         ) slots
         JOIN HybridGluingTable hg ON hg.id = slots.hg_id
-        LEFT JOIN DateTimeTable d ON slots.date_time_id = d.id
+        LEFT JOIN DateTimeTable d ON slots.run_stop_date_time_id = d.id
         WHERE slots.hg_id IS NOT NULL
           AND slots.valid = 1
           AND hg.valid = 1
