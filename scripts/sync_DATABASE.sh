@@ -1,18 +1,21 @@
 #!/bin/bash
 set -e
 
+date
 # get base git directory
 usage() {
-    echo "Usage: $0 [--dry-run] [--delete] [--help] [--snapshots]"
+    echo "Usage: $0 [--dry-run] [--delete] [--help] [--snapshots [-n N]]"
     echo "  --dryRun dry run the sync process and print log"
     echo "  --delete deletes the local files that are not in backup"
     echo "  --snapshots fetch a specific snapshot from the backup server"
+    echo "  -n Nth number of snapshot to fetch"
     exit 1
 }
 
 DRY_RUN=false
 DELETE=false
 SNAPSHOTS=false
+NUMSNAPSHOT=0
 # parse command line arguments
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -27,6 +30,14 @@ while [[ $# -gt 0 ]]; do
         --snapshots)
             SNAPSHOTS=true
             shift
+            ;;
+        -n)
+            if [[ -z $2 || $2 == -* ]]; then
+                echo "Error: -n requires a numeric argument" >&2
+                usage
+            fi
+            NUMSNAPSHOT=$2
+            shift 2
             ;;
         --help)
             usage
@@ -46,8 +57,8 @@ fi
 
 #
 BACKUP_USER=dev
-BACKUP_SERVER=10.4.13.100
-BACKUP_SERVER_DIR=DATABASE
+BACKUP_SERVER=10.4.12.217
+BACKUP_SERVER_DIR=/tank/DATABASE
 # check if BACKUP_SERVER is reachable and exit if not
 if ! ping -c 1 ${BACKUP_SERVER} > /dev/null 2>&1; then
     echo "Backup server ${BACKUP_SERVER} is not reachable."
@@ -64,48 +75,76 @@ if [ ! -f "${SSHCERT}" ]; then
     exit 4
 fi
 
-RSYNCFLAGS="--recursive --times --verbose --human-readable --links --stats"
+RSYNCFLAGS=(--recursive
+	--times
+	--verbose
+	--human-readable
+	--links
+	--stats
+	--filter "P .zfs"
+	--exclude ".zfs")
 
 # if DRY_RUN
 if [ "${DRY_RUN}" = true ]; then
-    RSYNCFLAGS="${RSYNCFLAGS} --dry-run"
+    RSYNCFLAGS+=(--dry-run)
 fi
 
 # if DELETE
 if [ "${DELETE}" = true ]; then
-    RSYNCFLAGS="${RSYNCFLAGS} --delete"
+    RSYNCFLAGS+=(--delete)
 fi
 
 if [ "${SNAPSHOTS}" = true ]; then
     # print directories with ssh
-    SNAPSHOTS_DIRS=$(ssh -o StrictHostKeyChecking=no -i ${SSHCERT} ${BACKUP_USER}@${BACKUP_SERVER} "ls -d snapshots/*/")
+    echo ssh -o StrictHostKeyChecking=no -i ${SSHCERT} ${BACKUP_USER}@${BACKUP_SERVER} "ls -d /tank/DATABASE/.zfs/snapshot/*/"
+    SNAPSHOTS_DIRS=$(ssh -o StrictHostKeyChecking=no -i ${SSHCERT} ${BACKUP_USER}@${BACKUP_SERVER} "ls -d /tank/DATABASE/.zfs/snapshot/*/")
 
     # Counter for numbering directories
     i=1
-
-    # Print directories with numbers
-    echo "Available snapshots:"
     for dir in $SNAPSHOTS_DIRS; do
-        echo "$i) $dir"
         DIRS_ARRAY[$i]=$dir
         ((i++))
     done
 
-    # Ask user to choose a number
-    read -p "From which snapshot you want to restore? Enter number: " number
+    if [ "${NUMSNAPSHOT}" -eq 0 ]; then
+
+        # Print directories with numbers
+        echo "Available snapshots:"
+        j=1
+        for dir in $SNAPSHOTS_DIRS; do
+            echo "$j) $dir"
+            ((j++))
+        done
+
+        # Ask user to choose a number
+        read -p "From which snapshot you want to restore? Enter number: " number
+    elif [ "${NUMSNAPSHOT}" -lt 0 ]; then
+        echo "Invalid snapshot number! Must be greater than 0"
+        exit 5
+    else
+        number=${NUMSNAPSHOT}
+    fi
 
     # Validate input
     if [[ -n "${DIRS_ARRAY[$number]}" ]]; then
         BACKUP_SERVER_DIR="${DIRS_ARRAY[$number]}"
-        echo "You selected: ${BACKUP_SERVER_DIR}"
+        echo "Selecting snapshot: ${BACKUP_SERVER_DIR}"
     else
         echo "Invalid number!"
-        exit 5
+        exit 6
     fi
 fi
 
-#echo rsync ${RSYNCFLAGS} -e '"ssh -o StrictHostKeyChecking=no -i ${SSHCERT}"' ${BACKUP_USER}@${BACKUP_SERVER}:${BACKUP_SERVER_DIR}/ ${DATABASE_DIR}
-rsync ${RSYNCFLAGS} -e "ssh -o StrictHostKeyChecking=no -i ${SSHCERT}" ${BACKUP_USER}@${BACKUP_SERVER}:${BACKUP_SERVER_DIR}/ ${DATABASE_DIR}
+printf 'rsync'
+printf ' %q' "${RSYNCFLAGS[@]}"
+printf ' %q' -e "ssh -o StrictHostKeyChecking=no -i ${SSHCERT}"
+printf ' %q' "${BACKUP_USER}@${BACKUP_SERVER}:${BACKUP_SERVER_DIR}/"
+printf ' %q' "${DATABASE_DIR}"
+printf '\n'
+rsync "${RSYNCFLAGS[@]}" \
+  -e "ssh -o StrictHostKeyChecking=no -i ${SSHCERT}" \
+  ${BACKUP_USER}@${BACKUP_SERVER}:${BACKUP_SERVER_DIR}/ \
+  ${DATABASE_DIR}
 
 # if not DRY-RUN
 if [ "${DRY_RUN}" = false ]; then
