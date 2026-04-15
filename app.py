@@ -2046,7 +2046,7 @@ def burnin_test_stop(run_id, run_number):
     if form.validate_on_submit():
         data_dict = burnin_test_stop_form_dict(form)
 
-        data_dict["files"] = earlier_files + "," + data_dict["files"]
+        data_dict["files"] = (earlier_files or "") + "," + (data_dict["files"] or "")
         # remove starting or trailing comma
         data_dict["files"] = data_dict["files"].strip(",")
 
@@ -2118,7 +2118,7 @@ def edit_entry(workflow_name, entry_id):
 
             new_files = save_multi_files(form.file.data, sub_directory)
 
-            entry.files = new_files + "," + entry.files.strip()
+            entry.files = (new_files or "") + "," + (entry.files or "")
             entry.files = entry.files.strip(",")
 
         db.session.commit()
