@@ -51,6 +51,7 @@ SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER = (
 NOISE_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/noise_test_resources/"
 WIRE_BONDING_UPLOAD_FOLDER = "DATABASE/UPLOADS/wire_bonding_resources"
 PULL_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/pull_test_resources/"
+BURNIN_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/burnin_test_resources/"
 
 DB_PATH = "DATABASE/DB/nisers.db"
 
@@ -1590,13 +1591,7 @@ def get_module_final_data():
 
 def get_burnin_test_data():
     """
-    Fetch Burn‑in Test records (BurninTestTable) and return a list of
-    dictionaries ready for the viewer.
-
-    The structure mirrors the other *get_* helpers (e.g. get_noise_test)
-    – we pull the core fields, join the DateTimeTable for timestamps,
-    turn the CSV‑style file list into a list of dicts, and expose the
-    ten burn-in module slots as full module names from HybridGluingTable.
+    Fetch Burn‑in Test data from BurninTestTable, join it with relevant tables, and return it as a list of dictionaries.
     """
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -1664,10 +1659,9 @@ def get_burnin_test_data():
         )
         rows = cur.fetchall()
         for r in rows:
-            row = dict(r)          # convert Row → dict
+            row = dict(r)
+            
 
-            # Normalize SQLite boolean-ish values so the template branches
-            # reliably render uploaded vs pending states.
             for key in (
                 "module1L_dca_upload_flag",
                 "module2L_dca_upload_flag",
@@ -1698,6 +1692,17 @@ def get_burnin_test_data():
 
     return burnin
 
+def download_burnin_file(filename):
+    """
+    Route to download files from the Burn‑in Test upload folder.
+    """
+    file_path = os.path.join(BURNIN_TEST_UPLOAD_FOLDER, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            BURNIN_TEST_UPLOAD_FOLDER, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404
 
 def get_sensor_process_summary(sensor_name):
     conn = sqlite3.connect(DB_PATH)
