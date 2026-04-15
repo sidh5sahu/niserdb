@@ -48,49 +48,6 @@
         {{ ckeditor.load() }}
         {{ ckeditor.config(name='comment') }}
 
-        {# Custom layout for Burnin Test: show meta fields then 5 left + 5 right module selects #}
-        {% if process_name == 'Burnin Test' %}
-        <form method="POST" novalidate enctype="multipart/form-data">
-          {{ form.hidden_tag() }}
-
-          <div class="mb-3">{{ form.run_start_date_time.label }}{{ form.run_start_date_time(class="form-control") }}</div>
-          <div class="mb-3">{{ form.station_id.label }}{{ form.station_id(class="form-control") }}</div>
-          <div class="mb-3">{{ form.run.label }}{{ form.run(class="form-control") }}</div>
-          <div class="mb-3">{{ form.iteration_plan.label }}{{ form.iteration_plan(class="form-control") }}</div>
-
-          <div class="row">
-            <div class="col-md-6">
-              <div class="card p-3 mb-3">
-                <h5 class="text-center">Left Modules</h5>
-                <div class="mb-2">{{ form.module1L_id(class="form-control") }}</div>
-                <div class="mb-2">{{ form.module2L_id(class="form-control") }}</div>
-                <div class="mb-2">{{ form.module3L_id(class="form-control") }}</div>
-                <div class="mb-2">{{ form.module4L_id(class="form-control") }}</div>
-                <div class="mb-2">{{ form.module5L_id(class="form-control") }}</div>
-              </div>
-            </div>
-
-            <div class="col-md-6">
-              <div class="card p-3 mb-3">
-                <h5 class="text-center">Right Modules</h5>
-                <div class="mb-2">{{ form.module1R_id(class="form-control") }}</div>
-                <div class="mb-2">{{ form.module2R_id(class="form-control") }}</div>
-                <div class="mb-2">{{ form.module3R_id(class="form-control") }}</div>
-                <div class="mb-2">{{ form.module4R_id(class="form-control") }}</div>
-                <div class="mb-2">{{ form.module5R_id(class="form-control") }}</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="mb-3">{{ form.files.label }}{{ form.files() }}</div>
-
-          <div class="mb-3">{{ form.comment.label }}{{ form.comment(class="form-control") }}</div>
-
-          <div class="text-center">{{ form.submit(class="btn btn-primary") }}</div>
-        </form>
-        {% else %}
-          {{ render_form(form, novalidate=True, button_map={"submit": "primary"}) }}
-        {% endif %}
       </div>
     </div>
   </div>

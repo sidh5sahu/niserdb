@@ -1999,6 +1999,20 @@ def add_data():
                 url_for("workflow_viewer_route", workflow_name="Burnin Test")
             )
 
+        select2_fields = [
+            name for name, field in form._fields.items()
+            if field.type == "SelectField"
+        ]
+
+        return render_template(
+            "burnin_test_start.html",               # <-- burnin TEMPLATE
+            form=form,
+            process_name=workflow_name,
+            breadcrumbs=breadcrumbs,
+            select2_fields=select2_fields,
+            getattr=getattr,
+        )
+
     select2_fields = [
         name for name, field in form._fields.items() if field.type == "SelectField"
     ]
