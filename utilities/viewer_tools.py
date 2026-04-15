@@ -1632,8 +1632,9 @@ def get_burnin_test_data():
                 b.module5R_dca_upload_flag,
                 b.station_id,
                 b.user_id,
-                COALESCE(d.working_datetime, 'N/A')          AS working_datetime,
-                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
+                COALESCE(ds.working_datetime, 'N/A')          AS run_start_date_time,
+                COALESCE(ds.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
+                COALESCE(de.working_datetime, '')             AS run_stop_date_time,
                 hg1l.module_id AS module1L_id,
                 hg2l.module_id AS module2L_id,
                 hg3l.module_id AS module3L_id,
@@ -1645,7 +1646,8 @@ def get_burnin_test_data():
                 hg4r.module_id AS module4R_id,
                 hg5r.module_id AS module5R_id
             FROM BurninTestTable b
-            LEFT JOIN DateTimeTable d ON b.run_start_date_time_id = d.id
+            LEFT JOIN DateTimeTable ds ON b.run_start_date_time_id = ds.id
+            LEFT JOIN DateTimeTable de ON b.run_stop_date_time_id = de.id
             LEFT JOIN HybridGluingTable hg1l ON b.module1L_id = hg1l.id
             LEFT JOIN HybridGluingTable hg2l ON b.module2L_id = hg2l.id
             LEFT JOIN HybridGluingTable hg3l ON b.module3L_id = hg3l.id
@@ -1656,12 +1658,28 @@ def get_burnin_test_data():
             LEFT JOIN HybridGluingTable hg3r ON b.module3R_id = hg3r.id
             LEFT JOIN HybridGluingTable hg4r ON b.module4R_id = hg4r.id
             LEFT JOIN HybridGluingTable hg5r ON b.module5R_id = hg5r.id
-            ORDER BY d.working_datetime DESC, b.id DESC
+            ORDER BY ds.working_datetime DESC, b.id DESC
             """
         )
         rows = cur.fetchall()
         for r in rows:
             row = dict(r)          # convert Row → dict
+
+            # Normalize SQLite boolean-ish values so the template branches
+            # reliably render uploaded vs pending states.
+            for key in (
+                "module1L_dca_upload_flag",
+                "module2L_dca_upload_flag",
+                "module3L_dca_upload_flag",
+                "module4L_dca_upload_flag",
+                "module5L_dca_upload_flag",
+                "module1R_dca_upload_flag",
+                "module2R_dca_upload_flag",
+                "module3R_dca_upload_flag",
+                "module4R_dca_upload_flag",
+                "module5R_dca_upload_flag",
+            ):
+                row[key] = bool(row.get(key))
 
             # Turn the comma‑separated file string into a list of dicts
             row["all_files"] = process_uploaded_files(
