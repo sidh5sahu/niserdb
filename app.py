@@ -2069,7 +2069,7 @@ def burnin_test_stop(primary_id, run_number):
         logger_add(f"Burnin Complete Data: {data_dict}")
 
         save_burnin_test_stop_data(data_dict)
-        return redirect(url_for("work_flow"))
+        return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
 
     # render the template – on GET the form already contains the old comment
     return render_template(
