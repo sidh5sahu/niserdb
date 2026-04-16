@@ -201,7 +201,14 @@
                                                    data-entry-id="{{ burnin.primary_id }}"
                                                    {% if burnin.module1L_dca_upload_flag %}checked{% endif %}
                                                    {% if not burnin_stopped or not burnin.module1L_id or burnin.module1L_dca_upload_flag %}disabled{% endif %}>
-                                            <span class="burnin-module-name {% if not burnin.module1L_id %}empty{% endif %}">{{ burnin.module1L_id or 'Empty slot' }}</span>
+                                            {% if burnin.module1L_id %}
+                                            <a href="{{ url_for('module_summary', module_id=burnin.module1L_id) }}"
+                                               class="burnin-module-name text-black text-decoration-underline">
+                                                {{ burnin.module1L_id }}
+                                            </a>
+                                            {% else %}
+                                            <span class="burnin-module-name empty">Empty slot</span>
+                                            {% endif %}
                                         </div>
                                     </td>
                                     <td>
@@ -214,7 +221,14 @@
                                                    data-entry-id="{{ burnin.primary_id }}"
                                                    {% if burnin.module1R_dca_upload_flag %}checked{% endif %}
                                                    {% if not burnin_stopped or not burnin.module1R_id or burnin.module1R_dca_upload_flag %}disabled{% endif %}>
-                                            <span class="burnin-module-name {% if not burnin.module1R_id %}empty{% endif %}">{{ burnin.module1R_id or 'Empty slot' }}</span>
+                                            {% if burnin.module1R_id %}
+                                            <a href="{{ url_for('module_summary', module_id=burnin.module1R_id) }}"
+                                               class="burnin-module-name text-black text-decoration-underline">
+                                                {{ burnin.module1R_id }}
+                                            </a>
+                                            {% else %}
+                                            <span class="burnin-module-name empty">Empty slot</span>
+                                            {% endif %}
                                         </div>
                                     </td>
                                 </tr>
@@ -230,7 +244,14 @@
                                                    data-entry-id="{{ burnin.primary_id }}"
                                                    {% if burnin.module2L_dca_upload_flag %}checked{% endif %}
                                                    {% if not burnin_stopped or not burnin.module2L_id or burnin.module2L_dca_upload_flag %}disabled{% endif %}>
-                                            <span class="burnin-module-name {% if not burnin.module2L_id %}empty{% endif %}">{{ burnin.module2L_id or 'Empty slot' }}</span>
+                                            {% if burnin.module2L_id %}
+                                            <a href="{{ url_for('module_summary', module_id=burnin.module2L_id) }}"
+                                               class="burnin-module-name text-black text-decoration-underline">
+                                                {{ burnin.module2L_id }}
+                                            </a>
+                                            {% else %}
+                                            <span class="burnin-module-name empty">Empty slot</span>
+                                            {% endif %}
                                         </div>
                                     </td>
                                     <td>
@@ -243,7 +264,14 @@
                                                    data-entry-id="{{ burnin.primary_id }}"
                                                    {% if burnin.module2R_dca_upload_flag %}checked{% endif %}
                                                    {% if not burnin_stopped or not burnin.module2R_id or burnin.module2R_dca_upload_flag %}disabled{% endif %}>
-                                            <span class="burnin-module-name {% if not burnin.module2R_id %}empty{% endif %}">{{ burnin.module2R_id or 'Empty slot' }}</span>
+                                            {% if burnin.module2R_id %}
+                                            <a href="{{ url_for('module_summary', module_id=burnin.module2R_id) }}"
+                                               class="burnin-module-name text-black text-decoration-underline">
+                                                {{ burnin.module2R_id }}
+                                            </a>
+                                            {% else %}
+                                            <span class="burnin-module-name empty">Empty slot</span>
+                                            {% endif %}
                                         </div>
                                     </td>
                                 </tr>
@@ -259,7 +287,14 @@
                                                    data-entry-id="{{ burnin.primary_id }}"
                                                    {% if burnin.module3L_dca_upload_flag %}checked{% endif %}
                                                    {% if not burnin_stopped or not burnin.module3L_id or burnin.module3L_dca_upload_flag %}disabled{% endif %}>
-                                            <span class="burnin-module-name {% if not burnin.module3L_id %}empty{% endif %}">{{ burnin.module3L_id or 'Empty slot' }}</span>
+                                            {% if burnin.module3L_id %}
+                                            <a href="{{ url_for('module_summary', module_id=burnin.module3L_id) }}"
+                                               class="burnin-module-name text-black text-decoration-underline">
+                                                {{ burnin.module3L_id }}
+                                            </a>
+                                            {% else %}
+                                            <span class="burnin-module-name empty">Empty slot</span>
+                                            {% endif %}
                                         </div>
                                     </td>
                                     <td>
@@ -272,7 +307,14 @@
                                                    data-entry-id="{{ burnin.primary_id }}"
                                                    {% if burnin.module3R_dca_upload_flag %}checked{% endif %}
                                                    {% if not burnin_stopped or not burnin.module3R_id or burnin.module3R_dca_upload_flag %}disabled{% endif %}>
-                                            <span class="burnin-module-name {% if not burnin.module3R_id %}empty{% endif %}">{{ burnin.module3R_id or 'Empty slot' }}</span>
+                                            {% if burnin.module3R_id %}
+                                            <a href="{{ url_for('module_summary', module_id=burnin.module3R_id) }}"
+                                               class="burnin-module-name text-black text-decoration-underline">
+                                                {{ burnin.module3R_id }}
+                                            </a>
+                                            {% else %}
+                                            <span class="burnin-module-name empty">Empty slot</span>
+                                            {% endif %}
                                         </div>
                                     </td>
                                 </tr>
@@ -288,7 +330,14 @@
                                                    data-entry-id="{{ burnin.primary_id }}"
                                                    {% if burnin.module4L_dca_upload_flag %}checked{% endif %}
                                                    {% if not burnin_stopped or not burnin.module4L_id or burnin.module4L_dca_upload_flag %}disabled{% endif %}>
-                                            <span class="burnin-module-name {% if not burnin.module4L_id %}empty{% endif %}">{{ burnin.module4L_id or 'Empty slot' }}</span>
+                                            {% if burnin.module4L_id %}
+                                            <a href="{{ url_for('module_summary', module_id=burnin.module4L_id) }}"
+                                               class="burnin-module-name text-black text-decoration-underline">
+                                                {{ burnin.module4L_id }}
+                                            </a>
+                                            {% else %}
+                                            <span class="burnin-module-name empty">Empty slot</span>
+                                            {% endif %}
                                         </div>
                                     </td>
                                     <td>
@@ -301,7 +350,14 @@
                                                    data-entry-id="{{ burnin.primary_id }}"
                                                    {% if burnin.module4R_dca_upload_flag %}checked{% endif %}
                                                    {% if not burnin_stopped or not burnin.module4R_id or burnin.module4R_dca_upload_flag %}disabled{% endif %}>
-                                            <span class="burnin-module-name {% if not burnin.module4R_id %}empty{% endif %}">{{ burnin.module4R_id or 'Empty slot' }}</span>
+                                            {% if burnin.module4R_id %}
+                                            <a href="{{ url_for('module_summary', module_id=burnin.module4R_id) }}"
+                                               class="burnin-module-name text-black text-decoration-underline">
+                                                {{ burnin.module4R_id }}
+                                            </a>
+                                            {% else %}
+                                            <span class="burnin-module-name empty">Empty slot</span>
+                                            {% endif %}
                                         </div>
                                     </td>
                                 </tr>
@@ -317,7 +373,14 @@
                                                    data-entry-id="{{ burnin.primary_id }}"
                                                    {% if burnin.module5L_dca_upload_flag %}checked{% endif %}
                                                    {% if not burnin_stopped or not burnin.module5L_id or burnin.module5L_dca_upload_flag %}disabled{% endif %}>
-                                            <span class="burnin-module-name {% if not burnin.module5L_id %}empty{% endif %}">{{ burnin.module5L_id or 'Empty slot' }}</span>
+                                            {% if burnin.module5L_id %}
+                                            <a href="{{ url_for('module_summary', module_id=burnin.module5L_id) }}"
+                                               class="burnin-module-name text-black text-decoration-underline">
+                                                {{ burnin.module5L_id }}
+                                            </a>
+                                            {% else %}
+                                            <span class="burnin-module-name empty">Empty slot</span>
+                                            {% endif %}
                                         </div>
                                     </td>
                                     <td>
@@ -330,7 +393,14 @@
                                                    data-entry-id="{{ burnin.primary_id }}"
                                                    {% if burnin.module5R_dca_upload_flag %}checked{% endif %}
                                                    {% if not burnin_stopped or not burnin.module5R_id or burnin.module5R_dca_upload_flag %}disabled{% endif %}>
-                                            <span class="burnin-module-name {% if not burnin.module5R_id %}empty{% endif %}">{{ burnin.module5R_id or 'Empty slot' }}</span>
+                                            {% if burnin.module5R_id %}
+                                            <a href="{{ url_for('module_summary', module_id=burnin.module5R_id) }}"
+                                               class="burnin-module-name text-black text-decoration-underline">
+                                                {{ burnin.module5R_id }}
+                                            </a>
+                                            {% else %}
+                                            <span class="burnin-module-name empty">Empty slot</span>
+                                            {% endif %}
                                         </div>
                                     </td>
                                 </tr>
@@ -358,61 +428,16 @@
 
                         <div class="tile-content burnin-bottom-tile">
                             <h4>Files</h4>
+                            {% set named_files = [
+                                {'label': 'Iteration List', 'url': url_for('download_file', folder_name='burnin', filename=burnin.iteration_list) if burnin.iteration_list else None, 'name': burnin.iteration_list},
+                                {'label': 'Placement', 'url': url_for('download_file', folder_name='burnin', filename=burnin.module_placement) if burnin.module_placement else None, 'name': burnin.module_placement},
+                                {'label': 'Burn-in Box Root File', 'url': url_for('download_file', folder_name='burnin', filename=burnin.burnin_box_root_file) if burnin.burnin_box_root_file else None, 'name': burnin.burnin_box_root_file},
+                                {'label': 'Power Supply Root File', 'url': url_for('download_file', folder_name='burnin', filename=burnin.power_supply_root_file) if burnin.power_supply_root_file else None, 'name': burnin.power_supply_root_file},
+                                {'label': 'Tracker Root File', 'url': url_for('download_file', folder_name='burnin', filename=burnin.tracker_root_file) if burnin.tracker_root_file else None, 'name': burnin.tracker_root_file},
+                                {'label': 'Tracker Monitor Root File', 'url': url_for('download_file', folder_name='burnin', filename=burnin.tracker_monitor_root_file) if burnin.tracker_monitor_root_file else None, 'name': burnin.tracker_monitor_root_file},
+                            ] %}
                             <div class="mb-3">
-                                <div class="burnin-file-row">
-                                    <strong>Iteration List:</strong>
-                                    {% if burnin.iteration_list %}
-                                        {% set iteration_files = [{'url': url_for('download_file', folder_name='burnin', filename=burnin.iteration_list), 'name': burnin.iteration_list, 'mime': 'application/json'}] %}
-                                        {{ file_utils.render_files(iteration_files) }}
-                                    {% else %}
-                                        <span class="text-light-gray">No file</span>
-                                    {% endif %}
-                                </div>
-                                <div class="burnin-file-row">
-                                    <strong>Placement:</strong>
-                                    {% if burnin.module_placement %}
-                                        {% set placement_files = [{'url': url_for('download_file', folder_name='burnin', filename=burnin.module_placement), 'name': burnin.module_placement, 'mime': 'application/json'}] %}
-                                        {{ file_utils.render_files(placement_files) }}
-                                    {% else %}
-                                        <span class="text-light-gray">No file</span>
-                                    {% endif %}
-                                </div>
-                                <div class="burnin-file-row">
-                                    <strong>Burn-in Box Root File:</strong>
-                                    {% if burnin.burnin_box_root_file %}
-                                        {% set burnin_box_files = [{'url': url_for('download_file', folder_name='burnin', filename=burnin.burnin_box_root_file), 'name': burnin.burnin_box_root_file, 'mime': 'application/octet-stream'}] %}
-                                        {{ file_utils.render_files(burnin_box_files) }}
-                                    {% else %}
-                                        <span class="text-light-gray">No file</span>
-                                    {% endif %}
-                                </div>
-                                <div class="burnin-file-row">
-                                    <strong>Power Supply Root File:</strong>
-                                    {% if burnin.power_supply_root_file %}
-                                        {% set power_supply_files = [{'url': url_for('download_file', folder_name='burnin', filename=burnin.power_supply_root_file), 'name': burnin.power_supply_root_file, 'mime': 'application/octet-stream'}] %}
-                                        {{ file_utils.render_files(power_supply_files) }}
-                                    {% else %}
-                                        <span class="text-light-gray">No file</span>
-                                    {% endif %}
-                                </div>
-                                <div class="burnin-file-row">
-                                    <strong>Tracker Root File:</strong>
-                                    {% if burnin.tracker_root_file %}
-                                        {% set tracker_root_files = [{'url': url_for('download_file', folder_name='burnin', filename=burnin.tracker_root_file), 'name': burnin.tracker_root_file, 'mime': 'application/octet-stream'}] %}
-                                        {{ file_utils.render_files(tracker_root_files) }}
-                                    {% else %}
-                                        <span class="text-light-gray">No file</span>
-                                    {% endif %}
-                                </div>
-                                <div class="burnin-file-row">
-                                    <strong>Tracker Monitor Root File:</strong>
-                                    {% if burnin.tracker_monitor_root_file %}
-                                        {% set tracker_monitor_files = [{'url': url_for('download_file', folder_name='burnin', filename=burnin.tracker_monitor_root_file), 'name': burnin.tracker_monitor_root_file, 'mime': 'application/octet-stream'}] %}
-                                        {{ file_utils.render_files(tracker_monitor_files) }}
-                                    {% else %}
-                                        <span class="text-light-gray">No file</span>
-                                    {% endif %}
-                                </div>
+                                {{ file_utils.render_named_files(named_files) }}
                             </div>
 
                             <div class="mb-3">

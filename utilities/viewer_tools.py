@@ -2503,6 +2503,22 @@ def get_module_process_summary(module_id):
                     SELECT id FROM HybridGluingTable WHERE module_id = ? AND valid = 1
                 )
             """,
+            "Burnin Test": """
+                SELECT bt.id,
+                       d.working_datetime
+                FROM BurninTestTable bt
+                LEFT JOIN DateTimeTable d ON bt.run_stop_date_time_id = d.id
+                WHERE bt.valid = 1
+                  AND ? IN (
+                      SELECT hg.module_id
+                      FROM HybridGluingTable hg
+                      WHERE hg.valid = 1
+                        AND hg.id IN (
+                            bt.module1L_id, bt.module2L_id, bt.module3L_id, bt.module4L_id, bt.module5L_id,
+                            bt.module1R_id, bt.module2R_id, bt.module3R_id, bt.module4R_id, bt.module5R_id
+                        )
+                  )
+            """,
             "Module Final": """
                 SELECT mf.id, d.working_datetime
                 FROM ModuleFinalTable mf
