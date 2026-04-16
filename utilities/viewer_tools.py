@@ -1628,6 +1628,8 @@ def get_burnin_test_data():
                 b.station_id,
                 b.run_start_user_id,
                 b.run_stop_user_id,
+                COALESCE(us.username, 'Unknown User')          AS run_start_user,
+                COALESCE(ue.username, 'Unknown User')          AS run_stop_user,
                 COALESCE(ds.working_datetime, 'N/A')          AS run_start_date_time,
                 COALESCE(ds.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
                 COALESCE(de.working_datetime, '')             AS run_stop_date_time,
@@ -1644,6 +1646,8 @@ def get_burnin_test_data():
             FROM BurninTestTable b
             LEFT JOIN DateTimeTable ds ON b.run_start_date_time_id = ds.id
             LEFT JOIN DateTimeTable de ON b.run_stop_date_time_id = de.id
+            LEFT JOIN UserTable us ON b.run_start_user_id = us.id
+            LEFT JOIN UserTable ue ON b.run_stop_user_id = ue.id
             LEFT JOIN HybridGluingTable hg1l ON b.module1L_id = hg1l.id
             LEFT JOIN HybridGluingTable hg2l ON b.module2L_id = hg2l.id
             LEFT JOIN HybridGluingTable hg3l ON b.module3L_id = hg3l.id

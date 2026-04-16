@@ -589,7 +589,7 @@ def material_receiver_category_route(category):
     )
 
 
-@app.route("/jsroot/<folder>/<filename>")
+@app.route("/jsroot/<folder>/<path:filename>")
 @login_required
 def jsroot(folder, filename):
     title = os.path.basename(filename)
@@ -2781,6 +2781,13 @@ def mark_uploaded_burnin_module(entry_id, slot):
         flash(f"Burn-in entry with ID {entry_id} not found.", "danger")
         return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
 
+    if getattr(entry, field_name):
+        flash(f"DCA already marked uploaded for {slot} in burn-in entry {entry_id}.", "info")
+        next_url = request.form.get("next")
+        if next_url:
+            return redirect(next_url)
+        return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
+
     update_record(BurninTestTable, entry_id, field_name, True)
     save_elog_to_db(
         date_time_id=save_datetime_to_db(datetime.datetime.now()),
@@ -2790,6 +2797,66 @@ def mark_uploaded_burnin_module(entry_id, slot):
         table_rows=entry_id,
     )
     flash(f"DCA marked uploaded for {slot} in burn-in entry {entry_id}.", "success")
+
+    next_url = request.form.get("next")
+    if next_url:
+        return redirect(next_url)
+
+    return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
+
+
+@app.route("/mark_uploaded_burnin_all_modules/<int:entry_id>", methods=["POST"])
+@login_required
+def mark_uploaded_burnin_all_modules(entry_id):
+    valid_slots = {
+        "module1L": "module1L_dca_upload_flag",
+        "module2L": "module2L_dca_upload_flag",
+        "module3L": "module3L_dca_upload_flag",
+        "module4L": "module4L_dca_upload_flag",
+        "module5L": "module5L_dca_upload_flag",
+        "module1R": "module1R_dca_upload_flag",
+        "module2R": "module2R_dca_upload_flag",
+        "module3R": "module3R_dca_upload_flag",
+        "module4R": "module4R_dca_upload_flag",
+        "module5R": "module5R_dca_upload_flag",
+    }
+
+    entry = db.session.get(BurninTestTable, entry_id)
+    if not entry:
+        flash(f"Burn-in entry with ID {entry_id} not found.", "danger")
+        return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
+
+    if not entry.run_stop_date_time_id:
+        flash("Burn-in must be stopped before marking DCA uploaded.", "warning")
+        next_url = request.form.get("next")
+        if next_url:
+            return redirect(next_url)
+        return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
+
+    selected_slots = request.form.getlist("selected_slots")
+    selected_fields = [
+        valid_slots[slot] for slot in selected_slots if slot in valid_slots
+    ]
+
+    if not selected_fields:
+        flash("Select at least one burn-in slot to mark DCA uploaded.", "warning")
+        next_url = request.form.get("next")
+        if next_url:
+            return redirect(next_url)
+        return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
+
+    for field_name in selected_fields:
+        update_record(BurninTestTable, entry_id, field_name, True)
+
+    save_elog_to_db(
+        date_time_id=save_datetime_to_db(datetime.datetime.now()),
+        user_id=get_current_user_id(),
+        action=f"Marked DCA uploaded for burn-in slots: {', '.join(selected_slots) if selected_slots else 'all'}",
+        table_name=BurninTestTable.__tablename__,
+        table_rows=entry_id,
+    )
+    slot_count = len(selected_fields)
+    flash(f"DCA marked uploaded for {slot_count} burn-in slot(s) in entry {entry_id}.", "success")
 
     next_url = request.form.get("next")
     if next_url:

@@ -90,8 +90,10 @@ def save_datetime_to_db(working_datetime):
     new_record = DateTimeTable(working_datetime=working_datetime_value)
     try:
         db.session.add(new_record)
+        db.session.flush()
+        new_record_id = new_record.id
         db.session.commit()
-        return new_record.id
+        return new_record_id
     except Exception as e:
         db.session.rollback()
         raise e
@@ -125,8 +127,10 @@ def save_elog_to_db(
     )
     try:
         db.session.add(elog_record)
+        db.session.flush()
+        elog_record_id = elog_record.id
         db.session.commit()
-        return elog_record.id
+        return elog_record_id
     except Exception as e:
         db.session.rollback()
         raise e

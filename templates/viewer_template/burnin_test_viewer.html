@@ -12,11 +12,21 @@
     <style>
         .burnin-slot-table {
             margin-top: 8px;
+            width: 100%;
         }
 
         .burnin-slot-table th,
         .burnin-slot-table td {
             text-align: left;
+            vertical-align: middle;
+            padding: 6px 12px 6px 0;
+        }
+
+        .burnin-slot-label {
+            width: 84px;
+            white-space: nowrap;
+            font-weight: 700;
+            vertical-align: middle;
         }
 
         .burnin-file-row {
@@ -28,32 +38,95 @@
         }
 
         .burnin-module-cell {
+            display: grid;
+            grid-template-columns: 28px minmax(0, 1fr);
+            align-items: center;
+            gap: 10px;
+            min-height: 36px;
+        }
+
+        .burnin-bulk-controls {
             display: flex;
             align-items: center;
-            justify-content: space-between;
             gap: 8px;
+            margin-bottom: 10px;
         }
 
-        .burnin-dca-flag {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            padding: 2px 6px;
-            border-radius: 999px;
-            font-size: 0.72rem;
-            line-height: 1;
-            white-space: nowrap;
-            text-decoration: none;
+        .burnin-select-box {
+            margin: 0;
         }
 
-        .burnin-dca-flag.uploaded {
-            background: #eef2f7;
-            color: #6c757d;
+        .burnin-slot-checkbox:disabled:checked {
+            accent-color: #8f98a3;
         }
 
-        .burnin-dca-flag.pending {
-            background: #e7f1ff;
-            color: #0d6efd;
+        .burnin-slot-checkbox {
+            margin: 0;
+        }
+
+        .burnin-module-name {
+            min-width: 0;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .burnin-module-name.empty {
+            color: #8a8f98;
+            font-weight: 500;
+        }
+
+        .burnin-entry {
+            grid-template-columns: minmax(0, 1fr) 210px;
+            grid-template-areas:
+                "top actions"
+                "bottom actions";
+            align-items: start;
+        }
+
+        .burnin-top-section {
+            grid-area: top;
+        }
+
+        .burnin-bottom-grid {
+            grid-area: bottom;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 10px;
+        }
+
+        .burnin-bottom-tile {
+            padding-top: 4px;
+        }
+
+        .burnin-actions {
+            grid-area: actions;
+            padding-top: 90px;
+        }
+
+        .burnin-actions .btn-info:disabled,
+        .burnin-actions .btn-info.disabled {
+            background-color: #6c757d;
+            border-color: #6c757d;
+            color: #fff;
+            opacity: 1;
+        }
+
+        @media (max-width: 1100px) {
+            .burnin-entry {
+                grid-template-columns: 1fr;
+                grid-template-areas:
+                    "top"
+                    "bottom"
+                    "actions";
+            }
+
+            .burnin-bottom-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .burnin-actions {
+                padding-top: 0;
+            }
         }
     </style>
 </head>
@@ -75,207 +148,240 @@
             {{ file_utils.render_pagination(pagination) }}
             <div class="tile-container">
                 {% for burnin in burnin_tests %}
-                <div class="tile">
-                    <div class="tile-content">
+                {% set burnin_stopped = burnin.run_stop_date_time %}
+                {% set bulk_slots_remaining = (
+                    (burnin.module1L_id and not burnin.module1L_dca_upload_flag) or
+                    (burnin.module1R_id and not burnin.module1R_dca_upload_flag) or
+                    (burnin.module2L_id and not burnin.module2L_dca_upload_flag) or
+                    (burnin.module2R_id and not burnin.module2R_dca_upload_flag) or
+                    (burnin.module3L_id and not burnin.module3L_dca_upload_flag) or
+                    (burnin.module3R_id and not burnin.module3R_dca_upload_flag) or
+                    (burnin.module4L_id and not burnin.module4L_dca_upload_flag) or
+                    (burnin.module4R_id and not burnin.module4R_dca_upload_flag) or
+                    (burnin.module5L_id and not burnin.module5L_dca_upload_flag) or
+                    (burnin.module5R_id and not burnin.module5R_dca_upload_flag)
+                ) %}
+                <div class="tile burnin-entry">
+                    <form method="POST"
+                          action="{{ url_for('mark_uploaded_burnin_all_modules', entry_id=burnin.primary_id) }}"
+                          id="burnin-bulk-form-{{ burnin.primary_id }}">
+                        <input type="hidden" name="next" value="{{ request.full_path }}">
+                    </form>
+                    <div class="tile-content burnin-top-section">
 
                         <h4>{% if burnin.run %}<a href="http://10.4.11.79/Run_{{ burnin.run }}" target="_blank">Run {{ burnin.run }}</a>{% endif %}</h4>
+                        <div class="burnin-bulk-controls">
+                            <input type="checkbox"
+                                   class="form-check-input burnin-select-all"
+                                   id="burnin-select-all-{{ burnin.primary_id }}"
+                                   data-entry-id="{{ burnin.primary_id }}"
+                                   {% if not burnin_stopped or not bulk_slots_remaining %}disabled{% endif %}>
+                            <label class="form-check-label" for="burnin-select-all-{{ burnin.primary_id }}">
+                                Select all
+                            </label>
+                        </div>
                         <table class="burnin-slot-table">
                             <thead>
                                 <tr>
+                                    <th class="burnin-slot-label">Slot</th>
                                     <th>Left</th>
                                     <th>Right</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr>
-                                    <td class="{% if not burnin.module1L_id %}text-light-gray{% endif %}">
+                                    <td class="burnin-slot-label">Slot 1</td>
+                                    <td>
                                         <div class="burnin-module-cell">
-                                            <span>{{ burnin.module1L_id or '---' }}</span>
-                                            {% if burnin.module1L_id %}
-                                            <a href="{{ url_for('mark_uploaded_burnin_module', entry_id=burnin.primary_id, slot='module1L') }}"
-                                               class="burnin-dca-flag {% if burnin.module1L_dca_upload_flag %}uploaded{% else %}pending{% endif %}">
-                                                <i class="bi bi-cloud-upload"></i> DCA
-                                            </a>
-                                            {% else %}
-                                            <span class="burnin-dca-flag pending">
-                                                <i class="bi bi-cloud-upload"></i> DCA
-                                            </span>
-                                            {% endif %}
+                                            <input type="checkbox"
+                                                   class="form-check-input burnin-slot-checkbox"
+                                                   name="selected_slots"
+                                                   value="module1L"
+                                                   form="burnin-bulk-form-{{ burnin.primary_id }}"
+                                                   data-entry-id="{{ burnin.primary_id }}"
+                                                   {% if burnin.module1L_dca_upload_flag %}checked{% endif %}
+                                                   {% if not burnin_stopped or not burnin.module1L_id or burnin.module1L_dca_upload_flag %}disabled{% endif %}>
+                                            <span class="burnin-module-name {% if not burnin.module1L_id %}empty{% endif %}">{{ burnin.module1L_id or 'Empty slot' }}</span>
                                         </div>
                                     </td>
-                                    <td class="{% if not burnin.module1R_id %}text-light-gray{% endif %}">
-                                        <div class="burnin-module-cell">
-                                            <span>{{ burnin.module1R_id or '---' }}</span>
-                                            {% if burnin.module1R_id %}
-                                            <a href="{{ url_for('mark_uploaded_burnin_module', entry_id=burnin.primary_id, slot='module1R') }}"
-                                               class="burnin-dca-flag {% if burnin.module1R_dca_upload_flag %}uploaded{% else %}pending{% endif %}">
-                                                <i class="bi bi-cloud-upload"></i> DCA
-                                            </a>
-                                            {% else %}
-                                            <span class="burnin-dca-flag pending">
-                                                <i class="bi bi-cloud-upload"></i> DCA
-                                            </span>
-                                            {% endif %}
+                                    <td>
+                                        <div class="burnin-module-cell {% if not burnin.module1R_id %}empty{% endif %}">
+                                            <input type="checkbox"
+                                                   class="form-check-input burnin-slot-checkbox"
+                                                   name="selected_slots"
+                                                   value="module1R"
+                                                   form="burnin-bulk-form-{{ burnin.primary_id }}"
+                                                   data-entry-id="{{ burnin.primary_id }}"
+                                                   {% if burnin.module1R_dca_upload_flag %}checked{% endif %}
+                                                   {% if not burnin_stopped or not burnin.module1R_id or burnin.module1R_dca_upload_flag %}disabled{% endif %}>
+                                            <span class="burnin-module-name {% if not burnin.module1R_id %}empty{% endif %}">{{ burnin.module1R_id or 'Empty slot' }}</span>
                                         </div>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td class="{% if not burnin.module2L_id %}text-light-gray{% endif %}">
+                                    <td class="burnin-slot-label">Slot 2</td>
+                                    <td>
                                         <div class="burnin-module-cell">
-                                            <span>{{ burnin.module2L_id or '---' }}</span>
-                                            {% if burnin.module2L_id %}
-                                            <a href="{{ url_for('module_summary', module_id=burnin.module2L_id) }}"
-                                               class="burnin-dca-flag {% if burnin.module2L_dca_upload_flag %}uploaded{% else %}pending{% endif %}">
-                                                <i class="bi bi-cloud-upload"></i> DCA
-                                            </a>
-                                            {% else %}
-                                            <span class="burnin-dca-flag pending">
-                                                <i class="bi bi-cloud-upload"></i> DCA
-                                            </span>
-                                            {% endif %}
+                                            <input type="checkbox"
+                                                   class="form-check-input burnin-slot-checkbox"
+                                                   name="selected_slots"
+                                                   value="module2L"
+                                                   form="burnin-bulk-form-{{ burnin.primary_id }}"
+                                                   data-entry-id="{{ burnin.primary_id }}"
+                                                   {% if burnin.module2L_dca_upload_flag %}checked{% endif %}
+                                                   {% if not burnin_stopped or not burnin.module2L_id or burnin.module2L_dca_upload_flag %}disabled{% endif %}>
+                                            <span class="burnin-module-name {% if not burnin.module2L_id %}empty{% endif %}">{{ burnin.module2L_id or 'Empty slot' }}</span>
                                         </div>
                                     </td>
-                                    <td class="{% if not burnin.module2R_id %}text-light-gray{% endif %}">
-                                        <div class="burnin-module-cell">
-                                            <span>{{ burnin.module2R_id or '---' }}</span>
-                                            {% if burnin.module2R_id %}
-                                            <a href="{{ url_for('module_summary', module_id=burnin.module2R_id) }}"
-                                               class="burnin-dca-flag {% if burnin.module2R_dca_upload_flag %}uploaded{% else %}pending{% endif %}">
-                                                <i class="bi bi-cloud-upload"></i> DCA
-                                            </a>
-                                            {% else %}
-                                            <span class="burnin-dca-flag pending">
-                                                <i class="bi bi-cloud-upload"></i> DCA
-                                            </span>
-                                            {% endif %}
+                                    <td>
+                                        <div class="burnin-module-cell {% if not burnin.module2R_id %}empty{% endif %}">
+                                            <input type="checkbox"
+                                                   class="form-check-input burnin-slot-checkbox"
+                                                   name="selected_slots"
+                                                   value="module2R"
+                                                   form="burnin-bulk-form-{{ burnin.primary_id }}"
+                                                   data-entry-id="{{ burnin.primary_id }}"
+                                                   {% if burnin.module2R_dca_upload_flag %}checked{% endif %}
+                                                   {% if not burnin_stopped or not burnin.module2R_id or burnin.module2R_dca_upload_flag %}disabled{% endif %}>
+                                            <span class="burnin-module-name {% if not burnin.module2R_id %}empty{% endif %}">{{ burnin.module2R_id or 'Empty slot' }}</span>
                                         </div>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td class="{% if not burnin.module3L_id %}text-light-gray{% endif %}">
+                                    <td class="burnin-slot-label">Slot 3</td>
+                                    <td>
                                         <div class="burnin-module-cell">
-                                            <span>{{ burnin.module3L_id or '---' }}</span>
-                                            {% if burnin.module3L_id %}
-                                            <a href="{{ url_for('module_summary', module_id=burnin.module3L_id) }}"
-                                               class="burnin-dca-flag {% if burnin.module3L_dca_upload_flag %}uploaded{% else %}pending{% endif %}">
-                                                <i class="bi bi-cloud-upload"></i> DCA
-                                            </a>
-                                            {% else %}
-                                            <span class="burnin-dca-flag pending">
-                                                <i class="bi bi-cloud-upload"></i> DCA
-                                            </span>
-                                            {% endif %}
+                                            <input type="checkbox"
+                                                   class="form-check-input burnin-slot-checkbox"
+                                                   name="selected_slots"
+                                                   value="module3L"
+                                                   form="burnin-bulk-form-{{ burnin.primary_id }}"
+                                                   data-entry-id="{{ burnin.primary_id }}"
+                                                   {% if burnin.module3L_dca_upload_flag %}checked{% endif %}
+                                                   {% if not burnin_stopped or not burnin.module3L_id or burnin.module3L_dca_upload_flag %}disabled{% endif %}>
+                                            <span class="burnin-module-name {% if not burnin.module3L_id %}empty{% endif %}">{{ burnin.module3L_id or 'Empty slot' }}</span>
                                         </div>
                                     </td>
-                                    <td class="{% if not burnin.module3R_id %}text-light-gray{% endif %}">
-                                        <div class="burnin-module-cell">
-                                            <span>{{ burnin.module3R_id or '---' }}</span>
-                                            {% if burnin.module3R_id %}
-                                            <a href="{{ url_for('module_summary', module_id=burnin.module3R_id) }}"
-                                               class="burnin-dca-flag {% if burnin.module3R_dca_upload_flag %}uploaded{% else %}pending{% endif %}">
-                                                <i class="bi bi-cloud-upload"></i> DCA
-                                            </a>
-                                            {% else %}
-                                            <span class="burnin-dca-flag pending">
-                                                <i class="bi bi-cloud-upload"></i> DCA
-                                            </span>
-                                            {% endif %}
+                                    <td>
+                                        <div class="burnin-module-cell {% if not burnin.module3R_id %}empty{% endif %}">
+                                            <input type="checkbox"
+                                                   class="form-check-input burnin-slot-checkbox"
+                                                   name="selected_slots"
+                                                   value="module3R"
+                                                   form="burnin-bulk-form-{{ burnin.primary_id }}"
+                                                   data-entry-id="{{ burnin.primary_id }}"
+                                                   {% if burnin.module3R_dca_upload_flag %}checked{% endif %}
+                                                   {% if not burnin_stopped or not burnin.module3R_id or burnin.module3R_dca_upload_flag %}disabled{% endif %}>
+                                            <span class="burnin-module-name {% if not burnin.module3R_id %}empty{% endif %}">{{ burnin.module3R_id or 'Empty slot' }}</span>
                                         </div>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td class="{% if not burnin.module4L_id %}text-light-gray{% endif %}">
+                                    <td class="burnin-slot-label">Slot 4</td>
+                                    <td>
                                         <div class="burnin-module-cell">
-                                            <span>{{ burnin.module4L_id or '---' }}</span>
-                                            {% if burnin.module4L_id %}
-                                            <a href="{{ url_for('module_summary', module_id=burnin.module4L_id) }}"
-                                               class="burnin-dca-flag {% if burnin.module4L_dca_upload_flag %}uploaded{% else %}pending{% endif %}">
-                                                <i class="bi bi-cloud-upload"></i> DCA
-                                            </a>
-                                            {% else %}
-                                            <span class="burnin-dca-flag pending">
-                                                <i class="bi bi-cloud-upload"></i> DCA
-                                            </span>
-                                            {% endif %}
+                                            <input type="checkbox"
+                                                   class="form-check-input burnin-slot-checkbox"
+                                                   name="selected_slots"
+                                                   value="module4L"
+                                                   form="burnin-bulk-form-{{ burnin.primary_id }}"
+                                                   data-entry-id="{{ burnin.primary_id }}"
+                                                   {% if burnin.module4L_dca_upload_flag %}checked{% endif %}
+                                                   {% if not burnin_stopped or not burnin.module4L_id or burnin.module4L_dca_upload_flag %}disabled{% endif %}>
+                                            <span class="burnin-module-name {% if not burnin.module4L_id %}empty{% endif %}">{{ burnin.module4L_id or 'Empty slot' }}</span>
                                         </div>
                                     </td>
-                                    <td class="{% if not burnin.module4R_id %}text-light-gray{% endif %}">
-                                        <div class="burnin-module-cell">
-                                            <span>{{ burnin.module4R_id or '---' }}</span>
-                                            {% if burnin.module4R_id %}
-                                            <a href="{{ url_for('module_summary', module_id=burnin.module4R_id) }}"
-                                               class="burnin-dca-flag {% if burnin.module4R_dca_upload_flag %}uploaded{% else %}pending{% endif %}">
-                                                <i class="bi bi-cloud-upload"></i> DCA
-                                            </a>
-                                            {% else %}
-                                            <span class="burnin-dca-flag pending">
-                                                <i class="bi bi-cloud-upload"></i> DCA
-                                            </span>
-                                            {% endif %}
+                                    <td>
+                                        <div class="burnin-module-cell {% if not burnin.module4R_id %}empty{% endif %}">
+                                            <input type="checkbox"
+                                                   class="form-check-input burnin-slot-checkbox"
+                                                   name="selected_slots"
+                                                   value="module4R"
+                                                   form="burnin-bulk-form-{{ burnin.primary_id }}"
+                                                   data-entry-id="{{ burnin.primary_id }}"
+                                                   {% if burnin.module4R_dca_upload_flag %}checked{% endif %}
+                                                   {% if not burnin_stopped or not burnin.module4R_id or burnin.module4R_dca_upload_flag %}disabled{% endif %}>
+                                            <span class="burnin-module-name {% if not burnin.module4R_id %}empty{% endif %}">{{ burnin.module4R_id or 'Empty slot' }}</span>
                                         </div>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td class="{% if not burnin.module5L_id %}text-light-gray{% endif %}">
+                                    <td class="burnin-slot-label">Slot 5</td>
+                                    <td>
                                         <div class="burnin-module-cell">
-                                            <span>{{ burnin.module5L_id or '---' }}</span>
-                                            {% if burnin.module5L_id %}
-                                            <a href="{{ url_for('module_summary', module_id=burnin.module5L_id) }}"
-                                               class="burnin-dca-flag {% if burnin.module5L_dca_upload_flag %}uploaded{% else %}pending{% endif %}">
-                                                <i class="bi bi-cloud-upload"></i> DCA
-                                            </a>
-                                            {% else %}
-                                            <span class="burnin-dca-flag pending">
-                                                <i class="bi bi-cloud-upload"></i> DCA
-                                            </span>
-                                            {% endif %}
+                                            <input type="checkbox"
+                                                   class="form-check-input burnin-slot-checkbox"
+                                                   name="selected_slots"
+                                                   value="module5L"
+                                                   form="burnin-bulk-form-{{ burnin.primary_id }}"
+                                                   data-entry-id="{{ burnin.primary_id }}"
+                                                   {% if burnin.module5L_dca_upload_flag %}checked{% endif %}
+                                                   {% if not burnin_stopped or not burnin.module5L_id or burnin.module5L_dca_upload_flag %}disabled{% endif %}>
+                                            <span class="burnin-module-name {% if not burnin.module5L_id %}empty{% endif %}">{{ burnin.module5L_id or 'Empty slot' }}</span>
                                         </div>
                                     </td>
-                                    <td class="{% if not burnin.module5R_id %}text-light-gray{% endif %}">
-                                        <div class="burnin-module-cell">
-                                            <span>{{ burnin.module5R_id or '---' }}</span>
-                                            {% if burnin.module5R_id %}
-                                            <a href="{{ url_for('module_summary', module_id=burnin.module5R_id) }}"
-                                               class="burnin-dca-flag {% if burnin.module5R_dca_upload_flag %}uploaded{% else %}pending{% endif %}">
-                                                <i class="bi bi-cloud-upload"></i> DCA
-                                            </a>
-                                            {% else %}
-                                            <span class="burnin-dca-flag pending">
-                                                <i class="bi bi-cloud-upload"></i> DCA
-                                            </span>
-                                            {% endif %}
+                                    <td>
+                                        <div class="burnin-module-cell {% if not burnin.module5R_id %}empty{% endif %}">
+                                            <input type="checkbox"
+                                                   class="form-check-input burnin-slot-checkbox"
+                                                   name="selected_slots"
+                                                   value="module5R"
+                                                   form="burnin-bulk-form-{{ burnin.primary_id }}"
+                                                   data-entry-id="{{ burnin.primary_id }}"
+                                                   {% if burnin.module5R_dca_upload_flag %}checked{% endif %}
+                                                   {% if not burnin_stopped or not burnin.module5R_id or burnin.module5R_dca_upload_flag %}disabled{% endif %}>
+                                            <span class="burnin-module-name {% if not burnin.module5R_id %}empty{% endif %}">{{ burnin.module5R_id or 'Empty slot' }}</span>
                                         </div>
                                     </td>
                                 </tr>
                             </tbody>
                         </table>
-
-                        <p><strong>ID:</strong> {{  burnin.primary_id }}</p>
-                        <p><strong>Run Start Date-Time:</strong> {{ burnin.run_start_date_time[:16] if burnin.run_start_date_time and burnin.run_start_date_time != 'N/A' else burnin.run_start_date_time }}</p>
-                        <p><strong>Run Started by:</strong> {{  burnin.run_start_user }}</p>
-                        <p><strong>Iteration Plan:</strong> {{  burnin.iteration_plan }}</p>
-                        <p><strong>Status:</strong> {{  burnin.run_status }}</p>
-                        <p><strong>Cycle Count:</strong> {{  burnin.cycle_count }}</p>
-                        <p><strong>Comment:</strong>
-                        <span class="{% if not burnin.comment %}text-light-gray{% endif %}" style="white-space: pre-wrap"
-                            >{{ burnin.comment.strip() if burnin.comment else "No Comment" }}
-                        </span>
-                        </p>
-
                     </div>
 
-                    <div class="tile-content">
-                        <h4>Files</h4>
-                        <div class="mb-3">
-                        <p><strong>Iteration List:</strong> {{  burnin.iteration_list }}</p>
-                        <p><strong>Placement:</strong> {{  burnin.module_placement }}</p>
-                            <div>
+                    <div class="burnin-bottom-grid">
+                        <div class="tile-content burnin-bottom-tile">
+                            <h4>Details</h4>
+                            <p><strong>ID:</strong> {{  burnin.primary_id }}</p>
+                            <p><strong>Run Start Date-Time:</strong> {{ burnin.run_start_date_time[:16] if burnin.run_start_date_time and burnin.run_start_date_time != 'N/A' else burnin.run_start_date_time }}</p>
+                            <p><strong>Run Stop Date-Time:</strong> {{ burnin.run_stop_date_time[:16] if burnin.run_stop_date_time and burnin.run_stop_date_time != 'N/A' else burnin.run_stop_date_time }}</p>
+                            <p><strong>Run Started by:</strong> {{ burnin.run_start_user }}</p>
+                            <p><strong>Run Stopped by:</strong> {{ burnin.run_stop_user }}</p>
+                            <p><strong>Iteration Plan:</strong> {{  burnin.iteration_plan }}</p>
+                            <p><strong>Status:</strong> {{  burnin.run_status }}</p>
+                            <p><strong>Cycle Count:</strong> {{  burnin.cycle_count }}</p>
+                            <p><strong>Comment:</strong>
+                            <span class="{% if not burnin.comment %}text-light-gray{% endif %}" style="white-space: pre-wrap"
+                                >{{ burnin.comment.strip() if burnin.comment else "No Comment" }}
+                            </span>
+                            </p>
+                        </div>
+
+                        <div class="tile-content burnin-bottom-tile">
+                            <h4>Files</h4>
+                            <div class="mb-3">
+                                <div class="burnin-file-row">
+                                    <strong>Iteration List:</strong>
+                                    {% if burnin.iteration_list %}
+                                        {% set iteration_files = [{'url': url_for('download_file', folder_name='burnin', filename=burnin.iteration_list), 'name': burnin.iteration_list, 'mime': 'application/json'}] %}
+                                        {{ file_utils.render_files(iteration_files) }}
+                                    {% else %}
+                                        <span class="text-light-gray">No file</span>
+                                    {% endif %}
+                                </div>
+                                <div class="burnin-file-row">
+                                    <strong>Placement:</strong>
+                                    {% if burnin.module_placement %}
+                                        {% set placement_files = [{'url': url_for('download_file', folder_name='burnin', filename=burnin.module_placement), 'name': burnin.module_placement, 'mime': 'application/json'}] %}
+                                        {{ file_utils.render_files(placement_files) }}
+                                    {% else %}
+                                        <span class="text-light-gray">No file</span>
+                                    {% endif %}
+                                </div>
                                 <div class="burnin-file-row">
                                     <strong>Burn-in Box Root File:</strong>
                                     {% if burnin.burnin_box_root_file %}
-                                        <a href="{{ url_for('download_burnin_file', filename=burnin.burnin_box_root_file) }}" target="_blank">
-                                            {{ burnin.burnin_box_root_file }}
-                                        </a>
+                                        {% set burnin_box_files = [{'url': url_for('download_file', folder_name='burnin', filename=burnin.burnin_box_root_file), 'name': burnin.burnin_box_root_file, 'mime': 'application/octet-stream'}] %}
+                                        {{ file_utils.render_files(burnin_box_files) }}
                                     {% else %}
                                         <span class="text-light-gray">No file</span>
                                     {% endif %}
@@ -283,9 +389,8 @@
                                 <div class="burnin-file-row">
                                     <strong>Power Supply Root File:</strong>
                                     {% if burnin.power_supply_root_file %}
-                                        <a href="{{ url_for('download_burnin_file', filename=burnin.power_supply_root_file) }}" target="_blank">
-                                            {{ burnin.power_supply_root_file }}
-                                        </a>
+                                        {% set power_supply_files = [{'url': url_for('download_file', folder_name='burnin', filename=burnin.power_supply_root_file), 'name': burnin.power_supply_root_file, 'mime': 'application/octet-stream'}] %}
+                                        {{ file_utils.render_files(power_supply_files) }}
                                     {% else %}
                                         <span class="text-light-gray">No file</span>
                                     {% endif %}
@@ -293,9 +398,8 @@
                                 <div class="burnin-file-row">
                                     <strong>Tracker Root File:</strong>
                                     {% if burnin.tracker_root_file %}
-                                        <a href="{{ url_for('download_burnin_file', filename=burnin.tracker_root_file) }}" target="_blank">
-                                            {{ burnin.tracker_root_file }}
-                                        </a>
+                                        {% set tracker_root_files = [{'url': url_for('download_file', folder_name='burnin', filename=burnin.tracker_root_file), 'name': burnin.tracker_root_file, 'mime': 'application/octet-stream'}] %}
+                                        {{ file_utils.render_files(tracker_root_files) }}
                                     {% else %}
                                         <span class="text-light-gray">No file</span>
                                     {% endif %}
@@ -303,39 +407,38 @@
                                 <div class="burnin-file-row">
                                     <strong>Tracker Monitor Root File:</strong>
                                     {% if burnin.tracker_monitor_root_file %}
-                                        <a href="{{ url_for('download_burnin_file', filename=burnin.tracker_monitor_root_file) }}" target="_blank">
-                                            {{ burnin.tracker_monitor_root_file }}
-                                        </a>
+                                        {% set tracker_monitor_files = [{'url': url_for('download_file', folder_name='burnin', filename=burnin.tracker_monitor_root_file), 'name': burnin.tracker_monitor_root_file, 'mime': 'application/octet-stream'}] %}
+                                        {{ file_utils.render_files(tracker_monitor_files) }}
                                     {% else %}
                                         <span class="text-light-gray">No file</span>
                                     {% endif %}
                                 </div>
                             </div>
-                        </div>
 
-                        <div class="mb-3">
-                            <strong>Other Files</strong>
-                            {% if burnin.all_files %}
-                            {{ file_utils.render_files(burnin.all_files) }}
-                            {% else %}
-                            <div class="text-light-gray">No file</div>
+                            <div class="mb-3">
+                                <strong>Other Files</strong>
+                                {% if burnin.all_files %}
+                                {{ file_utils.render_files(burnin.all_files) }}
+                                {% else %}
+                                <div class="text-light-gray">No file</div>
+                                {% endif %}
+                            </div>
+
+                            {% if burnin.dca_logfiles %}
+                            <div>
+                                <strong>DCA logs</strong>
+                                {% set dca_files = burnin.dca_logfiles.split(',') %}
+                                {% set dca_render = [] %}
+                                {% for f in dca_files %}
+                                    {% set _ = dca_render.append({'url': '/download_burnin_file/' + f|trim,'name': f|trim,'mime': 'application/octet-stream'}) %}
+                                {% endfor %}
+                                {{ file_utils.render_files(dca_render) }}
+                            </div>
                             {% endif %}
                         </div>
-
-                        {% if burnin.dca_logfiles %}
-                        <div>
-                            <strong>DCA logs</strong>
-                            {% set dca_files = burnin.dca_logfiles.split(',') %}
-                            {% set dca_render = [] %}
-                            {% for f in dca_files %}
-                                {% set _ = dca_render.append({'url': '/download_burnin_file/' + f|trim,'name': f|trim,'mime': 'application/octet-stream'}) %}
-                            {% endfor %}
-                            {{ file_utils.render_files(dca_render) }}
-                        </div>
-                        {% endif %}
                     </div>
 
-                    <div class="tile-content">
+                    <div class="tile-content burnin-actions">
                         <div class="button-column d-grid gap-2">
                             <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=burnin.primary_id) }}"
                                class="btn btn-primary w-100">
@@ -359,6 +462,12 @@
                                 Burnin Stop
                             </a>
                             {% endif %}
+                            <button type="submit"
+                                    form="burnin-bulk-form-{{ burnin.primary_id }}"
+                                    class="btn {% if bulk_slots_remaining %}btn-info{% else %}btn-secondary{% endif %} w-100"
+                                    {% if not burnin_stopped or not bulk_slots_remaining %}disabled{% endif %}>
+                                    Mark DCA Upload
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -370,6 +479,20 @@
         {% endif %}
     </div>
 </div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.burnin-select-all').forEach(function (toggle) {
+        toggle.addEventListener('change', function () {
+            const entryId = toggle.dataset.entryId;
+            document.querySelectorAll('.burnin-slot-checkbox[data-entry-id="' + entryId + '"]').forEach(function (box) {
+                if (!box.disabled) {
+                    box.checked = toggle.checked;
+                }
+            });
+        });
+    });
+});
+</script>
 </body>
 </html>
 {% endblock %}
