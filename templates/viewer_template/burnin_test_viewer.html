@@ -349,10 +349,16 @@
                                 <button type="submit" class="btn btn-danger w-100">Invalidate</button>
                             </form>
 
+                            {% if burnin.run_stop_date_time %}
+                            <button type="button" class="btn btn-success w-100" disabled>
+                                Burnin Stop
+                            </button>
+                            {% else %}
                             <a href="{{ url_for('burnin_test_stop', primary_id=burnin.primary_id, run_number=burnin.run) }}"
                                 class="btn btn-success w-100">
                                 Burnin Stop
                             </a>
+                            {% endif %}
                         </div>
                     </div>
                 </div>
