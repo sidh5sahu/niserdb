@@ -493,7 +493,6 @@
                         {% if ext in ['txt', 'csv', 'yaml', 'yml'] %}
                         <a onclick="fetchText('{{ f.url }}', '{{ f.label }}')"class="icon-button">📖 Preview</a>
                         {% elif ext == 'root' %}
-                            <strong>{{ f.name }}</strong>
                             <a href="/jsroot{{ f.url }}" target="_blank" class="icon-button">📖JSROOT</a>
                         {% endif %}
                     {% else %}

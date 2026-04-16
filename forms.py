@@ -532,15 +532,17 @@ class EditEntryForm(FlaskForm):
     file = MultipleFileField("Upload New File", validators=[Optional()])
     submit = SubmitField("Submit Update")
 
+
 # ------------------------------ Burn in Test Form (WorkFlow)------------------------------------->
 
-class BurnInTestForm(FlaskForm):
-    working_datetime = DateTimeLocalField(
-        "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
+
+class BurninTestStartForm(FlaskForm):
+    run_start_date_time = DateTimeLocalField(
+        "Run Start Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
     station_id = SelectField("Station ID", validators=[DataRequired()])
-    run = IntegerField("Run No", validators=[DataRequired()])
-    cycle_count = IntegerField("Cycles No", validators=[DataRequired()])
+    run = IntegerField("Run Number", validators=[DataRequired()])
+    iteration_plan = StringField("Iteration Plan", validators=[DataRequired()])
     module1L_id = SelectField("Module 1L")
     module2L_id = SelectField("Module 2L")
     module3L_id = SelectField("Module 3L")
@@ -551,11 +553,23 @@ class BurnInTestForm(FlaskForm):
     module3R_id = SelectField("Module 3R")
     module4R_id = SelectField("Module 4R")
     module5R_id = SelectField("Module 5R")
-    tracker_root_file = FileField("Upload Root File (Optional)")
-    burnin_box_root_file = FileField("Upload Burn-in Box Root File (Optional)")
-    power_supply_root_file = FileField("Upload Power Supply Root File (Optional)")
-    tracker_monitor_root_file = FileField("Upload Monitor Root File (Optional)")
-    files = MultipleFileField("Upload File (Optional)")
+    files = MultipleFileField("Upload Files (Optional): ")
+    comment = TextAreaField("Comments", validators=[Optional()])
+    submit = SubmitField("Save")
+    view = SubmitField("View")
+
+class BurninTestStopForm(FlaskForm):
+    run_stop_date_time = DateTimeLocalField(
+        "Run Stop Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
+    )
+    run = SelectField("Run Number", validators=[DataRequired()])
+    iteration_list = FileField("Iteration List Json", validators=[DataRequired()])
+    module_placement = FileField("Module Placement Json", validators=[DataRequired()])
+    burnin_box_root_file = FileField("Burninbox Root File", validators=[DataRequired()])
+    power_supply_root_file = FileField("Power Supply Root File (Optional)")
+    tracker_root_file = FileField("Tracker Root File (Optional)")
+    tracker_monitor_root_file = FileField("Tracker Monitor Root File (Optional)")
+    files = MultipleFileField("Upload Files (Optional): ")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
     view = SubmitField("View")

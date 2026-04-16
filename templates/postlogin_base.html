@@ -376,3 +376,84 @@
     updateTimer();
     setInterval(updateTimer, 1000);
 </script>
+
+<!-- tiny hidden template that will be cloned for each upload -->
+<template id="upload-progress-template">
+    <div class="upload-progress-wrapper" style="margin-top:1rem;">
+        <label>Uploading files:</label>
+        <progress value="0" max="100" style="width:100%;"></progress>
+        <span class="pct">0%</span>
+    </div>
+</template>
+
+<script>
+// after DOM is ready
+document.addEventListener('DOMContentLoaded', function () {
+
+    // Helper: inject a progress bar *right after* a form element
+    function attachProgressBar(form) {
+        // Clone the <template> content
+        const tmpl = document.getElementById('upload-progress-template');
+        const wrapper = tmpl.content.cloneNode(true).firstElementChild;
+        // Insert after the form
+        form.parentNode.insertBefore(wrapper, form.nextSibling);
+        return wrapper;
+    }
+
+    // every form that can upload files
+    const forms = document.querySelectorAll('form[enctype="multipart/form-data"]');
+
+    forms.forEach(function (form) {
+        // Give every form a deterministic id (needed for FormData & for debugging)
+        if (!form.id) {
+            form.id = 'upload-form-' + Math.random().toString(36).substr(2, 9);
+        }
+
+        // Attach the XHR‑based submit handler
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();                     // stop normal POST
+
+            const progressWrapper = attachProgressBar(form);
+            const progressBar    = progressWrapper.querySelector('progress');
+            const pctSpan        = progressWrapper.querySelector('.pct');
+
+            const fd = new FormData(form);          // includes CSRF token automatically
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', form.action, true);
+
+            // Upload progress events
+            xhr.upload.addEventListener('progress', function (ev) {
+                if (ev.lengthComputable) {
+                    const pct = Math.round((ev.loaded / ev.total) * 100);
+                    progressBar.value = pct;
+                    pctSpan.textContent = pct + '%';
+                }
+            });
+
+            // Completion handling
+            xhr.onload = function () {
+                // 5a – success (status 200‑299)
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    // Most Flask views redirect after a successful POST.
+                    // XHR follows redirects automatically, so we can just go to the final URL.
+                    window.location = xhr.responseURL;
+                } else {
+                    // Show a nice error message (you can replace with a toast, modal, etc.)
+                    alert('Upload failed (status ' + xhr.status + ')');
+                }
+                // Clean up the progress bar UI
+                progressWrapper.remove();
+            };
+
+            // 5b – network error
+            xhr.onerror = function () {
+                alert('Network error while uploading.');
+                progressWrapper.remove();
+            };
+
+            // Fire the request
+            xhr.send(fd);
+        });
+    });
+});
+</script>

@@ -51,6 +51,7 @@ SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER = (
 NOISE_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/noise_test_resources/"
 WIRE_BONDING_UPLOAD_FOLDER = "DATABASE/UPLOADS/wire_bonding_resources"
 PULL_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/pull_test_resources/"
+BURNIN_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/burnin_test_resources/"
 
 DB_PATH = "DATABASE/DB/nisers.db"
 
@@ -1588,6 +1589,125 @@ def get_module_final_data():
     return module_final_data
 
 
+def get_burnin_test_data():
+    """
+    Fetch Burn‑in Test data from BurninTestTable, join it with relevant tables, and return it as a list of dictionaries.
+    """
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    cur = conn.cursor()
+    burnin = []
+
+    try:
+        cur.execute(
+            """
+            SELECT
+                b.id                AS primary_id,
+                b.run,
+                b.iteration_plan,
+                b.run_status,
+                b.files             AS test_files,
+                b.comment,
+                b.module_placement,
+                b.burnin_box_root_file,
+                b.power_supply_root_file,
+                b.tracker_root_file,
+                b.tracker_monitor_root_file,
+                b.iteration_list,
+                b.cycle_count,
+                b.module1L_dca_upload_flag,
+                b.module2L_dca_upload_flag,
+                b.module3L_dca_upload_flag,
+                b.module4L_dca_upload_flag,
+                b.module5L_dca_upload_flag,
+                b.module1R_dca_upload_flag,
+                b.module2R_dca_upload_flag,
+                b.module3R_dca_upload_flag,
+                b.module4R_dca_upload_flag,
+                b.module5R_dca_upload_flag,
+                b.station_id,
+                b.run_start_user_id,
+                b.run_stop_user_id,
+                COALESCE(us.username, 'Unknown User')          AS run_start_user,
+                COALESCE(ue.username, 'Unknown User')          AS run_stop_user,
+                COALESCE(ds.working_datetime, 'N/A')          AS run_start_date_time,
+                COALESCE(ds.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
+                COALESCE(de.working_datetime, '')             AS run_stop_date_time,
+                hg1l.module_id AS module1L_id,
+                hg2l.module_id AS module2L_id,
+                hg3l.module_id AS module3L_id,
+                hg4l.module_id AS module4L_id,
+                hg5l.module_id AS module5L_id,
+                hg1r.module_id AS module1R_id,
+                hg2r.module_id AS module2R_id,
+                hg3r.module_id AS module3R_id,
+                hg4r.module_id AS module4R_id,
+                hg5r.module_id AS module5R_id
+            FROM BurninTestTable b
+            LEFT JOIN DateTimeTable ds ON b.run_start_date_time_id = ds.id
+            LEFT JOIN DateTimeTable de ON b.run_stop_date_time_id = de.id
+            LEFT JOIN UserTable us ON b.run_start_user_id = us.id
+            LEFT JOIN UserTable ue ON b.run_stop_user_id = ue.id
+            LEFT JOIN HybridGluingTable hg1l ON b.module1L_id = hg1l.id
+            LEFT JOIN HybridGluingTable hg2l ON b.module2L_id = hg2l.id
+            LEFT JOIN HybridGluingTable hg3l ON b.module3L_id = hg3l.id
+            LEFT JOIN HybridGluingTable hg4l ON b.module4L_id = hg4l.id
+            LEFT JOIN HybridGluingTable hg5l ON b.module5L_id = hg5l.id
+            LEFT JOIN HybridGluingTable hg1r ON b.module1R_id = hg1r.id
+            LEFT JOIN HybridGluingTable hg2r ON b.module2R_id = hg2r.id
+            LEFT JOIN HybridGluingTable hg3r ON b.module3R_id = hg3r.id
+            LEFT JOIN HybridGluingTable hg4r ON b.module4R_id = hg4r.id
+            LEFT JOIN HybridGluingTable hg5r ON b.module5R_id = hg5r.id
+            ORDER BY ds.working_datetime DESC, b.id DESC
+            """
+        )
+        rows = cur.fetchall()
+        for r in rows:
+            row = dict(r)
+            
+
+            for key in (
+                "module1L_dca_upload_flag",
+                "module2L_dca_upload_flag",
+                "module3L_dca_upload_flag",
+                "module4L_dca_upload_flag",
+                "module5L_dca_upload_flag",
+                "module1R_dca_upload_flag",
+                "module2R_dca_upload_flag",
+                "module3R_dca_upload_flag",
+                "module4R_dca_upload_flag",
+                "module5R_dca_upload_flag",
+            ):
+                row[key] = bool(row.get(key))
+
+            # Turn the comma‑separated file string into a list of dicts
+            row["all_files"] = process_uploaded_files(
+                row.get("test_files"), base_url="/download_burnin_file"
+            )
+
+            # Keep the root‑files as simple strings – the template already knows
+            # how to render them (it uses `burnin.tracker_monitor_root_file`,
+            # `tracker_root_file`, etc.).
+            burnin.append(row)
+
+    finally:
+        cur.close()
+        conn.close()
+
+    return burnin
+
+def download_burnin_file(filename):
+    """
+    Route to download files from the Burn‑in Test upload folder.
+    """
+    file_path = os.path.join(BURNIN_TEST_UPLOAD_FOLDER, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            BURNIN_TEST_UPLOAD_FOLDER, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404
+
 def get_sensor_process_summary(sensor_name):
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
@@ -2382,6 +2502,22 @@ def get_module_process_summary(module_id):
                 WHERE nt.hybrid_gluing_id = (
                     SELECT id FROM HybridGluingTable WHERE module_id = ? AND valid = 1
                 )
+            """,
+            "Burnin Test": """
+                SELECT bt.id,
+                       d.working_datetime
+                FROM BurninTestTable bt
+                LEFT JOIN DateTimeTable d ON bt.run_stop_date_time_id = d.id
+                WHERE bt.valid = 1
+                  AND ? IN (
+                      SELECT hg.module_id
+                      FROM HybridGluingTable hg
+                      WHERE hg.valid = 1
+                        AND hg.id IN (
+                            bt.module1L_id, bt.module2L_id, bt.module3L_id, bt.module4L_id, bt.module5L_id,
+                            bt.module1R_id, bt.module2R_id, bt.module3R_id, bt.module4R_id, bt.module5R_id
+                        )
+                  )
             """,
             "Module Final": """
                 SELECT mf.id, d.working_datetime

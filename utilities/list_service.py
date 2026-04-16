@@ -38,7 +38,6 @@ def get_station_info():
     ]
     return [("", "---")] + sort_by_alphabetical_order(formatted_stations)
 
-
 def get_field_values_with_constraint(model, field_name, constraint, sort=True):
     try:
         # Get the primary key field name dynamically

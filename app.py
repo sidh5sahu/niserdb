@@ -60,7 +60,8 @@ from forms import (
     ModuleFinalForm,
     ModuleAdditionalCommentForm,
     EditEntryForm,
-    BurnInTestForm,
+    BurninTestStartForm,
+    BurninTestStopForm,
 )
 from database_tables import (
     db,
@@ -136,7 +137,8 @@ from utilities.create_dict_using_forms import (
     get_noise_test_Gipht_form_data,
     get_module_final_form_data,
     get_module_additional_comment_form_data,
-    burnin_form_dict,
+    burnin_test_start_form_dict,
+    burnin_test_stop_form_dict,
 )
 from utilities.save_dict_to_db import (
     update_record,
@@ -165,7 +167,8 @@ from utilities.save_dict_to_db import (
     save_module_additional_comment_data,
     save_station_to_db,
     save_material_receiving_data_to_db,
-    save_burnin_test_data,
+    save_burnin_test_start_data,
+    save_burnin_test_stop_data,
 )
 from utilities.list_service import (
     filter_tuple_list,
@@ -447,8 +450,9 @@ def login():
                 return redirect(next_destination)
 
             else:
-                logger_add(message=f"{username}: password did not match",
-                           level="WARNING")
+                logger_add(
+                    message=f"{username}: password did not match", level="WARNING"
+                )
         else:
             logger_add(message=f"{username}: user not found", level="WARNING")
 
@@ -585,7 +589,7 @@ def material_receiver_category_route(category):
     )
 
 
-@app.route("/jsroot/<folder>/<filename>")
+@app.route("/jsroot/<folder>/<path:filename>")
 @login_required
 def jsroot(folder, filename):
     title = os.path.basename(filename)
@@ -601,7 +605,7 @@ from werkzeug.utils import safe_join
 
 
 # when you click on the modules in the homepage this method is called and modules.html is rendered
-@app.route("/download_<folder_name>_file/<filename>")
+@app.route("/download_<folder_name>_file/<path:filename>")
 def download_file(folder_name, filename):
     """
     Generic route to download files from various upload folders.
@@ -620,6 +624,7 @@ def download_file(folder_name, filename):
         "sensor_hv_tail_bonding": SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER,
         "sensor_hv_tail_encapsulation": SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER,
         "noise_test": NOISE_TEST_UPLOAD_FOLDER,
+        "burnin": BURNIN_TEST_UPLOAD_FOLDER,
         "pull_test": PULL_TEST_UPLOAD_FOLDER,
         "wire_bonding": WIRE_BONDING_UPLOAD_FOLDER,
         "module_encapsulation": MODULE_ENCAPSULATION_UPLOAD_FOLDER,
@@ -663,6 +668,7 @@ SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER = (
 NOISE_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/noise_test_resources/"
 PULL_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/pull_test_resources/"
 WIRE_BONDING_UPLOAD_FOLDER = "DATABASE/UPLOADS/wire_bonding_resources"
+BURNIN_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/burnin_test_resources/"
 
 DCA_LOGS_SENSOR_IV = "DATABASE/UPLOADS/dca_logs/sensor_iv/"
 DCA_LOGS_SENSOR_GLUING = "DATABASE/UPLOADS/dca_logs/sensor_gluing/"
@@ -1053,17 +1059,22 @@ def add_data():
         # uniqueness validation)
         # -----------------------------------------------------------------
         valid_sensor_ids = [
-            s.sensor_id for s in db.session.query(SensorTable).filter_by(valid=True).all()
+            s.sensor_id
+            for s in db.session.query(SensorTable).filter_by(valid=True).all()
         ]
         valid_glue_ids = [
-            g.glue_batch_id for g in db.session.query(GlueTable).filter_by(valid=True).all()
+            g.glue_batch_id
+            for g in db.session.query(GlueTable).filter_by(valid=True).all()
         ]
         valid_bond_wire_ids = [
-            b.spool_id for b in db.session.query(BondWireTable).filter_by(valid=True).all()
+            b.spool_id
+            for b in db.session.query(BondWireTable).filter_by(valid=True).all()
         ]
         valid_wedge_tool_ids = [
             w.wedge_tool_id
-            for w in db.session.query(WireBonderWedgeToolTable).filter_by(valid=True).all()
+            for w in db.session.query(WireBonderWedgeToolTable)
+            .filter_by(valid=True)
+            .all()
         ]
         valid_feh_ids = [
             f.feh_id for f in db.session.query(FEHTable).filter_by(valid=True).all()
@@ -1083,7 +1094,8 @@ def add_data():
             j.name for j in db.session.query(JigTable).filter_by(valid=True).all()
         ]
         valid_kapton_ids = [
-            k.kapton_id for k in db.session.query(KaptonStripsTable).filter_by(valid=True).all()
+            k.kapton_id
+            for k in db.session.query(KaptonStripsTable).filter_by(valid=True).all()
         ]
         valid_vtrx_ids = [
             v.vtrx_id for v in db.session.query(VTRxTable).filter_by(valid=True).all()
@@ -1140,10 +1152,12 @@ def add_data():
                     valid_ground_balancer_ids=valid_ground_balancer_ids,
                     valid_module_carrier_ids=valid_module_carrier_ids,
                     breadcrumbs=breadcrumbs,
-                    station_names=filter_tuple_list(get_station_info(), "assembly_table")
+                    station_names=filter_tuple_list(
+                        get_station_info(), "assembly_table"
+                    )
                     + filter_tuple_list(get_station_info(), "no_station")[1:],
                     error_message=str(err),
-                    form_data=request.form,          # keep what the user typed
+                    form_data=request.form,  # keep what the user typed
                 )
         else:
             # GET – first time the page is shown
@@ -1721,15 +1735,17 @@ def add_data():
     elif workflow_name == "Module Encapsulation Glue Height Test":
         form = ModuleEncapsulationGlueHeightTestForm()
         module_encapsulation_id = get_field_values_with_foreign_id(
-            ModuleEncapsulationTable, "hybrid_gluing_id", "module_id", sort=False # from module encapsulation table, get module id from hybrid_gluging foreign table
+            ModuleEncapsulationTable,
+            "hybrid_gluing_id",
+            "module_id",
+            sort=False,  # from module encapsulation table, get module id from hybrid_gluging foreign table
         )
         module_encapsulation_side = get_field_values_with_id(
             ModuleEncapsulationTable, "encapsulation_side", sort=False
         )
-        bottom_module_encapsulation_id = [
-                ("", "") ] + [
-            (y[0], x[1])    # encapsulation id and module id
-            for (x,y) in zip(module_encapsulation_id, module_encapsulation_side)
+        bottom_module_encapsulation_id = [("", "")] + [
+            (y[0], x[1])  # encapsulation id and module id
+            for (x, y) in zip(module_encapsulation_id, module_encapsulation_side)
             if y[1] == "Bottom"
         ]
         module_encapsulation_wbe_completed_id = get_field_array(
@@ -1968,7 +1984,7 @@ def add_data():
             )
 
     elif workflow_name == "Burnin Test":
-        form = BurnInTestForm()
+        form = BurninTestStartForm()
         module_choices = get_field_values_with_id(HybridGluingTable, "module_id")
 
         form.module1L_id.choices = module_choices
@@ -1982,33 +1998,33 @@ def add_data():
         form.module4R_id.choices = module_choices
         form.module5R_id.choices = module_choices
 
-        form.station_id.choices = filter_tuple_list(get_station_info(), "system_test")
+        form.station_id.choices = filter_tuple_list(get_station_info(), "burnin")
         if form.validate_on_submit():
-            data_dict = burnin_form_dict(form)
-            print("form data ", data_dict)
-            save_burnin_test_data(data_dict)
+            data_dict = burnin_test_start_form_dict(form)
+            logger_add(f"Form Data: {data_dict}")
+            save_burnin_test_start_data(data_dict)
             print(data_dict)
             return redirect(
-                url_for("workflow_viewer_route", workflow_name="Burn in Test")
+                url_for("workflow_viewer_route", workflow_name="Burnin Test")
             )
 
-    """
-        if request.method == "POST":
-            data_dict = burnin_form_dict(request.form)
-            save_burnin_test_data(data_dict)
-            print(data_dict)
-            return redirect(url_for("work_flow"))
+        select2_fields = [
+            name for name, field in form._fields.items()
+            if field.type == "SelectField"
+        ]
+
         return render_template(
-            "BurninTest.html",
-            module_ids=get_field_values_with_id(HybridGluingTable, "module_id"),
-            station_names=get_station_info(),
+            "burnin_test_start.html",               # <-- burnin TEMPLATE
+            form=form,
+            process_name=workflow_name,
+            breadcrumbs=breadcrumbs,
+            select2_fields=select2_fields,
+            getattr=getattr,
         )
-    """
 
     select2_fields = [
         name for name, field in form._fields.items() if field.type == "SelectField"
     ]
-    print("select2 fields:", select2_fields)
 
     return render_template(
         "visual_inspection.html",
@@ -2016,6 +2032,41 @@ def add_data():
         process_name=workflow_name,
         breadcrumbs=breadcrumbs,
         select2_fields=select2_fields,
+        getattr=getattr,
+    )
+
+@app.route("/burnin_test_stop/<int:primary_id>/<int:run_number>", methods=["GET", "POST"])
+@login_required
+def burnin_test_stop(primary_id, run_number):
+    # fetch comment, files from db
+    run_from_db = get_field_values_by_given_ids(BurninTestTable, [primary_id], "run")[1][1]
+    if run_from_db != run_number:
+        raise ValueError("Run number mismatch")
+
+    comment = get_field_values_by_given_ids(BurninTestTable, [primary_id], "comment")[1][1]
+    earlier_files = get_field_values_by_given_ids(BurninTestTable, [primary_id], "files")[1][1]
+
+    form = BurninTestStopForm()
+    form.run.choices = [run_number]
+    form.comment.data = comment
+
+    if form.validate_on_submit():
+        data_dict = burnin_test_stop_form_dict(form)
+
+        data_dict["files"] = (earlier_files or "") + "," + (data_dict["files"] or "")
+        # remove starting or trailing comma
+        data_dict["files"] = data_dict["files"].strip(",")
+        data_dict["primary_id"] = primary_id
+
+        logger_add(f"Burnin Complete Data: {data_dict}")
+
+        save_burnin_test_stop_data(data_dict)
+        return redirect(url_for("work_flow"))
+
+    return render_template(
+        "visual_inspection.html",
+        form=form,
+        process_name="Burin Test Stop",
         getattr=getattr,
     )
 
@@ -2068,24 +2119,20 @@ def edit_entry(workflow_name, entry_id):
     if form.validate_on_submit():
         entry.comment = form.comment.data
 
+        current_datetime = datetime.datetime.now()
+        time_stamp = current_datetime.strftime("%Y%m%d_%H%M%S.%f")
         if form.file.data:
             if workflow_name == "Noise Test GIPHT":
                 sub_directory = "noise_test_resources"
             else:
                 sub_directory = f"{workflow_name.lower().replace(' ', '_')}_resources"
 
-            new_files = save_multi_files(form.file.data, sub_directory)
+            new_files = save_multi_files(form.file.data, sub_directory, date_time_directory=time_stamp)
 
-            if entry.files:
-                existing = entry.files.strip().split(",")
-                additional = new_files.strip().split(",")
-                combined = existing + additional
-                entry.files = ",".join(f.strip() for f in combined if f.strip())
-            else:
-                entry.files = new_files.strip()
+            entry.files = (new_files or "") + "," + (entry.files or "")
+            entry.files = entry.files.strip(",")
 
         db.session.commit()
-        current_datetime = datetime.datetime.now()
 
         save_elog_to_db(
             date_time_id=save_datetime_to_db(current_datetime),
@@ -2607,16 +2654,23 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, dat
         table_rows=entry_id,
     )
 
-
     final_modules = get_field_array(ModuleFinalTable, "module_name")
-    if "2SfullTest" == test_type and "mod_final" in run_type and module_id not in final_modules:
+    if (
+        "2SfullTest" == test_type
+        and "mod_final" in run_type
+        and module_id not in final_modules
+    ):
         sensor_gluing_tuple = get_field_values_with_constraint(
             SensorGluingTable, "module_id", text(f"module_id='{module_id}'")
         )[1:]
 
         if len(sensor_gluing_tuple) != 1:
-            flash(f"More than one sensor gluing entries for module {module_id}", "danger")
-            return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+            flash(
+                f"More than one sensor gluing entries for module {module_id}", "danger"
+            )
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
+            )
 
         sensor_gluing_id = sensor_gluing_tuple[0][0]
 
@@ -2626,13 +2680,14 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, dat
             "sensor_gluing_id": sensor_gluing_id,
             "status": "Under test",
             "files": None,
-            "comment": ""
+            "comment": "",
         }
         save_module_final_data(module_final_dict)
 
     update_record(NoiseTestGiphtTable, entry_id, "dca_upload_flag", True)
     flash(f"Marked DCA upload for module {module_id}", "success")
     return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+
 
 @app.route(
     "/mark_uploaded_module_encapsulation_glue_height_test/<int:entry_id>/<module_id>",
@@ -2650,10 +2705,18 @@ def mark_uploaded_module_encapsulation_glue_height_test(entry_id, module_id):
         table_rows=entry_id,
     )
 
-    update_record(ModuleEncapsulationGlueHeightTestTable, entry_id, "dca_upload_flag", True)
+    update_record(
+        ModuleEncapsulationGlueHeightTestTable, entry_id, "dca_upload_flag", True
+    )
 
     flash(f"Marked DCA upload for module {module_id}", "success")
-    return redirect(url_for("workflow_viewer_route", workflow_name="Module Encapsulation Glue Height Test"))
+    return redirect(
+        url_for(
+            "workflow_viewer_route",
+            workflow_name="Module Encapsulation Glue Height Test",
+        )
+    )
+
 
 @app.route("/invalidate_entry/<workflow_name>/<int:entry_id>", methods=["POST"])
 @login_required
@@ -2690,6 +2753,116 @@ def invalidate_entry(workflow_name, entry_id):
         return redirect(next_url)
 
     return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
+
+
+@app.route("/mark_uploaded_burnin_module/<int:entry_id>/<slot>", methods=["POST"])
+@login_required
+def mark_uploaded_burnin_module(entry_id, slot):
+    valid_slots = {
+        "module1L": "module1L_dca_upload_flag",
+        "module2L": "module2L_dca_upload_flag",
+        "module3L": "module3L_dca_upload_flag",
+        "module4L": "module4L_dca_upload_flag",
+        "module5L": "module5L_dca_upload_flag",
+        "module1R": "module1R_dca_upload_flag",
+        "module2R": "module2R_dca_upload_flag",
+        "module3R": "module3R_dca_upload_flag",
+        "module4R": "module4R_dca_upload_flag",
+        "module5R": "module5R_dca_upload_flag",
+    }
+
+    field_name = valid_slots.get(slot)
+    if not field_name:
+        flash(f"Invalid burn-in slot '{slot}'.", "danger")
+        return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
+
+    entry = db.session.get(BurninTestTable, entry_id)
+    if not entry:
+        flash(f"Burn-in entry with ID {entry_id} not found.", "danger")
+        return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
+
+    if getattr(entry, field_name):
+        flash(f"DCA already marked uploaded for {slot} in burn-in entry {entry_id}.", "info")
+        next_url = request.form.get("next")
+        if next_url:
+            return redirect(next_url)
+        return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
+
+    update_record(BurninTestTable, entry_id, field_name, True)
+    save_elog_to_db(
+        date_time_id=save_datetime_to_db(datetime.datetime.now()),
+        user_id=get_current_user_id(),
+        action=f"Marked DCA uploaded for {slot}",
+        table_name=BurninTestTable.__tablename__,
+        table_rows=entry_id,
+    )
+    flash(f"DCA marked uploaded for {slot} in burn-in entry {entry_id}.", "success")
+
+    next_url = request.form.get("next")
+    if next_url:
+        return redirect(next_url)
+
+    return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
+
+
+@app.route("/mark_uploaded_burnin_all_modules/<int:entry_id>", methods=["POST"])
+@login_required
+def mark_uploaded_burnin_all_modules(entry_id):
+    valid_slots = {
+        "module1L": "module1L_dca_upload_flag",
+        "module2L": "module2L_dca_upload_flag",
+        "module3L": "module3L_dca_upload_flag",
+        "module4L": "module4L_dca_upload_flag",
+        "module5L": "module5L_dca_upload_flag",
+        "module1R": "module1R_dca_upload_flag",
+        "module2R": "module2R_dca_upload_flag",
+        "module3R": "module3R_dca_upload_flag",
+        "module4R": "module4R_dca_upload_flag",
+        "module5R": "module5R_dca_upload_flag",
+    }
+
+    entry = db.session.get(BurninTestTable, entry_id)
+    if not entry:
+        flash(f"Burn-in entry with ID {entry_id} not found.", "danger")
+        return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
+
+    if not entry.run_stop_date_time_id:
+        flash("Burn-in must be stopped before marking DCA uploaded.", "warning")
+        next_url = request.form.get("next")
+        if next_url:
+            return redirect(next_url)
+        return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
+
+    selected_slots = request.form.getlist("selected_slots")
+    selected_fields = [
+        valid_slots[slot] for slot in selected_slots if slot in valid_slots
+    ]
+
+    if not selected_fields:
+        flash("Select at least one burn-in slot to mark DCA uploaded.", "warning")
+        next_url = request.form.get("next")
+        if next_url:
+            return redirect(next_url)
+        return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
+
+    for field_name in selected_fields:
+        update_record(BurninTestTable, entry_id, field_name, True)
+
+    save_elog_to_db(
+        date_time_id=save_datetime_to_db(datetime.datetime.now()),
+        user_id=get_current_user_id(),
+        action=f"Marked DCA uploaded for burn-in slots: {', '.join(selected_slots) if selected_slots else 'all'}",
+        table_name=BurninTestTable.__tablename__,
+        table_rows=entry_id,
+    )
+    slot_count = len(selected_fields)
+    flash(f"DCA marked uploaded for {slot_count} burn-in slot(s) in entry {entry_id}.", "success")
+
+    next_url = request.form.get("next")
+    if next_url:
+        return redirect(next_url)
+
+    return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
 
 
 def _fmt_date(dt):
@@ -2733,6 +2906,7 @@ def module_pipeline():
         "Pull Test",
         "Quick Test",
         "Full Test",
+        "Burnin Test",
     ]
 
     def set_dca_status(
@@ -2896,8 +3070,18 @@ def module_pipeline():
         }
         existing = noise_tests.setdefault(m, {}).get(step_name)
 
-        candidate_key = (bool(rec["dca_upload_flag"]),_sort_datetime(rec["working_datetime"]),)
-        existing_key = (bool(existing["dca_upload_flag"]),_sort_datetime(existing["working_datetime"]),) if existing else None
+        candidate_key = (
+            bool(rec["dca_upload_flag"]),
+            _sort_datetime(rec["working_datetime"]),
+        )
+        existing_key = (
+            (
+                bool(existing["dca_upload_flag"]),
+                _sort_datetime(existing["working_datetime"]),
+            )
+            if existing
+            else None
+        )
 
         if existing is None or candidate_key > existing_key:
             noise_tests[m][step_name] = {
@@ -3086,41 +3270,93 @@ def module_pipeline():
     # Collect module IDs from all module slots in burn-in records.
     bt_sql = text(
         """
-        SELECT DISTINCT hg.module_id, d.working_datetime
-        FROM (
-            SELECT date_time_id, valid, module1L_id AS hg_id FROM BurninTestTable
+        WITH burnin_runs AS (
+            SELECT run_start_date_time_id,
+                   run_stop_date_time_id,
+                   valid,
+                   module1L_id,
+                   module2L_id,
+                   module3L_id,
+                   module4L_id,
+                   module5L_id,
+                   module1R_id,
+                   module2R_id,
+                   module3R_id,
+                   module4R_id,
+                   module5R_id,
+                   CASE
+                       WHEN (TRIM(CAST(COALESCE(module1L_id, '') AS TEXT)) IN ('', '0') OR module1L_dca_upload_flag = 1)
+                        AND (TRIM(CAST(COALESCE(module2L_id, '') AS TEXT)) IN ('', '0') OR module2L_dca_upload_flag = 1)
+                        AND (TRIM(CAST(COALESCE(module3L_id, '') AS TEXT)) IN ('', '0') OR module3L_dca_upload_flag = 1)
+                        AND (TRIM(CAST(COALESCE(module4L_id, '') AS TEXT)) IN ('', '0') OR module4L_dca_upload_flag = 1)
+                        AND (TRIM(CAST(COALESCE(module5L_id, '') AS TEXT)) IN ('', '0') OR module5L_dca_upload_flag = 1)
+                        AND (TRIM(CAST(COALESCE(module1R_id, '') AS TEXT)) IN ('', '0') OR module1R_dca_upload_flag = 1)
+                        AND (TRIM(CAST(COALESCE(module2R_id, '') AS TEXT)) IN ('', '0') OR module2R_dca_upload_flag = 1)
+                        AND (TRIM(CAST(COALESCE(module3R_id, '') AS TEXT)) IN ('', '0') OR module3R_dca_upload_flag = 1)
+                        AND (TRIM(CAST(COALESCE(module4R_id, '') AS TEXT)) IN ('', '0') OR module4R_dca_upload_flag = 1)
+                        AND (TRIM(CAST(COALESCE(module5R_id, '') AS TEXT)) IN ('', '0') OR module5R_dca_upload_flag = 1)
+                       THEN 1 ELSE 0
+                   END AS all_dca_uploaded
+            FROM BurninTestTable
+        ),
+        slots AS (
+            SELECT run_start_date_time_id, run_stop_date_time_id, valid, all_dca_uploaded, module1L_id AS hg_id FROM burnin_runs
             UNION ALL
-            SELECT date_time_id, valid, module2L_id AS hg_id FROM BurninTestTable
+            SELECT run_start_date_time_id, run_stop_date_time_id, valid, all_dca_uploaded, module2L_id AS hg_id FROM burnin_runs
             UNION ALL
-            SELECT date_time_id, valid, module3L_id AS hg_id FROM BurninTestTable
+            SELECT run_start_date_time_id, run_stop_date_time_id, valid, all_dca_uploaded, module3L_id AS hg_id FROM burnin_runs
             UNION ALL
-            SELECT date_time_id, valid, module4L_id AS hg_id FROM BurninTestTable
+            SELECT run_start_date_time_id, run_stop_date_time_id, valid, all_dca_uploaded, module4L_id AS hg_id FROM burnin_runs
             UNION ALL
-            SELECT date_time_id, valid, module5L_id AS hg_id FROM BurninTestTable
+            SELECT run_start_date_time_id, run_stop_date_time_id, valid, all_dca_uploaded, module5L_id AS hg_id FROM burnin_runs
             UNION ALL
-            SELECT date_time_id, valid, module1R_id AS hg_id FROM BurninTestTable
+            SELECT run_start_date_time_id, run_stop_date_time_id, valid, all_dca_uploaded, module1R_id AS hg_id FROM burnin_runs
             UNION ALL
-            SELECT date_time_id, valid, module2R_id AS hg_id FROM BurninTestTable
+            SELECT run_start_date_time_id, run_stop_date_time_id, valid, all_dca_uploaded, module2R_id AS hg_id FROM burnin_runs
             UNION ALL
-            SELECT date_time_id, valid, module3R_id AS hg_id FROM BurninTestTable
+            SELECT run_start_date_time_id, run_stop_date_time_id, valid, all_dca_uploaded, module3R_id AS hg_id FROM burnin_runs
             UNION ALL
-            SELECT date_time_id, valid, module4R_id AS hg_id FROM BurninTestTable
+            SELECT run_start_date_time_id, run_stop_date_time_id, valid, all_dca_uploaded, module4R_id AS hg_id FROM burnin_runs
             UNION ALL
-            SELECT date_time_id, valid, module5R_id AS hg_id FROM BurninTestTable
-        ) slots
+            SELECT run_start_date_time_id, run_stop_date_time_id, valid, all_dca_uploaded, module5R_id AS hg_id FROM burnin_runs
+        )
+        SELECT hg.module_id,
+               ds.working_datetime AS run_start_datetime,
+               de.working_datetime AS run_stop_datetime,
+               slots.all_dca_uploaded
+        FROM slots
         JOIN HybridGluingTable hg ON hg.id = slots.hg_id
-        LEFT JOIN DateTimeTable d ON slots.date_time_id = d.id
+        LEFT JOIN DateTimeTable ds ON slots.run_start_date_time_id = ds.id
+        LEFT JOIN DateTimeTable de ON slots.run_stop_date_time_id = de.id
         WHERE slots.hg_id IS NOT NULL
+          AND slots.hg_id != 0
           AND slots.valid = 1
           AND hg.valid = 1
     """
     )
     for rec in db.session.execute(bt_sql).mappings().all():
         m = rec["module_id"]
-        data.setdefault(m, {})["Burnin Test"] = {
-            "date": _fmt_date(rec.get("working_datetime")),
-            "module_id": m,
-        }
+        candidate_sort_key = _sort_datetime(
+            rec.get("run_stop_datetime") or rec.get("run_start_datetime")
+        )
+        existing = data.setdefault(m, {}).get("Burnin Test")
+        existing_sort_key = _sort_datetime(
+            (existing.get("run_stop_datetime") or existing.get("run_start_datetime"))
+            if existing
+            else None
+        )
+
+        if existing is None or candidate_sort_key >= existing_sort_key:
+            data.setdefault(m, {})["Burnin Test"] = {
+                "date": _fmt_date(rec.get("run_stop_datetime") or rec.get("run_start_datetime")),
+                "start_date": _fmt_date(rec.get("run_start_datetime")),
+                "stop_date": _fmt_date(rec.get("run_stop_datetime")),
+                "run_start_datetime": rec.get("run_start_datetime"),
+                "run_stop_datetime": rec.get("run_stop_datetime"),
+                "dca_upload_flag": bool(rec.get("all_dca_uploaded")),
+                "module_id": m,
+            }
+            set_dca_status(m, "Burnin Test", rec.get("all_dca_uploaded"))
 
     # Module Final
     mf_sql = text(
