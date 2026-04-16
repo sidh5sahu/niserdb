@@ -2773,7 +2773,7 @@ def mark_uploaded_burnin_module(entry_id, slot):
 
     field_name = valid_slots.get(slot)
     if not field_name:
-        flash(f"Invalid burn-in slot '{slot}'.", "danger")
+        flash(f"Invalid burn-in: '{slot}'.", "danger")
         return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
 
     entry = db.session.get(BurninTestTable, entry_id)
@@ -2792,7 +2792,7 @@ def mark_uploaded_burnin_module(entry_id, slot):
     save_elog_to_db(
         date_time_id=save_datetime_to_db(datetime.datetime.now()),
         user_id=get_current_user_id(),
-        action=f"Marked DCA uploaded for {slot}",
+        action=f"Marked DCA uploaded: {slot}",
         table_name=BurninTestTable.__tablename__,
         table_rows=entry_id,
     )
@@ -2851,7 +2851,7 @@ def mark_uploaded_burnin_all_modules(entry_id):
     save_elog_to_db(
         date_time_id=save_datetime_to_db(datetime.datetime.now()),
         user_id=get_current_user_id(),
-        action=f"Marked DCA uploaded for burn-in slots: {', '.join(selected_slots) if selected_slots else 'all'}",
+        action=f"Marked DCA uploaded: {', '.join(selected_slots) if selected_slots else 'all'}",
         table_name=BurninTestTable.__tablename__,
         table_rows=entry_id,
     )
