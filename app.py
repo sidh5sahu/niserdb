@@ -2009,12 +2009,11 @@ def add_data():
             )
 
         select2_fields = [
-            name for name, field in form._fields.items()
-            if field.type == "SelectField"
+            name for name, field in form._fields.items() if field.type == "SelectField"
         ]
 
         return render_template(
-            "burnin_test_start.html",               # <-- burnin TEMPLATE
+            "burnin_test_start.html",  # <-- burnin TEMPLATE
             form=form,
             process_name=workflow_name,
             breadcrumbs=breadcrumbs,
@@ -2035,27 +2034,36 @@ def add_data():
         getattr=getattr,
     )
 
-@app.route("/burnin_test_stop/<int:primary_id>/<int:run_number>", methods=["GET", "POST"])
+
+@app.route(
+    "/burnin_test_stop/<int:primary_id>/<int:run_number>", methods=["GET", "POST"]
+)
 @login_required
 def burnin_test_stop(primary_id, run_number):
     # fetch comment, files from db
-    run_from_db = get_field_values_by_given_ids(BurninTestTable, [primary_id], "run")[1][1]
+    run_from_db = get_field_values_by_given_ids(BurninTestTable, [primary_id], "run")[
+        1
+    ][1]
     if run_from_db != run_number:
         raise ValueError("Run number mismatch")
 
-    comment = get_field_values_by_given_ids(BurninTestTable, [primary_id], "comment")[1][1]
-    earlier_files = get_field_values_by_given_ids(BurninTestTable, [primary_id], "files")[1][1]
+    comment = get_field_values_by_given_ids(BurninTestTable, [primary_id], "comment")[
+        1
+    ][1]
+    earlier_files = get_field_values_by_given_ids(
+        BurninTestTable, [primary_id], "files"
+    )[1][1]
 
     # Build the form – on GET we pre‑populate fields, on POST we let WTForms read request data
-    form = BurninTestStopForm(comment=comment)   # comment is the default value
-    form.run.choices = [run_number]             # limit run choices to the current run
+    form = BurninTestStopForm(comment=comment)  # comment is the default value
+    form.run.choices = [run_number]  # limit run choices to the current run
 
     if form.validate_on_submit():
         data_dict = burnin_test_stop_form_dict(form)
 
         # keep previously saved files and append any new ones
         data_dict["files"] = (earlier_files or "") + "," + (data_dict["files"] or "")
-        data_dict["files"] = data_dict["files"].strip(",")   # drop stray commas
+        data_dict["files"] = data_dict["files"].strip(",")  # drop stray commas
         data_dict["primary_id"] = primary_id
 
         logger_add(f"Burnin Complete Data: {data_dict}")
@@ -2070,6 +2078,7 @@ def burnin_test_stop(primary_id, run_number):
         process_name="Burnin Test Stop",
         getattr=getattr,
     )
+
 
 # < ---------------------- Visual Inspection Part ------------------------------
 @app.route("/visual_inspection_data", methods=["GET", "POST"])
@@ -2127,7 +2136,9 @@ def edit_entry(workflow_name, entry_id):
             else:
                 sub_directory = f"{workflow_name.lower().replace(' ', '_')}_resources"
 
-            new_files = save_multi_files(form.file.data, sub_directory, date_time_directory=time_stamp)
+            new_files = save_multi_files(
+                form.file.data, sub_directory, date_time_directory=time_stamp
+            )
 
             entry.files = (new_files or "") + "," + (entry.files or "")
             entry.files = entry.files.strip(",")
@@ -2782,7 +2793,10 @@ def mark_uploaded_burnin_module(entry_id, slot):
         return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
 
     if getattr(entry, field_name):
-        flash(f"DCA already marked uploaded for {slot} in burn-in entry {entry_id}.", "info")
+        flash(
+            f"DCA already marked uploaded for {slot} in burn-in entry {entry_id}.",
+            "info",
+        )
         next_url = request.form.get("next")
         if next_url:
             return redirect(next_url)
@@ -2856,7 +2870,10 @@ def mark_uploaded_burnin_all_modules(entry_id):
         table_rows=entry_id,
     )
     slot_count = len(selected_fields)
-    flash(f"DCA marked uploaded for {slot_count} burn-in slot(s) in entry {entry_id}.", "success")
+    flash(
+        f"DCA marked uploaded for {slot_count} burn-in slot(s) in entry {entry_id}.",
+        "success",
+    )
 
     next_url = request.form.get("next")
     if next_url:
@@ -3348,7 +3365,9 @@ def module_pipeline():
 
         if existing is None or candidate_sort_key >= existing_sort_key:
             data.setdefault(m, {})["Burnin Test"] = {
-                "date": _fmt_date(rec.get("run_stop_datetime") or rec.get("run_start_datetime")),
+                "date": _fmt_date(
+                    rec.get("run_stop_datetime") or rec.get("run_start_datetime")
+                ),
                 "start_date": _fmt_date(rec.get("run_start_datetime")),
                 "stop_date": _fmt_date(rec.get("run_stop_datetime")),
                 "run_start_datetime": rec.get("run_start_datetime"),
