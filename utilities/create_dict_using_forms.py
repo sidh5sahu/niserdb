@@ -654,7 +654,7 @@ def burnin_test_stop_form_dict(form):
             form.tracker_root_file.data, sub_directory="burnin_test_resources", date_time_directory=run_directory),
         "tracker_monitor_root_file": save_single_file(
             form.tracker_monitor_root_file.data, sub_directory="burnin_test_resources", date_time_directory=run_directory),
-        "run_status": "Completed",
+        "run_status": "Stopped",
         "files": save_multi_files(
             form.files.data, sub_directory="burnin_test_resources", date_time_directory=run_directory
         ),
