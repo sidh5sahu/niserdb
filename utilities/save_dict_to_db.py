@@ -90,8 +90,10 @@ def save_datetime_to_db(working_datetime):
     new_record = DateTimeTable(working_datetime=working_datetime_value)
     try:
         db.session.add(new_record)
+        db.session.flush()
+        new_record_id = new_record.id
         db.session.commit()
-        return new_record.id
+        return new_record_id
     except Exception as e:
         db.session.rollback()
         raise e
@@ -125,8 +127,10 @@ def save_elog_to_db(
     )
     try:
         db.session.add(elog_record)
+        db.session.flush()
+        elog_record_id = elog_record.id
         db.session.commit()
-        return elog_record.id
+        return elog_record_id
     except Exception as e:
         db.session.rollback()
         raise e
@@ -1078,7 +1082,7 @@ def save_burnin_test_start_data(data_dict):
 
     burnin_test_record = BurninTestTable(
         run_start_date_time_id=run_start_date_time_id,
-        user_id=user_id,
+        run_start_user_id=user_id,
         station_id=data_dict.get("station_id"),
         run=data_dict.get("run"),
         run_status=data_dict.get("run_status"),
@@ -1101,7 +1105,53 @@ def save_burnin_test_start_data(data_dict):
     save_elog_to_db(
         date_time_id=run_start_date_time_id,
         user_id=user_id,
-        action="started",
+        action=data_dict.get("run_status"),
         table_name=BurninTestTable.__tablename__,
         table_rows=burnin_test_record.id,
+    )
+
+def save_burnin_test_stop_data(data_dict):
+    """
+    Updates the BurninTestTable row that was created when the run started.
+    The primary key (id) must be supplied in the incoming ``data_dict`` under
+    the key ``run_id`` (or any name you prefer).
+    """
+    # the supplied datetime and get the current user id
+    run_stop_date_time_id = save_datetime_to_db(data_dict.get("run_stop_date_time"))
+    user_id = get_current_user_id()
+
+    # Get the primary‑key of the row we want to update.
+    # NOTE: do NOT put a trailing comma – that would make it a tuple.
+    primary_id = data_dict.get("primary_id")
+
+    # Load the existing record from the DB.
+    burnin_test_record = db.session.get(BurninTestTable, primary_id)
+    if not burnin_test_record:
+        # If the id is wrong we cannot update; raise or handle as you like.
+        raise ValueError(f"BurninTestTable record with id={primary_id} not found")
+
+    # Update the fields that belong to the *stop* step.
+    burnin_test_record.run_stop_date_time_id    = run_stop_date_time_id
+    burnin_test_record.run_stop_user_id         = user_id
+    burnin_test_record.iteration_list           = data_dict.get("iteration_list")
+    burnin_test_record.module_placement         = data_dict.get("module_placement")
+    burnin_test_record.burnin_box_root_file     = data_dict.get("burnin_box_root_file")
+    burnin_test_record.power_supply_root_file   = data_dict.get("power_supply_root_file")
+    burnin_test_record.tracker_root_file        = data_dict.get("tracker_root_file")
+    burnin_test_record.tracker_monitor_root_file= data_dict.get("tracker_monitor_root_file")
+    burnin_test_record.run_status               = data_dict.get("run_status")
+    burnin_test_record.files                    = data_dict.get("files")
+    burnin_test_record.comment                  = data_dict.get("comment")
+
+    # Commit – the object is already attached to the session,
+    # so just commit the changes.
+    db.session.commit()
+
+    # Log the action (use the same id we just updated)
+    save_elog_to_db(
+        date_time_id=run_stop_date_time_id,
+        user_id=user_id,
+        action=data_dict.get("run_status"),
+        table_name=BurninTestTable.__tablename__,
+        table_rows=primary_id,
     )

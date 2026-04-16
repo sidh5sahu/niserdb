@@ -4,7 +4,7 @@ from werkzeug.utils import secure_filename
 
 SAVE_DIR = "DATABASE/UPLOADS"
 def save_single_file(file, sub_directory, date_time_directory=""):
-    if file.filename == "":
+    if not file or file.filename == "":
         return None
     time_stamp = ""
     if not date_time_directory:
@@ -19,7 +19,7 @@ def save_single_file(file, sub_directory, date_time_directory=""):
         filename = f"{file.filename}{time_stamp}"
 
     try:
-        os.makedirs(os.path.join(SAVE_DIR, sub_directory, date_time_directory, filename), exist_ok=True)
+        os.makedirs(os.path.join(SAVE_DIR, sub_directory, date_time_directory), exist_ok=True)
         file_path = os.path.join(SAVE_DIR, sub_directory, date_time_directory, filename)
         file.save(file_path)
         filename = f"{date_time_directory}/{filename}" if date_time_directory else filename
@@ -30,6 +30,9 @@ def save_single_file(file, sub_directory, date_time_directory=""):
 
 
 def save_multi_files(files, sub_directory, date_time_directory=""):
+    if not files:
+        return None
+
     filenames = []
     time_stamp = ""
     append_string = ""

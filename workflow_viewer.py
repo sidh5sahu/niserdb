@@ -16,6 +16,7 @@ from utilities.viewer_tools import (
     get_wire_bonding_data,
     get_module_encapsulation_data,
     get_module_encapsulation_glue_height_tests,
+    get_burnin_test_data,
     get_elog_data,
 )
 from operator import itemgetter
@@ -1178,21 +1179,45 @@ def workflow_viewer():
         )
 
     elif workflow_name == "Burnin Test":
-        return redirect("/show_database_table?table_name=BurninTestTable&invert=true")
-        burnin_test = query_db(
-            """
-            SELECT b.*,
-                COALESCE(d.working_datetime, 'N/A') AS working_datetime,
-                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
-            FROM BurninTestTable b
-            LEFT JOIN DateTimeTable d ON b.date_time_id = d.id;
-        """
-        )
-        return render_template(
+        #  Burn‑in Test viewer – analogous to the Noise‑test viewer
+        burnin_tests = get_burnin_test_data()
+
+        # Optional filtering – the same pattern used by other viewers
+        if raw_id:
+            try:
+                raw_id = int(raw_id)
+                burnin_tests = [b for b in burnin_tests if b["primary_id"] == raw_id]
+            except ValueError:
+                burnin_tests = []
+        if username:
+            # The Burn‑in table stores the user in `user_id`; we join the
+            # username via the DateTimeTable in the helper, but we still
+            # honour the filter here for consistency.
+            burnin_tests = [
+                b for b in burnin_tests
+                if str(b.get("user_id")) == username.lower()
+            ]
+
+        # Sorting – we support the generic “date” and “insertion” options
+        if sort_by == "date":
+            burnin_tests = sort_by_datetime(burnin_tests, order)
+        elif sort_by == "insertion":
+            burnin_tests = sort_by_insertion_datetime(burnin_tests, order)
+
+        return _render_paginated(
             "viewer_template/burnin_test_viewer.html",
-            workflow_name=workflow_name,
-            burnin_test=burnin_test,
+            "burnin_tests",
+            burnin_tests,
+            {
+                "workflow_name": workflow_name,
+                "sort_enabled": True,
+                "custom_sort_fields": ["run", "iteration_plan"],
+            },
+            page,
+            per_page,
         )
+
+
 
     elif workflow_name == "elog":
         elog_data = get_elog_data()

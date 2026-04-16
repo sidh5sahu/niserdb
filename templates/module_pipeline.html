@@ -64,6 +64,10 @@
   .pull-test-entry:last-child {
     margin-bottom: 0;
   }
+  .burnin-date-line {
+    white-space: nowrap;
+    line-height: 1.35;
+  }
 
 </style>
 
@@ -217,6 +221,35 @@
                 {% elif step == "Module Type" %}
                   {% if cell and cell.value %}
                     <td class="{{ cell_classes }}">{{ cell.value }}</td>
+                  {% else %}
+                    <td class="{{ cell_classes }}">—</td>
+                  {% endif %}
+                {% elif step == "Burnin Test" %}
+                  {% if cell and (cell.start_date or cell.stop_date) %}
+                    <td class="{{ cell_classes }}">
+                      <div class="burnin-date-line">
+                        <strong>▶️</strong>
+                        {% if cell.start_date %}
+                          , <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ step|urlencode }}&module_id={{ cell.module_id|urlencode }}"
+                               class="text-black text-decoration-underline">
+                            {{ cell.start_date }}
+                          </a>
+                        {% else %}
+                          , —
+                        {% endif %}
+                      </div>
+                      <div class="burnin-date-line">
+                        <strong>⏹️</strong>
+                        {% if cell.stop_date %}
+                          , <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ step|urlencode }}&module_id={{ cell.module_id|urlencode }}"
+                               class="text-black text-decoration-underline">
+                            {{ cell.stop_date }}
+                          </a>
+                        {% else %}
+                          , —
+                        {% endif %}
+                      </div>
+                    </td>
                   {% else %}
                     <td class="{{ cell_classes }}">—</td>
                   {% endif %}
