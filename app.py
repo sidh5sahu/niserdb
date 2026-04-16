@@ -115,6 +115,7 @@ from utilities.viewer_tools import (
     get_module_process_summary,
     get_module_comments,
     get_station_info_for_viewer,
+    split_module_name,
 )
 from utilities.create_dict_using_forms import (
     get_add_station_form_data,
@@ -2971,31 +2972,6 @@ def module_pipeline():
             return None
 
         return f"{module_prefix}_{cp_length}"
-
-    misaligned_modules = set()
-
-    def split_module_name(module_name: str):
-        if not module_name or not isinstance(module_name, str):
-            return "", module_name
-
-        if module_name in misaligned_modules:
-            return "", module_name
-
-        if re.match(r"^2S_18_[^_]+-NIS", module_name or ""):
-            return "2S_18_C_NIS-", module_name
-
-        if "-" in module_name:
-            prefix, suffix = module_name.rsplit("-", 1)
-            return f"{prefix}-", suffix or module_name
-
-        match = re.search(r"(\d+)$", module_name or "")
-        if match:
-            suffix = match.group(1)
-            prefix = module_name[: -len(suffix)]
-            return prefix, suffix
-
-        misaligned_modules.add(module_name)
-        return "", module_name
 
     # Hybrid Gluing
     hg_sql = text(
