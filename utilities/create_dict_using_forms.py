@@ -641,6 +641,7 @@ def burnin_test_stop_form_dict(form):
             if form.run_stop_date_time.data
             else None
         ),
+        "cycle_count": form.cycle_count.data,
         "iteration_list": save_single_file(
             form.iteration_list.data, sub_directory="burnin_test_resources", date_time_directory=run_directory),
         "module_placement": save_single_file(

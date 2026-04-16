@@ -563,6 +563,7 @@ class BurninTestStopForm(FlaskForm):
         "Run Stop Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
     run = SelectField("Run Number", validators=[DataRequired()])
+    cycle_count = IntegerField("Cycle Count (Optional)")
     iteration_list = FileField("Iteration List Json", validators=[DataRequired()])
     module_placement = FileField("Module Placement Json", validators=[DataRequired()])
     burnin_box_root_file = FileField("Burninbox Root File", validators=[DataRequired()])

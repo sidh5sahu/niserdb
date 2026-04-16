@@ -1133,6 +1133,7 @@ def save_burnin_test_stop_data(data_dict):
     # Update the fields that belong to the *stop* step.
     burnin_test_record.run_stop_date_time_id    = run_stop_date_time_id
     burnin_test_record.run_stop_user_id         = user_id
+    burnin_test_record.cycle_count              = data_dict.get("cycle_count")
     burnin_test_record.iteration_list           = data_dict.get("iteration_list")
     burnin_test_record.module_placement         = data_dict.get("module_placement")
     burnin_test_record.burnin_box_root_file     = data_dict.get("burnin_box_root_file")
