@@ -2046,16 +2046,16 @@ def burnin_test_stop(primary_id, run_number):
     comment = get_field_values_by_given_ids(BurninTestTable, [primary_id], "comment")[1][1]
     earlier_files = get_field_values_by_given_ids(BurninTestTable, [primary_id], "files")[1][1]
 
-    form = BurninTestStopForm()
-    form.run.choices = [run_number]
-    form.comment.data = comment
+    # Build the form – on GET we pre‑populate fields, on POST we let WTForms read request data
+    form = BurninTestStopForm(comment=comment)   # comment is the default value
+    form.run.choices = [run_number]             # limit run choices to the current run
 
     if form.validate_on_submit():
         data_dict = burnin_test_stop_form_dict(form)
 
+        # keep previously saved files and append any new ones
         data_dict["files"] = (earlier_files or "") + "," + (data_dict["files"] or "")
-        # remove starting or trailing comma
-        data_dict["files"] = data_dict["files"].strip(",")
+        data_dict["files"] = data_dict["files"].strip(",")   # drop stray commas
         data_dict["primary_id"] = primary_id
 
         logger_add(f"Burnin Complete Data: {data_dict}")
@@ -2063,13 +2063,13 @@ def burnin_test_stop(primary_id, run_number):
         save_burnin_test_stop_data(data_dict)
         return redirect(url_for("work_flow"))
 
+    # render the template – on GET the form already contains the old comment
     return render_template(
         "visual_inspection.html",
         form=form,
-        process_name="Burin Test Stop",
+        process_name="Burnin Test Stop",
         getattr=getattr,
     )
-
 
 # < ---------------------- Visual Inspection Part ------------------------------
 @app.route("/visual_inspection_data", methods=["GET", "POST"])
