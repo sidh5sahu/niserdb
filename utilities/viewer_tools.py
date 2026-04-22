@@ -2747,16 +2747,16 @@ def get_elog_data():
                 """
                 SELECT bt.id,
                        TRIM(
-                           COALESCE(hg1l.module_id || ', ', '') ||
-                           COALESCE(hg2l.module_id || ', ', '') ||
-                           COALESCE(hg3l.module_id || ', ', '') ||
-                           COALESCE(hg4l.module_id || ', ', '') ||
-                           COALESCE(hg5l.module_id || ', ', '') ||
-                           COALESCE(hg1r.module_id || ', ', '') ||
-                           COALESCE(hg2r.module_id || ', ', '') ||
-                           COALESCE(hg3r.module_id || ', ', '') ||
-                           COALESCE(hg4r.module_id || ', ', '') ||
-                           COALESCE(hg5r.module_id, '')
+                           COALESCE('module1L=' || hg1l.module_id || ', ', '') ||
+                           COALESCE('module2L=' || hg2l.module_id || ', ', '') ||
+                           COALESCE('module3L=' || hg3l.module_id || ', ', '') ||
+                           COALESCE('module4L=' || hg4l.module_id || ', ', '') ||
+                           COALESCE('module5L=' || hg5l.module_id || ', ', '') ||
+                           COALESCE('module1R=' || hg1r.module_id || ', ', '') ||
+                           COALESCE('module2R=' || hg2r.module_id || ', ', '') ||
+                           COALESCE('module3R=' || hg3r.module_id || ', ', '') ||
+                           COALESCE('module4R=' || hg4r.module_id || ', ', '') ||
+                           COALESCE('module5R=' || hg5r.module_id, '')
                        , ', ')
                 FROM BurninTestTable bt
                 LEFT JOIN HybridGluingTable hg1l ON bt.module1L_id = hg1l.id
@@ -2796,9 +2796,56 @@ def get_elog_data():
                 cleaned = name.strip()
                 if not cleaned:
                     continue
-                _, suffix = split_module_name(cleaned)
-                shortened.append(suffix or cleaned)
+                if "=" in cleaned:
+                    slot, module_name = cleaned.split("=", 1)
+                    _, suffix = split_module_name(module_name.strip())
+                    shortened.append(suffix or module_name.strip())
+                else:
+                    _, suffix = split_module_name(cleaned)
+                    shortened.append(suffix or cleaned)
             return ", ".join(shortened) if shortened else module_names
+
+        def filter_burnin_modules_for_action(module_names, action):
+            if not module_names or not action:
+                return module_names
+
+            selected_slots = []
+            for match in re.findall(r"\bmodule[1-5][lr]\b", str(action), re.IGNORECASE):
+                slot = match.lower()
+                if slot not in selected_slots:
+                    selected_slots.append(slot)
+            if not selected_slots:
+                return module_names
+
+            modules_by_slot = {}
+            for module_label in str(module_names).split(","):
+                cleaned = module_label.strip()
+                if not cleaned:
+                    continue
+                parts = cleaned.split("=", 1)
+                slot = parts[0].strip().lower()
+                modules_by_slot[slot] = parts[1].strip() if len(parts) > 1 else cleaned
+
+            filtered = [
+                modules_by_slot.get(slot, "-")
+                for slot in selected_slots
+            ]
+            return ", ".join(filtered) if filtered else module_names
+
+        def format_burnin_dca_action(action):
+            if not action or "dca" not in str(action).lower():
+                return action
+
+            cleaned_slots = []
+            for slot_match in re.finditer(r"\bmodule[1-5][lr]\b", str(action), re.IGNORECASE):
+                slot = slot_match.group(0)
+                if slot not in cleaned_slots:
+                    cleaned_slots.append(slot)
+
+            if not cleaned_slots:
+                return action
+
+            return f"Marked DCA uploaded: {', '.join(cleaned_slots)}"
 
         for row in results:
             data = dict(zip(columns, row))
@@ -2820,6 +2867,11 @@ def get_elog_data():
                         module_name = module_map.get(str(row_id_int))
 
             if table_name == "BurninTestTable":
+                if "dca" in str(data.get("action", "")).lower():
+                    module_name = filter_burnin_modules_for_action(
+                        module_name, data.get("action")
+                    )
+                    data["action"] = format_burnin_dca_action(data.get("action"))
                 module_name = shorten_burnin_module_names(module_name)
 
             data["module_name"] = module_name
