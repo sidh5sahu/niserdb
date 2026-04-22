@@ -115,6 +115,7 @@ from utilities.viewer_tools import (
     get_module_process_summary,
     get_module_comments,
     get_station_info_for_viewer,
+    split_module_name,
 )
 from utilities.create_dict_using_forms import (
     get_add_station_form_data,
@@ -2847,29 +2848,41 @@ def mark_uploaded_burnin_all_modules(entry_id):
             return redirect(next_url)
         return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
 
-    selected_slots = request.form.getlist("selected_slots")
-    selected_fields = [
-        valid_slots[slot] for slot in selected_slots if slot in valid_slots
+    selected_slots = []
+    for slot in request.form.getlist("selected_slots"):
+        if slot in valid_slots and slot not in selected_slots:
+            selected_slots.append(slot)
+    pending_slots = [
+        slot
+        for slot in selected_slots
+        if getattr(entry, f"{slot}_id", None) and not getattr(entry, valid_slots[slot])
     ]
 
-    if not selected_fields:
+    if not pending_slots:
         flash("Select at least one burn-in slot to mark DCA uploaded.", "warning")
         next_url = request.form.get("next")
         if next_url:
             return redirect(next_url)
         return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
 
-    for field_name in selected_fields:
-        update_record(BurninTestTable, entry_id, field_name, True)
+    selected_slot_labels = pending_slots
+
+    try:
+        for slot in pending_slots:
+            setattr(entry, valid_slots[slot], True)
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        raise e
 
     save_elog_to_db(
         date_time_id=save_datetime_to_db(datetime.datetime.now()),
         user_id=get_current_user_id(),
-        action=f"Marked DCA uploaded: {', '.join(selected_slots) if selected_slots else 'all'}",
+        action=f"Marked DCA uploaded: {', '.join(selected_slot_labels) if selected_slot_labels else 'all'}",
         table_name=BurninTestTable.__tablename__,
         table_rows=entry_id,
     )
-    slot_count = len(selected_fields)
+    slot_count = len(pending_slots)
     flash(
         f"DCA marked uploaded for {slot_count} burn-in slot(s) in entry {entry_id}.",
         "success",
@@ -2971,31 +2984,6 @@ def module_pipeline():
             return None
 
         return f"{module_prefix}_{cp_length}"
-
-    misaligned_modules = set()
-
-    def split_module_name(module_name: str):
-        if not module_name or not isinstance(module_name, str):
-            return "", module_name
-
-        if module_name in misaligned_modules:
-            return "", module_name
-
-        if re.match(r"^2S_18_[^_]+-NIS", module_name or ""):
-            return "2S_18_C_NIS-", module_name
-
-        if "-" in module_name:
-            prefix, suffix = module_name.rsplit("-", 1)
-            return f"{prefix}-", suffix or module_name
-
-        match = re.search(r"(\d+)$", module_name or "")
-        if match:
-            suffix = match.group(1)
-            prefix = module_name[: -len(suffix)]
-            return prefix, suffix
-
-        misaligned_modules.add(module_name)
-        return "", module_name
 
     # Hybrid Gluing
     hg_sql = text(

@@ -1,6 +1,7 @@
 import os
 import sqlite3
 import logging
+import re
 from flask import url_for, send_from_directory, jsonify
 from pathlib import Path
 import mimetypes
@@ -62,6 +63,32 @@ DCA_LOGS_HYBRID_GLUING = "DATABASE/UPLOADS/dca_logs/hybrid_gluing/"
 DCA_LOGS_PULL_TEST = "DATABASE/UPLOADS/dca_logs/pull_test/"
 DCA_LOGS_NOISE_TEST = "DATABASE/UPLOADS/dca_logs/noise_test/"
 DCA_LOGS_NEEDLE_METROLOGY = "DATABASE/UPLOADS/dca_logs/module_metrology/"
+
+_MISALIGNED_MODULE_NAMES = set()
+
+
+def split_module_name(module_name: str):
+    if not module_name or not isinstance(module_name, str):
+        return "", module_name
+
+    if module_name in _MISALIGNED_MODULE_NAMES:
+        return "", module_name
+
+    if re.match(r"^2S_18_[^_]+-NIS", module_name or ""):
+        return "2S_18_C_NIS-", module_name
+
+    if "-" in module_name:
+        prefix, suffix = module_name.rsplit("-", 1)
+        return f"{prefix}-", suffix or module_name
+
+    match = re.search(r"(\d+)$", module_name or "")
+    if match:
+        suffix = match.group(1)
+        prefix = module_name[: -len(suffix)]
+        return prefix, suffix
+
+    _MISALIGNED_MODULE_NAMES.add(module_name)
+    return "", module_name
 
 
 def get_station_info_for_viewer(page: int = 1, per_page: int = 25):
@@ -2716,6 +2743,34 @@ def get_elog_data():
                 WHERE sg.module_id IS NOT NULL
                 """
             ),
+            "BurninTestTable": lambda: build_map_sql(
+                """
+                SELECT bt.id,
+                       TRIM(
+                           COALESCE('module1L=' || hg1l.module_id || ', ', '') ||
+                           COALESCE('module2L=' || hg2l.module_id || ', ', '') ||
+                           COALESCE('module3L=' || hg3l.module_id || ', ', '') ||
+                           COALESCE('module4L=' || hg4l.module_id || ', ', '') ||
+                           COALESCE('module5L=' || hg5l.module_id || ', ', '') ||
+                           COALESCE('module1R=' || hg1r.module_id || ', ', '') ||
+                           COALESCE('module2R=' || hg2r.module_id || ', ', '') ||
+                           COALESCE('module3R=' || hg3r.module_id || ', ', '') ||
+                           COALESCE('module4R=' || hg4r.module_id || ', ', '') ||
+                           COALESCE('module5R=' || hg5r.module_id, '')
+                       , ', ')
+                FROM BurninTestTable bt
+                LEFT JOIN HybridGluingTable hg1l ON bt.module1L_id = hg1l.id
+                LEFT JOIN HybridGluingTable hg2l ON bt.module2L_id = hg2l.id
+                LEFT JOIN HybridGluingTable hg3l ON bt.module3L_id = hg3l.id
+                LEFT JOIN HybridGluingTable hg4l ON bt.module4L_id = hg4l.id
+                LEFT JOIN HybridGluingTable hg5l ON bt.module5L_id = hg5l.id
+                LEFT JOIN HybridGluingTable hg1r ON bt.module1R_id = hg1r.id
+                LEFT JOIN HybridGluingTable hg2r ON bt.module2R_id = hg2r.id
+                LEFT JOIN HybridGluingTable hg3r ON bt.module3R_id = hg3r.id
+                LEFT JOIN HybridGluingTable hg4r ON bt.module4R_id = hg4r.id
+                LEFT JOIN HybridGluingTable hg5r ON bt.module5R_id = hg5r.id
+                """
+            ),
             "ModuleFinalTable": lambda: build_map_sql(
                 "SELECT id, module_name FROM ModuleFinalTable"
             ),
@@ -2731,6 +2786,66 @@ def get_elog_data():
             mapping = builder() if builder else None
             cached_module_maps[table_name] = mapping
             return mapping
+
+        def shorten_burnin_module_names(module_names):
+            if not module_names:
+                return module_names
+
+            shortened = []
+            for name in str(module_names).split(","):
+                cleaned = name.strip()
+                if not cleaned:
+                    continue
+                if "=" in cleaned:
+                    slot, module_name = cleaned.split("=", 1)
+                    _, suffix = split_module_name(module_name.strip())
+                    shortened.append(suffix or module_name.strip())
+                else:
+                    _, suffix = split_module_name(cleaned)
+                    shortened.append(suffix or cleaned)
+            return ", ".join(shortened) if shortened else module_names
+
+        def filter_burnin_modules_for_action(module_names, action):
+            if not module_names or not action:
+                return module_names
+
+            selected_slots = []
+            for match in re.findall(r"\bmodule[1-5][lr]\b", str(action), re.IGNORECASE):
+                slot = match.lower()
+                if slot not in selected_slots:
+                    selected_slots.append(slot)
+            if not selected_slots:
+                return module_names
+
+            modules_by_slot = {}
+            for module_label in str(module_names).split(","):
+                cleaned = module_label.strip()
+                if not cleaned:
+                    continue
+                parts = cleaned.split("=", 1)
+                slot = parts[0].strip().lower()
+                modules_by_slot[slot] = parts[1].strip() if len(parts) > 1 else cleaned
+
+            filtered = [
+                modules_by_slot.get(slot, "-")
+                for slot in selected_slots
+            ]
+            return ", ".join(filtered) if filtered else module_names
+
+        def format_burnin_dca_action(action):
+            if not action or "dca" not in str(action).lower():
+                return action
+
+            cleaned_slots = []
+            for slot_match in re.finditer(r"\bmodule[1-5][lr]\b", str(action), re.IGNORECASE):
+                slot = slot_match.group(0)
+                if slot not in cleaned_slots:
+                    cleaned_slots.append(slot)
+
+            if not cleaned_slots:
+                return action
+
+            return f"Marked DCA uploaded: {', '.join(cleaned_slots)}"
 
         for row in results:
             data = dict(zip(columns, row))
@@ -2750,6 +2865,14 @@ def get_elog_data():
                     module_name = module_map.get(row_id_int)
                     if module_name is None:
                         module_name = module_map.get(str(row_id_int))
+
+            if table_name == "BurninTestTable":
+                if "dca" in str(data.get("action", "")).lower():
+                    module_name = filter_burnin_modules_for_action(
+                        module_name, data.get("action")
+                    )
+                    data["action"] = format_burnin_dca_action(data.get("action"))
+                module_name = shorten_burnin_module_names(module_name)
 
             data["module_name"] = module_name
             elog_data.append(data)
