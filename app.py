@@ -3290,45 +3290,45 @@ def module_pipeline():
                    module4R_id,
                    module5R_id,
                    CASE
-                       WHEN (TRIM(CAST(COALESCE(module1L_id, '') AS TEXT)) IN ('', '0') OR module1L_dca_upload_flag = 1)
-                        AND (TRIM(CAST(COALESCE(module2L_id, '') AS TEXT)) IN ('', '0') OR module2L_dca_upload_flag = 1)
-                        AND (TRIM(CAST(COALESCE(module3L_id, '') AS TEXT)) IN ('', '0') OR module3L_dca_upload_flag = 1)
-                        AND (TRIM(CAST(COALESCE(module4L_id, '') AS TEXT)) IN ('', '0') OR module4L_dca_upload_flag = 1)
-                        AND (TRIM(CAST(COALESCE(module5L_id, '') AS TEXT)) IN ('', '0') OR module5L_dca_upload_flag = 1)
-                        AND (TRIM(CAST(COALESCE(module1R_id, '') AS TEXT)) IN ('', '0') OR module1R_dca_upload_flag = 1)
-                        AND (TRIM(CAST(COALESCE(module2R_id, '') AS TEXT)) IN ('', '0') OR module2R_dca_upload_flag = 1)
-                        AND (TRIM(CAST(COALESCE(module3R_id, '') AS TEXT)) IN ('', '0') OR module3R_dca_upload_flag = 1)
-                        AND (TRIM(CAST(COALESCE(module4R_id, '') AS TEXT)) IN ('', '0') OR module4R_dca_upload_flag = 1)
-                        AND (TRIM(CAST(COALESCE(module5R_id, '') AS TEXT)) IN ('', '0') OR module5R_dca_upload_flag = 1)
+                       WHEN (TRIM(CAST(COALESCE(module1L_id, '') AS TEXT)) NOT IN ('', '0') AND module1L_dca_upload_flag = 1)
+                         OR (TRIM(CAST(COALESCE(module2L_id, '') AS TEXT)) NOT IN ('', '0') AND module2L_dca_upload_flag = 1)
+                         OR (TRIM(CAST(COALESCE(module3L_id, '') AS TEXT)) NOT IN ('', '0') AND module3L_dca_upload_flag = 1)
+                         OR (TRIM(CAST(COALESCE(module4L_id, '') AS TEXT)) NOT IN ('', '0') AND module4L_dca_upload_flag = 1)
+                         OR (TRIM(CAST(COALESCE(module5L_id, '') AS TEXT)) NOT IN ('', '0') AND module5L_dca_upload_flag = 1)
+                         OR (TRIM(CAST(COALESCE(module1R_id, '') AS TEXT)) NOT IN ('', '0') AND module1R_dca_upload_flag = 1)
+                         OR (TRIM(CAST(COALESCE(module2R_id, '') AS TEXT)) NOT IN ('', '0') AND module2R_dca_upload_flag = 1)
+                         OR (TRIM(CAST(COALESCE(module3R_id, '') AS TEXT)) NOT IN ('', '0') AND module3R_dca_upload_flag = 1)
+                         OR (TRIM(CAST(COALESCE(module4R_id, '') AS TEXT)) NOT IN ('', '0') AND module4R_dca_upload_flag = 1)
+                         OR (TRIM(CAST(COALESCE(module5R_id, '') AS TEXT)) NOT IN ('', '0') AND module5R_dca_upload_flag = 1)
                        THEN 1 ELSE 0
-                   END AS all_dca_uploaded
+                   END AS dca_uploaded
             FROM BurninTestTable
         ),
         slots AS (
-            SELECT run_start_date_time_id, run_stop_date_time_id, valid, all_dca_uploaded, module1L_id AS hg_id FROM burnin_runs
+            SELECT run_start_date_time_id, run_stop_date_time_id, valid, dca_uploaded, module1L_id AS hg_id FROM burnin_runs
             UNION ALL
-            SELECT run_start_date_time_id, run_stop_date_time_id, valid, all_dca_uploaded, module2L_id AS hg_id FROM burnin_runs
+            SELECT run_start_date_time_id, run_stop_date_time_id, valid, dca_uploaded, module2L_id AS hg_id FROM burnin_runs
             UNION ALL
-            SELECT run_start_date_time_id, run_stop_date_time_id, valid, all_dca_uploaded, module3L_id AS hg_id FROM burnin_runs
+            SELECT run_start_date_time_id, run_stop_date_time_id, valid, dca_uploaded, module3L_id AS hg_id FROM burnin_runs
             UNION ALL
-            SELECT run_start_date_time_id, run_stop_date_time_id, valid, all_dca_uploaded, module4L_id AS hg_id FROM burnin_runs
+            SELECT run_start_date_time_id, run_stop_date_time_id, valid, dca_uploaded, module4L_id AS hg_id FROM burnin_runs
             UNION ALL
-            SELECT run_start_date_time_id, run_stop_date_time_id, valid, all_dca_uploaded, module5L_id AS hg_id FROM burnin_runs
+            SELECT run_start_date_time_id, run_stop_date_time_id, valid, dca_uploaded, module5L_id AS hg_id FROM burnin_runs
             UNION ALL
-            SELECT run_start_date_time_id, run_stop_date_time_id, valid, all_dca_uploaded, module1R_id AS hg_id FROM burnin_runs
+            SELECT run_start_date_time_id, run_stop_date_time_id, valid, dca_uploaded, module1R_id AS hg_id FROM burnin_runs
             UNION ALL
-            SELECT run_start_date_time_id, run_stop_date_time_id, valid, all_dca_uploaded, module2R_id AS hg_id FROM burnin_runs
+            SELECT run_start_date_time_id, run_stop_date_time_id, valid, dca_uploaded, module2R_id AS hg_id FROM burnin_runs
             UNION ALL
-            SELECT run_start_date_time_id, run_stop_date_time_id, valid, all_dca_uploaded, module3R_id AS hg_id FROM burnin_runs
+            SELECT run_start_date_time_id, run_stop_date_time_id, valid, dca_uploaded, module3R_id AS hg_id FROM burnin_runs
             UNION ALL
-            SELECT run_start_date_time_id, run_stop_date_time_id, valid, all_dca_uploaded, module4R_id AS hg_id FROM burnin_runs
+            SELECT run_start_date_time_id, run_stop_date_time_id, valid, dca_uploaded, module4R_id AS hg_id FROM burnin_runs
             UNION ALL
-            SELECT run_start_date_time_id, run_stop_date_time_id, valid, all_dca_uploaded, module5R_id AS hg_id FROM burnin_runs
+            SELECT run_start_date_time_id, run_stop_date_time_id, valid, dca_uploaded, module5R_id AS hg_id FROM burnin_runs
         )
         SELECT hg.module_id,
                ds.working_datetime AS run_start_datetime,
                de.working_datetime AS run_stop_datetime,
-               slots.all_dca_uploaded
+               slots.dca_uploaded
         FROM slots
         JOIN HybridGluingTable hg ON hg.id = slots.hg_id
         LEFT JOIN DateTimeTable ds ON slots.run_start_date_time_id = ds.id
@@ -3360,10 +3360,10 @@ def module_pipeline():
                 "stop_date": _fmt_date(rec.get("run_stop_datetime")),
                 "run_start_datetime": rec.get("run_start_datetime"),
                 "run_stop_datetime": rec.get("run_stop_datetime"),
-                "dca_upload_flag": bool(rec.get("all_dca_uploaded")),
+                "dca_upload_flag": bool(rec.get("dca_uploaded")),
                 "module_id": m,
             }
-            set_dca_status(m, "Burnin Test", rec.get("all_dca_uploaded"))
+            set_dca_status(m, "Burnin Test", rec.get("dca_uploaded"))
 
     # Module Final
     mf_sql = text(

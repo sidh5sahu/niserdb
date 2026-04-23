@@ -161,6 +161,18 @@
                     (burnin.module5L_id and not burnin.module5L_dca_upload_flag) or
                     (burnin.module5R_id and not burnin.module5R_dca_upload_flag)
                 ) %}
+                {% set burnin_any_dca_marked = (
+                    (burnin.module1L_id and burnin.module1L_dca_upload_flag) or
+                    (burnin.module1R_id and burnin.module1R_dca_upload_flag) or
+                    (burnin.module2L_id and burnin.module2L_dca_upload_flag) or
+                    (burnin.module2R_id and burnin.module2R_dca_upload_flag) or
+                    (burnin.module3L_id and burnin.module3L_dca_upload_flag) or
+                    (burnin.module3R_id and burnin.module3R_dca_upload_flag) or
+                    (burnin.module4L_id and burnin.module4L_dca_upload_flag) or
+                    (burnin.module4R_id and burnin.module4R_dca_upload_flag) or
+                    (burnin.module5L_id and burnin.module5L_dca_upload_flag) or
+                    (burnin.module5R_id and burnin.module5R_dca_upload_flag)
+                ) %}
                 <div class="tile burnin-entry">
                     <form method="POST"
                           action="{{ url_for('mark_uploaded_burnin_all_modules', entry_id=burnin.primary_id) }}"
@@ -489,7 +501,7 @@
                             {% endif %}
                             <button type="submit"
                                     form="burnin-bulk-form-{{ burnin.primary_id }}"
-                                    class="btn {% if bulk_slots_remaining %}btn-info{% else %}btn-secondary{% endif %} w-100"
+                                    class="btn {% if burnin_any_dca_marked or not bulk_slots_remaining %}btn-secondary{% else %}btn-info{% endif %} w-100"
                                     {% if not burnin_stopped or not bulk_slots_remaining %}disabled{% endif %}>
                                     Mark DCA Upload
                             </button>
