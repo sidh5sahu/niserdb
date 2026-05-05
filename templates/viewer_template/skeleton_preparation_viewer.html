@@ -103,7 +103,7 @@ window.skeletonToModuleMap = {
                         </form>
 
                         <!-- if the skeleton is disassembled then dont show disassemble -->
-                        {% if skeleton.skeleton_status != "Disassemble" %}
+                        {% if skeleton.skeleton_status != "Disassemble" and skeleton.module_id == None %}
                         <form method="POST"
                               class="disassemble-form"
                               data-module-id="{{ skeleton.skeleton_skeleton_id }}"
