@@ -2783,7 +2783,7 @@ def disassemble_entry(workflow_name, entry_id):
     current_datetime = datetime.datetime.now()
     user_id = get_current_user_id()
     comment = entry.comment
-    entry.comment = comment + f"Disassembled on {current_datetime.strftime('%Y-%m-%d %H:%M')} by {user_id}"
+    entry.comment = (comment + f" Disassembled on {current_datetime.strftime('%Y-%m-%d %H:%M')} by {user_id}").strip()
 
     db.session.commit()
     save_elog_to_db(
