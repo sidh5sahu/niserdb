@@ -77,8 +77,7 @@ window.skeletonToModuleMap = {
                       <p><strong>Ground Balancer:</strong> {{ skeleton.gb_name }}</p>
                       <p><strong>Comment:</strong>
                         <span class="{% if not skeleton.skeleton_comment %}text-light-gray{% endif %}" style="white-space: pre-wrap"
-                            >{{ skeleton.skeleton_comment if skeleton.skeleton_comment else "No Comment" }}
-                        </span>
+                            >{{ skeleton.skeleton_comment if skeleton.skeleton_comment else "No Comment" }}</span>
                       </p>
                       <!-- if status is empty then dont show status -->
                       {% if skeleton.skeleton_status %}
