@@ -1649,13 +1649,19 @@ def add_data():
         form.module_id.choices = get_field_values_by_given_ids(
             SensorGluingTable, selected_module_ids, "module_id"
         )
-        all_skeleton_choices = get_field_values_with_id(SkeletonTable, "skeleton_id", "status")
+        all_skeleton_choices = get_field_values_with_id(
+            SkeletonTable, "skeleton_id", "status"
+        )
         logger_add(f"all_skeleton_choices: {all_skeleton_choices}")
         skeleton_already_attached = get_field_array_with_foreign_id(
             HybridGluingTable, "skeleton_id", "skeleton_id"
         )
         logger_add(f"skeleton_already_attached: {skeleton_already_attached}")
-        skeleton_choices = [("","---")] + [(x,y) for x,y,z in all_skeleton_choices[1:] if z != "Disassemble" and y not in skeleton_already_attached]
+        skeleton_choices = [("", "---")] + [
+            (x, y)
+            for x, y, z in all_skeleton_choices[1:]
+            if z != "Disassemble" and y not in skeleton_already_attached
+        ]
         form.skeleton_id.choices = skeleton_choices
         form.part_A_batch_no.choices = filter_tuple_list(
             get_field_values_with_id(GlueTable, "glue_batch_id"), "polytec_tc437_part_a"
@@ -2654,6 +2660,7 @@ def confirm_pull_test_upload():
 
     return redirect(url_for("workflow_viewer_route", workflow_name="Pull Test"))
 
+
 @app.route(
     "/mark_uploaded_noise_test_gipht/<int:entry_id>/<module_id>/<run_type>/<test_type>/<date_time>",
     methods=["GET", "POST"],
@@ -2771,7 +2778,7 @@ def invalidate_entry(workflow_name, entry_id):
     return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
 
 
-@app.route('/<workflow_name>/skeleton/<int:entry_id>/disassemble', methods=['POST'])
+@app.route("/<workflow_name>/skeleton/<int:entry_id>/disassemble", methods=["POST"])
 def disassemble_entry(workflow_name, entry_id):
     model_class = workflow_model_map.get(workflow_name)
     if not model_class:
@@ -2783,12 +2790,15 @@ def disassemble_entry(workflow_name, entry_id):
         flash(f"Entry with ID {entry_id} not found in {workflow_name}.", "danger")
         return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
 
-    entry.status = 'Disassemble'
+    entry.status = "Disassemble"
     current_datetime = datetime.datetime.now()
     user_id = get_current_user_id()
     username = getattr(current_user, "username", "nouser")
     comment = entry.comment
-    entry.comment = (comment + f"\nDisassembled on {current_datetime.strftime('%Y-%m-%d %H:%M')} by {username}").strip()
+    entry.comment = (
+        comment
+        + f"\nDisassembled on {current_datetime.strftime('%Y-%m-%d %H:%M')} by {username}"
+    ).strip()
 
     db.session.commit()
     save_elog_to_db(
