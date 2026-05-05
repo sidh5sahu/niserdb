@@ -65,8 +65,7 @@
                     </p>
                     <!-- if status is empty then dont show status -->
                     {% if test.skeleton_status %}
-                        <!-- print status in red color -->
-                        <p><strong>Status: {{ test.skeleton_status }}</strong></p>
+                        <p><strong>Status: <span class="text-danger">{{ test.skeleton_status }}</span></strong></p>
                     {% endif %}
                   </div>
 

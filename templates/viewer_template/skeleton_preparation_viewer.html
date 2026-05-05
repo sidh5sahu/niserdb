@@ -81,7 +81,7 @@ window.skeletonToModuleMap = {
                       </p>
                       <!-- if status is empty then dont show status -->
                       {% if skeleton.skeleton_status %}
-                          <p><strong>Status: {{ skeleton.skeleton_status }}</strong></p>
+                          <p><strong>Status: <span class="text-danger">{{ skeleton.skeleton_status }}</span></strong></p>
                       {% endif %}
                   </div>
                 <!-- Right side content -->
