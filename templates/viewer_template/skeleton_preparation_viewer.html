@@ -75,13 +75,15 @@ window.skeletonToModuleMap = {
                       <p><strong>Bending Tool SEH:</strong> {{ skeleton.bending_tool_seh_name }}</p>
                       <p><strong>Bending Tool GB:</strong> {{ skeleton.bending_tool_gb_name }}</p>
                       <p><strong>Ground Balancer:</strong> {{ skeleton.gb_name }}</p>
-                      <!-- if status is empty then dont show status -->
-                          <p><strong>Status: {{ skeleton.skeleton_status }}</strong></p>
                       <p><strong>Comment:</strong>
                         <span class="{% if not skeleton.skeleton_comment %}text-light-gray{% endif %}">
                             {{ skeleton.skeleton_comment if skeleton.skeleton_comment else "No Comment" }}
                         </span>
-                    </p>
+                      </p>
+                      <!-- if status is empty then dont show status -->
+                      {% if skeleton.skeleton_status %}
+                          <p><strong>Status: {{ skeleton.skeleton_status }}</strong></p>
+                      {% endif %}
                   </div>
                 <!-- Right side content -->
                 <div class="tile-content">
@@ -101,6 +103,8 @@ window.skeletonToModuleMap = {
                             <button type="submit" class="btn btn-danger w-100">Invalidate</button>
                         </form>
 
+                        <!-- if the skeleton is disassembled then dont show disassemble -->
+                        {% if skeleton.skeleton_status != "Disassemble" %}
                         <form method="POST"
                               class="disassemble-form"
                               data-module-id="{{ skeleton.skeleton_skeleton_id }}"
@@ -110,6 +114,11 @@ window.skeletonToModuleMap = {
                             <input type="hidden" name="next" value="{{ request.full_path }}">
                             <button type="submit" class="btn btn-warning w-100">Disassemble</button>
                         </form>
+                        {% else %}
+                        <button type="button" class="btn btn-secondary w-100" disabled>
+                            Disassemble
+                        </button>
+                        {% endif %}
                     </div>
                 </div>
               </div>
