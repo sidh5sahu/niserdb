@@ -98,6 +98,16 @@ window.skeletonToModuleMap = {
                             <input type="hidden" name="next" value="{{ request.full_path }}">
                             <button type="submit" class="btn btn-danger w-100">Invalidate</button>
                         </form>
+
+                        <form method="POST"
+                              class="disassemble-form"
+                              data-module-id="{{ skeleton.skeleton_skeleton_id }}"
+                              action="{{ url_for('disassemble_entry', workflow_name=workflow_name, entry_id=skeleton.skeleton_id) }}"
+                              onsubmit="return confirm('Are you sure you want to DISASSEMBLE this skeleton?');">
+                            <!-- Keep the user on the same filter/page after the request -->
+                            <input type="hidden" name="next" value="{{ request.full_path }}">
+                            <button type="submit" class="btn btn-warning w-100">Disassemble</button>
+                        </form>
                     </div>
                 </div>
               </div>
