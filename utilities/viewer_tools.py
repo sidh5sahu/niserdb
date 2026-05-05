@@ -1693,7 +1693,6 @@ def get_burnin_test_data():
         rows = cur.fetchall()
         for r in rows:
             row = dict(r)
-            
 
             for key in (
                 "module1L_dca_upload_flag",
@@ -1725,6 +1724,7 @@ def get_burnin_test_data():
 
     return burnin
 
+
 def download_burnin_file(filename):
     """
     Route to download files from the Burn‑in Test upload folder.
@@ -1736,6 +1736,7 @@ def download_burnin_file(filename):
         )
     else:
         return "File Not Found", 404
+
 
 def get_sensor_process_summary(sensor_name):
     conn = sqlite3.connect(DB_PATH)
@@ -2564,7 +2565,13 @@ def get_module_process_summary(module_id):
         }
 
         for process, query in queries.items():
-            if process in {"Sensor IV Test", "Sensor HV Tail Bonding", "Sensor HV Tail Encapsulation","Sensor-Kapton HV Isolation Test", "Kapton Gluing"}:
+            if process in {
+                "Sensor IV Test",
+                "Sensor HV Tail Bonding",
+                "Sensor HV Tail Encapsulation",
+                "Sensor-Kapton HV Isolation Test",
+                "Kapton Gluing",
+            }:
                 cursor.execute(query, (module_id, module_id))
             elif process == "Module Final":
                 cursor.execute(query, (module_id,))
@@ -2828,10 +2835,7 @@ def get_elog_data():
                 slot = parts[0].strip().lower()
                 modules_by_slot[slot] = parts[1].strip() if len(parts) > 1 else cleaned
 
-            filtered = [
-                modules_by_slot.get(slot, "-")
-                for slot in selected_slots
-            ]
+            filtered = [modules_by_slot.get(slot, "-") for slot in selected_slots]
             return ", ".join(filtered) if filtered else module_names
 
         def format_burnin_dca_action(action):
@@ -2839,7 +2843,9 @@ def get_elog_data():
                 return action
 
             cleaned_slots = []
-            for slot_match in re.finditer(r"\bmodule[1-5][lr]\b", str(action), re.IGNORECASE):
+            for slot_match in re.finditer(
+                r"\bmodule[1-5][lr]\b", str(action), re.IGNORECASE
+            ):
                 slot = slot_match.group(0)
                 if slot not in cleaned_slots:
                     cleaned_slots.append(slot)
