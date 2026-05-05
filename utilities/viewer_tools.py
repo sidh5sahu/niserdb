@@ -847,6 +847,7 @@ def get_skeleton_tests(fetch_only_skeleton=False):
                 SELECT
                     s.id AS skeleton_id,
                     s.skeleton_id AS skeleton_skeleton_id,
+                    s.status AS skeleton_status,
                     s.comment AS skeleton_comment, s.user_id AS skeleton_user_id,
                     s.date_time_id AS skeleton_date_time_id, s.temp_humi_dew_id AS skeleton_temp_humi_dew_id,
                     s.vtrx_id, s.carrier_id, s.bending_tool_seh_id, s.bending_tool_gb_id,
@@ -896,6 +897,7 @@ def get_skeleton_tests(fetch_only_skeleton=False):
 
                     s.id AS skeleton_id, s.skeleton_id AS skeleton_skeleton_id,
                     s.comment AS skeleton_comment, s.user_id AS skeleton_user_id,
+                    s.status AS skeleton_status,
                     s.date_time_id AS skeleton_date_time_id, s.temp_humi_dew_id AS skeleton_temp_humi_dew_id,
                     s.vtrx_id, s.carrier_id, s.bending_tool_seh_id, s.bending_tool_gb_id,
                     s.ground_balancer_id, s.feh_R_id, s.feh_L_id, s.seh_id,
