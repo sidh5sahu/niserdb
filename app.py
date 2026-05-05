@@ -1656,7 +1656,6 @@ def add_data():
         skeleton_already_attached = get_field_array_with_foreign_id(
             HybridGluingTable, "skeleton_id", "skeleton_id"
         )
-        logger_add(f"skeleton_already_attached: {skeleton_already_attached}")
         skeleton_choices = [("", "---")] + [
             (x, y)
             for x, y, z in all_skeleton_choices[1:]
