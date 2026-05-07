@@ -89,6 +89,64 @@ def get_field_values_with_id(model, *field_names, sort=True):
         raise ValueError(f"One or more fields do not exist in {model.__name__}: {e}")
 
 
+def get_field_values_with_foreign_id_filter_disassemble(
+    model, field_name, foreign_table_field_name, sort=True
+):
+    try:
+        # Get the foreign key column from the model
+        foreign_key_column = getattr(model, field_name)
+        if not foreign_key_column:
+            raise ValueError(f"Field '{field_name}' does not exist in {model.__name__}")
+        # print(f"foreign key column: {foreign_key_column}")
+
+        # Inspect relationships to find the referenced model
+        mapper = inspect(model)
+        relationships = {rel.key: rel for rel in mapper.relationships}
+
+        # Find the relationship that matches the given foreign key field
+        related_model = None
+        for rel in relationships.values():
+            if rel.local_columns and any(
+                col.name == field_name for col in rel.local_columns
+            ):
+                related_model = rel.mapper.class_
+                break
+
+        if not related_model:
+            raise ValueError(
+                f"Field '{field_name}' is not a foreign key in {model.__name__}"
+            )
+
+        # Ensure the requested column exists in the related model
+        if not hasattr(related_model, foreign_table_field_name):
+            raise ValueError(
+                f"Column '{foreign_table_field_name}' does not exist in {related_model.__name__}"
+            )
+
+        # Create an alias for the related table
+        related_alias = aliased(related_model)
+
+        # Query both the foreign key field from model and the requested field from the foreign table
+        # Query with valid == True filters on both sides
+        query_results = (
+            db.session.query(
+                foreign_key_column, getattr(related_alias, foreign_table_field_name)
+            )
+            .join(related_alias, foreign_key_column == related_alias.id)
+            .filter(model.valid == True, related_alias.valid == True).filter(model.status != "Disassemble")
+            .all()
+        )
+
+        result_list = [tuple(record) for record in query_results]
+
+        if sort:
+            result_list = sort_by_alphabetical_order(result_list)
+        return [("", "---")] + result_list
+
+    except AttributeError as e:
+        raise ValueError(f"Error accessing attributes: {e}")
+
+
 def get_field_values_with_foreign_id(
     model, field_name, foreign_table_field_name, sort=True
 ):
@@ -153,6 +211,12 @@ def get_field_array_with_foreign_id(model, field_name, foreign_table_field_name)
     )
     return [y for _, y in field_values[1:]]
 
+
+def get_field_array_with_foreign_id_filter_disassemble(model, field_name, foreign_table_field_name):
+    field_values = get_field_values_with_foreign_id_filter_disassemble(
+        model, field_name, foreign_table_field_name
+    )
+    return [y for _, y in field_values[1:]]
 
 def get_field_array(model, field_name):
     field_values = get_field_values_with_id(model, field_name)
