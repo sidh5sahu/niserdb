@@ -179,6 +179,7 @@ from utilities.list_service import (
     get_field_values_with_id,
     get_field_values_with_foreign_id,
     get_field_array_with_foreign_id,
+    get_field_array_with_foreign_id_filter_disassemble,
     get_table_data_dict_with_parent,
     get_field_values_by_given_ids,
     sort_tuple_list_by_module_number,
@@ -1529,7 +1530,7 @@ def add_data():
     elif workflow_name == "Skeleton Preparation":
         form = SkeletonForm()
         feh_choices = get_field_values_with_id(FEHTable, "feh_id")
-        feh_L_already_attached = get_field_array_with_foreign_id(
+        feh_L_already_attached = get_field_array_with_foreign_id_filter_disassemble(
             SkeletonTable, "feh_L_id", "feh_id"
         )
         form.feh_L_id.choices = [("", "---")] + [
@@ -1537,7 +1538,7 @@ def add_data():
             for x, y in feh_choices
             if "FEH18L" in y and y not in feh_L_already_attached
         ]
-        feh_R_already_attached = get_field_array_with_foreign_id(
+        feh_R_already_attached = get_field_array_with_foreign_id_filter_disassemble(
             SkeletonTable, "feh_R_id", "feh_id"
         )
         form.feh_R_id.choices = [("", "---")] + [
@@ -1547,7 +1548,7 @@ def add_data():
         ]
 
         seh_choices = get_field_values_with_id(SEHTable, "seh_id")
-        seh_already_attached = get_field_array_with_foreign_id(
+        seh_already_attached = get_field_array_with_foreign_id_filter_disassemble(
             SkeletonTable, "seh_id", "seh_id"
         )
         form.seh_id.choices = [
@@ -1555,7 +1556,7 @@ def add_data():
         ]
 
         vtrx_choices = get_field_values_with_id(VTRxTable, "vtrx_id")
-        vtrx_already_attached = get_field_array_with_foreign_id(
+        vtrx_already_attached = get_field_array_with_foreign_id_filter_disassemble(
             SkeletonTable, "vtrx_id", "vtrx_id"
         )
         form.vtrx_id.choices = [
@@ -1565,7 +1566,7 @@ def add_data():
         ground_balancer_choices = get_field_values_with_id(
             GroundBalancerTable, "ground_balancer_id"
         )
-        ground_balancer_already_attached = get_field_array_with_foreign_id(
+        ground_balancer_already_attached = get_field_array_with_foreign_id_filter_disassemble(
             SkeletonTable, "ground_balancer_id", "ground_balancer_id"
         )
         form.ground_balancer_id.choices = [
