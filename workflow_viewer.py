@@ -1309,7 +1309,7 @@ def workflow_viewer():
                 ],
             },
             page,
-            per_page * 4,
+            per_page,
         )
 
     return render_template(
