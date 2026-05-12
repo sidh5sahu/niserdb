@@ -6,18 +6,12 @@
 # ------------------------------------------------------------
 
 # ---- Configuration ------------------------------------------------
-# Path to the SQLite database (change it to your own location)
-DB_PATH="${1:-./DATABASE/DB/nisers.db}"   # you can also pass it as the 1st argument
-
-# Output file (HTML)
-OUT_FILE="${2:-sqlite_schema.html}"      # you can also pass it as the 2nd argument
-
-# Temporary file that will hold the raw .schema output
+DB_PATH="${1:-./DATABASE/DB/nisers.db}"
+OUT_FILE="${2:-sqlite_schema.html}"
 TMP_SCHEMA=$(mktemp)
 
 # ---- Helper functions ---------------------------------------------
-html_header() {
-cat <<EOF
+html_header() { cat <<'EOF'
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -36,50 +30,62 @@ cat <<EOF
 EOF
 }
 
-html_footer() {
-cat <<EOF
+html_footer() { cat <<'EOF'
 </body>
 </html>
 EOF
 }
 
 # ---- Main ---------------------------------------------------------
-# 1. Get the list of tables
 tables=$(sqlite3 "$DB_PATH" ".tables")
 if [[ -z $tables ]]; then
     echo "   No tables found (or cannot open DB at '$DB_PATH')."
     exit 1
 fi
 
-# 2. Dump the schema of every table into a temporary file
 : > "$TMP_SCHEMA"
 for tbl in $tables; do
     echo "-- Schema for table: $tbl" >> "$TMP_SCHEMA"
     sqlite3 "$DB_PATH" ".schema $tbl" >> "$TMP_SCHEMA"
-    echo -e "\n" >> "$TMP_SCHEMA"
+    echo "" >> "$TMP_SCHEMA"          # one *single* newline – no need for -e "\n"
 done
 
-# 3. Build the HTML file
 {
     html_header
-    # Write each table as a separate section
+
+    # -------------------------------------------------
+    # NEW: state‑machine that closes <pre> only when a new table starts
+    # -------------------------------------------------
+    in_pre=0
     while IFS= read -r line; do
         if [[ $line == "-- Schema for table:"* ]]; then
+            # close previous <pre> if we were inside one
+            if (( in_pre )); then
+                echo "</pre>"
+                in_pre=0
+            fi
             tbl_name=${line#-- Schema for table: }
             echo "<h2>Table: <code>${tbl_name}</code></h2>"
             echo "<pre>"
-        elif [[ -z $line ]]; then
-            echo "</pre>"
+            in_pre=1
         else
-            # Escape HTML special characters
-            esc=$(printf '%s' "$line" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g')
-            echo "$esc"
+            # Escape HTML entities
+            esc=$(printf '%s' "$line" \
+                 | sed -e 's/&/\&amp;/g' \
+                       -e 's/</\&lt;/g' \
+                       -e 's/>/\&gt;/g')
+            printf '%s\n' "$esc"
         fi
     done < "$TMP_SCHEMA"
+
+    # Close the very last <pre> (if any)
+    if (( in_pre )); then
+        echo "</pre>"
+    fi
+
     html_footer
 } > "$OUT_FILE"
 
-# 4. Clean up
 rm -f "$TMP_SCHEMA"
 
 echo "   Schema written to $(realpath "$OUT_FILE")"
