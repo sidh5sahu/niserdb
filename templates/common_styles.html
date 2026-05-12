@@ -529,16 +529,25 @@
           >Last</a>
 
           {# ---- per‑page dropdown ---- #}
-        <select id="perPageSelect_{{ uid }}"
-                class="form-select btn btn-outline-secondary per-page-select"
-                style="width:auto;display:inline-block;padding-right:1.25rem;">
           {% set current = request.args.get('per_page'|int) or pagination.per_page %}
-          {% for option in [30,100,300,1000,3000,10000] %}
-            <option value="{{ option }}" {% if option == current %}selected{% endif %}>
-              {{ option }}/page
-            </option>
-          {% endfor %}
-        </select>
+          {# base options you want to display #}
+          {% set base_options = [30, 100, 300, 1000, 3000, 10000] %}
+          {# ensure the current value is in the list #}
+          {% if current not in base_options %}
+              {% set options = base_options + [current] %}
+          {% else %}
+              {% set options = base_options %}
+          {% endif %}
+
+          <select id="perPageSelect"
+                  class="form-select btn btn-outline-secondary per-page-select"
+                  style="width:auto;display:inline-block;padding-right:1.25rem;">
+            {% for option in options|sort %}
+              <option value="{{ option }}" {% if option == current %}selected{% endif %}>
+                {{ option }}/page
+              </option>
+            {% endfor %}
+          </select>
 
         </div>
       </div>
