@@ -214,9 +214,9 @@ def workflow_viewer():
     sort_by = request.args.get("sort_by")
     order = request.args.get("order", "asc")
     page = request.args.get("page", default=1, type=int) or 1
-    per_page = request.args.get("per_page", default=25, type=int) or 25
+    per_page = request.args.get("per_page", default=30, type=int) or 30
     if per_page <= 0:
-        per_page = 25
+        per_page = 30
     materials = []
     inspections = []
 
