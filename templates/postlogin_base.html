@@ -186,7 +186,7 @@
                     </li>
 
                     <li class="nav-item">
-                        <a class="nav-link {% if request.view_args.workflow_name == 'elog' %}active{% endif %}" href="{{ url_for('workflow_viewer_route', workflow_name='elog') }}"> Elog </a>
+                        <a class="nav-link {% if request.view_args.workflow_name == 'elog' %}active{% endif %}" href="{{ url_for('workflow_viewer_route', workflow_name='elog', per_page=100)  }}"> Elog </a>
                     </li>
 
                     <li class="nav-item">
