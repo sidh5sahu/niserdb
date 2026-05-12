@@ -36,10 +36,32 @@ DB_PATH = "DATABASE/DB/nisers.db"
 
 
 def _paginate_list(data, page: int, per_page: int):
-    if per_page is None or per_page <= 0:
-        per_page = 25
-
     total = len(data)
+
+    # 0 -> show everything,  -1 -> also show everything (just in case)
+    if per_page == 0 or per_page < 0:
+        # No real pagination – everything fits on one page
+        per_page = total if total else 1   # avoid division‑by‑zero later
+        page = 1
+        sliced = data                      # whole list
+        pagination = {
+            "page": 1,
+            "per_page": per_page,
+            "total": total,
+            "total_pages": 1,
+            "has_prev": False,
+            "has_next": False,
+            "prev_page": 1,
+            "next_page": 1,
+            "first_page": 1,
+            "last_page": 1,
+            # URLs will be generated later in _render_paginated()
+        }
+        return sliced, pagination
+
+    if per_page is None or per_page <= 0:
+        per_page = 30
+
     total_pages = max(1, (total + per_page - 1) // per_page) if total else 1
 
     if page is None or page < 1:
@@ -192,9 +214,9 @@ def workflow_viewer():
     sort_by = request.args.get("sort_by")
     order = request.args.get("order", "asc")
     page = request.args.get("page", default=1, type=int) or 1
-    per_page = request.args.get("per_page", default=25, type=int) or 25
+    per_page = request.args.get("per_page", default=30, type=int) or 30
     if per_page <= 0:
-        per_page = 25
+        per_page = 30
     materials = []
     inspections = []
 
@@ -1287,7 +1309,7 @@ def workflow_viewer():
                 ],
             },
             page,
-            per_page * 4,
+            per_page,
         )
 
     return render_template(
