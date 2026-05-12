@@ -504,8 +504,7 @@
     {% endif %}
 {% endmacro %}
 
-{% macro render_pagination(pagination) %}
-  {% if pagination and pagination.total_pages > 1 %}
+{% macro render_pagination(pagination, uid=range(1000000, 9999999)|random) %}
     <div class="pagination-container">
       <div class="pagination-inline">
         <span class="pagination-summary">
@@ -513,25 +512,46 @@
         </span>
         <div class="pagination-actions">
           <a
-            class="btn pagination-btn{% if not pagination.has_prev %} disabled{% endif %}"
+            class="btn pagination-btn btn-outline-secondary{% if not pagination.has_prev %} disabled{% endif %}"
             href="{{ pagination.first_url }}"
           >First</a>
           <a
-            class="btn pagination-btn{% if not pagination.has_prev %} disabled{% endif %}"
+            class="btn pagination-btn btn-outline-secondary{% if not pagination.has_prev %} disabled{% endif %}"
             href="{{ pagination.prev_url }}"
           >Previous</a>
           <a
-            class="btn pagination-btn{% if not pagination.has_next %} disabled{% endif %}"
+            class="btn pagination-btn btn-outline-secondary{% if not pagination.has_next %} disabled{% endif %}"
             href="{{ pagination.next_url }}"
           >Next</a>
           <a
-            class="btn pagination-btn{% if not pagination.has_next %} disabled{% endif %}"
+            class="btn pagination-btn btn-outline-secondary{% if not pagination.has_next %} disabled{% endif %}"
             href="{{ pagination.last_url }}"
           >Last</a>
+
+          {# ---- per‑page dropdown ---- #}
+          {% set current = request.args.get('per_page'|int) or pagination.per_page %}
+          {# base options you want to display #}
+          {% set base_options = [30, 100, 300, 1000, 3000, 10000] %}
+          {# ensure the current value is in the list #}
+          {% if current not in base_options %}
+              {% set options = base_options + [current] %}
+          {% else %}
+              {% set options = base_options %}
+          {% endif %}
+
+          <select id="perPageSelect"
+                  class="form-select btn btn-outline-secondary per-page-select"
+                  style="width:auto;display:inline-block;padding-right:1.25rem;">
+            {% for option in options|sort %}
+              <option value="{{ option }}" {% if option == current %}selected{% endif %}>
+                {{ option }}/page
+              </option>
+            {% endfor %}
+          </select>
+
         </div>
       </div>
     </div>
-  {% endif %}
 {% endmacro %}
 
 {% macro render_files(file_list) %}
@@ -828,4 +848,18 @@ document.addEventListener("DOMContentLoaded", function () {
 });
     src="https://root.cern/js/latest/scripts/JSRoot.core.js"
 
+
+// When the user picks a new page‑size, rebuild the URL preserving all other params.
+document.addEventListener('DOMContentLoaded', function () {
+  const selects = document.querySelectorAll('.per-page-select');
+  selects.forEach(sel => {
+    sel.addEventListener('change', function () {
+      const perPage = this.value;               // string, e.g. "30"
+      const url = new URL(window.location.href);
+      url.searchParams.set('per_page', perPage);
+      url.searchParams.set('page', 1);          // reset to first page
+      window.location.href = url.toString();
+    });
+  });
+});
 </script>
