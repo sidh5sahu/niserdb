@@ -420,6 +420,9 @@ class ModuleCarrierTable(db.Model):
     module_carrier_id: Mapped[str] = mapped_column(String(255), nullable=False)
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    comment: Mapped[str] = mapped_column(String, nullable=True)
+    used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    parent_history: Mapped[str] = mapped_column(String, nullable=True)
     # -------------------- Parent Tables --------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -443,6 +446,9 @@ class SensorTable(db.Model):
     sensor_orientation: Mapped[str] = mapped_column(String(255), nullable=True)
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    comment: Mapped[str] = mapped_column(String, nullable=True)
+    used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    parent_history: Mapped[str] = mapped_column(String, nullable=True)
     # ----------------------------- Parent Tables ------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -483,6 +489,9 @@ class FEHTable(db.Model):
     feh_id: Mapped[str] = mapped_column(String(255), nullable=False)
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    comment: Mapped[str] = mapped_column(String, nullable=True)
+    used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    parent_history: Mapped[str] = mapped_column(String, nullable=True)
     # ----------------------------------- Parent Tables -----------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -507,6 +516,9 @@ class SEHTable(db.Model):
     seh_id: Mapped[str] = mapped_column(String(255), nullable=False)
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    comment: Mapped[str] = mapped_column(String, nullable=True)
+    used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    parent_history: Mapped[str] = mapped_column(String, nullable=True)
     # ---------------------------- Parent Tables -----------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -528,6 +540,9 @@ class MainBridgeTable(db.Model):
     )  # Name of the main bridge
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    comment: Mapped[str] = mapped_column(String, nullable=True)
+    used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    parent_history: Mapped[str] = mapped_column(String, nullable=True)
     # ------------------------------- Parent Tables ------------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -635,6 +650,9 @@ class VTRxTable(db.Model):
     )  # Name of the VTRx
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    comment: Mapped[str] = mapped_column(String, nullable=True)
+    used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    parent_history: Mapped[str] = mapped_column(String, nullable=True)
     # ------------------------------ Parent Tables ----------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -655,6 +673,9 @@ class GroundBalancerTable(db.Model):
     )  # Type of ground balancer
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    comment: Mapped[str] = mapped_column(String, nullable=True)
+    used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    parent_history: Mapped[str] = mapped_column(String, nullable=True)
     # ----------------------------  parent tables -------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -1264,6 +1285,8 @@ class SensorGluingTable(db.Model):
         Boolean, nullable=False, default=False
     )
     dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
+    used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    parent_history: Mapped[str] = mapped_column(String, nullable=True)
     # ------------------------- Parent Tables ------------------------------
     date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
@@ -1424,6 +1447,8 @@ class SkeletonTable(db.Model):
     comment: Mapped[str] = mapped_column(String, nullable=True)
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    parent_history: Mapped[str] = mapped_column(String, nullable=True)
     # --------------------------------- Parent Tables ---------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="skeleton")
@@ -1537,6 +1562,8 @@ class HybridGluingTable(db.Model):
         Boolean, nullable=False, default=False
     )
     dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
+    used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    parent_history: Mapped[str] = mapped_column(String, nullable=True)
     # ------------------------------- Parent Tables----------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="hybrid_gluing")
