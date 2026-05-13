@@ -1,8 +1,8 @@
-"""status-history_used-for-all-parts_soldered
+"""status-history used-for-all-parts soldered in FEH/SEH
 
-Revision ID: bc9d1903a98c
+Revision ID: bd55dfdf82fb
 Revises: 63e3d3ba5448
-Create Date: 2026-05-14 02:22:30.788597
+Create Date: 2026-05-14 03:11:21.724892
 
 """
 from alembic import op
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = 'bc9d1903a98c'
+revision = 'bd55dfdf82fb'
 down_revision = '63e3d3ba5448'
 branch_labels = None
 depends_on = None
@@ -24,12 +24,6 @@ def upgrade():
 
     with op.batch_alter_table('BurninTestTable', schema=None) as batch_op:
         batch_op.add_column(sa.Column('status_history', sa.String(), nullable=True))
-
-    with op.batch_alter_table('DateTimeTable', schema=None) as batch_op:
-        batch_op.alter_column('working_datetime',
-               existing_type=sa.DATE(),
-               type_=sa.DateTime(),
-               existing_nullable=False)
 
     with op.batch_alter_table('FEHTable', schema=None) as batch_op:
         batch_op.add_column(sa.Column('status_history', sa.String(), nullable=True))
@@ -281,12 +275,6 @@ def downgrade():
         batch_op.drop_column('soldered_upload_flag')
         batch_op.drop_column('soldered')
         batch_op.drop_column('status_history')
-
-    with op.batch_alter_table('DateTimeTable', schema=None) as batch_op:
-        batch_op.alter_column('working_datetime',
-               existing_type=sa.DateTime(),
-               type_=sa.DATE(),
-               existing_nullable=False)
 
     with op.batch_alter_table('BurninTestTable', schema=None) as batch_op:
         batch_op.drop_column('status_history')
