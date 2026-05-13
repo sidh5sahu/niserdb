@@ -83,6 +83,17 @@ To use different snapshots, use the `--snapshot` flag and select the snapshot yo
 ```
 If you are unsure about the change you are making, use the `--dry-run` flag, see the changes that will be made.
 
+## Updates
+
+- To Update the project
+```bash
+git pull --recurse-submodules origin develop
+./sync_DATABASE.sh --delete
+flask db upgrade
+```
+
+- Restart the server
+
 ## Code Style Guide
 All contributions must follow the same code style across editors.
 
