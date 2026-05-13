@@ -8,6 +8,7 @@
 # ---- Configuration ------------------------------------------------
 DB_PATH="${1:-./DATABASE/DB/nisers.db}"
 OUT_FILE="${2:-sqlite_schema.html}"
+OUT_FILE_TXT="${OUT_FILE%.html}.txt"
 TMP_SCHEMA=$(mktemp)
 
 # ---- Helper functions ---------------------------------------------
@@ -90,5 +91,8 @@ done
 
 rm -f "$TMP_SCHEMA"
 
+sqlite3 "$DB_PATH" ".schema" >"$OUT_FILE_TXT"
+echo "   Txt Schema written to $(realpath "$OUT_FILE_TXT")"
+echo
 echo "   Schema written to $(realpath "$OUT_FILE")"
 echo "   Open it in a browser to browse the full schema."
