@@ -14,6 +14,7 @@ class Base(DeclarativeBase):
 
 conventions = {
     "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+    "uq": "uq_%(table_name)s_%(column_0_name)s",
 }
 metadata = MetaData(naming_convention=conventions)
 db = SQLAlchemy(model_class=Base, metadata=metadata)
@@ -162,7 +163,7 @@ class StationTable(db.Model):
     __tablename__ = "StationTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # ------------------------------- Fields ---------------------------
-    station_name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
+    station_name: Mapped[str] = mapped_column(String(100), nullable=False)
     station_location: Mapped[str] = mapped_column(String(100), nullable=False)
     comment: Mapped[str] = mapped_column(String(4000))
     date_time_id: Mapped[int] = mapped_column(
