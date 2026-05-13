@@ -11,7 +11,8 @@ OUT_FILE="${2:-sqlite_schema.html}"
 TMP_SCHEMA=$(mktemp)
 
 # ---- Helper functions ---------------------------------------------
-html_header() { cat <<'EOF'
+html_header() {
+    cat <<'EOF'
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -30,7 +31,8 @@ html_header() { cat <<'EOF'
 EOF
 }
 
-html_footer() { cat <<'EOF'
+html_footer() {
+    cat <<'EOF'
 </body>
 </html>
 EOF
@@ -43,11 +45,11 @@ if [[ -z $tables ]]; then
     exit 1
 fi
 
-: > "$TMP_SCHEMA"
+: >"$TMP_SCHEMA"
 for tbl in $tables; do
-    echo "-- Schema for table: $tbl" >> "$TMP_SCHEMA"
-    sqlite3 "$DB_PATH" ".schema $tbl" >> "$TMP_SCHEMA"
-    echo "" >> "$TMP_SCHEMA"          # one *single* newline – no need for -e "\n"
+    echo "-- Schema for table: $tbl" >>"$TMP_SCHEMA"
+    sqlite3 "$DB_PATH" ".schema $tbl" >>"$TMP_SCHEMA"
+    echo "" >>"$TMP_SCHEMA" # one *single* newline – no need for -e "\n"
 done
 
 {
@@ -60,7 +62,7 @@ done
     while IFS= read -r line; do
         if [[ $line == "-- Schema for table:"* ]]; then
             # close previous <pre> if we were inside one
-            if (( in_pre )); then
+            if ((in_pre)); then
                 echo "</pre>"
                 in_pre=0
             fi
@@ -70,21 +72,21 @@ done
             in_pre=1
         else
             # Escape HTML entities
-            esc=$(printf '%s' "$line" \
-                 | sed -e 's/&/\&amp;/g' \
-                       -e 's/</\&lt;/g' \
-                       -e 's/>/\&gt;/g')
+            esc=$(printf '%s' "$line" |
+                sed -e 's/&/\&amp;/g' \
+                    -e 's/</\&lt;/g' \
+                    -e 's/>/\&gt;/g')
             printf '%s\n' "$esc"
         fi
-    done < "$TMP_SCHEMA"
+    done <"$TMP_SCHEMA"
 
     # Close the very last <pre> (if any)
-    if (( in_pre )); then
+    if ((in_pre)); then
         echo "</pre>"
     fi
 
     html_footer
-} > "$OUT_FILE"
+} >"$OUT_FILE"
 
 rm -f "$TMP_SCHEMA"
 
