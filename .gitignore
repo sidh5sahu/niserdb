@@ -11,6 +11,7 @@ __pycache__
 *.db
 .env
 .secret_key
+**/.session.cache
 
 .ipynb_checkpoints/Untitled-checkpoint.ipynb
 Untitled.ipynb
