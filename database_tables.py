@@ -456,6 +456,7 @@ class SensorTable(db.Model):
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     comment: Mapped[str] = mapped_column(String, nullable=True)
     used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    kapton: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     parent_history: Mapped[str] = mapped_column(String, nullable=True)
     dca_upload_flag: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False
