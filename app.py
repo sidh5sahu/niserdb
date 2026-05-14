@@ -860,7 +860,6 @@ def module_enotes():
     )
 
 
-# TABLES = {'Users': UserTable, "material_receiver" : MaterialReceivingCommonTable}
 @app.route("/show_database_table", methods=["GET", "POST"])
 @login_required
 def show_database_table():
