@@ -30,12 +30,22 @@
             <div><strong>Name:</strong> {{ row.Name }}</div>
 
             {% for key, value in row.items() %}
-              {% if key not in ['id', 'Name', 'material_receiver_common_id'] %}
+              {% if key not in ['id', 'Name', 'material_receiver_common_id', 'used', 'parent_history'] %}
                 <div><strong>{{ key.replace('_', ' ').title() }}:</strong> {{ value }}</div>
               {% endif %}
             {% endfor %}
 
+            <div>{% if row.used %}Used{% else %}Not Used{% endif %}</div>
             <div><strong>Material Receiver ID:</strong> {{ row.material_receiver_common_id }}</div>
+
+            <div style="display: block; width: 100%; clear: both;">
+            {% if row.parent_history %}
+                <p><strong>Parent history:</strong>
+                <span style="white-space: pre-wrap"
+                    >{{ row.parent_history.strip() }}</span>
+                </p>
+            {% endif %}
+            </div>
           </div>
         {% endfor %}
       </div>

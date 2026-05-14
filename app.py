@@ -574,6 +574,8 @@ def material_receiver_category_route(category):
         row_data = {
             "id": entry.id,
             "Name": getattr(entry, category_id_field, None),
+            "used": getattr(entry, "used", None),
+            "parent_history": getattr(entry, "parent_history", None),
             "material_receiver_common_id": entry.material_receiver_common_id,
         }
 
