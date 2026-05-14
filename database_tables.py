@@ -608,6 +608,9 @@ class StumpBridgeTable(db.Model):
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     status_history: Mapped[str] = mapped_column(String, nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    comment: Mapped[str] = mapped_column(String, nullable=True)
+    used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    parent_history: Mapped[str] = mapped_column(String, nullable=True)
     # ------------------------------- Parent Tables --------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
