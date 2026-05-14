@@ -20,6 +20,9 @@
             });
         }
 
+        // Run once after the page is built
+        document.addEventListener('DOMContentLoaded', toggleColumns);
+
         function downloadFile() {
             let selectedFile = document.getElementById('fileDropdown').value;
             if (selectedFile) {
@@ -80,14 +83,20 @@
 
 
         <!-- Column Toggle -->
+        {% set default_columns = ['id', 'valid', 'date_time_id'] %}
         <h4>Select Fields to Display:</h4>
         <div class="checkbox-container mb-3">
-            {% for column in columns %}
-                <div class="form-check">
-                    <input type="checkbox" class="form-check-input" name="columns" value="{{ column }}" checked onchange="toggleColumns()">
-                    <label class="form-check-label">{{ column }}</label>
-                </div>
-            {% endfor %}
+        {% for column in columns %}
+            <div class="form-check">
+                <input type="checkbox"
+                       class="form-check-input"
+                       name="columns"
+                       value="{{ column }}"
+                       {% if column in default_columns %}checked{% endif %}
+                       onchange="toggleColumns()">
+                <label class="form-check-label">{{ column }}</label>
+            </div>
+        {% endfor %}
         </div>
 
         <!-- Data Table -->
