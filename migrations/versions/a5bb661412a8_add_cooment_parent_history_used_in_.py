@@ -155,9 +155,6 @@ def process_one_link(
             )
             history_lines.append(line)
 
-            # check history lines for uniquesness
-            history_lines = list(set(history_lines))
-
         # ------------------------------------------------------------------
         # 4️⃣  Update the child row:
         #     • set used = 1
@@ -178,6 +175,9 @@ def process_one_link(
             existing_text.rstrip("\n") + ("\n" if existing_text else "")
             + "\n".join(history_lines)
         )
+
+        # check combined_history for unique lines
+        combined_history = "\n".join(set(combined_history.split("\n")))
 
         # Perform the UPDATE
         cur.execute(
