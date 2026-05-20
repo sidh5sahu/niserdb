@@ -2756,14 +2756,15 @@ def invalidate_entry(workflow_name, entry_id):
         flash(f"Entry with ID {entry_id} not found in {workflow_name}.", "danger")
         return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
 
-    entry.valid = False
     current_datetime = datetime.datetime.now()
     user_id = get_current_user_id()
-    db.session.commit()
 
-    parent_history_str = f"Invalidated in <{entry.id}> {entry.module_id} at {current_datetime.strftime('%Y-%m-%d %H:%M')} by {getattr(current_user, 'username', 'nouser')}"
+    # Always keep the parent leanage before, when invalidating, since valid is false so it would not find parent entry itself
+    parent_history_str = f"Invalidated in {model_class.__tablename__}<{entry.id}> {entry.module_id}"
     propagate_parent_lineage(model_class, entry.id, parent_history_str, action="invalidate")
 
+    entry.valid = False
+    db.session.commit()
 
     save_elog_to_db(
         date_time_id=save_datetime_to_db(current_datetime),
