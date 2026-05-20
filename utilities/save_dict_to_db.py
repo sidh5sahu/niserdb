@@ -492,7 +492,7 @@ def save_sensor_gluing(data_dict):
         db.session.add(sensor_gluing_record)  # Add record to session
         db.session.commit()  # Commit transaction
 
-        parent_history_str = f"Attached to <{sensor_gluing_record.id}> {data_dict.get('module_id')} at {data_dict.get('working_datetime')[:20].replace('T',' ') } by {get_current_username()}"
+        parent_history_str = f"Attached in <{sensor_gluing_record.id}> {data_dict.get('module_id')} at {data_dict.get('working_datetime')[:20].replace('T',' ') } by {get_current_username()}"
         propagate_parent_lineage(
             SensorGluingTable, sensor_gluing_record.id, parent_history_str
         )
@@ -581,7 +581,7 @@ def save_skeleton_data(data_dict):
         db.session.add(skeleton_record)  # Add to session
         db.session.commit()
 
-        parent_history_str = f"Attached to <{skeleton_record.id}> {data_dict.get('skeleton_id')} at {data_dict.get('working_datetime')[:20].replace('T',' ') } by {get_current_username()}"
+        parent_history_str = f"Attached in <{skeleton_record.id}> {data_dict.get('skeleton_id')} at {data_dict.get('working_datetime')[:20].replace('T',' ') } by {get_current_username()}"
         propagate_parent_lineage(
             SkeletonTable, skeleton_record.id, parent_history_str
         )
@@ -666,7 +666,7 @@ def save_hybrid_gluing_data(data_dict):
         db.session.add(hybrid_gluing_record)  # Add to session
         db.session.commit()  # Commit transaction
 
-        parent_history_str = f"Attached to <{hybrid_gluing_record.id}> {data_dict.get('module_id')} at {data_dict.get('working_datetime')[:20].replace('T',' ') } by {get_current_username()}"
+        parent_history_str = f"Attached in <{hybrid_gluing_record.id}> {data_dict.get('module_id')} at {data_dict.get('working_datetime')[:20].replace('T',' ') } by {get_current_username()}"
         propagate_parent_lineage(
             HybridGluingTable, hybrid_gluing_record.id, parent_history_str
         )
@@ -1309,7 +1309,7 @@ def save_burnin_test_stop_data(data_dict):
     burnin_test_record.comment = data_dict.get("comment")
 
     try:
-        # Commit – the object is already attached to the session,
+        # Commit – the object is already Attached in the session,
         # so just commit the changes.
         db.session.commit()
 
