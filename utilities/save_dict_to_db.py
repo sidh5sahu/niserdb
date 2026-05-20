@@ -144,7 +144,11 @@ def save_elog_to_db(
         raise e
 
 
-def propagate_parent_attachment(model, parent_id, parent_history_str):
+def propagate_parent_lineage(model, parent_id, parent_history_str, action="attach"):
+    if action == "attach" or action == "detach":
+        pass
+    else:
+        raise ValueError("action must be 'attach' or 'detach'")
     try:
         parent_record = (
             db.session.query(model)
@@ -181,7 +185,10 @@ def propagate_parent_attachment(model, parent_id, parent_history_str):
                 if not child_record:
                     continue
 
-                child_record.used = True
+                if action == "attach":
+                    child_record.used = True
+                elif action == "detach":
+                    child_record.used = False
 
                 existing_parent_history = child_record.parent_history or ""
 
@@ -194,6 +201,8 @@ def propagate_parent_attachment(model, parent_id, parent_history_str):
     except Exception:
         db.session.rollback()
         raise
+
+
 
 
 def save_visual_data_to_db(form_dict, material_list):
@@ -482,7 +491,7 @@ def save_sensor_gluing(data_dict):
         db.session.commit()  # Commit transaction
 
         parent_history_str = f"Attached to <{sensor_gluing_record.id}> {data_dict.get('module_id')} at {data_dict.get('working_datetime')[:20].replace('T',' ') } by {get_current_username()}"
-        propagate_parent_attachment(
+        propagate_parent_lineage(
             SensorGluingTable, sensor_gluing_record.id, parent_history_str
         )
 
@@ -571,7 +580,7 @@ def save_skeleton_data(data_dict):
         db.session.commit()
 
         parent_history_str = f"Attached to <{skeleton_record.id}> {data_dict.get('skeleton_id')} at {data_dict.get('working_datetime')[:20].replace('T',' ') } by {get_current_username()}"
-        propagate_parent_attachment(
+        propagate_parent_lineage(
             SkeletonTable, skeleton_record.id, parent_history_str
         )
 
@@ -656,7 +665,7 @@ def save_hybrid_gluing_data(data_dict):
         db.session.commit()  # Commit transaction
 
         parent_history_str = f"Attached to <{hybrid_gluing_record.id}> {data_dict.get('module_id')} at {data_dict.get('working_datetime')[:20].replace('T',' ') } by {get_current_username()}"
-        propagate_parent_attachment(
+        propagate_parent_lineage(
             HybridGluingTable, hybrid_gluing_record.id, parent_history_str
         )
 
