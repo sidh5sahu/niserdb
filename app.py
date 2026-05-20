@@ -153,7 +153,7 @@ from utilities.save_dict_to_db import (
     save_sensor_hv_tail_encapsulation_data,
     save_hv_data,
     save_iv_data,
-    save_sens_gluing,
+    save_sensor_gluing,
     save_needle_data,
     save_skeleton_data,
     save_skeleton_test_data,
@@ -1491,7 +1491,7 @@ def add_data():
 
             if dict_sensor_gluing_data:  # i.e dict_sensor_gluing_data is not empty
                 # print(dict_sensor_gluing_data)
-                save_sens_gluing(dict_sensor_gluing_data)
+                save_sensor_gluing(dict_sensor_gluing_data)
                 return redirect(
                     url_for("workflow_viewer_route", workflow_name="Sensor Gluing")
                 )

@@ -367,7 +367,7 @@ def save_iv_data(data_dict):
     )
 
 
-def save_sens_gluing(data_dict):
+def save_sensor_gluing(data_dict):
     module_spacing = float(data_dict.get("module_spacing").replace("mm", ""))
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
