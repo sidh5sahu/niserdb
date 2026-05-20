@@ -198,11 +198,9 @@ def propagate_parent_lineage(model, parent_id, parent_history_str, action="attac
 
         db.session.commit()
 
-    except Exception:
+    except Exception as e:
         db.session.rollback()
-        raise
-
-
+        raise e
 
 
 def save_visual_data_to_db(form_dict, material_list):
