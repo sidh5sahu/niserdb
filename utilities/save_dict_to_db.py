@@ -145,10 +145,10 @@ def save_elog_to_db(
 
 
 def propagate_parent_lineage(model, parent_id, parent_history_str, action="attach"):
-    if action == "attach" or action == "detach" or action == "invalidate":
+    if action == "attach" or action == "detach" or action == "invalidate" or action == "disassemble":
         pass
     else:
-        raise ValueError("action must be 'attach' or 'detach'")
+        raise ValueError("action must be 'attach' or 'detach' or 'invalidate' or 'disassemble'")
     try:
         # print whats we are trying to query
         print(f"Querying {model.__name__} with id {parent_id} and valid True")
@@ -192,7 +192,7 @@ def propagate_parent_lineage(model, parent_id, parent_history_str, action="attac
 
                 if action == "attach":
                     child_record.used = True
-                elif action == "detach" or action == "invalidate":
+                elif action == "detach" or action == "invalidate" or action == "disassemble":
                     child_record.used = False
 
                 existing_parent_history = child_record.parent_history or ""
