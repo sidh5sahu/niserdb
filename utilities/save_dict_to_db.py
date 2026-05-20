@@ -146,35 +146,63 @@ def save_elog_to_db(
 
 def mark_children_used(model, parent_id, parent_history_str):
     try:
+        parent_record = db.session.query(model).filter(
+            model.id == parent_id,
+            model.valid == True
+        ).first() # fetch parent row once
+
+        if not parent_record:
+            return
+
         children_list = parentage_map.get_children(model.__name__)
+
         for child_string in children_list:
+
             child_model = eval(child_string)
-            child_column_names_list_in_parent = parentage_map.get_columns(
-                model.__name__, child_string
+
+            child_column_names = parentage_map.get_columns(
+                model.__name__,
+                child_string
             )
 
-            for child_column_name in child_column_names_list_in_parent:
-                # SELECT {child_column_name} FROM model WHERE parent_id = parent_id AND valid = True
-                # this contains child_id which needs to be updated in child table
+            for child_column_name in child_column_names:
 
-                child_records = db.session.query(model).filter(
-                    model.id == parent_id, model.valid == True
+                # dynamically read child id from parent row
+                child_id = getattr(parent_record, child_column_name)
+
+                if child_id is None:
+                    continue
+
+                # query child table
+                child_record = db.session.query(child_model).filter(
+                    child_model.id == child_id,
+                    child_model.valid == True
+                ).first()
+
+                if not child_record:
+                    continue
+
+                child_record.used = True
+
+                existing_parent_history = (
+                    child_record.parent_history or ""
                 )
 
-                child_records = child_records.all()
-                for child_record in child_records:
-                    child_record.used = True
+                child_record.parent_history = "\n".join(
+                    filter(
+                        None,
+                        [
+                            existing_parent_history,
+                            parent_history_str
+                        ]
+                    )
+                )
 
-                    # parent_history is string save earlier in column parent_history in child table
-                    existing_parent_history = child_record.parent_history
-                    child_record.parent_history = "\n".join(
-                        [existing_parent_history, parent_history_str]
-                    ).strip()
         db.session.commit()
-    except Exception as e:
-        db.session.rollback()
-        raise e
 
+    except Exception:
+        db.session.rollback()
+        raise
 
 def save_visual_data_to_db(form_dict, material_list):
     visual_data = {
