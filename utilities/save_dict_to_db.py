@@ -57,6 +57,13 @@ def get_current_user_id():
         return None  # Or raise an exception if preferred
 
 
+def get_current_username():
+    if current_user.is_authenticated:
+        return current_user.username
+    else:
+        return None
+
+
 def update_record(model, primary_id, field_name, new_value):
     try:
         record = db.session.get(model, primary_id)
