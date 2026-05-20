@@ -186,6 +186,7 @@ from utilities.list_service import (
     sort_list_by_module_number,
 )
 from utilities.save_files import save_multi_files
+from utilities.parentage_map import parentage_map
 from utilities.dca_upload import is_success
 import logging
 from logging.handlers import TimedRotatingFileHandler
