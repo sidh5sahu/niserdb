@@ -457,15 +457,22 @@ def save_sensor_gluing(data_dict):
         temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
     )
 
-    db.session.add(sensor_gluing_record)  # Add record to session
-    db.session.commit()  # Commit transaction
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=SensorGluingTable.__tablename__,
-        table_rows=sensor_gluing_record.id,
-    )
+    try:
+        db.session.add(sensor_gluing_record)  # Add record to session
+        db.session.commit()  # Commit transaction
+        parent_history_str = f"Attached to {data_dict.get('module_id')} at {data_dict.get('working_datetime')[:20]} by {get_current_username}"
+
+        mark_children_used(SensorGluingTable, sensor_gluing_record.id, parent_history_str)
+        save_elog_to_db(
+            date_time_id=date_time_id,
+            user_id=user_id,
+            action="added",
+            table_name=SensorGluingTable.__tablename__,
+            table_rows=sensor_gluing_record.id,
+        )
+    except Exception as e:
+        db.session.rollback()
+        raise e
 
 
 def save_needle_data(data_dict):
