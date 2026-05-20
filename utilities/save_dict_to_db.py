@@ -157,6 +157,7 @@ def propagate_parent_lineage(model, parent_id, parent_history_str, action="attac
         )  # fetch parent row once
 
         if not parent_record:
+            print("Parent record not found, skipping propagation.")
             return
 
         children_list = parentage_map.get_children(model.__name__)
@@ -173,6 +174,7 @@ def propagate_parent_lineage(model, parent_id, parent_history_str, action="attac
                 child_id = getattr(parent_record, child_column_name)
 
                 if child_id is None:
+                    print("Child ID is None, skipping propagation.")
                     continue
 
                 # query child table
@@ -183,6 +185,7 @@ def propagate_parent_lineage(model, parent_id, parent_history_str, action="attac
                 )
 
                 if not child_record:
+                    print("Child record not found, skipping propagation.")
                     continue
 
                 if action == "attach":
@@ -191,10 +194,11 @@ def propagate_parent_lineage(model, parent_id, parent_history_str, action="attac
                     child_record.used = False
 
                 existing_parent_history = child_record.parent_history or ""
+                print(f"existing_parent_history: {existing_parent_history}")
 
                 child_record.parent_history = "\n".join(
                     filter(None, [existing_parent_history, parent_history_str])
-                )
+                ).strip()
 
         db.session.commit()
 
