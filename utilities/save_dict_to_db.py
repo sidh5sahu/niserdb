@@ -146,10 +146,11 @@ def save_elog_to_db(
 
 def propagate_parent_attachment(model, parent_id, parent_history_str):
     try:
-        parent_record = db.session.query(model).filter(
-            model.id == parent_id,
-            model.valid == True
-        ).first() # fetch parent row once
+        parent_record = (
+            db.session.query(model)
+            .filter(model.id == parent_id, model.valid == True)
+            .first()
+        )  # fetch parent row once
 
         if not parent_record:
             return
@@ -160,10 +161,7 @@ def propagate_parent_attachment(model, parent_id, parent_history_str):
 
             child_model = eval(child_string)
 
-            child_column_names = parentage_map.get_columns(
-                model.__name__,
-                child_string
-            )
+            child_column_names = parentage_map.get_columns(model.__name__, child_string)
 
             for child_column_name in child_column_names:
 
@@ -174,28 +172,21 @@ def propagate_parent_attachment(model, parent_id, parent_history_str):
                     continue
 
                 # query child table
-                child_record = db.session.query(child_model).filter(
-                    child_model.id == child_id,
-                    child_model.valid == True
-                ).first()
+                child_record = (
+                    db.session.query(child_model)
+                    .filter(child_model.id == child_id, child_model.valid == True)
+                    .first()
+                )
 
                 if not child_record:
                     continue
 
                 child_record.used = True
 
-                existing_parent_history = (
-                    child_record.parent_history or ""
-                )
+                existing_parent_history = child_record.parent_history or ""
 
                 child_record.parent_history = "\n".join(
-                    filter(
-                        None,
-                        [
-                            existing_parent_history,
-                            parent_history_str
-                        ]
-                    )
+                    filter(None, [existing_parent_history, parent_history_str])
                 )
 
         db.session.commit()
@@ -203,6 +194,7 @@ def propagate_parent_attachment(model, parent_id, parent_history_str):
     except Exception:
         db.session.rollback()
         raise
+
 
 def save_visual_data_to_db(form_dict, material_list):
     visual_data = {
@@ -490,7 +482,9 @@ def save_sensor_gluing(data_dict):
         db.session.commit()  # Commit transaction
 
         parent_history_str = f"Attached to <{sensor_gluing_record.id}> {data_dict.get('module_id')} at {data_dict.get('working_datetime')[:20].replace('T',' ') } by {get_current_username()}"
-        propagate_parent_attachment(SensorGluingTable, sensor_gluing_record.id, parent_history_str)
+        propagate_parent_attachment(
+            SensorGluingTable, sensor_gluing_record.id, parent_history_str
+        )
 
         save_elog_to_db(
             date_time_id=date_time_id,
@@ -575,6 +569,12 @@ def save_skeleton_data(data_dict):
     try:
         db.session.add(skeleton_record)  # Add to session
         db.session.commit()
+
+        parent_history_str = f"Attached to <{skeleton_record.id}> {data_dict.get('skeleton_id')} at {data_dict.get('working_datetime')[:20].replace('T',' ') } by {get_current_username()}"
+        propagate_parent_attachment(
+            SkeletonTable, skeleton_record.id, parent_history_str
+        )
+
         save_elog_to_db(
             date_time_id=date_time_id,
             user_id=user_id,
@@ -654,6 +654,12 @@ def save_hybrid_gluing_data(data_dict):
     try:
         db.session.add(hybrid_gluing_record)  # Add to session
         db.session.commit()  # Commit transaction
+
+        parent_history_str = f"Attached to <{hybrid_gluing_record.id}> {data_dict.get('module_id')} at {data_dict.get('working_datetime')[:20].replace('T',' ') } by {get_current_username()}"
+        propagate_parent_attachment(
+            HybridGluingTable, hybrid_gluing_record.id, parent_history_str
+        )
+
         save_elog_to_db(
             date_time_id=date_time_id,
             user_id=user_id,
@@ -751,7 +757,6 @@ def save_module_encapsulation_glue_height_test_data(data_dict):
     except Exception as e:
         db.session.rollback()
         raise e
-
 
 
 def save_pull_test_data(data_dict):
