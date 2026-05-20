@@ -144,7 +144,7 @@ def save_elog_to_db(
         raise e
 
 
-def mark_children_used(model, parent_id, parent_history_str):
+def propagate_parent_attachment(model, parent_id, parent_history_str):
     try:
         parent_record = db.session.query(model).filter(
             model.id == parent_id,
@@ -490,7 +490,7 @@ def save_sensor_gluing(data_dict):
         db.session.commit()  # Commit transaction
         parent_history_str = f"Attached to <{sensor_gluing_record.id}> {data_dict.get('module_id')} at {data_dict.get('working_datetime')[:20]} by {get_current_username()}"
 
-        mark_children_used(SensorGluingTable, sensor_gluing_record.id, parent_history_str)
+        propagate_parent_attachment(SensorGluingTable, sensor_gluing_record.id, parent_history_str)
         save_elog_to_db(
             date_time_id=date_time_id,
             user_id=user_id,
