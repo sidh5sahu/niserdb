@@ -77,9 +77,9 @@ def fetch_all(cursor: sqlite3.Cursor, sql: str, params: Tuple[Any, ...]) -> List
     return [dict_factory(cursor, r) for r in cursor.fetchall()]
 
 
-def build_history_entry(parent_id: int, parent_name: str, datetime_str: str, user_name: str) -> str:
+def build_history_entry(table_name: str, parent_id: int, parent_name: str) -> str:
     """Return the text that will be appended to parent_history."""
-    return f"Attached in <{parent_id}> {parent_name} at {datetime_str[:16]} by {user_name}"
+    return f"Attached in {table_name}<{parent_id}> {parent_name}"
 
 
 # ----------------------------------------------------------------------
@@ -133,26 +133,10 @@ def process_one_link(
         history_lines: List[str] = []
 
         for prow in parent_rows:
-            # a) Resolve the working date‑time
-            dt_sql = f"SELECT {DATETIME_COL} AS dt FROM DateTimeTable WHERE id = ?"
-            dt_row = fetch_one(cur, dt_sql, (prow["date_time_id"],))
-            working_dt = dt_row["dt"] if dt_row else "UNKNOWN_DATETIME"
-
-            # b) Resolve the user name
-            user_sql = f"""
-                SELECT {USER_NAME_COL} AS uname
-                FROM UserTable
-                WHERE id = ?
-            """
-            user_row = fetch_one(cur, user_sql, (prow["user_id"],))
-            user_name = user_row["uname"] if user_row else "UNKNOWN_USER"
-
-            # c) Assemble a single line
             line = build_history_entry(
+                table_name=parent_tbl,
                 parent_id=prow["id"],
                 parent_name=prow["parent_name"],
-                datetime_str=working_dt,
-                user_name=user_name,
             )
             history_lines.append(line)
 
