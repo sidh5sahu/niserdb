@@ -155,6 +155,9 @@ def process_one_link(
             )
             history_lines.append(line)
 
+            # check history lines for uniquesness
+            history_lines = list(set(history_lines))
+
         # ------------------------------------------------------------------
         # 4️⃣  Update the child row:
         #     • set used = 1
