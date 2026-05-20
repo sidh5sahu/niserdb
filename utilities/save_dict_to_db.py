@@ -488,9 +488,10 @@ def save_sensor_gluing(data_dict):
     try:
         db.session.add(sensor_gluing_record)  # Add record to session
         db.session.commit()  # Commit transaction
-        parent_history_str = f"Attached to <{sensor_gluing_record.id}> {data_dict.get('module_id')} at {data_dict.get('working_datetime')[:20]} by {get_current_username()}"
 
+        parent_history_str = f"Attached to <{sensor_gluing_record.id}> {data_dict.get('module_id')} at {data_dict.get('working_datetime')[:20]} by {get_current_username()}"
         propagate_parent_attachment(SensorGluingTable, sensor_gluing_record.id, parent_history_str)
+
         save_elog_to_db(
             date_time_id=date_time_id,
             user_id=user_id,
