@@ -77,9 +77,9 @@ def fetch_all(cursor: sqlite3.Cursor, sql: str, params: Tuple[Any, ...]) -> List
     return [dict_factory(cursor, r) for r in cursor.fetchall()]
 
 
-def build_history_entry(parent_name: str, datetime_str: str, user_name: str) -> str:
+def build_history_entry(parent_id: int, parent_name: str, datetime_str: str, user_name: str) -> str:
     """Return the text that will be appended to parent_history."""
-    return f"Attached to {parent_name} at {datetime_str[:16]} by {user_name}"
+    return f"Attached to <{parent_id}> {parent_name} at {datetime_str[:16]} by {user_name}"
 
 
 # ----------------------------------------------------------------------
@@ -149,6 +149,7 @@ def process_one_link(
 
             # c) Assemble a single line
             line = build_history_entry(
+                parent_id=prow["id"],
                 parent_name=prow["parent_name"],
                 datetime_str=working_dt,
                 user_name=user_name,
