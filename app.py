@@ -143,6 +143,7 @@ from utilities.create_dict_using_forms import (
 )
 from utilities.save_dict_to_db import (
     update_record,
+    propagate_parent_lineage,
     save_datetime_to_db,
     save_temp_humi_dew_to_db,
     get_current_user_id,
@@ -2759,6 +2760,11 @@ def invalidate_entry(workflow_name, entry_id):
     current_datetime = datetime.datetime.now()
     user_id = get_current_user_id()
     db.session.commit()
+
+    parent_history_str = f"Invalidated in <{entry.id}> {entry.module_id} at {current_datetime.strftime('%Y-%m-%d %H:%M')} by {getattr(current_user, 'username', 'nouser')}"
+    propagate_parent_lineage(model_class, entry.id, parent_history_str, action="invalidate")
+
+
     save_elog_to_db(
         date_time_id=save_datetime_to_db(current_datetime),
         user_id=user_id,
