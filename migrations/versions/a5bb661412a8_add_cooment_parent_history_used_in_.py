@@ -79,7 +79,7 @@ def fetch_all(cursor: sqlite3.Cursor, sql: str, params: Tuple[Any, ...]) -> List
 
 def build_history_entry(parent_id: int, parent_name: str, datetime_str: str, user_name: str) -> str:
     """Return the text that will be appended to parent_history."""
-    return f"Attached to <{parent_id}> {parent_name} at {datetime_str[:16]} by {user_name}"
+    return f"Attached in <{parent_id}> {parent_name} at {datetime_str[:16]} by {user_name}"
 
 
 # ----------------------------------------------------------------------
