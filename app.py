@@ -2760,7 +2760,7 @@ def invalidate_entry(workflow_name, entry_id):
     user_id = get_current_user_id()
 
     # Always keep the parent leanage before, when invalidating, since valid is false so it would not find parent entry itself
-    parent_history_str = f"Invalidated in {model_class.__tablename__}<{entry.id}> {entry.module_id}"
+    parent_history_str = f"Invalidated in <{model_class.__tablename__}|{entry.id}> {entry.module_id}"
     propagate_parent_lineage(model_class, entry.id, parent_history_str, action="invalidate")
 
     entry.valid = False
