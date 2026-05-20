@@ -42,6 +42,7 @@ parentage_map.add("SkeletonTable", "GroundBalancerTable", "ground_balancer_id")
 
 parentage_map.add("HybridGluingTable", "SensorGluingTable", "sensor_gluing_id")
 parentage_map.add("HybridGluingTable", "SkeletonTable", "skeleton_id")
+parentage_map.add("HybridGluingTable", "ModuleCarrierTable", "module_carrier_id")
 
 
 if __name__ == "__main__":

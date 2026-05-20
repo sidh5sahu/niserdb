@@ -47,6 +47,7 @@ from database_tables import (
     BurninTestTable,
 )
 from utilities.calculate_dew_point import calculate_dew_point
+from utilities.parentage_map import parentage_map
 
 
 def get_current_user_id():
@@ -131,6 +132,38 @@ def save_elog_to_db(
         elog_record_id = elog_record.id
         db.session.commit()
         return elog_record_id
+    except Exception as e:
+        db.session.rollback()
+        raise e
+
+
+def mark_children_used(model, parent_id, parent_history_str):
+    try:
+        children_list = parentage_map.get_children(model.__name__)
+        for child_string in children_list:
+            child_model = eval(child_string)
+            child_column_names_list_in_parent = parentage_map.get_columns(
+                model.__name__, child_string
+            )
+
+            for child_column_name in child_column_names_list_in_parent:
+                # SELECT {child_column_name} FROM model WHERE parent_id = parent_id AND valid = True
+                # this contains child_id which needs to be updated in child table
+
+                child_records = db.session.query(model).filter(
+                    model.id == parent_id, model.valid == True
+                )
+
+                child_records = child_records.all()
+                for child_record in child_records:
+                    child_record.used = True
+
+                    # parent_history is string save earlier in column parent_history in child table
+                    existing_parent_history = child_record.parent_history
+                    child_record.parent_history = "\n".join(
+                        [existing_parent_history, parent_history_str]
+                    ).strip()
+        db.session.commit()
     except Exception as e:
         db.session.rollback()
         raise e
