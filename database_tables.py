@@ -430,6 +430,10 @@ class ModuleCarrierTable(db.Model):
         Boolean, nullable=False, default=False
     )
     dca_logfiles: Mapped[str] = mapped_column(String, nullable=True)
+    detach_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    detach_dca_logfiles: Mapped[str] = mapped_column(String, nullable=True)
     # -------------------- Parent Tables --------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -456,7 +460,6 @@ class SensorTable(db.Model):
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     comment: Mapped[str] = mapped_column(String, nullable=True)
     used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    kapton: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     parent_history: Mapped[str] = mapped_column(String, nullable=True)
     dca_upload_flag: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False
@@ -552,6 +555,10 @@ class SEHTable(db.Model):
         Boolean, nullable=False, default=False
     )
     dca_logfiles: Mapped[str] = mapped_column(String, nullable=True)
+    detach_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    detach_dca_logfiles: Mapped[str] = mapped_column(String, nullable=True)
     # ---------------------------- Parent Tables -----------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -699,6 +706,10 @@ class VTRxTable(db.Model):
         Boolean, nullable=False, default=False
     )
     dca_logfiles: Mapped[str] = mapped_column(String, nullable=True)
+    detach_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    detach_dca_logfiles: Mapped[str] = mapped_column(String, nullable=True)
     # ------------------------------ Parent Tables ----------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -730,6 +741,10 @@ class GroundBalancerTable(db.Model):
     material_receiver_common = relationship(
         "MaterialReceivingCommonTable", back_populates="ground_balancer"
     )
+    detach_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    detach_dca_logfiles: Mapped[str] = mapped_column(String, nullable=True)
     # ---------------------------- Child Tables ---------------------------------
     skeleton = relationship("SkeletonTable", back_populates="ground_balancer")
 
