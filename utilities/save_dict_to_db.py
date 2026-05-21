@@ -190,8 +190,12 @@ def propagate_parent_lineage(model, parent_id, parent_history_str, action="attac
                     print("Child record not found, skipping propagation.")
                     continue
 
+                detach_dca_upload_flag = child_record.get("detach_dca_upload_flag", None)
+
                 if action == "attach":
                     child_record.used = True
+                    if detach_dca_upload_flag is not None: # can either to True or False
+                        child_record.detach_dca_upload_flag = False
                 elif action == "detach" or action == "invalidate" or action == "disassemble":
                     child_record.used = False
 

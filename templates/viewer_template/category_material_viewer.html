@@ -63,10 +63,17 @@
         <!-- RIGHT BUTTON COLUMN -->
         {% if row.detach_dca_upload_flag == 0 or row.detach_dca_upload_flag == 1 %}
         <div class="tile-actions">
+          {% if row.detach_dca_upload_flag == 0 and row.used == 1 %}
           <a href="{{ url_for('detach_part', category=category_selected, entry_id=row.id) }}"
              class="btn btn-danger">
             Detach
           </a>
+          {% else %}
+          <!-- Show disabled button -->
+          <button type="button" class="btn btn-secondary" disabled>
+            Detach
+          </button>
+          {% endif %}
         </div>
         {% endif %}
 
