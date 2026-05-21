@@ -1,7 +1,7 @@
 """Add cooment, parent_history, used in StumpBridgeTable
 
 Revision ID: a5bb661412a8
-Revises: 327ee31c3f04
+Revises: bd55dfdf82fb
 Create Date: 2026-05-14 16:46:19.247082
 
 """
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'a5bb661412a8'
-down_revision = '327ee31c3f04'
+down_revision = 'bd55dfdf82fb'
 branch_labels = None
 depends_on = None
 
