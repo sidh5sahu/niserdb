@@ -576,6 +576,8 @@ def material_receiver_category_route(category):
             "id": entry.id,
             "Name": getattr(entry, category_id_field, None),
             "used": getattr(entry, "used", None),
+            "detach_dca_upload_flag": getattr(entry, "detach_dca_upload_flag", None),
+            "detach_dca_logfiles": getattr(entry, "detach_dca_logfiles", None),
             "parent_history": getattr(entry, "parent_history", None),
             "material_receiver_common_id": entry.material_receiver_common_id,
         }

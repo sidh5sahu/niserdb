@@ -61,12 +61,14 @@
         </div>
 
         <!-- RIGHT BUTTON COLUMN -->
+        {% if row.detach_dca_upload_flag == 0 or row.detach_dca_upload_flag == 1 %}
         <div class="tile-actions">
           <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=row.id) }}"
              class="btn btn-primary">
             Update
           </a>
         </div>
+        {% endif %}
 
       </div>
 
@@ -81,8 +83,6 @@
     {% set current_cat = 'material_receiver' %}
     <a href="{{ url_for('workflow_viewer_route', workflow_name=workflow_name) }}"
     class="btn btn-primary w-100 w-100 back-button">← Material Receiver</a>
-
-
 
     <h5>Categories</h5>
     {% set current_cat = category_selected|lower %}
