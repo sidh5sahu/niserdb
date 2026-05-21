@@ -2966,7 +2966,12 @@ def mark_uploaded_burnin_all_modules(entry_id):
 @app.route("/detach_part/<category>/<int:entry_id>")
 @login_required
 def detach_part(category, entry_id):
-    flash(f"Part {category} will be detached from entry {entry_id}.", "warning")
+    table_model = material_category_model_mapping.get(category.lower(), None)
+    if table_model is None:
+        flash(f"Invalid category: {category}, corresponding table not found", "danger")
+        return redirect(url_for("material_receiver_category_route", category=category.lower()))
+
+    flash(f"Part {category} will be detached from <{table_model.__name__}|{entry_id}>", "warning")
     return redirect(url_for("material_receiver_category_route", category=category.lower()))
 
 def _fmt_date(dt):
