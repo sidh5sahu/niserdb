@@ -2963,6 +2963,11 @@ def mark_uploaded_burnin_all_modules(entry_id):
 
     return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
 
+@app.route("/detach_part/<category>/<int:entry_id>")
+@login_required
+def detach_part(category, entry_id):
+    flash(f"Part {category} will be detached from entry {entry_id}.", "warning")
+    return redirect(url_for("material_receiver_category_route", category=category.lower()))
 
 def _fmt_date(dt):
     if not dt:

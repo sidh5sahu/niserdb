@@ -63,9 +63,9 @@
         <!-- RIGHT BUTTON COLUMN -->
         {% if row.detach_dca_upload_flag == 0 or row.detach_dca_upload_flag == 1 %}
         <div class="tile-actions">
-          <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=row.id) }}"
-             class="btn btn-primary">
-            Update
+          <a href="{{ url_for('detach_part', category=category_selected, entry_id=row.id) }}"
+             class="btn btn-danger">
+            Detach
           </a>
         </div>
         {% endif %}
