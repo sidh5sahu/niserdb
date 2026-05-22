@@ -1,5 +1,6 @@
 import datetime
 from flask_login import current_user
+from flask import flash
 from database_tables import (
     db,
     UserTable,
@@ -48,6 +49,7 @@ from database_tables import (
 )
 from utilities.calculate_dew_point import calculate_dew_point
 from utilities.parentage_map import parentage_map
+from utilities.primary_part_map import primary_part_map
 
 
 def get_current_user_id():
@@ -71,7 +73,7 @@ def update_record(model, primary_id, field_name, new_value):
             return None
         if not hasattr(record, field_name):
             raise AttributeError(
-                f"Field '{field_name}' does not exist in {model.__name__}"
+                f"Field '{field_name}' does not exist in {model.__tablename__}"
             )
 
         setattr(record, field_name, new_value)
@@ -143,15 +145,152 @@ def save_elog_to_db(
         db.session.rollback()
         raise e
 
+def propagate_child_heritage(model, child_id, action="Attach", date_time_str=datetime.datetime.now().strftime("%Y-%m-%d %H:%M")):
+    """
+    Propagate state/history from a child upwards to all its parents.
 
-def propagate_parent_lineage(model, parent_id, parent_history_str, action="attach"):
-    if action == "attach" or action == "detach" or action == "invalidate" or action == "disassemble":
+    Args:
+        model: SQLAlchemy child model class
+        child_id: ID of the child record
+        child_history_str: history string to append
+        action: one of:
+            - attach
+            - detach
+    """
+
+    if action not in ("Attach", "Detach"):
+        raise ValueError(
+            "action must be 'Attach' or 'detach'"
+        )
+    print(f"Propagating {action} {model.__tablename__} {child_id}")
+
+    try:
+        child_record = (
+            db.session.query(model)
+            .filter(model.id == child_id, model.valid == True)
+            .first()
+        )
+
+        if not child_record:
+            flash("Child record not found, skipping propagation.", "danger")
+            return
+
+        def add_in_parent_comment(parent_record, child_record):
+            parent_comment = getattr(parent_record, "comment")
+            child_column = primary_part_map.get(child_record.__tablename__)
+
+            # get child name from db
+            child_id = getattr(child_record, child_column)
+            child_history_str = f"{action} <{child_record.__tablename__}|{child_record.id}> {child_id} at {date_time_str[:16]}"
+
+            if parent_comment:
+                parent_comment += f"\n{child_history_str}"
+            else:
+                parent_comment = f"{child_history_str}"
+
+            parent_comment = parent_comment.strip()
+
+            setattr(parent_record, "comment", parent_comment)
+
+        def add_in_child_parent_history(parent_record, child_record):
+            parent_column = primary_part_map.get(parent_record.__tablename__)
+            parent_history_str = f"{action} in <{parent_record.__tablename__}|{parent_record.id}> {getattr(parent_record, parent_column)} at {date_time_str[:16]}"
+
+            child_history = getattr(child_record, "parent_history", "")
+            if child_history:
+                child_history += f"\n{parent_history_str}"
+            else:
+                child_history = f"{parent_history_str}"
+
+            child_history = child_history.strip()
+            setattr(child_record, "parent_history", child_history)
+
+        # get all parent models for this child type
+        parents_list = parentage_map.get_parents(model.__tablename__)
+        for parent_string in parents_list:
+            parent_model = eval(parent_string)
+            # columns in parent table pointing to this child
+            column_names = parentage_map.get_columns(
+                parent_string, model.__tablename__
+            )
+            for column_name in column_names:
+                parent_records = (
+                    db.session.query(parent_model)
+                    .filter(
+                        getattr(parent_model, column_name) == child_id,
+                        parent_model.valid == True
+                    )
+                    .all()
+                )
+                if not parent_records:
+                    flash("No parent records found, skipping.", "danger")
+                    continue
+
+                for parent_record in parent_records:
+                    if parent_record.status == "Disassemble":
+                        continue
+                    detach_dca_upload_flag = getattr(
+                        child_record,
+                        "detach_dca_upload_flag",
+                        None,
+                    )
+
+                    if action == "Attach":
+                        child_record.used = True
+                        if detach_dca_upload_flag is not None:
+                            child_record.detach_dca_upload_flag = False
+                        setattr(parent_record, column_name, child_id)
+
+                    elif action == "Detach":
+                        child_record.used = False
+
+                        setattr(
+                            parent_record,
+                            column_name,
+                            None,
+                        )
+
+                    add_in_parent_comment(parent_record, child_record)
+                    add_in_child_parent_history(parent_record, child_record)
+
+                    grandparent_list = parentage_map.get_parents(parent_string)
+                    for grandparent_string in grandparent_list:
+                        grandparent_model = eval(grandparent_string)
+                        grandparent_column_names = parentage_map.get_columns(
+                            grandparent_string,
+                            parent_string,
+                        )
+                        for grandparent_column_name in grandparent_column_names:
+                            grandparent_records = (
+                                db.session.query(grandparent_model)
+                                .filter(
+                                    getattr(
+                                        grandparent_model,
+                                        grandparent_column_name,
+                                    )
+                                    == parent_record.id,
+                                    grandparent_model.valid == True,
+                                )
+                                .all()
+                            )
+
+                            for grandparent_record in grandparent_records:
+                                add_in_parent_comment(grandparent_record, child_record)
+
+        db.session.commit()
+
+    except Exception as e:
+        db.session.rollback()
+        raise e
+
+
+def propagate_parent_lineage(model, parent_id, action="Attach", date_time_str=datetime.datetime.now().strftime("%Y-%m-%d %H:%M")):
+    if action in ["Attach", "Detach", "Invalidate", "Disassemble"]:
         pass
     else:
-        raise ValueError("action must be 'attach' or 'detach' or 'invalidate' or 'disassemble'")
+        raise ValueError("action must be 'Attach', 'Detach', 'Invalidate' or 'Disassemble'")
     try:
         # print whats we are trying to query
-        print(f"Querying {model.__name__} with id {parent_id} and valid True")
         parent_record = (
             db.session.query(model)
             .filter(model.id == parent_id, model.valid == True)
@@ -159,16 +298,16 @@ def propagate_parent_lineage(model, parent_id, parent_history_str, action="attac
         )  # fetch parent row once
 
         if not parent_record:
-            print("Parent record not found, skipping propagation.")
+            flash("Parent record not found, skipping propagation.", "danger")
             return
 
-        children_list = parentage_map.get_children(model.__name__)
+        children_list = parentage_map.get_children(model.__tablename__)
 
         for child_string in children_list:
 
             child_model = eval(child_string)
 
-            child_column_names = parentage_map.get_columns(model.__name__, child_string)
+            child_column_names = parentage_map.get_columns(model.__tablename__, child_string)
 
             for child_column_name in child_column_names:
 
@@ -176,7 +315,7 @@ def propagate_parent_lineage(model, parent_id, parent_history_str, action="attac
                 child_id = getattr(parent_record, child_column_name)
 
                 if child_id is None:
-                    print("Child ID is None, skipping propagation.")
+                    flash("Child ID is None, skipping propagation.", "danger")
                     continue
 
                 # query child table
@@ -187,14 +326,21 @@ def propagate_parent_lineage(model, parent_id, parent_history_str, action="attac
                 )
 
                 if not child_record:
-                    print("Child record not found, skipping propagation.")
+                    flash("Child record not found, skipping propagation.", "danger")
                     continue
 
-                if action == "attach":
+                detach_dca_upload_flag = getattr(child_record, "detach_dca_upload_flag", None)
+
+                if action == "Attach":
                     child_record.used = True
-                elif action == "detach" or action == "invalidate" or action == "disassemble":
+                    if detach_dca_upload_flag is not None: # can either to True or False
+                        child_record.detach_dca_upload_flag = False
+                elif action == "Detach" or action == "Invalidate" or action == "Disassemble":
                     child_record.used = False
 
+                primary_part = primary_part_map.get(parent_record.__tablename__, None)
+                part_name = getattr(parent_record, primary_part, None)
+                parent_history_str = f"{action} in <{parent_record.__tablename__}|{parent_record.id}> {part_name} at {date_time_str[:16]}"
                 existing_parent_history = child_record.parent_history or ""
                 print(f"existing_parent_history: {existing_parent_history}")
 
@@ -234,7 +380,7 @@ def save_visual_data_to_db(form_dict, material_list):
     print(valid_fields)
     if material_list[1] not in valid_fields:
         raise ValueError(
-            f"Invalid field name '{material_list[1]}' for table {material_list[3].__name__}"
+            f"Invalid field name '{material_list[1]}' for table {material_list[3].__tablename__}"
         )
     filtered_data = {k: v for k, v in visual_data.items() if k in valid_fields}
     visual_record = material_list[3](**filtered_data)
@@ -494,9 +640,8 @@ def save_sensor_gluing(data_dict):
         db.session.add(sensor_gluing_record)  # Add record to session
         db.session.commit()  # Commit transaction
 
-        parent_history_str = f"Attached in <{SensorGluingTable.__tablename__}|{sensor_gluing_record.id}> {data_dict.get('module_id')}"
         propagate_parent_lineage(
-            SensorGluingTable, sensor_gluing_record.id, parent_history_str
+            SensorGluingTable, sensor_gluing_record.id, date_time_str=data_dict.get("working_datetime").replace("T"," ")
         )
 
         save_elog_to_db(
@@ -583,9 +728,9 @@ def save_skeleton_data(data_dict):
         db.session.add(skeleton_record)  # Add to session
         db.session.commit()
 
-        parent_history_str = f"Attached in <{SkeletonTable.__tablename__}|{skeleton_record.id}> {data_dict.get('skeleton_id')}"
+        #parent_history_str = f"Attached in <{SkeletonTable.__tablename__}|{skeleton_record.id}> {data_dict.get('skeleton_id')}"
         propagate_parent_lineage(
-            SkeletonTable, skeleton_record.id, parent_history_str
+            SkeletonTable, skeleton_record.id, date_time_str=data_dict.get("working_datetime").replace("T", " ")
         )
 
         save_elog_to_db(
@@ -668,9 +813,9 @@ def save_hybrid_gluing_data(data_dict):
         db.session.add(hybrid_gluing_record)  # Add to session
         db.session.commit()  # Commit transaction
 
-        parent_history_str = f"Attached in <{HybridGluingTable.__tablename__}|{hybrid_gluing_record.id}>"
+        #parent_history_str = f"Attached in <{HybridGluingTable.__tablename__}|{hybrid_gluing_record.id}>"
         propagate_parent_lineage(
-            HybridGluingTable, hybrid_gluing_record.id, parent_history_str
+            HybridGluingTable, hybrid_gluing_record.id, date_time_str=data_dict.get("working_datetime").replace("T"," ")
         )
 
         save_elog_to_db(

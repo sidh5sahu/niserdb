@@ -1,7 +1,7 @@
 """Add cooment, parent_history, used in StumpBridgeTable
 
 Revision ID: a5bb661412a8
-Revises: 327ee31c3f04
+Revises: bd55dfdf82fb
 Create Date: 2026-05-14 16:46:19.247082
 
 """
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'a5bb661412a8'
-down_revision = '327ee31c3f04'
+down_revision = 'bd55dfdf82fb'
 branch_labels = None
 depends_on = None
 
@@ -77,9 +77,9 @@ def fetch_all(cursor: sqlite3.Cursor, sql: str, params: Tuple[Any, ...]) -> List
     return [dict_factory(cursor, r) for r in cursor.fetchall()]
 
 
-def build_history_entry(table_name: str, parent_id: int, parent_name: str) -> str:
+def build_history_entry(table_name: str, parent_id: int, parent_name: str, datetime_str: str) -> str:
     """Return the text that will be appended to parent_history."""
-    return f"Attached in <{table_name}|{parent_id}> {parent_name}"
+    return f"Attach in <{table_name}|{parent_id}> {parent_name} at {datetime_str[:16]}"
 
 
 # ----------------------------------------------------------------------
@@ -133,10 +133,15 @@ def process_one_link(
         history_lines: List[str] = []
 
         for prow in parent_rows:
+            # Resolve the working date‑time
+            dt_sql = f"SELECT {DATETIME_COL} AS dt FROM DateTimeTable WHERE id = ?"
+            dt_row = fetch_one(cur, dt_sql, (prow["date_time_id"],))
+            working_dt = dt_row["dt"] if dt_row else "UNKNOWN_DATETIME"
             line = build_history_entry(
                 table_name=parent_tbl,
                 parent_id=prow["id"],
                 parent_name=prow["parent_name"],
+                datetime_str=working_dt,
             )
             history_lines.append(line)
 
