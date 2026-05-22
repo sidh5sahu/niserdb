@@ -203,7 +203,6 @@ def propagate_child_heritage(model, child_id, action="Attach"):
                 child_history = f"{parent_history_str}"
 
             child_history = child_history.strip()
-
             setattr(child_record, "parent_history", child_history)
 
         # get all parent models for this child type
@@ -254,17 +253,29 @@ def propagate_child_heritage(model, child_id, action="Attach"):
                     add_in_parent_comment(parent_record, child_record)
                     add_in_child_parent_history(parent_record, child_record)
 
-                    grand_parent_records = (
-                        db.session.query(parent_model)
-                        .filter(
-                            getattr(parent_model, column_name) == parent_record.id,
-                            parent_model.valid == True,
+                    grandparent_list = parentage_map.get_parents(parent_string)
+                    for grandparent_string in grandparent_list:
+                        grandparent_model = eval(grandparent_string)
+                        grandparent_column_names = parentage_map.get_columns(
+                            grandparent_string,
+                            parent_string,
                         )
-                        .all()
-                    )
+                        for grandparent_column_name in grandparent_column_names:
+                            grandparent_records = (
+                                db.session.query(grandparent_model)
+                                .filter(
+                                    getattr(
+                                        grandparent_model,
+                                        grandparent_column_name,
+                                    )
+                                    == parent_record.id,
+                                    grandparent_model.valid == True,
+                                )
+                                .all()
+                            )
 
-                    for grand_parent_record in grand_parent_records:
-                        add_in_parent_comment(grand_parent_record, child_record)
+                            for grandparent_record in grandparent_records:
+                                add_in_parent_comment(grandparent_record, child_record)
 
         db.session.commit()
 
