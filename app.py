@@ -144,6 +144,7 @@ from utilities.create_dict_using_forms import (
 from utilities.save_dict_to_db import (
     update_record,
     propagate_parent_lineage,
+    propagate_child_heritage,
     save_datetime_to_db,
     save_temp_humi_dew_to_db,
     get_current_user_id,
@@ -2969,7 +2970,18 @@ def detach_part(category, entry_id):
         flash(f"Invalid category: {category}, corresponding table not found", "danger")
         return redirect(url_for("material_receiver_category_route", category=category.lower()))
 
-    flash(f"Part {category} will be detached from <{table_model.__name__}|{entry_id}>", "warning")
+    child_model = eval(f"{category.title().replace(' ', '')}Table")
+    propagate_child_heritage(child_model, entry_id, action="Detach")
+
+    save_elog_to_db(
+        date_time_id=save_datetime_to_db(datetime.datetime.now()),
+        user_id=get_current_user_id(),
+        action=f"Detached",
+        table_name=table_model.__tablename__,
+        table_rows=entry_id,
+    )
+    flash(f"{category} detached from entry {entry_id}.", "success")
+
     return redirect(url_for("material_receiver_category_route", category=category.lower()))
 
 def _fmt_date(dt):

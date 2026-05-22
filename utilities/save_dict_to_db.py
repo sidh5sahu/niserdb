@@ -73,7 +73,7 @@ def update_record(model, primary_id, field_name, new_value):
             return None
         if not hasattr(record, field_name):
             raise AttributeError(
-                f"Field '{field_name}' does not exist in {model.__name__}"
+                f"Field '{field_name}' does not exist in {model.__tablename__}"
             )
 
         setattr(record, field_name, new_value)
@@ -162,6 +162,7 @@ def propagate_child_heritage(model, child_id, action="Attach"):
         raise ValueError(
             "action must be 'Attach' or 'detach'"
         )
+    print(f"Propagating {action} {model.__tablename__} {child_id}")
 
     try:
         child_record = (
@@ -174,48 +175,51 @@ def propagate_child_heritage(model, child_id, action="Attach"):
             flash("Child record not found, skipping propagation.", "danger")
             return
 
-        def add_in_parent_comments(parent_record, child_record):
-            parent_comments = getattr(parent_record, "comments", "")
-
-            child_column = primary_part_map.get(child_record.__name__)
+        def add_in_parent_comment(parent_record, child_record):
+            parent_comment = getattr(parent_record, "comment")
+            child_column = primary_part_map.get(child_record.__tablename__)
 
             # get child name from db
             child_id = getattr(child_record, child_column)
-            child_history_str = f"{action} <{child_record.__name__}|{child_record.id}> {child_id}"
+            child_history_str = f"{action} <{child_record.__tablename__}|{child_record.id}> {child_id}"
 
-            if parent_comments:
-                parent_comments += f"\n{child_history_str}".strip()
+            if parent_comment:
+                parent_comment += f"\n{child_history_str}"
             else:
-                parent_comments = f"{child_history_str}".strip()
+                parent_comment = f"{child_history_str}"
 
-            setattr(parent_record, "comments", parent_comments)
+            parent_comment = parent_comment.strip()
+
+            setattr(parent_record, "comment", parent_comment)
 
         def add_in_child_parent_history(parent_record, child_record):
-            parent_column = primary_part_map.get(parent_record.__name__)
-            parent_history_str = f"{action} in <{parent_record.__name__}|{parent_record.id}> {getattr(parent_record, parent_column)}"
+            parent_column = primary_part_map.get(parent_record.__tablename__)
+            parent_history_str = f"{action} in <{parent_record.__tablename__}|{parent_record.id}> {getattr(parent_record, parent_column)}"
 
-            child_history = getattr(child_record, "history", "")
+            child_history = getattr(child_record, "parent_history", "")
             if child_history:
-                child_history += f"\n{parent_history_str}".strip()
+                child_history += f"\n{parent_history_str}"
             else:
-                child_history = f"{parent_history_str}".strip()
+                child_history = f"{parent_history_str}"
+
+            child_history = child_history.strip()
 
             setattr(child_record, "parent_history", child_history)
 
         # get all parent models for this child type
-        parents_list = parentage_map.get_parents(model.__name__)
+        parents_list = parentage_map.get_parents(model.__tablename__)
         for parent_string in parents_list:
             parent_model = eval(parent_string)
             # columns in parent table pointing to this child
             column_names = parentage_map.get_columns(
-                parent_string, model.__name__
+                parent_string, model.__tablename__
             )
             for column_name in column_names:
                 parent_records = (
                     db.session.query(parent_model)
                     .filter(
                         getattr(parent_model, column_name) == child_id,
-                        parent_model.valid == True,
+                        parent_model.valid == True
                     )
                     .all()
                 )
@@ -224,6 +228,8 @@ def propagate_child_heritage(model, child_id, action="Attach"):
                     continue
 
                 for parent_record in parent_records:
+                    if parent_record.status == "Disassemble":
+                        continue
                     detach_dca_upload_flag = getattr(
                         child_record,
                         "detach_dca_upload_flag",
@@ -238,8 +244,6 @@ def propagate_child_heritage(model, child_id, action="Attach"):
 
                     elif action == "Detach":
                         child_record.used = False
-                        if detach_dca_upload_flag is not None:
-                            child_record.detach_dca_upload_flag = True
 
                         setattr(
                             parent_record,
@@ -247,7 +251,7 @@ def propagate_child_heritage(model, child_id, action="Attach"):
                             None,
                         )
 
-                    add_in_parent_comments(parent_record, child_record)
+                    add_in_parent_comment(parent_record, child_record)
                     add_in_child_parent_history(parent_record, child_record)
 
                     grand_parent_records = (
@@ -260,7 +264,7 @@ def propagate_child_heritage(model, child_id, action="Attach"):
                     )
 
                     for grand_parent_record in grand_parent_records:
-                        add_in_parent_comments(grand_parent_record, child_record)
+                        add_in_parent_comment(grand_parent_record, child_record)
 
         db.session.commit()
 
@@ -286,13 +290,13 @@ def propagate_parent_lineage(model, parent_id, action="Attach"):
             flash("Parent record not found, skipping propagation.", "danger")
             return
 
-        children_list = parentage_map.get_children(model.__name__)
+        children_list = parentage_map.get_children(model.__tablename__)
 
         for child_string in children_list:
 
             child_model = eval(child_string)
 
-            child_column_names = parentage_map.get_columns(model.__name__, child_string)
+            child_column_names = parentage_map.get_columns(model.__tablename__, child_string)
 
             for child_column_name in child_column_names:
 
@@ -365,7 +369,7 @@ def save_visual_data_to_db(form_dict, material_list):
     print(valid_fields)
     if material_list[1] not in valid_fields:
         raise ValueError(
-            f"Invalid field name '{material_list[1]}' for table {material_list[3].__name__}"
+            f"Invalid field name '{material_list[1]}' for table {material_list[3].__tablename__}"
         )
     filtered_data = {k: v for k, v in visual_data.items() if k in valid_fields}
     visual_record = material_list[3](**filtered_data)
