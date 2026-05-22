@@ -145,7 +145,7 @@ def save_elog_to_db(
         db.session.rollback()
         raise e
 
-def propagate_child_heritage(model, child_id, action="Attach"):
+def propagate_child_heritage(model, child_id, action="Attach", date_time_str=datetime.datetime.now().strftime("%Y-%m-%d %H:%M")):
     """
     Propagate state/history from a child upwards to all its parents.
 
@@ -181,7 +181,7 @@ def propagate_child_heritage(model, child_id, action="Attach"):
 
             # get child name from db
             child_id = getattr(child_record, child_column)
-            child_history_str = f"{action} <{child_record.__tablename__}|{child_record.id}> {child_id}"
+            child_history_str = f"{action} <{child_record.__tablename__}|{child_record.id}> {child_id} at {date_time_str[:16]}"
 
             if parent_comment:
                 parent_comment += f"\n{child_history_str}"
@@ -194,7 +194,7 @@ def propagate_child_heritage(model, child_id, action="Attach"):
 
         def add_in_child_parent_history(parent_record, child_record):
             parent_column = primary_part_map.get(parent_record.__tablename__)
-            parent_history_str = f"{action} in <{parent_record.__tablename__}|{parent_record.id}> {getattr(parent_record, parent_column)}"
+            parent_history_str = f"{action} in <{parent_record.__tablename__}|{parent_record.id}> {getattr(parent_record, parent_column)} at {date_time_str[:16]}"
 
             child_history = getattr(child_record, "parent_history", "")
             if child_history:
@@ -284,7 +284,7 @@ def propagate_child_heritage(model, child_id, action="Attach"):
         raise e
 
 
-def propagate_parent_lineage(model, parent_id, action="Attach"):
+def propagate_parent_lineage(model, parent_id, action="Attach", date_time_str=datetime.datetime.now().strftime("%Y-%m-%d %H:%M")):
     if action in ["Attach", "Detach", "Invalidate", "Disassemble"]:
         pass
     else:
@@ -340,7 +340,7 @@ def propagate_parent_lineage(model, parent_id, action="Attach"):
 
                 primary_part = primary_part_map.get(parent_record.__tablename__, None)
                 part_name = getattr(parent_record, primary_part, None)
-                parent_history_str = f"{action} in <{parent_record.__tablename__}|{parent_record.id}> {part_name}"
+                parent_history_str = f"{action} in <{parent_record.__tablename__}|{parent_record.id}> {part_name} at {date_time_str[:16]}"
                 existing_parent_history = child_record.parent_history or ""
                 print(f"existing_parent_history: {existing_parent_history}")
 
@@ -640,9 +640,8 @@ def save_sensor_gluing(data_dict):
         db.session.add(sensor_gluing_record)  # Add record to session
         db.session.commit()  # Commit transaction
 
-        #parent_history_str = f"Attached in <{SensorGluingTable.__tablename__}|{sensor_gluing_record.id}> {data_dict.get('module_id')}"
         propagate_parent_lineage(
-            SensorGluingTable, sensor_gluing_record.id
+            SensorGluingTable, sensor_gluing_record.id, date_time_str=data_dict.get("working_datetime").replace("T"," ")
         )
 
         save_elog_to_db(
@@ -731,7 +730,7 @@ def save_skeleton_data(data_dict):
 
         #parent_history_str = f"Attached in <{SkeletonTable.__tablename__}|{skeleton_record.id}> {data_dict.get('skeleton_id')}"
         propagate_parent_lineage(
-            SkeletonTable, skeleton_record.id
+            SkeletonTable, skeleton_record.id, date_time_str=data_dict.get("working_datetime").replace("T", " ")
         )
 
         save_elog_to_db(
@@ -816,7 +815,7 @@ def save_hybrid_gluing_data(data_dict):
 
         #parent_history_str = f"Attached in <{HybridGluingTable.__tablename__}|{hybrid_gluing_record.id}>"
         propagate_parent_lineage(
-            HybridGluingTable, hybrid_gluing_record.id
+            HybridGluingTable, hybrid_gluing_record.id, date_time_str=data_dict.get("working_datetime").replace("T"," ")
         )
 
         save_elog_to_db(
