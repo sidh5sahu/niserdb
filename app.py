@@ -2997,12 +2997,12 @@ def detach_part_dca_upload(category, entry_id, part_id):
             update_record(table_model, entry_id, "detach_dca_upload_flag", True)
 
         all_entry = table_model.query.get(entry_id)
-        prior_dca_logfiles = all_entry.detach_dca_logfiles
+        detach_prior_dca_logfiles = all_entry.detach_dca_logfiles
         new_detach_dca_logfiles = (
             detach_prior_dca_logfiles
             + ","
             + dca_dict["logFile"].replace(f"{DCA_LOGS_DETACH}/", "")
-            if prior_dca_logfiles
+            if detach_prior_dca_logfiles
             else dca_dict["logFile"].replace(f"{DCA_LOGS_DETACH}/", "")
         )
 
@@ -3011,6 +3011,7 @@ def detach_part_dca_upload(category, entry_id, part_id):
             flash(f"DCA upload successful for <{table_model.__tablename__}|{entry_id}>", "success")
         else:
             flash(f"DCA upload failed for module <{table_model.__tablename__}|{entry_id}>", "danger")
+        return redirect(url_for("material_receiver_category_route", category=category.lower()))
 
 @app.route("/detach_part/<category>/<int:entry_id>/<part_id>")
 @login_required

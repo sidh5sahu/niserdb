@@ -61,19 +61,27 @@
         </div>
 
         <!-- RIGHT BUTTON COLUMN -->
+        <div class="button-column d-grid gap-2 w-100">
         {% if row.detach_dca_upload_flag == 0 or row.detach_dca_upload_flag == 1 %}
-        <div class="tile-actions">
           {% if row.detach_dca_upload_flag == 0 and row.used == 1 %}
           <a href="{{ url_for('detach_part', category=category_selected, entry_id=row.id, part_id=row.Name) }}"
-             class="btn btn-danger">
+             class="btn btn-danger w-100" style="font-size: 0.75rem">
             Detach
           </a>
           {% else %}
           <!-- Show disabled button -->
-          <button type="button" class="btn btn-secondary" disabled>
+          <button type="button" class="btn btn-secondary w-100" disabled style="font-size: 0.75rem">
             Detach
           </button>
           {% endif %}
+
+          {% if row.used == 0 and row.detach_dca_upload_flag == 0 and (row.detach_dca_logfiles is not none) %}
+          <a href="{{ url_for('detach_part_dca_upload', category=category_selected, entry_id=row.id, part_id=row.Name) }}"
+             class="btn btn-primary w-100" style="font-size: 0.75rem">
+              DCA Upload
+          </a>
+          {% endif %}
+
         </div>
         {% endif %}
 
@@ -124,7 +132,7 @@
 
   .tile {
       display: grid;
-      grid-template-columns: 1fr 120px;
+      grid-template-columns: 1fr 100px;
       gap: 16px;
 
       background: white;
@@ -140,16 +148,10 @@
       min-width: 0;
   }
 
-  .tile-actions {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-  }
-
   .history-block {
     width: 100%;
     clear: both;
-    font-size: 11.5px;
+    font-size: 0.8rem;
  }
 
 </style>
