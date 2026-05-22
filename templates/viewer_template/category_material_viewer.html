@@ -23,33 +23,80 @@
     <h2 class="custom-heading text-center">{{ category_selected }} </h2>
 
     {% if material_data %}
-      <div class="tile-container">
-        {% for row in material_data %}
-          <div class="tile d-flex justify-content-between align-items-center">
-            <div><strong>ID:</strong> {{ row.id }}</div>
-            <div><strong>Name:</strong> {{ row.Name }}</div>
+  <div class="tile-container">
+    {% for row in material_data %}
 
-            {% for key, value in row.items() %}
-              {% if key not in ['id', 'Name', 'material_receiver_common_id'] %}
-                <div><strong>{{ key.replace('_', ' ').title() }}:</strong> {{ value }}</div>
-              {% endif %}
-            {% endfor %}
+      <div class="tile">
 
-            <div><strong>Material Receiver ID:</strong> {{ row.material_receiver_common_id }}</div>
+        <!-- LEFT CONTENT -->
+        <div class="tile-main">
+          <div><strong>ID:</strong> {{ row.id }}</div>
+          <div><strong>Name:</strong> {{ row.Name }}</div>
+
+          {% for key, value in row.items() %}
+            {% if key not in ['id', 'Name', 'material_receiver_common_id', 'used', 'parent_history'] %}
+              <div>
+                <strong>{{ key.replace('_', ' ').title() }}:</strong>
+                {{ value }}
+              </div>
+            {% endif %}
+          {% endfor %}
+
+          <div>
+              <strong>Used: </strong>{% if row.used %}Yes{% else %}No{% endif %}
           </div>
-        {% endfor %}
+
+          <div>
+            <strong>Material Receiver ID:</strong>
+            {{ row.material_receiver_common_id }}
+          </div>
+
+          {% if row.parent_history %}
+            <strong>Parent history:</strong>
+            <div class="history-block">
+                <span style="white-space: pre-wrap"
+                    >{{ row.parent_history.strip() }}</span>
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- RIGHT BUTTON COLUMN -->
+        <div class="button-column d-grid gap-2 w-100">
+        {% if row.detach_dca_upload_flag == 0 or row.detach_dca_upload_flag == 1 %}
+          {% if row.detach_dca_upload_flag == 0 and row.used == 1 %}
+          <a href="{{ url_for('detach_part', category=category_selected, entry_id=row.id, part_id=row.Name) }}"
+             class="btn btn-danger w-100" style="font-size: 0.75rem">
+            Detach
+          </a>
+          {% else %}
+          <!-- Show disabled button -->
+          <button type="button" class="btn btn-secondary w-100" disabled style="font-size: 0.75rem">
+            Detach
+          </button>
+          {% endif %}
+
+          {% if row.used == 0 and row.detach_dca_upload_flag == 0 and (row.detach_dca_logfiles is not none) %}
+          <a href="{{ url_for('detach_part_dca_upload', category=category_selected, entry_id=row.id, part_id=row.Name) }}"
+             class="btn btn-primary w-100" style="font-size: 0.75rem">
+              DCA Upload
+          </a>
+          {% endif %}
+        {% endif %}
+        </div>
+
       </div>
-    {% else %}
-      <p class="text-center text-muted">No {{ category_selected.lower() }} records found.</p>
-    {% endif %}
+
+    {% endfor %}
+  </div>
+{% endif %}
+
+
   </div>
 
   <div class="category-panel">
     {% set current_cat = 'material_receiver' %}
     <a href="{{ url_for('workflow_viewer_route', workflow_name=workflow_name) }}"
     class="btn btn-primary w-100 w-100 back-button">← Material Receiver</a>
-
-
 
     <h5>Categories</h5>
     {% set current_cat = category_selected|lower %}
@@ -77,22 +124,34 @@
   }
 
   .tile-container {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+    gap: 16px;
   }
 
   .tile {
-    background: white;
-    border-radius: 6px;
-    padding: 10px 15px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 10px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-    font-size: 14px;
+      display: grid;
+      grid-template-columns: 1fr 100px;
+      gap: 16px;
+
+      background: white;
+      border-radius: 6px;
+      padding: 15px;
+
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      align-items: start;
+      font-size: 14px;
   }
+
+  .tile-main {
+      min-width: 0;
+  }
+
+  .history-block {
+    width: 100%;
+    clear: both;
+    font-size: 0.8rem;
+ }
 
 </style>
 </body>

@@ -1,5 +1,6 @@
 import datetime
 from flask_login import current_user
+from flask import flash
 from database_tables import (
     db,
     UserTable,
@@ -47,6 +48,8 @@ from database_tables import (
     BurninTestTable,
 )
 from utilities.calculate_dew_point import calculate_dew_point
+from utilities.parentage_map import parentage_map
+from utilities.primary_part_map import primary_part_map
 
 
 def get_current_user_id():
@@ -56,6 +59,13 @@ def get_current_user_id():
         return None  # Or raise an exception if preferred
 
 
+def get_current_username():
+    if current_user.is_authenticated:
+        return current_user.username
+    else:
+        return None
+
+
 def update_record(model, primary_id, field_name, new_value):
     try:
         record = db.session.get(model, primary_id)
@@ -63,7 +73,7 @@ def update_record(model, primary_id, field_name, new_value):
             return None
         if not hasattr(record, field_name):
             raise AttributeError(
-                f"Field '{field_name}' does not exist in {model.__name__}"
+                f"Field '{field_name}' does not exist in {model.__tablename__}"
             )
 
         setattr(record, field_name, new_value)
@@ -135,6 +145,215 @@ def save_elog_to_db(
         db.session.rollback()
         raise e
 
+def propagate_child_heritage(model, child_id, action="Attach", date_time_str=datetime.datetime.now().strftime("%Y-%m-%d %H:%M")):
+    """
+    Propagate state/history from a child upwards to all its parents.
+
+    Args:
+        model: SQLAlchemy child model class
+        child_id: ID of the child record
+        child_history_str: history string to append
+        action: one of:
+            - attach
+            - detach
+    """
+
+    if action not in ("Attach", "Detach"):
+        raise ValueError(
+            "action must be 'Attach' or 'detach'"
+        )
+    print(f"Propagating {action} {model.__tablename__} {child_id}")
+
+    try:
+        child_record = (
+            db.session.query(model)
+            .filter(model.id == child_id, model.valid == True)
+            .first()
+        )
+
+        if not child_record:
+            flash("Child record not found, skipping propagation.", "danger")
+            return
+
+        def add_in_parent_comment(parent_record, child_record):
+            parent_comment = getattr(parent_record, "comment")
+            child_column = primary_part_map.get(child_record.__tablename__)
+
+            # get child name from db
+            child_id = getattr(child_record, child_column)
+            child_history_str = f"{action} <{child_record.__tablename__}|{child_record.id}> {child_id} at {date_time_str[:16]}"
+
+            if parent_comment:
+                parent_comment += f"\n{child_history_str}"
+            else:
+                parent_comment = f"{child_history_str}"
+
+            parent_comment = parent_comment.strip()
+
+            setattr(parent_record, "comment", parent_comment)
+
+        def add_in_child_parent_history(parent_record, child_record):
+            parent_column = primary_part_map.get(parent_record.__tablename__)
+            parent_history_str = f"{action} in <{parent_record.__tablename__}|{parent_record.id}> {getattr(parent_record, parent_column)} at {date_time_str[:16]}"
+
+            child_history = getattr(child_record, "parent_history", "")
+            if child_history:
+                child_history += f"\n{parent_history_str}"
+            else:
+                child_history = f"{parent_history_str}"
+
+            child_history = child_history.strip()
+            setattr(child_record, "parent_history", child_history)
+
+        # get all parent models for this child type
+        parents_list = parentage_map.get_parents(model.__tablename__)
+        for parent_string in parents_list:
+            parent_model = eval(parent_string)
+            # columns in parent table pointing to this child
+            column_names = parentage_map.get_columns(
+                parent_string, model.__tablename__
+            )
+            for column_name in column_names:
+                parent_records = (
+                    db.session.query(parent_model)
+                    .filter(
+                        getattr(parent_model, column_name) == child_id,
+                        parent_model.valid == True
+                    )
+                    .all()
+                )
+                if not parent_records:
+                    flash("No parent records found, skipping.", "danger")
+                    continue
+
+                for parent_record in parent_records:
+                    if parent_record.status == "Disassemble":
+                        continue
+                    detach_dca_upload_flag = getattr(
+                        child_record,
+                        "detach_dca_upload_flag",
+                        None,
+                    )
+
+                    if action == "Attach":
+                        child_record.used = True
+                        if detach_dca_upload_flag is not None:
+                            child_record.detach_dca_upload_flag = False
+                        setattr(parent_record, column_name, child_id)
+
+                    elif action == "Detach":
+                        child_record.used = False
+
+                        setattr(
+                            parent_record,
+                            column_name,
+                            None,
+                        )
+
+                    add_in_parent_comment(parent_record, child_record)
+                    add_in_child_parent_history(parent_record, child_record)
+
+                    grandparent_list = parentage_map.get_parents(parent_string)
+                    for grandparent_string in grandparent_list:
+                        grandparent_model = eval(grandparent_string)
+                        grandparent_column_names = parentage_map.get_columns(
+                            grandparent_string,
+                            parent_string,
+                        )
+                        for grandparent_column_name in grandparent_column_names:
+                            grandparent_records = (
+                                db.session.query(grandparent_model)
+                                .filter(
+                                    getattr(
+                                        grandparent_model,
+                                        grandparent_column_name,
+                                    )
+                                    == parent_record.id,
+                                    grandparent_model.valid == True,
+                                )
+                                .all()
+                            )
+
+                            for grandparent_record in grandparent_records:
+                                add_in_parent_comment(grandparent_record, child_record)
+
+        db.session.commit()
+
+    except Exception as e:
+        db.session.rollback()
+        raise e
+
+
+def propagate_parent_lineage(model, parent_id, action="Attach", date_time_str=datetime.datetime.now().strftime("%Y-%m-%d %H:%M")):
+    if action in ["Attach", "Detach", "Invalidate", "Disassemble"]:
+        pass
+    else:
+        raise ValueError("action must be 'Attach', 'Detach', 'Invalidate' or 'Disassemble'")
+    try:
+        # print whats we are trying to query
+        parent_record = (
+            db.session.query(model)
+            .filter(model.id == parent_id, model.valid == True)
+            .first()
+        )  # fetch parent row once
+
+        if not parent_record:
+            flash("Parent record not found, skipping propagation.", "danger")
+            return
+
+        children_list = parentage_map.get_children(model.__tablename__)
+
+        for child_string in children_list:
+
+            child_model = eval(child_string)
+
+            child_column_names = parentage_map.get_columns(model.__tablename__, child_string)
+
+            for child_column_name in child_column_names:
+
+                # dynamically read child id from parent row
+                child_id = getattr(parent_record, child_column_name)
+
+                if child_id is None:
+                    flash("Child ID is None, skipping propagation.", "danger")
+                    continue
+
+                # query child table
+                child_record = (
+                    db.session.query(child_model)
+                    .filter(child_model.id == child_id, child_model.valid == True)
+                    .first()
+                )
+
+                if not child_record:
+                    flash("Child record not found, skipping propagation.", "danger")
+                    continue
+
+                detach_dca_upload_flag = getattr(child_record, "detach_dca_upload_flag", None)
+
+                if action == "Attach":
+                    child_record.used = True
+                    if detach_dca_upload_flag is not None: # can either to True or False
+                        child_record.detach_dca_upload_flag = False
+                elif action == "Detach" or action == "Invalidate" or action == "Disassemble":
+                    child_record.used = False
+
+                primary_part = primary_part_map.get(parent_record.__tablename__, None)
+                part_name = getattr(parent_record, primary_part, None)
+                parent_history_str = f"{action} in <{parent_record.__tablename__}|{parent_record.id}> {part_name} at {date_time_str[:16]}"
+                existing_parent_history = child_record.parent_history or ""
+                print(f"existing_parent_history: {existing_parent_history}")
+
+                child_record.parent_history = "\n".join(
+                    filter(None, [existing_parent_history, parent_history_str])
+                ).strip()
+
+        db.session.commit()
+
+    except Exception as e:
+        db.session.rollback()
+        raise e
+
 
 def save_visual_data_to_db(form_dict, material_list):
     visual_data = {
@@ -161,7 +380,7 @@ def save_visual_data_to_db(form_dict, material_list):
     print(valid_fields)
     if material_list[1] not in valid_fields:
         raise ValueError(
-            f"Invalid field name '{material_list[1]}' for table {material_list[3].__name__}"
+            f"Invalid field name '{material_list[1]}' for table {material_list[3].__tablename__}"
         )
     filtered_data = {k: v for k, v in visual_data.items() if k in valid_fields}
     visual_record = material_list[3](**filtered_data)
@@ -256,15 +475,19 @@ def save_sensor_hv_tail_bonding_data(data_dict):
         files=data_dict.get("files", None),
         user_id=user_id,
     )
-    db.session.add(sensor_hv_tail_bonding_record)
-    db.session.commit()
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=SensorHVTailBondingTable.__tablename__,
-        table_rows=sensor_hv_tail_bonding_record.id,
-    )
+    try:
+        db.session.add(sensor_hv_tail_bonding_record)
+        db.session.commit()
+        save_elog_to_db(
+            date_time_id=date_time_id,
+            user_id=user_id,
+            action="added",
+            table_name=SensorHVTailBondingTable.__tablename__,
+            table_rows=sensor_hv_tail_bonding_record.id,
+        )
+    except Exception as e:
+        db.session.rollback()
+        raise e
 
 
 def save_sensor_hv_tail_encapsulation_data(data_dict):
@@ -292,15 +515,19 @@ def save_sensor_hv_tail_encapsulation_data(data_dict):
         temp_humi_dew_id=temp_humi_dew_id,
         user_id=user_id,
     )
-    db.session.add(sensor_hv_tail_encapsulation_record)
-    db.session.commit()
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=SensorHVTailEncapsulationTable.__tablename__,
-        table_rows=sensor_hv_tail_encapsulation_record.id,
-    )
+    try:
+        db.session.add(sensor_hv_tail_encapsulation_record)
+        db.session.commit()
+        save_elog_to_db(
+            date_time_id=date_time_id,
+            user_id=user_id,
+            action="added",
+            table_name=SensorHVTailEncapsulationTable.__tablename__,
+            table_rows=sensor_hv_tail_encapsulation_record.id,
+        )
+    except Exception as e:
+        db.session.rollback()
+        raise e
 
 
 def save_hv_data(data_dict):
@@ -324,15 +551,19 @@ def save_hv_data(data_dict):
         temp_humi_dew_id=temp_humi_dew_id,
     )
 
-    db.session.add(hv_record)
-    db.session.commit()
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=HVTable.__tablename__,
-        table_rows=hv_record.id,
-    )
+    try:
+        db.session.add(hv_record)
+        db.session.commit()
+        save_elog_to_db(
+            date_time_id=date_time_id,
+            user_id=user_id,
+            action="added",
+            table_name=HVTable.__tablename__,
+            table_rows=hv_record.id,
+        )
+    except Exception as e:
+        db.session.rollback()
+        raise e
 
 
 def save_iv_data(data_dict):
@@ -356,18 +587,22 @@ def save_iv_data(data_dict):
         temp_humi_dew_id=temp_humi_dew_id,
     )
 
-    db.session.add(iv_record)
-    db.session.commit()
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=IVTable.__tablename__,
-        table_rows=iv_record.id,
-    )
+    try:
+        db.session.add(iv_record)
+        db.session.commit()
+        save_elog_to_db(
+            date_time_id=date_time_id,
+            user_id=user_id,
+            action="added",
+            table_name=IVTable.__tablename__,
+            table_rows=iv_record.id,
+        )
+    except Exception as e:
+        db.session.rollback()
+        raise e
 
 
-def save_sens_gluing(data_dict):
+def save_sensor_gluing(data_dict):
     module_spacing = float(data_dict.get("module_spacing").replace("mm", ""))
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
@@ -401,15 +636,24 @@ def save_sens_gluing(data_dict):
         temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
     )
 
-    db.session.add(sensor_gluing_record)  # Add record to session
-    db.session.commit()  # Commit transaction
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=SensorGluingTable.__tablename__,
-        table_rows=sensor_gluing_record.id,
-    )
+    try:
+        db.session.add(sensor_gluing_record)  # Add record to session
+        db.session.commit()  # Commit transaction
+
+        propagate_parent_lineage(
+            SensorGluingTable, sensor_gluing_record.id, date_time_str=data_dict.get("working_datetime").replace("T"," ")
+        )
+
+        save_elog_to_db(
+            date_time_id=date_time_id,
+            user_id=user_id,
+            action="added",
+            table_name=SensorGluingTable.__tablename__,
+            table_rows=sensor_gluing_record.id,
+        )
+    except Exception as e:
+        db.session.rollback()
+        raise e
 
 
 def save_needle_data(data_dict):
@@ -439,15 +683,19 @@ def save_needle_data(data_dict):
         station_id=int(data_dict.get("station_id")),  # Convert to int
     )
 
-    db.session.add(needle_metrology_record)  # Add to session
-    db.session.commit()  # Commit transaction
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=NeedleMetrologyTable.__tablename__,
-        table_rows=needle_metrology_record.id,
-    )
+    try:
+        db.session.add(needle_metrology_record)  # Add to session
+        db.session.commit()  # Commit transaction
+        save_elog_to_db(
+            date_time_id=date_time_id,
+            user_id=user_id,
+            action="added",
+            table_name=NeedleMetrologyTable.__tablename__,
+            table_rows=needle_metrology_record.id,
+        )
+    except Exception as e:
+        db.session.rollback()
+        raise e
 
 
 def save_skeleton_data(data_dict):
@@ -476,15 +724,25 @@ def save_skeleton_data(data_dict):
         temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
         user_id=user_id,  # Ensure this is correctly set
     )
-    db.session.add(skeleton_record)  # Add to session
-    db.session.commit()
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=SkeletonTable.__tablename__,
-        table_rows=skeleton_record.id,
-    )
+    try:
+        db.session.add(skeleton_record)  # Add to session
+        db.session.commit()
+
+        #parent_history_str = f"Attached in <{SkeletonTable.__tablename__}|{skeleton_record.id}> {data_dict.get('skeleton_id')}"
+        propagate_parent_lineage(
+            SkeletonTable, skeleton_record.id, date_time_str=data_dict.get("working_datetime").replace("T", " ")
+        )
+
+        save_elog_to_db(
+            date_time_id=date_time_id,
+            user_id=user_id,
+            action="added",
+            table_name=SkeletonTable.__tablename__,
+            table_rows=skeleton_record.id,
+        )
+    except Exception as e:
+        db.session.rollback()
+        raise e
 
 
 def save_skeleton_test_data(data_dict):
@@ -510,15 +768,19 @@ def save_skeleton_test_data(data_dict):
         temp_humi_dew_id=temp_humi_dew_id,  # Ensure this is correctly set
         user_id=user_id,  # Ensure this is correctly set
     )
-    db.session.add(skeleton_test_record)  # Add to session
-    db.session.commit()
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=SkeletonTestTable.__tablename__,
-        table_rows=skeleton_test_record.id,
-    )
+    try:
+        db.session.add(skeleton_test_record)  # Add to session
+        db.session.commit()
+        save_elog_to_db(
+            date_time_id=date_time_id,
+            user_id=user_id,
+            action="added",
+            table_name=SkeletonTestTable.__tablename__,
+            table_rows=skeleton_test_record.id,
+        )
+    except Exception as e:
+        db.session.rollback()
+        raise e
 
 
 def save_hybrid_gluing_data(data_dict):
@@ -547,15 +809,25 @@ def save_hybrid_gluing_data(data_dict):
         temp_humi_dew_id=temp_humi_dew_id,  # Ensure tempid is correctly set
         user_id=user_id,  # Ensure user_id is correctly set
     )
-    db.session.add(hybrid_gluing_record)  # Add to session
-    db.session.commit()  # Commit transaction
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=HybridGluingTable.__tablename__,
-        table_rows=hybrid_gluing_record.id,
-    )
+    try:
+        db.session.add(hybrid_gluing_record)  # Add to session
+        db.session.commit()  # Commit transaction
+
+        #parent_history_str = f"Attached in <{HybridGluingTable.__tablename__}|{hybrid_gluing_record.id}>"
+        propagate_parent_lineage(
+            HybridGluingTable, hybrid_gluing_record.id, date_time_str=data_dict.get("working_datetime").replace("T"," ")
+        )
+
+        save_elog_to_db(
+            date_time_id=date_time_id,
+            user_id=user_id,
+            action="added",
+            table_name=HybridGluingTable.__tablename__,
+            table_rows=hybrid_gluing_record.id,
+        )
+    except Exception as e:
+        db.session.rollback()
+        raise e
 
 
 def save_module_encapsulation_data(data_dict):
@@ -586,16 +858,20 @@ def save_module_encapsulation_data(data_dict):
         comment=data_dict.get("comment"),
     )
 
-    # Add to session and commit
-    db.session.add(module_encapsulation_record)
-    db.session.commit()  # Commit transaction
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=ModuleEncapsulationTable.__tablename__,
-        table_rows=module_encapsulation_record.id,
-    )
+    try:
+        # Add to session and commit
+        db.session.add(module_encapsulation_record)
+        db.session.commit()  # Commit transaction
+        save_elog_to_db(
+            date_time_id=date_time_id,
+            user_id=user_id,
+            action="added",
+            table_name=ModuleEncapsulationTable.__tablename__,
+            table_rows=module_encapsulation_record.id,
+        )
+    except Exception as e:
+        db.session.rollback()
+        raise e
 
 
 def save_module_encapsulation_glue_height_test_data(data_dict):
@@ -625,16 +901,20 @@ def save_module_encapsulation_glue_height_test_data(data_dict):
         )
     )
 
-    # Add to session and commit
-    db.session.add(module_encapsulation_glue_height_test_record)
-    db.session.commit()  # Commit transaction
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=ModuleEncapsulationGlueHeightTestTable.__tablename__,
-        table_rows=module_encapsulation_glue_height_test_record.id,
-    )
+    try:
+        # Add to session and commit
+        db.session.add(module_encapsulation_glue_height_test_record)
+        db.session.commit()  # Commit transaction
+        save_elog_to_db(
+            date_time_id=date_time_id,
+            user_id=user_id,
+            action="added",
+            table_name=ModuleEncapsulationGlueHeightTestTable.__tablename__,
+            table_rows=module_encapsulation_glue_height_test_record.id,
+        )
+    except Exception as e:
+        db.session.rollback()
+        raise e
 
 
 def save_pull_test_data(data_dict):
@@ -662,16 +942,20 @@ def save_pull_test_data(data_dict):
         user_id=user_id,
     )
 
-    # Add to session and commit
-    db.session.add(pull_test_record)
-    db.session.commit()  # Commit transaction
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=PullTestTable.__tablename__,
-        table_rows=pull_test_record.id,
-    )
+    try:
+        # Add to session and commit
+        db.session.add(pull_test_record)
+        db.session.commit()  # Commit transaction
+        save_elog_to_db(
+            date_time_id=date_time_id,
+            user_id=user_id,
+            action="added",
+            table_name=PullTestTable.__tablename__,
+            table_rows=pull_test_record.id,
+        )
+    except Exception as e:
+        db.session.rollback()
+        raise e
 
 
 def save_sensor_hv_tail_pull_test_data(data_dict):
@@ -697,16 +981,20 @@ def save_sensor_hv_tail_pull_test_data(data_dict):
         user_id=user_id,
     )
 
-    # Add to session and commit
-    db.session.add(pull_test_record)
-    db.session.commit()  # Commit transaction
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=SensorHVTailPullTestTable.__tablename__,
-        table_rows=pull_test_record.id,
-    )
+    try:
+        # Add to session and commit
+        db.session.add(pull_test_record)
+        db.session.commit()  # Commit transaction
+        save_elog_to_db(
+            date_time_id=date_time_id,
+            user_id=user_id,
+            action="added",
+            table_name=SensorHVTailPullTestTable.__tablename__,
+            table_rows=pull_test_record.id,
+        )
+    except Exception as e:
+        db.session.rollback()
+        raise e
 
 
 def save_wire_bonding_data(data_dict):
@@ -735,15 +1023,19 @@ def save_wire_bonding_data(data_dict):
         user_id=user_id,
     )
 
-    db.session.add(wire_bonding_record)
-    db.session.commit()
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=WireBondingTable.__tablename__,
-        table_rows=wire_bonding_record.id,
-    )
+    try:
+        db.session.add(wire_bonding_record)
+        db.session.commit()
+        save_elog_to_db(
+            date_time_id=date_time_id,
+            user_id=user_id,
+            action="added",
+            table_name=WireBondingTable.__tablename__,
+            table_rows=wire_bonding_record.id,
+        )
+    except Exception as e:
+        db.session.rollback()
+        raise e
 
 
 def save_noise_Gipht_data(data_dict):
@@ -774,15 +1066,19 @@ def save_noise_Gipht_data(data_dict):
         lv_yml_file=data_dict.get("lv_yml_file"),
         iv_yml_file=data_dict.get("iv_yml_file"),
     )
-    db.session.add(noise_test_Gipht_record)
-    db.session.commit()
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=NoiseTestGiphtTable.__tablename__,
-        table_rows=noise_test_Gipht_record.id,
-    )
+    try:
+        db.session.add(noise_test_Gipht_record)
+        db.session.commit()
+        save_elog_to_db(
+            date_time_id=date_time_id,
+            user_id=user_id,
+            action="added",
+            table_name=NoiseTestGiphtTable.__tablename__,
+            table_rows=noise_test_Gipht_record.id,
+        )
+    except Exception as e:
+        db.session.rollback()
+        raise e
 
 
 def save_module_final_data(data_dict):
@@ -801,15 +1097,19 @@ def save_module_final_data(data_dict):
         date_time_id=date_time_id,
         sensor_gluing_id=data_dict.get("sensor_gluing_id"),
     )
-    db.session.add(module_final_record)
-    db.session.commit()
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=ModuleFinalTable.__tablename__,
-        table_rows=module_final_record.id,
-    )
+    try:
+        db.session.add(module_final_record)
+        db.session.commit()
+        save_elog_to_db(
+            date_time_id=date_time_id,
+            user_id=user_id,
+            action="added",
+            table_name=ModuleFinalTable.__tablename__,
+            table_rows=module_final_record.id,
+        )
+    except Exception as e:
+        db.session.rollback()
+        raise e
 
 
 def save_module_additional_comment_data(data_dict):
@@ -824,15 +1124,19 @@ def save_module_additional_comment_data(data_dict):
         user_id=user_id,
         date_time_id=date_time_id,
     )
-    db.session.add(module_additional_comment_record)
-    db.session.commit()
-    save_elog_to_db(
-        date_time_id=date_time_id,
-        user_id=user_id,
-        action="added",
-        table_name=ModuleAdditionalCommentTable.__tablename__,
-        table_rows=module_additional_comment_record.id,
-    )
+    try:
+        db.session.add(module_additional_comment_record)
+        db.session.commit()
+        save_elog_to_db(
+            date_time_id=date_time_id,
+            user_id=user_id,
+            action="added",
+            table_name=ModuleAdditionalCommentTable.__tablename__,
+            table_rows=module_additional_comment_record.id,
+        )
+    except Exception as e:
+        db.session.rollback()
+        raise e
 
 
 def save_station_to_db(form_dict):
@@ -1100,15 +1404,20 @@ def save_burnin_test_start_data(data_dict):
         files=data_dict.get("files"),
         comment=data_dict.get("comment"),
     )
-    db.session.add(burnin_test_record)
-    db.session.commit()
-    save_elog_to_db(
-        date_time_id=run_start_date_time_id,
-        user_id=user_id,
-        action=data_dict.get("run_status"),
-        table_name=BurninTestTable.__tablename__,
-        table_rows=burnin_test_record.id,
-    )
+    try:
+        db.session.add(burnin_test_record)
+        db.session.commit()
+        save_elog_to_db(
+            date_time_id=run_start_date_time_id,
+            user_id=user_id,
+            action=data_dict.get("run_status"),
+            table_name=BurninTestTable.__tablename__,
+            table_rows=burnin_test_record.id,
+        )
+    except Exception as e:
+        db.session.rollback()
+        raise e
+
 
 def save_burnin_test_stop_data(data_dict):
     """
@@ -1131,28 +1440,34 @@ def save_burnin_test_stop_data(data_dict):
         raise ValueError(f"BurninTestTable record with id={primary_id} not found")
 
     # Update the fields that belong to the *stop* step.
-    burnin_test_record.run_stop_date_time_id    = run_stop_date_time_id
-    burnin_test_record.run_stop_user_id         = user_id
-    burnin_test_record.cycle_count              = data_dict.get("cycle_count")
-    burnin_test_record.iteration_list           = data_dict.get("iteration_list")
-    burnin_test_record.module_placement         = data_dict.get("module_placement")
-    burnin_test_record.burnin_box_root_file     = data_dict.get("burnin_box_root_file")
-    burnin_test_record.power_supply_root_file   = data_dict.get("power_supply_root_file")
-    burnin_test_record.tracker_root_file        = data_dict.get("tracker_root_file")
-    burnin_test_record.tracker_monitor_root_file= data_dict.get("tracker_monitor_root_file")
-    burnin_test_record.run_status               = data_dict.get("run_status")
-    burnin_test_record.files                    = data_dict.get("files")
-    burnin_test_record.comment                  = data_dict.get("comment")
-
-    # Commit – the object is already attached to the session,
-    # so just commit the changes.
-    db.session.commit()
-
-    # Log the action (use the same id we just updated)
-    save_elog_to_db(
-        date_time_id=run_stop_date_time_id,
-        user_id=user_id,
-        action=data_dict.get("run_status"),
-        table_name=BurninTestTable.__tablename__,
-        table_rows=primary_id,
+    burnin_test_record.run_stop_date_time_id = run_stop_date_time_id
+    burnin_test_record.run_stop_user_id = user_id
+    burnin_test_record.cycle_count = data_dict.get("cycle_count")
+    burnin_test_record.iteration_list = data_dict.get("iteration_list")
+    burnin_test_record.module_placement = data_dict.get("module_placement")
+    burnin_test_record.burnin_box_root_file = data_dict.get("burnin_box_root_file")
+    burnin_test_record.power_supply_root_file = data_dict.get("power_supply_root_file")
+    burnin_test_record.tracker_root_file = data_dict.get("tracker_root_file")
+    burnin_test_record.tracker_monitor_root_file = data_dict.get(
+        "tracker_monitor_root_file"
     )
+    burnin_test_record.run_status = data_dict.get("run_status")
+    burnin_test_record.files = data_dict.get("files")
+    burnin_test_record.comment = data_dict.get("comment")
+
+    try:
+        # Commit – the object is already Attached in the session,
+        # so just commit the changes.
+        db.session.commit()
+
+        # Log the action (use the same id we just updated)
+        save_elog_to_db(
+            date_time_id=run_stop_date_time_id,
+            user_id=user_id,
+            action=data_dict.get("run_status"),
+            table_name=BurninTestTable.__tablename__,
+            table_rows=primary_id,
+        )
+    except Exception as e:
+        db.session.rollback()
+        raise e

@@ -143,6 +143,8 @@ from utilities.create_dict_using_forms import (
 )
 from utilities.save_dict_to_db import (
     update_record,
+    propagate_parent_lineage,
+    propagate_child_heritage,
     save_datetime_to_db,
     save_temp_humi_dew_to_db,
     get_current_user_id,
@@ -153,7 +155,7 @@ from utilities.save_dict_to_db import (
     save_sensor_hv_tail_encapsulation_data,
     save_hv_data,
     save_iv_data,
-    save_sens_gluing,
+    save_sensor_gluing,
     save_needle_data,
     save_skeleton_data,
     save_skeleton_test_data,
@@ -190,6 +192,7 @@ from utilities.dca_upload import is_success
 import logging
 from logging.handlers import TimedRotatingFileHandler
 from utilities.nextcrontime import get_crontime_from_config
+from utilities.primary_part_map import primary_part_map
 
 handler = TimedRotatingFileHandler("logs/app.log", when="midnight", backupCount=1000)
 
@@ -317,7 +320,7 @@ Bootstrap5(app)
 db_dir = os.path.join(os.path.abspath(os.path.dirname(__file__)), "DATABASE/DB")
 app.config["SQLALCHEMY_DATABASE_URI"] = f'sqlite:///{os.path.join(db_dir, "nisers.db")}'
 db.init_app(app)
-migrate = Migrate(app, db)
+migrate = Migrate(app, db, compare_type = False)
 
 
 app.register_blueprint(endpoints_bp)
@@ -574,6 +577,10 @@ def material_receiver_category_route(category):
         row_data = {
             "id": entry.id,
             "Name": getattr(entry, category_id_field, None),
+            "used": getattr(entry, "used", None),
+            "detach_dca_upload_flag": getattr(entry, "detach_dca_upload_flag", None),
+            "detach_dca_logfiles": getattr(entry, "detach_dca_logfiles", None),
+            "parent_history": getattr(entry, "parent_history", None),
             "material_receiver_common_id": entry.material_receiver_common_id,
         }
 
@@ -636,6 +643,7 @@ def download_file(folder_name, filename):
         "module_metrology_dca_logs": DCA_LOGS_MODULE_METROLOGY,
         "hybrid_gluing_dca_logs": DCA_LOGS_HYBRID_GLUING,
         "pull_test_dca_logs": DCA_LOGS_PULL_TEST,
+        "detach_dca_logs": DCA_LOGS_DETACH,
     }
 
     # Get the folder path from the mapping
@@ -678,6 +686,7 @@ DCA_LOGS_MODULE_METROLOGY = "DATABASE/UPLOADS/dca_logs/module_metrology/"
 DCA_LOGS_HYBRID_GLUING = "DATABASE/UPLOADS/dca_logs/hybrid_gluing/"
 DCA_LOGS_PULL_TEST = "DATABASE/UPLOADS/dca_logs/pull_test/"
 DCA_LOGS_NOISE_TEST = "DATABASE/UPLOADS/dca_logs/noise_test/"
+DCA_LOGS_DETACH = "DATABASE/UPLOADS/dca_logs/detach_part/"
 
 
 @app.route("/get_image/<filename>")
@@ -860,7 +869,6 @@ def module_enotes():
     )
 
 
-# TABLES = {'Users': UserTable, "material_receiver" : MaterialReceivingCommonTable}
 @app.route("/show_database_table", methods=["GET", "POST"])
 @login_required
 def show_database_table():
@@ -1489,7 +1497,7 @@ def add_data():
 
             if dict_sensor_gluing_data:  # i.e dict_sensor_gluing_data is not empty
                 # print(dict_sensor_gluing_data)
-                save_sens_gluing(dict_sensor_gluing_data)
+                save_sensor_gluing(dict_sensor_gluing_data)
                 return redirect(
                     url_for("workflow_viewer_route", workflow_name="Sensor Gluing")
                 )
@@ -2754,10 +2762,15 @@ def invalidate_entry(workflow_name, entry_id):
         flash(f"Entry with ID {entry_id} not found in {workflow_name}.", "danger")
         return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
 
-    entry.valid = False
     current_datetime = datetime.datetime.now()
     user_id = get_current_user_id()
+
+    # Always keep the parent leanage before, when invalidating, since valid is false so it would not find parent entry itself
+    propagate_parent_lineage(model_class, entry.id, action="Invalidate")
+
+    entry.valid = False
     db.session.commit()
+
     save_elog_to_db(
         date_time_id=save_datetime_to_db(current_datetime),
         user_id=user_id,
@@ -2790,10 +2803,14 @@ def disassemble_entry(workflow_name, entry_id):
         flash(f"Entry with ID {entry_id} not found in {workflow_name}.", "danger")
         return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
 
-    entry.status = "Disassemble"
     current_datetime = datetime.datetime.now()
     user_id = get_current_user_id()
     username = getattr(current_user, "username", "nouser")
+
+    # Always keep the parent leanage before, when disassembling, since valid is false so it would not find parent entry itself
+    propagate_parent_lineage(model_class, entry.id, action="Disassemble")
+
+    entry.status = "Disassemble"
     comment = entry.comment
     entry.comment = (
         comment
@@ -2948,6 +2965,77 @@ def mark_uploaded_burnin_all_modules(entry_id):
 
     return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
 
+@app.route("/detach_part_dca_upload/<category>/<int:entry_id>/<part_id>")
+@login_required
+def detach_part_dca_upload(category, entry_id, part_id):
+    from format_py4db.detachPart import detachPart
+    table_model = material_category_model_mapping.get(category.lower(), None)
+    if table_model is None:
+        flash(f"Invalid category: {category}, corresponding table not found", "danger")
+        return redirect(url_for("material_receiver_category_route", category=category.lower()))
+
+    if category.lower() in ["vtrx", "module carrier", "seh"]:
+        dca_dict = detachPart(
+            partId=part_id,
+            logDirectory= DCA_LOGS_DETACH,
+            upload=True,
+        )
+
+        upload_successful = is_success(dca_dict["logFile"])
+
+        user_id = get_current_user_id()
+        current_datetime = datetime.datetime.now()
+        save_elog_to_db(
+            date_time_id=save_datetime_to_db(current_datetime),
+            user_id=user_id,
+            action="Successful Detach DCA upload" if upload_successful else "Failed Detach DCA upload",
+            table_name=table_model.__tablename__,
+            table_rows=entry_id,
+        )
+
+        if upload_successful:
+            update_record(table_model, entry_id, "detach_dca_upload_flag", True)
+
+        all_entry = table_model.query.get(entry_id)
+        detach_prior_dca_logfiles = all_entry.detach_dca_logfiles
+        new_detach_dca_logfiles = (
+            detach_prior_dca_logfiles
+            + ","
+            + dca_dict["logFile"].replace(f"{DCA_LOGS_DETACH}/", "")
+            if detach_prior_dca_logfiles
+            else dca_dict["logFile"].replace(f"{DCA_LOGS_DETACH}/", "")
+        )
+
+        update_record(table_model, entry_id, "detach_dca_logfiles", new_detach_dca_logfiles)
+        if upload_successful:
+            flash(f"DCA upload successful for <{table_model.__tablename__}|{entry_id}>", "success")
+        else:
+            flash(f"DCA upload failed for module <{table_model.__tablename__}|{entry_id}>", "danger")
+        return redirect(url_for("material_receiver_category_route", category=category.lower()))
+
+@app.route("/detach_part/<category>/<int:entry_id>/<part_id>")
+@login_required
+def detach_part(category, entry_id, part_id):
+    table_model = material_category_model_mapping.get(category.lower(), None)
+    if table_model is None:
+        flash(f"Invalid category: {category}, corresponding table not found", "danger")
+        return redirect(url_for("material_receiver_category_route", category=category.lower()))
+
+    propagate_child_heritage(table_model, entry_id, action="Detach")
+
+    save_elog_to_db(
+        date_time_id=save_datetime_to_db(datetime.datetime.now()),
+        user_id=get_current_user_id(),
+        action=f"Detached",
+        table_name=table_model.__tablename__,
+        table_rows=entry_id,
+    )
+
+    detach_part_dca_upload(category, entry_id, part_id)
+
+    flash(f"{category} detached from entry {entry_id}.", "success")
+
+    return redirect(url_for("material_receiver_category_route", category=category.lower()))
 
 def _fmt_date(dt):
     if not dt:
