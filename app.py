@@ -143,6 +143,7 @@ from utilities.create_dict_using_forms import (
 )
 from utilities.save_dict_to_db import (
     update_record,
+    propagate_parent_lineage,
     save_datetime_to_db,
     save_temp_humi_dew_to_db,
     get_current_user_id,
@@ -153,7 +154,7 @@ from utilities.save_dict_to_db import (
     save_sensor_hv_tail_encapsulation_data,
     save_hv_data,
     save_iv_data,
-    save_sens_gluing,
+    save_sensor_gluing,
     save_needle_data,
     save_skeleton_data,
     save_skeleton_test_data,
@@ -574,6 +575,8 @@ def material_receiver_category_route(category):
         row_data = {
             "id": entry.id,
             "Name": getattr(entry, category_id_field, None),
+            "used": getattr(entry, "used", None),
+            "parent_history": getattr(entry, "parent_history", None),
             "material_receiver_common_id": entry.material_receiver_common_id,
         }
 
@@ -1488,7 +1491,7 @@ def add_data():
 
             if dict_sensor_gluing_data:  # i.e dict_sensor_gluing_data is not empty
                 # print(dict_sensor_gluing_data)
-                save_sens_gluing(dict_sensor_gluing_data)
+                save_sensor_gluing(dict_sensor_gluing_data)
                 return redirect(
                     url_for("workflow_viewer_route", workflow_name="Sensor Gluing")
                 )
@@ -2753,10 +2756,16 @@ def invalidate_entry(workflow_name, entry_id):
         flash(f"Entry with ID {entry_id} not found in {workflow_name}.", "danger")
         return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
 
-    entry.valid = False
     current_datetime = datetime.datetime.now()
     user_id = get_current_user_id()
+
+    # Always keep the parent leanage before, when invalidating, since valid is false so it would not find parent entry itself
+    parent_history_str = f"Invalidated in <{model_class.__tablename__}|{entry.id}> {entry.module_id}"
+    propagate_parent_lineage(model_class, entry.id, parent_history_str, action="invalidate")
+
+    entry.valid = False
     db.session.commit()
+
     save_elog_to_db(
         date_time_id=save_datetime_to_db(current_datetime),
         user_id=user_id,
@@ -2789,10 +2798,15 @@ def disassemble_entry(workflow_name, entry_id):
         flash(f"Entry with ID {entry_id} not found in {workflow_name}.", "danger")
         return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
 
-    entry.status = "Disassemble"
     current_datetime = datetime.datetime.now()
     user_id = get_current_user_id()
     username = getattr(current_user, "username", "nouser")
+
+    # Always keep the parent leanage before, when disassembling, since valid is false so it would not find parent entry itself
+    parent_history_str = f"Disassembled in <{model_class.__tablename__}|{entry.id}> {entry.skeleton_id}"
+    propagate_parent_lineage(model_class, entry.id, parent_history_str, action="disassemble")
+
+    entry.status = "Disassemble"
     comment = entry.comment
     entry.comment = (
         comment
