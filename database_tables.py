@@ -1456,7 +1456,7 @@ class SensorGluingTable(db.Model):
     )
 
     module_carrier_id: Mapped[int] = mapped_column(
-        ForeignKey("ModuleCarrierTable.id"), nullable=False
+        ForeignKey("ModuleCarrierTable.id"), nullable=True
     )
     module_carrier = relationship("ModuleCarrierTable", back_populates="sensor_gluing")
 
@@ -1545,7 +1545,7 @@ class SkeletonTable(db.Model):
     )
     temp_humi_dew = relationship("TempHumiDewTable", back_populates="skeleton")
 
-    vtrx_id: Mapped[int] = mapped_column(ForeignKey("VTRxTable.id"), nullable=False)
+    vtrx_id: Mapped[int] = mapped_column(ForeignKey("VTRxTable.id"), nullable=True)
     vtrx = relationship("VTRxTable", back_populates="skeleton")
 
     carrier_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
@@ -1570,7 +1570,7 @@ class SkeletonTable(db.Model):
     )
 
     ground_balancer_id: Mapped[int] = mapped_column(
-        ForeignKey("GroundBalancerTable.id"), nullable=False
+        ForeignKey("GroundBalancerTable.id"), nullable=True
     )
     ground_balancer = relationship("GroundBalancerTable", back_populates="skeleton")
 
@@ -1584,7 +1584,7 @@ class SkeletonTable(db.Model):
         "FEHTable", foreign_keys=[feh_L_id], back_populates="skeleton_L"
     )
 
-    seh_id: Mapped[int] = mapped_column(ForeignKey("SEHTable.id"), nullable=False)
+    seh_id: Mapped[int] = mapped_column(ForeignKey("SEHTable.id"), nullable=True)
     seh = relationship("SEHTable", back_populates="skeleton")
 
     # -------------------- Child Tables ------------------------------
@@ -1693,7 +1693,7 @@ class HybridGluingTable(db.Model):
     jig = relationship("JigTable", back_populates="hybrid_gluing")
 
     module_carrier_id: Mapped[int] = mapped_column(
-        ForeignKey("ModuleCarrierTable.id"), nullable=False
+        ForeignKey("ModuleCarrierTable.id"), nullable=True
     )
     module_carrier = relationship("ModuleCarrierTable", back_populates="hybrid_gluing")
 
