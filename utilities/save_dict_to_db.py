@@ -145,7 +145,7 @@ def save_elog_to_db(
         db.session.rollback()
         raise e
 
-def propagate_child_heritage(model, child_id, action="attach"):
+def propagate_child_heritage(model, child_id, action="Attach"):
     """
     Propagate state/history from a child upwards to all its parents.
 
@@ -158,9 +158,9 @@ def propagate_child_heritage(model, child_id, action="attach"):
             - detach
     """
 
-    if action not in ("attach", "detach"):
+    if action not in ("Attach", "Detach"):
         raise ValueError(
-            "action must be 'attach' or 'detach'"
+            "action must be 'Attach' or 'detach'"
         )
 
     try:
@@ -174,119 +174,93 @@ def propagate_child_heritage(model, child_id, action="attach"):
             flash("Child record not found, skipping propagation.", "danger")
             return
 
+        def add_in_parent_comments(parent_record, child_record):
+            parent_comments = getattr(parent_record, "comments", "")
+
+            child_column = primary_part_map.get(child_record.__name__)
+
+            # get child name from db
+            child_id = getattr(child_record, child_column)
+            child_history_str = f"{action} <{child_record.__name__}|{child_record.id}> {child_id}"
+
+            if parent_comments:
+                parent_comments += f"\n{child_history_str}".strip()
+            else:
+                parent_comments = f"{child_history_str}".strip()
+
+            setattr(parent_record, "comments", parent_comments)
+
+        def add_in_child_parent_history(parent_record, child_record):
+            parent_column = primary_part_map.get(parent_record.__name__)
+            parent_history_str = f"{action} in <{parent_record.__name__}|{parent_record.id}> {getattr(parent_record, parent_column)}"
+
+            child_history = getattr(child_record, "history", "")
+            if child_history:
+                child_history += f"\n{parent_history_str}".strip()
+            else:
+                child_history = f"{parent_history_str}".strip()
+
+            setattr(child_record, "parent_history", child_history)
+
         # get all parent models for this child type
         parents_list = parentage_map.get_parents(model.__name__)
-
         for parent_string in parents_list:
-
             parent_model = eval(parent_string)
-
             # columns in parent table pointing to this child
-            parent_column_names = parentage_map.child_to_parents.get(
-                model.__name__, {}
-            ).get(parent_string, [])
-
-            for parent_column_name in parent_column_names:
-
-                print(
-                    f"Searching parent {parent_model.__name__} "
-                    f"where {parent_column_name} == {child_id}"
-                )
-
+            column_names = parentage_map.get_columns(
+                parent_string, model.__name__
+            )
+            for column_name in column_names:
                 parent_records = (
                     db.session.query(parent_model)
                     .filter(
-                        getattr(parent_model, parent_column_name) == child_id,
+                        getattr(parent_model, column_name) == child_id,
                         parent_model.valid == True,
                     )
                     .all()
                 )
-
                 if not parent_records:
-                    print("No parent records found, skipping.")
+                    flash("No parent records found, skipping.", "danger")
                     continue
 
                 for parent_record in parent_records:
-
                     detach_dca_upload_flag = getattr(
-                        parent_record,
+                        child_record,
                         "detach_dca_upload_flag",
                         None,
                     )
 
-                    if action == "attach":
-
-                        parent_record.used = True
-
+                    if action == "Attach":
+                        child_record.used = True
                         if detach_dca_upload_flag is not None:
-                            parent_record.detach_dca_upload_flag = False
+                            child_record.detach_dca_upload_flag = False
+                        setattr(parent_record, column_name, child_id)
 
-                    elif action in ("detach", "invalidate", "disassemble"):
+                    elif action == "Detach":
+                        child_record.used = False
+                        if detach_dca_upload_flag is not None:
+                            child_record.detach_dca_upload_flag = True
 
-                        # Check whether parent still has any other active children
-                        still_has_active_children = False
-
-                        children_list = parentage_map.get_children(
-                            parent_model.__name__
-                        )
-
-                        for sibling_child_string in children_list:
-
-                            sibling_child_model = eval(sibling_child_string)
-
-                            sibling_columns = parentage_map.get_columns(
-                                parent_model.__name__,
-                                sibling_child_string,
-                            )
-
-                            for sibling_column in sibling_columns:
-
-                                sibling_child_id = getattr(
-                                    parent_record,
-                                    sibling_column,
-                                )
-
-                                if sibling_child_id is None:
-                                    continue
-
-                                sibling_child_record = (
-                                    db.session.query(sibling_child_model)
-                                    .filter(
-                                        sibling_child_model.id
-                                        == sibling_child_id,
-                                        sibling_child_model.valid == True,
-                                    )
-                                    .first()
-                                )
-
-                                if sibling_child_record:
-                                    still_has_active_children = True
-                                    break
-
-                            if still_has_active_children:
-                                break
-
-                        if not still_has_active_children:
-                            parent_record.used = False
-
-                    existing_parent_history = (
-                        parent_record.parent_history or ""
-                    )
-
-                    print(
-                        f"existing_parent_history: "
-                        f"{existing_parent_history}"
-                    )
-
-                    parent_record.parent_history = "\n".join(
-                        filter(
+                        setattr(
+                            parent_record,
+                            column_name,
                             None,
-                            [
-                                existing_parent_history,
-                                child_history_str,
-                            ],
                         )
-                    ).strip()
+
+                    add_in_parent_comments(parent_record, child_record)
+                    add_in_child_parent_history(parent_record, child_record)
+
+                    grand_parent_records = (
+                        db.session.query(parent_model)
+                        .filter(
+                            getattr(parent_model, column_name) == parent_record.id,
+                            parent_model.valid == True,
+                        )
+                        .all()
+                    )
+
+                    for grand_parent_record in grand_parent_records:
+                        add_in_parent_comments(grand_parent_record, child_record)
 
         db.session.commit()
 
