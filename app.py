@@ -317,7 +317,7 @@ Bootstrap5(app)
 db_dir = os.path.join(os.path.abspath(os.path.dirname(__file__)), "DATABASE/DB")
 app.config["SQLALCHEMY_DATABASE_URI"] = f'sqlite:///{os.path.join(db_dir, "nisers.db")}'
 db.init_app(app)
-migrate = Migrate(app, db)
+migrate = Migrate(app, db, compare_type = False)
 
 
 app.register_blueprint(endpoints_bp)

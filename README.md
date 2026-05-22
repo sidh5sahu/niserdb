@@ -49,7 +49,7 @@ Refer to the script:
 ./scripts/sync_DATABASE.sh --help
 ```
 ---
-For development instructions, refer to **DEVELOPERS.md** .
+For development instructions, refer to [DEVELOPERS.md](./DEVELOPERS.md).
 
 ## Contributors
 
