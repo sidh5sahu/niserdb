@@ -24,7 +24,7 @@ from datetime import datetime
 from urllib.parse import quote
 import re
 
-MATERIAL_ID_MAPPING = {
+visual_inspection_item_mapping = {
     "VSensorTable": "sensor_id",
     "VFEHTable": "feh_id",
     "VSEHTable": "seh_id",
@@ -265,7 +265,7 @@ def workflow_viewer():
         materials = set()  # Collect unique material names
         selected_material_id = request.args.get("id", None)
 
-        for table, id_column in MATERIAL_ID_MAPPING.items():
+        for table, id_column in visual_inspection_item_mapping.items():
             # Collect unique material IDs for dropdown
             material_ids_query = f"SELECT DISTINCT {id_column} FROM {table} WHERE {id_column} IS NOT NULL;"
             print(f"Executing query: {material_ids_query}")
