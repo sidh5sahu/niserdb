@@ -2970,7 +2970,13 @@ def detach_part(category, entry_id):
         flash(f"Invalid category: {category}, corresponding table not found", "danger")
         return redirect(url_for("material_receiver_category_route", category=category.lower()))
 
-    child_model = eval(f"{category.title().replace(' ', '')}Table")
+    category_to_table_map = {
+        "seh": "SEH",
+        "Module carrier": "ModuleCarrier",
+        "Ground balancer": "GroundBalancer",
+        "Vtrx": "VTRx",
+    }
+    child_model = eval(f"{category_to_table_map.get(category, category)}Table")
     propagate_child_heritage(child_model, entry_id, action="Detach")
 
     save_elog_to_db(
