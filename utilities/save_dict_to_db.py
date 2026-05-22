@@ -143,6 +143,155 @@ def save_elog_to_db(
         db.session.rollback()
         raise e
 
+def propagate_child_heritage(model, child_id, child_history_str, action="attach"):
+    """
+    Propagate state/history from a child upwards to all its parents.
+
+    Args:
+        model: SQLAlchemy child model class
+        child_id: ID of the child record
+        child_history_str: history string to append
+        action: one of:
+            - attach
+            - detach
+    """
+
+    if action not in ("attach", "detach"):
+        raise ValueError(
+            "action must be 'attach' or 'detach'"
+        )
+
+    try:
+        child_record = (
+            db.session.query(model)
+            .filter(model.id == child_id, model.valid == True)
+            .first()
+        )
+
+        if not child_record:
+            flash("Child record not found, skipping propagation.", "danger")
+            return
+
+        # get all parent models for this child type
+        parents_list = parentage_map.get_parents(model.__name__)
+
+        for parent_string in parents_list:
+
+            parent_model = eval(parent_string)
+
+            # columns in parent table pointing to this child
+            parent_column_names = parentage_map.child_to_parents.get(
+                model.__name__, {}
+            ).get(parent_string, [])
+
+            for parent_column_name in parent_column_names:
+
+                print(
+                    f"Searching parent {parent_model.__name__} "
+                    f"where {parent_column_name} == {child_id}"
+                )
+
+                parent_records = (
+                    db.session.query(parent_model)
+                    .filter(
+                        getattr(parent_model, parent_column_name) == child_id,
+                        parent_model.valid == True,
+                    )
+                    .all()
+                )
+
+                if not parent_records:
+                    print("No parent records found, skipping.")
+                    continue
+
+                for parent_record in parent_records:
+
+                    detach_dca_upload_flag = getattr(
+                        parent_record,
+                        "detach_dca_upload_flag",
+                        None,
+                    )
+
+                    if action == "attach":
+
+                        parent_record.used = True
+
+                        if detach_dca_upload_flag is not None:
+                            parent_record.detach_dca_upload_flag = False
+
+                    elif action in ("detach", "invalidate", "disassemble"):
+
+                        # Check whether parent still has any other active children
+                        still_has_active_children = False
+
+                        children_list = parentage_map.get_children(
+                            parent_model.__name__
+                        )
+
+                        for sibling_child_string in children_list:
+
+                            sibling_child_model = eval(sibling_child_string)
+
+                            sibling_columns = parentage_map.get_columns(
+                                parent_model.__name__,
+                                sibling_child_string,
+                            )
+
+                            for sibling_column in sibling_columns:
+
+                                sibling_child_id = getattr(
+                                    parent_record,
+                                    sibling_column,
+                                )
+
+                                if sibling_child_id is None:
+                                    continue
+
+                                sibling_child_record = (
+                                    db.session.query(sibling_child_model)
+                                    .filter(
+                                        sibling_child_model.id
+                                        == sibling_child_id,
+                                        sibling_child_model.valid == True,
+                                    )
+                                    .first()
+                                )
+
+                                if sibling_child_record:
+                                    still_has_active_children = True
+                                    break
+
+                            if still_has_active_children:
+                                break
+
+                        if not still_has_active_children:
+                            parent_record.used = False
+
+                    existing_parent_history = (
+                        parent_record.parent_history or ""
+                    )
+
+                    print(
+                        f"existing_parent_history: "
+                        f"{existing_parent_history}"
+                    )
+
+                    parent_record.parent_history = "\n".join(
+                        filter(
+                            None,
+                            [
+                                existing_parent_history,
+                                child_history_str,
+                            ],
+                        )
+                    ).strip()
+
+        db.session.commit()
+
+    except Exception as e:
+        db.session.rollback()
+        raise e
+
 
 def propagate_parent_lineage(model, parent_id, parent_history_str, action="attach"):
     if action == "attach" or action == "detach" or action == "invalidate" or action == "disassemble":
@@ -151,7 +300,6 @@ def propagate_parent_lineage(model, parent_id, parent_history_str, action="attac
         raise ValueError("action must be 'attach' or 'detach' or 'invalidate' or 'disassemble'")
     try:
         # print whats we are trying to query
-        print(f"Querying {model.__name__} with id {parent_id} and valid True")
         parent_record = (
             db.session.query(model)
             .filter(model.id == parent_id, model.valid == True)
@@ -159,7 +307,7 @@ def propagate_parent_lineage(model, parent_id, parent_history_str, action="attac
         )  # fetch parent row once
 
         if not parent_record:
-            print("Parent record not found, skipping propagation.")
+            flash("Parent record not found, skipping propagation.", "danger")
             return
 
         children_list = parentage_map.get_children(model.__name__)
@@ -176,7 +324,7 @@ def propagate_parent_lineage(model, parent_id, parent_history_str, action="attac
                 child_id = getattr(parent_record, child_column_name)
 
                 if child_id is None:
-                    print("Child ID is None, skipping propagation.")
+                    flash("Child ID is None, skipping propagation.", "danger")
                     continue
 
                 # query child table
@@ -187,10 +335,10 @@ def propagate_parent_lineage(model, parent_id, parent_history_str, action="attac
                 )
 
                 if not child_record:
-                    print("Child record not found, skipping propagation.")
+                    flash("Child record not found, skipping propagation.", "danger")
                     continue
 
-                detach_dca_upload_flag = child_record.get("detach_dca_upload_flag", None)
+                detach_dca_upload_flag = getattr(child_record, "detach_dca_upload_flag", None)
 
                 if action == "attach":
                     child_record.used = True
