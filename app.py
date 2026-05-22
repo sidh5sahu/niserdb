@@ -192,6 +192,7 @@ from utilities.dca_upload import is_success
 import logging
 from logging.handlers import TimedRotatingFileHandler
 from utilities.nextcrontime import get_crontime_from_config
+from utilities.primary_part_map import primary_part_map
 
 handler = TimedRotatingFileHandler("logs/app.log", when="midnight", backupCount=1000)
 
@@ -642,6 +643,7 @@ def download_file(folder_name, filename):
         "module_metrology_dca_logs": DCA_LOGS_MODULE_METROLOGY,
         "hybrid_gluing_dca_logs": DCA_LOGS_HYBRID_GLUING,
         "pull_test_dca_logs": DCA_LOGS_PULL_TEST,
+        "detach_dca_logs": DCA_LOGS_DETACH,
     }
 
     # Get the folder path from the mapping
@@ -684,6 +686,7 @@ DCA_LOGS_MODULE_METROLOGY = "DATABASE/UPLOADS/dca_logs/module_metrology/"
 DCA_LOGS_HYBRID_GLUING = "DATABASE/UPLOADS/dca_logs/hybrid_gluing/"
 DCA_LOGS_PULL_TEST = "DATABASE/UPLOADS/dca_logs/pull_test/"
 DCA_LOGS_NOISE_TEST = "DATABASE/UPLOADS/dca_logs/noise_test/"
+DCA_LOGS_DETACH = "DATABASE/UPLOADS/dca_logs/detach_part/"
 
 
 @app.route("/get_image/<filename>")
@@ -2962,22 +2965,62 @@ def mark_uploaded_burnin_all_modules(entry_id):
 
     return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
 
-@app.route("/detach_part/<category>/<int:entry_id>")
+@app.route("/detach_part_dca_upload/<category>/<int:entry_id>/<part_id>")
 @login_required
-def detach_part(category, entry_id):
+def detach_part_dca_upload(category, entry_id, part_id):
+    from format_py4db.detachPart import detachPart
     table_model = material_category_model_mapping.get(category.lower(), None)
     if table_model is None:
         flash(f"Invalid category: {category}, corresponding table not found", "danger")
         return redirect(url_for("material_receiver_category_route", category=category.lower()))
 
-    category_to_table_map = {
-        "seh": "SEH",
-        "Module carrier": "ModuleCarrier",
-        "Ground balancer": "GroundBalancer",
-        "Vtrx": "VTRx",
-    }
-    child_model = eval(f"{category_to_table_map.get(category, category)}Table")
-    propagate_child_heritage(child_model, entry_id, action="Detach")
+    if category.lower() in ["vtrx", "module carrier", "seh"]:
+        dca_dict = detachPart(
+            partId=part_id,
+            logDirectory= DCA_LOGS_DETACH,
+            upload=True,
+        )
+
+        upload_successful = is_success(dca_dict["logFile"])
+
+        user_id = get_current_user_id()
+        current_datetime = datetime.datetime.now()
+        save_elog_to_db(
+            date_time_id=save_datetime_to_db(current_datetime),
+            user_id=user_id,
+            action="Successful Detach DCA upload" if upload_successful else "Failed Detach DCA upload",
+            table_name=table_model.__tablename__,
+            table_rows=entry_id,
+        )
+
+        if upload_successful:
+            update_record(table_model, entry_id, "detach_dca_upload_flag", True)
+
+        all_entry = table_model.query.get(entry_id)
+        prior_dca_logfiles = all_entry.detach_dca_logfiles
+        new_detach_dca_logfiles = (
+            detach_prior_dca_logfiles
+            + ","
+            + dca_dict["logFile"].replace(f"{DCA_LOGS_DETACH}/", "")
+            if prior_dca_logfiles
+            else dca_dict["logFile"].replace(f"{DCA_LOGS_DETACH}/", "")
+        )
+
+        update_record(table_model, entry_id, "detach_dca_logfiles", new_detach_dca_logfiles)
+        if upload_successful:
+            flash(f"DCA upload successful for <{table_model.__tablename__}|{entry_id}>", "success")
+        else:
+            flash(f"DCA upload failed for module <{table_model.__tablename__}|{entry_id}>", "danger")
+
+@app.route("/detach_part/<category>/<int:entry_id>/<part_id>")
+@login_required
+def detach_part(category, entry_id, part_id):
+    table_model = material_category_model_mapping.get(category.lower(), None)
+    if table_model is None:
+        flash(f"Invalid category: {category}, corresponding table not found", "danger")
+        return redirect(url_for("material_receiver_category_route", category=category.lower()))
+
+    propagate_child_heritage(table_model, entry_id, action="Detach")
 
     save_elog_to_db(
         date_time_id=save_datetime_to_db(datetime.datetime.now()),
@@ -2986,6 +3029,9 @@ def detach_part(category, entry_id):
         table_name=table_model.__tablename__,
         table_rows=entry_id,
     )
+
+    detach_part_dca_upload(category, entry_id, part_id)
+
     flash(f"{category} detached from entry {entry_id}.", "success")
 
     return redirect(url_for("material_receiver_category_route", category=category.lower()))
