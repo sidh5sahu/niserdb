@@ -1,5 +1,6 @@
 import datetime
 from flask_login import current_user
+from flask import flash
 from database_tables import (
     db,
     UserTable,
@@ -48,6 +49,7 @@ from database_tables import (
 )
 from utilities.calculate_dew_point import calculate_dew_point
 from utilities.parentage_map import parentage_map
+from utilities.primary_part_map import primary_part_map
 
 
 def get_current_user_id():
@@ -143,7 +145,7 @@ def save_elog_to_db(
         db.session.rollback()
         raise e
 
-def propagate_child_heritage(model, child_id, child_history_str, action="attach"):
+def propagate_child_heritage(model, child_id, action="attach"):
     """
     Propagate state/history from a child upwards to all its parents.
 
@@ -293,11 +295,11 @@ def propagate_child_heritage(model, child_id, child_history_str, action="attach"
         raise e
 
 
-def propagate_parent_lineage(model, parent_id, parent_history_str, action="attach"):
-    if action == "attach" or action == "detach" or action == "invalidate" or action == "disassemble":
+def propagate_parent_lineage(model, parent_id, action="Attach"):
+    if action in ["Attach", "Detach", "Invalidate", "Disassemble"]:
         pass
     else:
-        raise ValueError("action must be 'attach' or 'detach' or 'invalidate' or 'disassemble'")
+        raise ValueError("action must be 'Attach', 'Detach', 'Invalidate' or 'Disassemble'")
     try:
         # print whats we are trying to query
         parent_record = (
@@ -340,13 +342,16 @@ def propagate_parent_lineage(model, parent_id, parent_history_str, action="attac
 
                 detach_dca_upload_flag = getattr(child_record, "detach_dca_upload_flag", None)
 
-                if action == "attach":
+                if action == "Attach":
                     child_record.used = True
                     if detach_dca_upload_flag is not None: # can either to True or False
                         child_record.detach_dca_upload_flag = False
-                elif action == "detach" or action == "invalidate" or action == "disassemble":
+                elif action == "Detach" or action == "Invalidate" or action == "Disassemble":
                     child_record.used = False
 
+                primary_part = primary_part_map.get(parent_record.__tablename__, None)
+                part_name = getattr(parent_record, primary_part, None)
+                parent_history_str = f"{action} in <{parent_record.__tablename__}|{parent_record.id}> {part_name}"
                 existing_parent_history = child_record.parent_history or ""
                 print(f"existing_parent_history: {existing_parent_history}")
 
@@ -646,9 +651,9 @@ def save_sensor_gluing(data_dict):
         db.session.add(sensor_gluing_record)  # Add record to session
         db.session.commit()  # Commit transaction
 
-        parent_history_str = f"Attached in <{SensorGluingTable.__tablename__}|{sensor_gluing_record.id}> {data_dict.get('module_id')}"
+        #parent_history_str = f"Attached in <{SensorGluingTable.__tablename__}|{sensor_gluing_record.id}> {data_dict.get('module_id')}"
         propagate_parent_lineage(
-            SensorGluingTable, sensor_gluing_record.id, parent_history_str
+            SensorGluingTable, sensor_gluing_record.id
         )
 
         save_elog_to_db(
@@ -735,9 +740,9 @@ def save_skeleton_data(data_dict):
         db.session.add(skeleton_record)  # Add to session
         db.session.commit()
 
-        parent_history_str = f"Attached in <{SkeletonTable.__tablename__}|{skeleton_record.id}> {data_dict.get('skeleton_id')}"
+        #parent_history_str = f"Attached in <{SkeletonTable.__tablename__}|{skeleton_record.id}> {data_dict.get('skeleton_id')}"
         propagate_parent_lineage(
-            SkeletonTable, skeleton_record.id, parent_history_str
+            SkeletonTable, skeleton_record.id
         )
 
         save_elog_to_db(
@@ -820,9 +825,9 @@ def save_hybrid_gluing_data(data_dict):
         db.session.add(hybrid_gluing_record)  # Add to session
         db.session.commit()  # Commit transaction
 
-        parent_history_str = f"Attached in <{HybridGluingTable.__tablename__}|{hybrid_gluing_record.id}>"
+        #parent_history_str = f"Attached in <{HybridGluingTable.__tablename__}|{hybrid_gluing_record.id}>"
         propagate_parent_lineage(
-            HybridGluingTable, hybrid_gluing_record.id, parent_history_str
+            HybridGluingTable, hybrid_gluing_record.id
         )
 
         save_elog_to_db(

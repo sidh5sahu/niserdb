@@ -2762,8 +2762,7 @@ def invalidate_entry(workflow_name, entry_id):
     user_id = get_current_user_id()
 
     # Always keep the parent leanage before, when invalidating, since valid is false so it would not find parent entry itself
-    parent_history_str = f"Invalidated in <{model_class.__tablename__}|{entry.id}> {entry.module_id}"
-    propagate_parent_lineage(model_class, entry.id, parent_history_str, action="invalidate")
+    propagate_parent_lineage(model_class, entry.id, action="Invalidate")
 
     entry.valid = False
     db.session.commit()
@@ -2805,8 +2804,7 @@ def disassemble_entry(workflow_name, entry_id):
     username = getattr(current_user, "username", "nouser")
 
     # Always keep the parent leanage before, when disassembling, since valid is false so it would not find parent entry itself
-    parent_history_str = f"Disassembled in <{model_class.__tablename__}|{entry.id}> {entry.skeleton_id}"
-    propagate_parent_lineage(model_class, entry.id, parent_history_str, action="disassemble")
+    propagate_parent_lineage(model_class, entry.id, action="Disassemble")
 
     entry.status = "Disassemble"
     comment = entry.comment
