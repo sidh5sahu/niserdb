@@ -366,6 +366,8 @@ class JigTable(db.Model):
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     status_history: Mapped[str] = mapped_column(String, nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    comment: Mapped[str] = mapped_column(String, nullable=True)
     #  ------------------------------- Parent Tables ---------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="jig")
@@ -762,6 +764,7 @@ class GlueTable(db.Model):
     status_history: Mapped[str] = mapped_column(String, nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    comment: Mapped[str] = mapped_column(String, nullable=True)
     # ----------------------------------- Parent Tables ----------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -836,6 +839,7 @@ class BondWireTable(db.Model):
     status_history: Mapped[str] = mapped_column(String, nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    comment: Mapped[str] = mapped_column(String, nullable=True)
     # -------------------- Parent Tables --------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -861,6 +865,7 @@ class WireBonderWedgeToolTable(db.Model):
     status_history: Mapped[str] = mapped_column(String, nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    comment: Mapped[str] = mapped_column(String, nullable=True)
     # -------------------- Parent Tables --------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False

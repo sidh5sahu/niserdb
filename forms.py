@@ -389,7 +389,6 @@ class HybridGluingForm(FlaskForm):
     )
     module_id = SelectField("Module Name", validators=[DataRequired()])
     skeleton_id = SelectField("Skeleton ID", validators=[DataRequired()])
-    module_carrier_id = SelectField("Module Carrier ID", validators=[DataRequired()])
     part_A_batch_no = SelectField("Polytec TC437 partA / Batch No :")
     part_B_batch_no = SelectField("Polytec TC437 partB / Batch No :")
     glue_prepared_at = DateTimeLocalField(
