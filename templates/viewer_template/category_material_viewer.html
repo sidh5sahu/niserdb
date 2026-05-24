@@ -62,26 +62,34 @@
 
         <!-- RIGHT BUTTON COLUMN -->
         <div class="button-column d-grid gap-2 w-100">
-        {% if row.detach_dca_upload_flag == 0 or row.detach_dca_upload_flag == 1 %}
-          {% if row.detach_dca_upload_flag == 0 and row.used == 1 %}
-          <a href="{{ url_for('detach_part', category=category_selected, entry_id=row.id, part_id=row.Name) }}"
-             class="btn btn-danger w-100" style="font-size: 0.75rem">
-            Detach
-          </a>
-          {% else %}
-          <!-- Show disabled button -->
-          <button type="button" class="btn btn-secondary w-100" disabled style="font-size: 0.75rem">
-            Detach
-          </button>
+          {% if row.detach_dca_upload_flag == 0 or row.detach_dca_upload_flag == 1 %}
+            {% if row.detach_dca_upload_flag == 0 and row.used == 1 %}
+            <a href="{{ url_for('detach_part', category=category_selected, entry_id=row.id, part_id=row.Name) }}"
+               class="btn btn-danger w-100" style="font-size: 0.75rem">
+              Detach
+            </a>
+            {% else %}
+            <!-- Show disabled button -->
+            <button type="button" class="btn btn-secondary w-100" disabled style="font-size: 0.75rem">
+              Detach
+            </button>
+            {% endif %}
+
+            {% if row.used == 0 and row.detach_dca_upload_flag == 0 and (row.detach_dca_logfiles is not none) %}
+            <a href="{{ url_for('detach_part_dca_upload', category=category_selected, entry_id=row.id, part_id=row.Name) }}"
+               class="btn btn-primary w-100" style="font-size: 0.75rem">
+                DCA Upload
+            </a>
+            {% endif %}
+          {% elif category_selected.lower() in ['glue', 'kapton strips', 'bond wire', 'wire bonder wedge tool', 'jig', 'stump bridge'] %}
+            <!-- toogle used button -->
+            <a href="{{ url_for('toggle_used', category=category_selected, entry_id=row.id) }}"
+               class="btn btn-info w-100" style="font-size: 0.75rem">
+                Toggle Used
+            </a>
           {% endif %}
 
-          {% if row.used == 0 and row.detach_dca_upload_flag == 0 and (row.detach_dca_logfiles is not none) %}
-          <a href="{{ url_for('detach_part_dca_upload', category=category_selected, entry_id=row.id, part_id=row.Name) }}"
-             class="btn btn-primary w-100" style="font-size: 0.75rem">
-              DCA Upload
-          </a>
-          {% endif %}
-        {% endif %}
+
         </div>
 
       </div>
