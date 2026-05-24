@@ -3209,7 +3209,7 @@ def toggle_used(category, entry_id):
         entry_record.used = True
         action = "Mark used"
 
-    entry_record.comment = (comment + f"\n{action} on {current_datetime.strftime('%Y-%m-%d %H:%M')}").strip()
+    entry_record.comment = (comment + f"\n{action} at {current_datetime.strftime('%Y-%m-%d %H:%M')}").strip()
     flash (
         f"{action} <{category}|{entry_id}>", "success"
     )
