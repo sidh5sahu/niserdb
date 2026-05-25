@@ -80,24 +80,24 @@
                 </form>
                 <!-- if test.dca_upload_flag is false, show the upload button, else show inactive button -->
                 {% if test.dca_upload_flag %}
-                <button type="button" class="btn btn-secondary w-100" disabled>
-                  Mark <i class="bi bi-cloud-upload"></i> DCA
-                </button>
+                  <button type="button" class="btn btn-secondary w-100" disabled>
+                    Mark <i class="bi bi-cloud-upload"></i> DCA
+                  </button>
                 {% else %}
-                <a href="{{ url_for('mark_uploaded_noise_test_gipht',
-                                         entry_id=test.test_id,
-                                         module_id=test.module_id,
-                                         run_type=test.run_type,
-                                         test_type=test.test_type,
-                                         date_time=test.working_datetime) }}"
-                   class="btn btn-info">
-                  Mark <i class="bi bi-cloud-upload"></i> DCA
-                </a>
+                  <a href="{{ url_for('mark_uploaded_noise_test_gipht',
+                                           entry_id=test.test_id,
+                                           module_id=test.module_id,
+                                           run_type=test.run_type,
+                                           test_type=test.test_type,
+                                           date_time=test.working_datetime) }}"
+                     class="btn btn-info">
+                    Mark <i class="bi bi-cloud-upload"></i> DCA
+                  </a>
                 {% endif %}
 
                 {% if test.dca_logfiles %}
-                <strong>DCA logs</strong>
-                {{ file_utils.render_files(test.dca_logfiles) }}
+                  <strong>DCA logs</strong>
+                  {{ file_utils.render_files(test.dca_logfiles) }}
                 {% endif %}
               </div>
             </div>
