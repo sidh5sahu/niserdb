@@ -100,6 +100,7 @@ from database_tables import (
     SkeletonTestTable,
     SensorHVTailPullTestTable,
     HybridGluingTable,
+    ReadyForEncapsulationTable,
     ModuleEncapsulationTable,
     ModuleEncapsulationGlueHeightTestTable,
     PullTestTable,
@@ -247,6 +248,7 @@ TABLES = {
     "HybridGluingTable": HybridGluingTable,
     "PullTestTable": PullTestTable,
     "WireBondingTable": WireBondingTable,
+    "ReadyForEncapsulationTable": ReadyForEncapsulationTable,
     "ModuleEncapsulationTable": ModuleEncapsulationTable,
     "ModuleEncapsulationGlueHeightTestTable": ModuleEncapsulationGlueHeightTestTable,
     "NoiseTestGiphtTable": NoiseTestGiphtTable,
@@ -2847,6 +2849,38 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, dat
     return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
 
 
+@app.route("/ready_for_encapsulation/<int:hybrid_gluing_id>/<module_name>", methods=["GET", "POST"])
+@login_required
+def ready_for_encapsulation(hybrid_gluing_id, module_name):
+    user_id = get_current_user_id()
+    current_datetime = datetime.datetime.now()
+
+    date_time_id = save_datetime_to_db(current_datetime)
+    ready_for_encapsulation_record = ReadyForEncapsulationTable(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        hybrid_gluing_id=hybrid_gluing_id,
+    )
+
+    try:
+        db.session.add(ready_for_encapsulation_record)
+        db.session.commit()
+        save_elog_to_db(
+            date_time_id=date_time_id,
+            user_id=user_id,
+            action="Marked Ready for Encapsulation",
+            table_name=ReadyForEncapsulationTable.__tablename__,
+            table_rows=ready_for_encapsulation_record.id,
+        )
+    except Exception as e:
+        db.session.rollback()
+        flash(f"Error: {str(e)}", "danger")
+        return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+
+    flash(f"Marked {module_name} Ready for Encapsulation", "success")
+    return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+
+
 @app.route(
     "/mark_uploaded_module_encapsulation_glue_height_test/<int:entry_id>/<module_id>",
     methods=["GET", "POST"],
@@ -3252,6 +3286,7 @@ def module_pipeline():
         "Pull Test",
         "Wire Bonding",
         "Quick Test",
+        "Ready 4Encap",
         "Module Encapsulation",
         "WBEH",
         "Full Test",
@@ -3533,6 +3568,23 @@ def module_pipeline():
     for rec in db.session.execute(wb_sql).mappings().all():
         m = rec["module_id"]
         data.setdefault(m, {})["Wire Bonding"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "module_id": rec["module_id"],
+        }
+
+    # Ready For Encapsulation
+    rfe_sql = text(
+        """
+        SELECT hg.module_id, d.working_datetime
+        FROM ReadyForEncapsulationTable rfe
+        JOIN HybridGluingTable hg ON rfe.hybrid_gluing_id = hg.id
+        LEFT JOIN DateTimeTable d ON rfe.date_time_id = d.id
+        WHERE hg.valid = 1 AND rfe.valid = 1
+        """
+    )
+    for rec in db.session.execute(rfe_sql).mappings().all():
+        m = rec["module_id"]
+        data.setdefault(m, {})["Ready 4Encap"] = {
             "date": _fmt_date(rec["working_datetime"]),
             "module_id": rec["module_id"],
         }

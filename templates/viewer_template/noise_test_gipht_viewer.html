@@ -5,112 +5,125 @@
 <html lang="en">
 
 
-<head>
+  <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Noise Test GIPHT Information</title>
     {% include "common_styles.html" %}
     {% import "common_styles.html" as file_utils %}
-</head>
-<body>
+  </head>
+  <body>
 
     <div class="container">
-        <nav aria-label="breadcrumb">
-            <ol class="breadcrumb">
-              <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
-              <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
-              <li class="breadcrumb-item active" aria-current="page">Noise Test GIPHT Information</li>
-            </ol>
-        </nav>
-        <div class="container content-container">
+      <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+          <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
+          <li class="breadcrumb-item active" aria-current="page">Noise Test GIPHT Information</li>
+        </ol>
+      </nav>
+      <div class="container content-container">
         <h2 class="custom-heading">Noise Test GIPHT Information</h2>
 
 
         {% if noise_test_gipht %}
         {{ file_utils.render_pagination(pagination) }}
         <div class="tile-container">
-            {% for test in noise_test_gipht %}
-            <div class="tile">
-                <!-- Left side Content -->
-                <div class="tile-content">
+          {% for test in noise_test_gipht %}
+          <div class="tile">
+            <!-- Left side Content -->
+            <div class="tile-content">
 
-                    <h4>
-                        Module ID:
-                        <a href="{{ url_for('module_summary', module_id=test.module_id) }}">
-                            {{ test.module_id }}
-                        </a>
-                    </h4>
-                    <p><strong>User:</strong> {{ test.username }}</p>
-                    <p><strong>GIPHT Version:</strong> {{ test.gipht_version }}</p>
-                    <p><strong>Run Type:</strong> {{ test.run_type }}</p>
-                    <p><strong>Test Type:</strong> {{ test.test_type }}</p>
-                    <p><strong>Test Path:</strong> <span class="{% if not test.test_path %}text-light-gray{% endif %}">{{ test.test_path }}</p>
-                    <p><strong>Station:</strong> {{ test.station_name }}</p>
-                    <p><strong>Date:</strong> {{ test.working_datetime }}</p>
-                    <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
-                    <p><strong>ID: </strong>{{ test.test_id }}</p>
-                    <p><strong>Comment:</strong>
-                    <span class="{% if not test.test_comment %}text-light-gray{% endif %}" style="white-space: pre-wrap"
-                        >{{ test.test_comment.strip() if test.test_comment else "No Comment" }}</span>
-                    </p>
+              <h4>
+                Module ID:
+                <a href="{{ url_for('module_summary', module_id=test.module_id) }}">
+                  {{ test.module_id }}
+                </a>
+              </h4>
+              <p><strong>User:</strong> {{ test.username }}</p>
+              <p><strong>GIPHT Version:</strong> {{ test.gipht_version }}</p>
+              <p><strong>Run Type:</strong> {{ test.run_type }}</p>
+              <p><strong>Test Type:</strong> {{ test.test_type }}</p>
+              <p><strong>Test Path:</strong> <span class="{% if not test.test_path %}text-light-gray{% endif %}">{{ test.test_path }}</p>
+              <p><strong>Station:</strong> {{ test.station_name }}</p>
+              <p><strong>Date:</strong> {{ test.working_datetime }}</p>
+              <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
+              <p><strong>ID: </strong>{{ test.test_id }}</p>
+              <p><strong>Comment:</strong>
+              <span class="{% if not test.test_comment %}text-light-gray{% endif %}" style="white-space: pre-wrap"
+                                                                                     >{{ test.test_comment.strip() if test.test_comment else "No Comment" }}</span>
+              </p>
 
-                </div>
-
-                <!-- Middle Content -->
-                <div class="tile-content">
-                    {{ file_utils.render_named_files(test.named_files) }}
-                    {{ file_utils.render_files(test.all_files) }}
-                </div>
-
-                <!-- Right side content -->
-                <div class="tile-content">
-                    <div class="button-column d-grid gap-2">
-                        <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=test.test_id) }}"
-                           class="btn btn-primary w-100">
-                            Update
-                        </a>
-
-                        <form method="POST"
-                              class="invalidate-form"
-                              data-module-id="{{ test.module_id }}"
-                              action="{{ url_for('invalidate_entry', workflow_name=workflow_name, entry_id=test.test_id) }}"
-                              onsubmit="return confirm('Are you sure you want to invalidate entry ID {{ test.test_id }}?');">
-                            <input type="hidden" name="next" value="{{ request.full_path }}">
-                            <button type="submit" class="btn btn-danger w-100">Invalidate</button>
-                        </form>
-                        <!-- if test.dca_upload_flag is false, show the upload button, else show inactive button -->
-                        {% if test.dca_upload_flag %}
-                        <button type="button" class="btn btn-secondary w-100" disabled>
-                            Mark <i class="bi bi-cloud-upload"></i> DCA
-                        </button>
-                        {% else %}
-                        <a href="{{ url_for('mark_uploaded_noise_test_gipht',
-                                 entry_id=test.test_id,
-                                 module_id=test.module_id,
-                                 run_type=test.run_type,
-                                 test_type=test.test_type,
-                                 date_time=test.working_datetime) }}"
-                           class="btn btn-info">
-                            Mark <i class="bi bi-cloud-upload"></i> DCA
-                        </a>
-                        {% endif %}
-
-                        {% if test.dca_logfiles %}
-                        <strong>DCA logs</strong>
-                          {{ file_utils.render_files(test.dca_logfiles) }}
-                        {% endif %}
-                    </div>
-                </div>
             </div>
-            {% endfor %}
+
+            <!-- Middle Content -->
+            <div class="tile-content">
+              {{ file_utils.render_named_files(test.named_files) }}
+              {{ file_utils.render_files(test.all_files) }}
+            </div>
+
+            <!-- Right side content -->
+            <div class="tile-content">
+              <div class="button-column d-grid gap-2">
+                <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=test.test_id) }}"
+                   class="btn btn-primary w-100">
+                  Update
+                </a>
+
+                <form method="POST"
+                      class="invalidate-form"
+                      data-module-id="{{ test.module_id }}"
+                      action="{{ url_for('invalidate_entry', workflow_name=workflow_name, entry_id=test.test_id) }}"
+                      onsubmit="return confirm('Are you sure you want to invalidate entry ID {{ test.test_id }}?');">
+                  <input type="hidden" name="next" value="{{ request.full_path }}">
+                  <button type="submit" class="btn btn-danger w-100">Invalidate</button>
+                </form>
+                <!-- if test.dca_upload_flag is false, show the upload button, else show inactive button -->
+                {% if test.dca_upload_flag %}
+                  <button type="button" class="btn btn-secondary w-100" disabled>
+                    Mark <i class="bi bi-cloud-upload"></i> DCA
+                  </button>
+                {% else %}
+                  <a href="{{ url_for('mark_uploaded_noise_test_gipht',
+                                           entry_id=test.test_id,
+                                           module_id=test.module_id,
+                                           run_type=test.run_type,
+                                           test_type=test.test_type,
+                                           date_time=test.working_datetime) }}"
+                     class="btn btn-info">
+                    Mark <i class="bi bi-cloud-upload"></i> DCA
+                  </a>
+                {% endif %}
+
+                {% if test.dca_logfiles %}
+                  <strong>DCA logs</strong>
+                  {{ file_utils.render_files(test.dca_logfiles) }}
+                {% endif %}
+
+                {% if test.test_type == "2SquickTest" and "mod_bonded" in test.run_type and test.dca_upload_flag %}
+                  {% if test.rfe_hybrid_gluing_id %}
+                    <button type="button" class="btn btn-info w-100" disabled>
+                      Ready4encap
+                    </button>
+                  {% else %}
+                    <a href="{{ url_for('ready_for_encapsulation', hybrid_gluing_id=test.test_hybrid_gluing_id, module_name=test.module_id)}}"
+                       class="btn btn-info">
+                      Ready4encap
+                    </a>
+                  {% endif %}
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          {% endfor %}
         </div>
         {{ file_utils.render_pagination(pagination) }}
         {% else %}
         <p>⚠️ No Noise Test GIPHT records found.</p>
         {% endif %}
-        </div>
+      </div>
     </div>
-</body>
+  </body>
 </html>
 
 {% endblock %}
