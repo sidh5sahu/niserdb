@@ -39,6 +39,7 @@ pip install -r format_py4db/py4dbupload/requirements.txt
 
 1. **For running the Application interactively**
 ```bash
+source venv/bin/activate
 source setup.sh
 python3 app.py
 ```
