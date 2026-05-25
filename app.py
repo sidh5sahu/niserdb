@@ -2810,7 +2810,7 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, dat
         table_rows=entry_id,
     )
 
-    final_modules = tuples_to_arrya(fetch_tuples(ModuleFinalTable, "module_name"))
+    final_modules = tuples_to_array(fetch_tuples(ModuleFinalTable, "module_name"))
     if (
         "2SfullTest" == test_type
         and "mod_final" in run_type
