@@ -1422,8 +1422,8 @@ def get_noise_test():
                 nt.station_id AS test_station_id,
                 nt.dca_upload_flag, nt.dca_logfiles,
                 nt.test_type, nt.test_path,
-
                 st.station_name, u.username,th.temperature, th.dew_point, th.humidity, hg.module_id,
+                rfe.hybrid_gluing_id AS rfe_hybrid_gluing_id,
                 COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
                 COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
 
@@ -1433,6 +1433,7 @@ def get_noise_test():
             LEFT JOIN UserTable u ON nt.user_id = u.id
             LEFT JOIN TempHumiDewTable th ON nt.temp_humi_dew_id = th.id
             LEFT JOIN HybridGluingTable hg ON nt.hybrid_gluing_id = hg.id
+            LEFT JOIN ReadyForEncapsulationTable rfe ON nt.hybrid_gluing_id = rfe.hybrid_gluing_id
             ORDER BY d.working_datetime DESC
         """
         )

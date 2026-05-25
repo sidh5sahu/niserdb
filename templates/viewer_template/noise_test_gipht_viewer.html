@@ -101,14 +101,15 @@
                 {% endif %}
 
                 {% if test.test_type == "2SquickTest" and "mod_bonded" in test.run_type and test.dca_upload_flag %}
-                  {% if test.rfe_hybrid_gluind_id %}
+                  {% if test.rfe_hybrid_gluing_id %}
                     <button type="button" class="btn btn-info w-100" disabled>
                       Ready4encap
                     </button>
                   {% else %}
-                    <button type="button" class="btn btn-info w-100">
+                    <a href="{{ url_for('ready_for_encapsulation', hybrid_gluing_id=test.test_hybrid_gluing_id, module_name=test.module_id)}}"
+                       class="btn btn-info">
                       Ready4encap
-                    </button>
+                    </a>
                   {% endif %}
                 {% endif %}
               </div>

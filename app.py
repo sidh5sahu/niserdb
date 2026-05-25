@@ -2849,6 +2849,38 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, dat
     return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
 
 
+@app.route("/ready_for_encapsulation/<int:hybrid_gluing_id>/<module_name>", methods=["GET", "POST"])
+@login_required
+def ready_for_encapsulation(hybrid_gluing_id, module_name):
+    user_id = get_current_user_id()
+    current_datetime = datetime.datetime.now()
+
+    date_time_id = save_datetime_to_db(current_datetime)
+    ready_for_encapsulation_record = ReadyForEncapsulationTable(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        hybrid_gluing_id=hybrid_gluing_id,
+    )
+
+    try:
+        db.session.add(ready_for_encapsulation_record)
+        db.session.commit()
+        save_elog_to_db(
+            date_time_id=date_time_id,
+            user_id=user_id,
+            action="Marked Ready for Encapsulation",
+            table_name=ReadyForEncapsulationTable.__tablename__,
+            table_rows=ready_for_encapsulation_record.id,
+        )
+    except Exception as e:
+        db.session.rollback()
+        flash(f"Error: {str(e)}", "danger")
+        return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+
+    flash(f"Marked {module_name} Ready for Encapsulation", "success")
+    return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+
+
 @app.route(
     "/mark_uploaded_module_encapsulation_glue_height_test/<int:entry_id>/<module_id>",
     methods=["GET", "POST"],
