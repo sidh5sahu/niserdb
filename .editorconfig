@@ -11,3 +11,9 @@ insert_final_newline = false
 
 [*.py]
 charset = utf-8
+
+[*.html]
+indent_size = 2
+
+[*.css]
+indent_size = 2

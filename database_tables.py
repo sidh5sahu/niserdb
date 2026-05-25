@@ -68,6 +68,9 @@ class UserTable(UserMixin, db.Model):
     skeleton_test = relationship("SkeletonTestTable", back_populates="user")
     skeleton = relationship("SkeletonTable", back_populates="user")
     hybrid_gluing = relationship("HybridGluingTable", back_populates="user")
+    ready_for_encapsulation = relationship(
+        "ReadyForEncapsulationTable", back_populates="user"
+    )
     module_encapsulation = relationship(
         "ModuleEncapsulationTable", back_populates="user"
     )
@@ -92,7 +95,6 @@ class UserTable(UserMixin, db.Model):
         foreign_keys="[BurninTestTable.run_stop_user_id]",
         back_populates="run_stop_user",           # matches the child side name
     )
-
 
 
 class DateTimeTable(db.Model):
@@ -133,6 +135,9 @@ class DateTimeTable(db.Model):
     skeleton_test = relationship("SkeletonTestTable", back_populates="date_time")
     skeleton = relationship("SkeletonTable", back_populates="date_time")
     hybrid_gluing = relationship("HybridGluingTable", back_populates="date_time")
+    ready_for_encapsulation = relationship(
+        "ReadyForEncapsulationTable", back_populates="date_time"
+    )
     module_encapsulation = relationship(
         "ModuleEncapsulationTable", back_populates="date_time"
     )
@@ -1712,6 +1717,9 @@ class HybridGluingTable(db.Model):
     pull_test = relationship("PullTestTable", back_populates="hybrid_gluing")
     wire_bonding = relationship("WireBondingTable", back_populates="hybrid_gluing")
     noise_test = relationship("NoiseTestGiphtTable", back_populates="hybrid_gluing")
+    ready_for_encapsulation = relationship(
+        "ReadyForEncapsulationTable", back_populates="hybrid_gluing"
+    )
     burnin_test_module1L = relationship(
         "BurninTestTable",
         foreign_keys="[BurninTestTable.module1L_id]",
@@ -1853,6 +1861,26 @@ class PullTestTable(db.Model):
     station = relationship("StationTable", back_populates="pull_test")
     jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
     jig = relationship("JigTable", back_populates="pull_test")
+
+
+class ReadyForEncapsulationTable(db.Model):
+    __tablename__ = "ReadyForEncapsulationTable"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    comment: Mapped[str] = mapped_column(String, nullable=True)
+    # ------------------ Parent Tables --------------------------------
+    hybrid_gluing_id: Mapped[int] = mapped_column(
+        ForeignKey("HybridGluingTable.id"), nullable=False
+    )
+    hybrid_gluing = relationship("HybridGluingTable", back_populates="ready_for_encapsulation")
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
+    user = relationship("UserTable", back_populates="ready_for_encapsulation")
+
+    date_time_id: Mapped[int] = mapped_column(
+        ForeignKey("DateTimeTable.id"), nullable=False
+    )
+    date_time = relationship("DateTimeTable", back_populates="ready_for_encapsulation")
 
 
 class ModuleEncapsulationTable(db.Model):
