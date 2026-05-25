@@ -99,6 +99,16 @@
                   <strong>DCA logs</strong>
                   {{ file_utils.render_files(test.dca_logfiles) }}
                 {% endif %}
+
+                {% if test.rfe_hybrid_gluind_id %}
+                  <button type="button" class="btn btn-info w-100" disabled>
+                    Ready4encap
+                  </button>
+                {% else %}
+                  <button type="button" class="btn btn-info w-100" disabled>
+                    Ready4encap
+                  </button>
+                {% endif %}
               </div>
             </div>
           </div>
