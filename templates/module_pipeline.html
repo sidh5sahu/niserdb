@@ -86,17 +86,17 @@
         <span>DCA upload pending / not recorded</span>
       </div>
     </div>
-	<div class= "mt-3 mb-3 d-flex gap-4 align-items-center">
+	<div class= "mt-3 mb-3 d-flex gap-4 align-items-center flex-nowrap">
 	    <label class="form-check-label">
 		    <input type= "checkbox" class= "form-check-input me-2" id= "show-module-final" checked>
 			Show rows with Module-Final
 		</label>
 		
-		<label class= "form-check-input">
+		<label class= "form-check-label">
 		    <input type = "checkbox" class= "form-check-input me-2" id= "show-without-module-final" checked>
 			Show rows WITHOUT Module-Final
 		</label>
-
+    </div>
     <div class="table-responsive mt-4" style="max-height: 900px; overflow-y: auto;">
 
       <table class="table table-bordered table-striped text-center">
@@ -115,7 +115,9 @@
           {% set highlight_steps = dca_highlight_steps or [] %}
           {% set status_map = dca_status_map or {} %}
           {% for module, steps in data.items() %}
-            <tr>
+		    {% set module_final = steps.get("Module Final") %}
+
+            <tr data-has-module-final="{% if module_final and module_final.date %}true{% else %}false{% endif %}">
                 {% set display = module_display_map.get(module, {'prefix': '', 'suffix': module}) %}
                 {% set module_suffix = display['suffix'] if display['suffix'] else module %}
                 <td class="col-module">
@@ -293,5 +295,23 @@
     </div>
   </div>
 </main>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const showWith =document.getElementById("show-module-final");
+    const showWithout =document.getElementById("show-without-module-final");
+    const rows =document.querySelectorAll("tbody tr[data-has-module-final]");
+			
+    function applyFilter() {rows.forEach(function (row) {
+            const hasFinal =row.dataset.hasModuleFinal === "true";
+            const visible =(hasFinal && showWith.checked)||(!hasFinal && showWithout.checked);
+            row.style.display =visible ? "" : "none";
+        });
+    }
+    showWith.addEventListener("change",applyFilter);
+    showWithout.addEventListener("change",applyFilter);
+    applyFilter();
+});
+</script>
+
 
 {% endblock %}
