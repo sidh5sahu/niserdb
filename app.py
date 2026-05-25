@@ -3286,6 +3286,7 @@ def module_pipeline():
         "Pull Test",
         "Wire Bonding",
         "Quick Test",
+        "Ready 4Encap",
         "Module Encapsulation",
         "WBEH",
         "Full Test",
@@ -3567,6 +3568,23 @@ def module_pipeline():
     for rec in db.session.execute(wb_sql).mappings().all():
         m = rec["module_id"]
         data.setdefault(m, {})["Wire Bonding"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "module_id": rec["module_id"],
+        }
+
+    # Ready For Encapsulation
+    rfe_sql = text(
+        """
+        SELECT hg.module_id, d.working_datetime
+        FROM ReadyForEncapsulationTable rfe
+        JOIN HybridGluingTable hg ON rfe.hybrid_gluing_id = hg.id
+        LEFT JOIN DateTimeTable d ON rfe.date_time_id = d.id
+        WHERE hg.valid = 1 AND rfe.valid = 1
+        """
+    )
+    for rec in db.session.execute(rfe_sql).mappings().all():
+        m = rec["module_id"]
+        data.setdefault(m, {})["Ready 4Encap"] = {
             "date": _fmt_date(rec["working_datetime"]),
             "module_id": rec["module_id"],
         }
