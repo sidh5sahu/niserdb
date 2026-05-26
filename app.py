@@ -100,6 +100,7 @@ from database_tables import (
     SkeletonTestTable,
     SensorHVTailPullTestTable,
     HybridGluingTable,
+    ReadyForEncapsulationTable,
     ModuleEncapsulationTable,
     ModuleEncapsulationGlueHeightTestTable,
     PullTestTable,
@@ -143,6 +144,8 @@ from utilities.create_dict_using_forms import (
 )
 from utilities.save_dict_to_db import (
     update_record,
+    propagate_parent_lineage,
+    propagate_child_heritage,
     save_datetime_to_db,
     save_temp_humi_dew_to_db,
     get_current_user_id,
@@ -153,7 +156,7 @@ from utilities.save_dict_to_db import (
     save_sensor_hv_tail_encapsulation_data,
     save_hv_data,
     save_iv_data,
-    save_sens_gluing,
+    save_sensor_gluing,
     save_needle_data,
     save_skeleton_data,
     save_skeleton_test_data,
@@ -172,17 +175,14 @@ from utilities.save_dict_to_db import (
     save_burnin_test_stop_data,
 )
 from utilities.list_service import (
+    fetch_tuples,
+    fetch_array,
+    fetch_foreign_key_tuples,
+    fetch_available_ids,
     filter_tuple_list,
-    get_station_info,
-    get_field_array,
-    get_field_values_with_constraint,
-    get_field_values_with_id,
-    get_field_values_with_foreign_id,
-    get_field_array_with_foreign_id,
-    get_field_array_with_foreign_id_filter_disassemble,
+    tuples_to_array,
     get_table_data_dict_with_parent,
-    get_field_values_by_given_ids,
-    sort_tuple_list_by_module_number,
+    sort_by_module_number,
     sort_list_by_module_number,
 )
 from utilities.save_files import save_multi_files
@@ -190,6 +190,7 @@ from utilities.dca_upload import is_success
 import logging
 from logging.handlers import TimedRotatingFileHandler
 from utilities.nextcrontime import get_crontime_from_config
+from utilities.primary_part_map import primary_part_map
 
 handler = TimedRotatingFileHandler("logs/app.log", when="midnight", backupCount=1000)
 
@@ -247,6 +248,7 @@ TABLES = {
     "HybridGluingTable": HybridGluingTable,
     "PullTestTable": PullTestTable,
     "WireBondingTable": WireBondingTable,
+    "ReadyForEncapsulationTable": ReadyForEncapsulationTable,
     "ModuleEncapsulationTable": ModuleEncapsulationTable,
     "ModuleEncapsulationGlueHeightTestTable": ModuleEncapsulationGlueHeightTestTable,
     "NoiseTestGiphtTable": NoiseTestGiphtTable,
@@ -317,7 +319,7 @@ Bootstrap5(app)
 db_dir = os.path.join(os.path.abspath(os.path.dirname(__file__)), "DATABASE/DB")
 app.config["SQLALCHEMY_DATABASE_URI"] = f'sqlite:///{os.path.join(db_dir, "nisers.db")}'
 db.init_app(app)
-migrate = Migrate(app, db)
+migrate = Migrate(app, db, compare_type=False)
 
 
 app.register_blueprint(endpoints_bp)
@@ -574,6 +576,10 @@ def material_receiver_category_route(category):
         row_data = {
             "id": entry.id,
             "Name": getattr(entry, category_id_field, None),
+            "used": getattr(entry, "used", None),
+            "detach_dca_upload_flag": getattr(entry, "detach_dca_upload_flag", None),
+            "detach_dca_logfiles": getattr(entry, "detach_dca_logfiles", None),
+            "parent_history": getattr(entry, "parent_history", None),
             "material_receiver_common_id": entry.material_receiver_common_id,
         }
 
@@ -636,6 +642,7 @@ def download_file(folder_name, filename):
         "module_metrology_dca_logs": DCA_LOGS_MODULE_METROLOGY,
         "hybrid_gluing_dca_logs": DCA_LOGS_HYBRID_GLUING,
         "pull_test_dca_logs": DCA_LOGS_PULL_TEST,
+        "detach_dca_logs": DCA_LOGS_DETACH,
     }
 
     # Get the folder path from the mapping
@@ -678,6 +685,7 @@ DCA_LOGS_MODULE_METROLOGY = "DATABASE/UPLOADS/dca_logs/module_metrology/"
 DCA_LOGS_HYBRID_GLUING = "DATABASE/UPLOADS/dca_logs/hybrid_gluing/"
 DCA_LOGS_PULL_TEST = "DATABASE/UPLOADS/dca_logs/pull_test/"
 DCA_LOGS_NOISE_TEST = "DATABASE/UPLOADS/dca_logs/noise_test/"
+DCA_LOGS_DETACH = "DATABASE/UPLOADS/dca_logs/detach_part/"
 
 
 @app.route("/get_image/<filename>")
@@ -1059,56 +1067,46 @@ def add_data():
         # Load existing IDs for every concrete material type (used for
         # uniqueness validation)
         # -----------------------------------------------------------------
-        valid_sensor_ids = [
-            s.sensor_id
-            for s in db.session.query(SensorTable).filter_by(valid=True).all()
-        ]
-        valid_glue_ids = [
-            g.glue_batch_id
-            for g in db.session.query(GlueTable).filter_by(valid=True).all()
-        ]
-        valid_bond_wire_ids = [
-            b.spool_id
-            for b in db.session.query(BondWireTable).filter_by(valid=True).all()
-        ]
-        valid_wedge_tool_ids = [
-            w.wedge_tool_id
-            for w in db.session.query(WireBonderWedgeToolTable)
-            .filter_by(valid=True)
-            .all()
-        ]
-        valid_feh_ids = [
-            f.feh_id for f in db.session.query(FEHTable).filter_by(valid=True).all()
-        ]
-        valid_seh_ids = [
-            s.seh_id for s in db.session.query(SEHTable).filter_by(valid=True).all()
-        ]
-        valid_main_bridge_ids = [
-            m.main_bridge_id
-            for m in db.session.query(MainBridgeTable).filter_by(valid=True).all()
-        ]
-        valid_stump_bridge_ids = [
-            s.stump_bridge_id
-            for s in db.session.query(StumpBridgeTable).filter_by(valid=True).all()
-        ]
-        valid_jig_ids = [
-            j.name for j in db.session.query(JigTable).filter_by(valid=True).all()
-        ]
-        valid_kapton_ids = [
-            k.kapton_id
-            for k in db.session.query(KaptonStripsTable).filter_by(valid=True).all()
-        ]
-        valid_vtrx_ids = [
-            v.vtrx_id for v in db.session.query(VTRxTable).filter_by(valid=True).all()
-        ]
-        valid_ground_balancer_ids = [
-            g.ground_balancer_id
-            for g in db.session.query(GroundBalancerTable).filter_by(valid=True).all()
-        ]
-        valid_module_carrier_ids = [
-            m.module_carrier_id
-            for m in db.session.query(ModuleCarrierTable).filter_by(valid=True).all()
-        ]
+        valid_sensor_ids = fetch_array(
+            SensorTable, "sensor_id", filters={"valid": True}
+        )
+        valid_glue_ids = fetch_array(
+            GlueTable, "glue_batch_id", filters={"valid": True}
+        )
+        valid_bond_wire_ids = fetch_array(
+            BondWireTable, "spool_id", filters={"valid": True}
+        )
+        valid_wedge_tool_ids = fetch_array(
+            WireBonderWedgeToolTable, "wedge_tool_id", filters={"valid": True}
+        )
+        valid_feh_ids = fetch_array(FEHTable, "feh_id", filters={"valid": True})
+        valid_feh_ids = fetch_array(FEHTable, "feh_id", filters={"valid": True})
+        valid_seh_ids = fetch_array(SEHTable, "seh_id", filters={"valid": True})
+        valid_main_bridge_ids = fetch_array(
+            MainBridgeTable,
+            "main_bridge_id",
+            filters={"valid": True},
+        )
+        valid_stump_bridge_ids = fetch_array(
+            StumpBridgeTable,
+            "stump_bridge_id",
+            filters={"valid": True},
+        )
+        valid_jig_ids = fetch_array(JigTable, "name", filters={"valid": True})
+        valid_kapton_ids = fetch_array(
+            KaptonStripsTable, "kapton_id", filters={"valid": True}
+        )
+        valid_vtrx_ids = fetch_array(VTRxTable, "vtrx_id", filters={"valid": True})
+        valid_ground_balancer_ids = fetch_array(
+            GroundBalancerTable,
+            "ground_balancer_id",
+            filters={"valid": True},
+        )
+        valid_module_carrier_ids = fetch_array(
+            ModuleCarrierTable,
+            "module_carrier_id",
+            filters={"valid": True},
+        )
 
         existing_ids = {
             "Sensor": valid_sensor_ids,
@@ -1137,6 +1135,12 @@ def add_data():
             except ValueError as err:
                 # Validation failed – re‑render the same page with the user’s
                 # previously entered data and an error message.
+                flash(str(err), "danger")
+                station_tuples = fetch_tuples(
+                    StationTable,
+                    "station_name",
+                    filters={"valid": True, "is_active": True},
+                )
                 return render_template(
                     "material_reciever.html",
                     valid_sensor_ids=valid_sensor_ids,
@@ -1153,10 +1157,8 @@ def add_data():
                     valid_ground_balancer_ids=valid_ground_balancer_ids,
                     valid_module_carrier_ids=valid_module_carrier_ids,
                     breadcrumbs=breadcrumbs,
-                    station_names=filter_tuple_list(
-                        get_station_info(), "assembly_table"
-                    )
-                    + filter_tuple_list(get_station_info(), "no_station")[1:],
+                    station_names=filter_tuple_list(station_tuples, "assembly_table")
+                    + filter_tuple_list(station_tuples, "no_station")[1:],
                     error_message=str(err),
                     form_data=request.form,  # keep what the user typed
                 )
@@ -1178,8 +1180,12 @@ def add_data():
                 valid_ground_balancer_ids=valid_ground_balancer_ids,
                 valid_module_carrier_ids=valid_module_carrier_ids,
                 breadcrumbs=breadcrumbs,
-                station_names=filter_tuple_list(get_station_info(), "assembly_table")
-                + filter_tuple_list(get_station_info(), "no_station")[1:],
+                station_names=filter_tuple_list(
+                    fetch_tuples(StationTable, "station_name"), "assembly_table"
+                )
+                + filter_tuple_list(
+                    fetch_tuples(StationTable, "station_name"), "no_station"
+                )[1:],
             )
 
     elif workflow_name == "Visual Inspection":
@@ -1187,37 +1193,44 @@ def add_data():
 
     elif workflow_name == "Kapton Gluing":
         form = KaptonGluing()
-        # check for sensor_pks where valid == True
-        sensor_pks = [
-            row.id
-            for row in db.session.query(SensorTable)
-            .filter(SensorTable.valid == True)
-            .all()
-        ]
-        kapton_fks = [
-            row.sensor_id
-            for row in db.session.query(KaptonGluingTable)
-            .filter(KaptonGluingTable.valid == True)
-            .all()
-        ]
-        # print(kapton_fks)
-        sensor_pks_selected = [pk for pk in sensor_pks if pk not in kapton_fks]
-        # print(sensor_pks_selected)
-        form.sensor_id.choices = get_field_values_by_given_ids(
-            SensorTable, sensor_pks_selected, "sensor_id"
+
+        # sensor_pks_selected = [pk for pk in sensor_pks if pk not in kapton_fks]
+        sensor_pks_selected = fetch_available_ids(
+            SensorTable,  # source
+            "id",
+            KaptonGluingTable,  # used
+            "sensor_id",
+            source_filters={"valid": True, "used": False},
+            used_filters={"valid": True},
         )
-        # print(get_field_values_by_given_ids(SensorTable,sensor_pks_selected, "sensor_id"))
+        # print(sensor_pks_selected)
+        form.sensor_id.choices = fetch_tuples(
+            SensorTable, "sensor_id", filters={"id__in": sensor_pks_selected}
+        )
+
         form.kapton_long_strips.choices = filter_tuple_list(
-            get_field_values_with_id(KaptonStripsTable, "kapton_id"), "kapton_long"
+            fetch_tuples(
+                KaptonStripsTable, "kapton_id", filters={"valid": True, "used": False}
+            ),
+            "kapton_long",
         )
         form.kapton_short_strips.choices = filter_tuple_list(
-            get_field_values_with_id(KaptonStripsTable, "kapton_id"), "kapton_short"
+            fetch_tuples(
+                KaptonStripsTable, "kapton_id", filters={"valid": True, "used": False}
+            ),
+            "kapton_short",
         )
         form.part_A_batch_no.choices = filter_tuple_list(
-            get_field_values_with_id(GlueTable, "glue_batch_id"), "601lv_part_a"
+            fetch_tuples(
+                GlueTable, "glue_batch_id", filters={"valid": True, "used": False}
+            ),
+            "601lv_part_a",
         )
         form.part_B_batch_no.choices = filter_tuple_list(
-            get_field_values_with_id(GlueTable, "glue_batch_id"), "601lv_part_b"
+            fetch_tuples(
+                GlueTable, "glue_batch_id", filters={"valid": True, "used": False}
+            ),
+            "601lv_part_b",
         )
         form.sensor_position.choices = [
             ("", "---"),
@@ -1231,9 +1244,15 @@ def add_data():
         ]
         form.cooling_point.choices = [5, 6]
         form.jig_id.choices = filter_tuple_list(
-            get_field_values_with_id(JigTable, "name"), "kgf"
+            fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
+            "kgf",
         )
-        form.station.choices = filter_tuple_list(get_station_info(), "glue_dispensor")
+        form.station.choices = filter_tuple_list(
+            fetch_tuples(
+                StationTable, "station_name", filters={"valid": True, "is_active": True}
+            ),
+            "glue_dispensor",
+        )
 
         if form.validate_on_submit():
             data_dict = get_dict_kapton_gluing_form(form)
@@ -1250,30 +1269,37 @@ def add_data():
 
     elif workflow_name == "Sensor HV Tail Bonding":
         form = SensorHVTailBondingForm()
-        kapton_fks = [
-            row.sensor_id
-            for row in db.session.query(KaptonGluingTable)
-            .filter(KaptonGluingTable.valid == True)
-            .all()
-        ]
-        sensor_hv_tail_fks = [
-            row.sensor_id
-            for row in db.session.query(SensorHVTailBondingTable)
-            .filter(SensorHVTailBondingTable.valid == True)
-            .all()
-        ]
-        sensor_pks_selected = [pk for pk in kapton_fks if pk not in sensor_hv_tail_fks]
-        form.sensor_id.choices = get_field_values_by_given_ids(
-            SensorTable, sensor_pks_selected, "sensor_id"
+        sensor_pks_selected = fetch_available_ids(
+            KaptonGluingTable,
+            "sensor_id",
+            SensorHVTailBondingTable,
+            "sensor_id",
+            source_filters={"valid": True},
+            used_filters={"valid": True},
+        )
+        form.sensor_id.choices = fetch_tuples(
+            SensorTable,
+            "sensor_id",
+            filters={"id__in": sensor_pks_selected, "valid": True, "used": False},
         )
         form.jig_id.choices = filter_tuple_list(
-            get_field_values_with_id(JigTable, "name"), "wbtf"
+            fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
+            "wbtf",
         )
-        form.bond_wire_id.choices = get_field_values_with_id(BondWireTable, "spool_id")
-        form.wire_bonder_wedge_tool_id.choices = get_field_values_with_id(
-            WireBonderWedgeToolTable, "wedge_tool_id"
+        form.bond_wire_id.choices = fetch_tuples(
+            BondWireTable, "spool_id", filters={"valid": True, "used": False}
         )
-        form.station_id.choices = filter_tuple_list(get_station_info(), "wire_bonder")
+        form.wire_bonder_wedge_tool_id.choices = fetch_tuples(
+            WireBonderWedgeToolTable,
+            "wedge_tool_id",
+            filters={"valid": True, "used": False},
+        )
+        form.station_id.choices = filter_tuple_list(
+            fetch_tuples(
+                StationTable, "station_name", filters={"valid": True, "is_active": True}
+            ),
+            "wire_bonder",
+        )
 
         if form.validate_on_submit():
             data_dict = get_dict_sensor_hv_tail_bonding_form(form)
@@ -1288,10 +1314,28 @@ def add_data():
 
     elif workflow_name == "Sensor HV Tail Pull Test":
         form = SensorHVTailPullTestForm()
-        form.sensor_id.choices = get_field_values_with_id(SensorTable, "sensor_id")
-        form.station_id.choices = filter_tuple_list(get_station_info(), "pull_test")
+        hv_tail_bonding_sensor_ids = fetch_array(
+            SensorHVTailBondingTable, "sensor_id", filters={"valid": True}
+        )
+        form.sensor_id.choices = fetch_tuples(
+            SensorTable,
+            "sensor_id",
+            filters={
+                "valid": True,
+                "used": False,
+                "id__in": hv_tail_bonding_sensor_ids,
+            },
+        )
+
+        form.station_id.choices = filter_tuple_list(
+            fetch_tuples(
+                StationTable, "station_name", filters={"valid": True, "is_active": True}
+            ),
+            "pull_test",
+        )
         form.jig_id.choices = filter_tuple_list(
-            get_field_values_with_id(JigTable, "name"), "wbtf"
+            fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
+            "wbtf",
         )
         if form.validate_on_submit():
             sensor_hv_tail_pull_test_data_dict = get_sensor_hv_tail_pull_test_form_data(
@@ -1313,38 +1357,41 @@ def add_data():
 
     elif workflow_name == "Sensor HV Tail Encapsulation":
         form = SensorHVTailEncapsulationForm()
-        sensor_hv_tail_fks = [
-            row.sensor_id
-            for row in db.session.query(SensorHVTailBondingTable)
-            .filter(SensorHVTailBondingTable.valid == True)
-            .all()
-        ]
-        sensor_hv_tail_encaps_fks = [
-            row.sensor_id
-            for row in db.session.query(SensorHVTailEncapsulationTable)
-            .filter(SensorHVTailEncapsulationTable.valid == True)
-            .all()
-        ]
-        # print(sensor_hv_tail_fks , sensor_hv_tail_encaps_fks)
-        # print(kapton_fks)
-        sensor_pks_selected = [
-            pk for pk in sensor_hv_tail_fks if pk not in sensor_hv_tail_encaps_fks
-        ]
+        sensor_pks_selected = fetch_available_ids(
+            SensorHVTailBondingTable,
+            "sensor_id",
+            SensorHVTailEncapsulationTable,
+            "sensor_id",
+            source_filters={"valid": True},
+            used_filters={"valid": True},
+        )
         # print(sensor_pks_selected)
-        form.sensor_id.choices = get_field_values_by_given_ids(
-            SensorTable, sensor_pks_selected, "sensor_id"
+        form.sensor_id.choices = fetch_tuples(
+            SensorTable,
+            "sensor_id",
+            filters={"id__in": sensor_pks_selected, "valid": True, "used": False},
         )
         form.jig_id.choices = filter_tuple_list(
-            get_field_values_with_id(JigTable, "name"), "wbtf"
+            fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
+            "wbtf",
         )
         form.glue_part_A_id.choices = filter_tuple_list(
-            get_field_values_with_id(GlueTable, "glue_batch_id"), "sylgard_186_part_a"
+            fetch_tuples(
+                GlueTable, "glue_batch_id", filters={"valid": True, "used": False}
+            ),
+            "sylgard_186_part_a",
         )
         form.glue_part_B_id.choices = filter_tuple_list(
-            get_field_values_with_id(GlueTable, "glue_batch_id"), "sylgard_186_part_b"
+            fetch_tuples(
+                GlueTable, "glue_batch_id", filters={"valid": True, "used": False}
+            ),
+            "sylgard_186_part_b",
         )
         form.station_id.choices = filter_tuple_list(
-            get_station_info(), "glue_dispensor"
+            fetch_tuples(
+                StationTable, "station_name", filters={"valid": True, "is_active": True}
+            ),
+            "glue_dispensor",
         )
         if form.validate_on_submit():
             data_dict = get_dict_sensor_hv_tail_encapsulation_form(form)
@@ -1365,18 +1412,39 @@ def add_data():
 
     elif workflow_name == "Sensor-Kapton HV Isolation Test":
         form = SensorKaptonHVIsolationTest()
-        sensor_hv_tail_encaps_fks = [
-            row.sensor_id
-            for row in db.session.query(SensorHVTailEncapsulationTable)
-            .filter(SensorHVTailEncapsulationTable.valid == True)
-            .all()
-        ]
-        # print(kapton_fks)
-        sensor_pks_selected = sensor_hv_tail_encaps_fks
-        form.sensor_id.choices = get_field_values_by_given_ids(
-            SensorTable, sensor_pks_selected, "sensor_id"
+        tail_encapsulated_sensor_pks = fetch_array(
+            SensorHVTailEncapsulationTable, "sensor_id", filters={"valid": True}
         )
-        form.station_id.choices = filter_tuple_list(get_station_info(), "probe_station")
+        module_final_pks = fetch_array(
+            ModuleFinalTable, "module_name", filters={"valid": True}
+        )
+        top_sensor_id = fetch_array(
+            SensorGluingTable,
+            "top_sensor_id",
+            filters={"valid": True, "module_id__in": module_final_pks},
+        )
+        bottom_sensor_id = fetch_array(
+            SensorGluingTable,
+            "bottom_sensor_id",
+            filters={"valid": True, "module_id__in": module_final_pks},
+        )
+        sensor_pks_selected = list(
+            set(tail_encapsulated_sensor_pks)
+            - set(top_sensor_id)
+            - set(bottom_sensor_id)
+        )
+
+        form.sensor_id.choices = fetch_tuples(
+            SensorTable,
+            "sensor_id",
+            filters={"id__in": sensor_pks_selected, "valid": True},
+        )
+        form.station_id.choices = filter_tuple_list(
+            fetch_tuples(
+                StationTable, "station_name", filters={"valid": True, "is_active": True}
+            ),
+            "probe_station",
+        )
         # form.sensor_id.choices = [(sensor.sensor_id, sensor.sensor_id) for sensor in sensor_ids]
         if form.validate_on_submit():
             dict_hv_data = get_dict_hv_form(form)
@@ -1398,19 +1466,40 @@ def add_data():
 
     elif workflow_name == "Sensor IV Test":
         form = SensorIVTest()
-        sensor_hv_tail_encaps_fks = [
-            row.sensor_id
-            for row in db.session.query(SensorHVTailEncapsulationTable)
-            .filter(SensorHVTailEncapsulationTable.valid == True)
-            .all()
-        ]
-        # print(kapton_fks)
-        sensor_pks_selected = sensor_hv_tail_encaps_fks
-        form.sensor_id.choices = get_field_values_by_given_ids(
-            SensorTable, sensor_pks_selected, "sensor_id"
+        tail_encapsulated_sensor_pks = fetch_array(
+            SensorHVTailEncapsulationTable, "sensor_id", filters={"valid": True}
         )
-        # form.sensor_id.choices = get_field_values_with_id(SensorHVTailEncapsulationTable, "sensor_id")
-        form.station.choices = filter_tuple_list(get_station_info(), "probe_station")
+        module_final_pks = fetch_array(
+            ModuleFinalTable, "module_name", filters={"valid": True}
+        )
+        top_sensor_id = fetch_array(
+            SensorGluingTable,
+            "top_sensor_id",
+            filters={"valid": True, "module_id__in": module_final_pks},
+        )
+        bottom_sensor_id = fetch_array(
+            SensorGluingTable,
+            "bottom_sensor_id",
+            filters={"valid": True, "module_id__in": module_final_pks},
+        )
+
+        sensor_pks_selected = list(
+            set(tail_encapsulated_sensor_pks)
+            - set(top_sensor_id)
+            - set(bottom_sensor_id)
+        )
+        form.sensor_id.choices = fetch_tuples(
+            SensorTable,
+            "sensor_id",
+            filters={"id__in": sensor_pks_selected, "valid": True},
+        )
+        # form.sensor_id.choices = fetch_tuples(SensorHVTailEncapsulationTable, "sensor_id")
+        form.station.choices = filter_tuple_list(
+            fetch_tuples(
+                StationTable, "station_name", filters={"valid": True, "is_active": True}
+            ),
+            "probe_station",
+        )
         if form.validate_on_submit():
             dict_iv_data = get_dict_iv_form(form)
             save_iv_data(dict_iv_data)
@@ -1425,70 +1514,78 @@ def add_data():
 
     elif workflow_name == "Sensor Gluing":
         breadcrumbs.append(("Sensor Gluing", "#"))
-        sensor_hv_tail_encaps_fks = [
-            row.sensor_id
-            for row in db.session.query(SensorHVTailEncapsulationTable)
-            .filter(SensorHVTailEncapsulationTable.valid == True)
-            .all()
-        ]
-        sensor_top_gluing_fks = [
-            row.top_sensor_id
-            for row in db.session.query(SensorGluingTable)
-            .filter(SensorGluingTable.valid == True)
-            .all()
-        ]
-        sensor_bottom_gluing_fks = [
-            row.bottom_sensor_id
-            for row in db.session.query(SensorGluingTable)
-            .filter(SensorGluingTable.valid == True)
-            .all()
-        ]
-        # TODO: seperate top and bottom sensors
-        sensor_gluing_fks = sensor_top_gluing_fks + sensor_bottom_gluing_fks
-        sensor_pks_selected = [
-            pk for pk in sensor_hv_tail_encaps_fks if pk not in sensor_gluing_fks
-        ]
+
+        sensor_hv_tail_encapsulated = fetch_array(
+            SensorHVTailEncapsulationTable, "sensor_id", filters={"valid": True}
+        )
         form = SensorGluing()
         form.part_A_batch_no.choices = filter_tuple_list(
-            get_field_values_with_id(GlueTable, "glue_batch_id"), "polytec_tc437_part_a"
+            fetch_tuples(
+                GlueTable, "glue_batch_id", filters={"valid": True, "used": False}
+            ),
+            "polytec_tc437_part_a",
         )
         form.part_B_batch_no.choices = filter_tuple_list(
-            get_field_values_with_id(GlueTable, "glue_batch_id"), "polytec_tc437_part_b"
+            fetch_tuples(
+                GlueTable, "glue_batch_id", filters={"valid": True, "used": False}
+            ),
+            "polytec_tc437_part_b",
         )
         form.jig_id.choices = filter_tuple_list(
-            get_field_values_with_id(JigTable, "name"), "nis_sgf"
+            fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
+            "nis_sgf",
         )
-        form.top_sensor_id.choices = get_field_values_by_given_ids(
-            SensorTable, sensor_pks_selected, "sensor_id"
+        form.top_sensor_id.choices = fetch_tuples(
+            SensorTable,
+            "sensor_id",
+            filters={
+                "id__in": sensor_hv_tail_encapsulated,
+                "valid": True,
+                "used": False,
+                "sensor_position": "Top",
+            },
+            # we set used=True to sensor when it attaches to sensor gluing
         )
-        form.bottom_sensor_id.choices = get_field_values_by_given_ids(
-            SensorTable, sensor_pks_selected, "sensor_id"
+        form.bottom_sensor_id.choices = fetch_tuples(
+            SensorTable,
+            "sensor_id",
+            filters={
+                "id__in": sensor_hv_tail_encapsulated,
+                "valid": True,
+                "used": False,
+                "sensor_position": "Bottom",
+            },
         )
-        form.main_bridge_L_id.choices = get_field_values_with_id(
-            MainBridgeTable, "main_bridge_id"
+        form.main_bridge_L_id.choices = fetch_tuples(
+            MainBridgeTable, "main_bridge_id", filters={"valid": True, "used": False}
         )
-        form.main_bridge_R_id.choices = get_field_values_with_id(
-            MainBridgeTable, "main_bridge_id"
+        form.main_bridge_R_id.choices = fetch_tuples(
+            MainBridgeTable, "main_bridge_id", filters={"valid": True, "used": False}
         )
-        form.stump_bridge_seh_id.choices = get_field_values_with_id(
-            StumpBridgeTable, "stump_bridge_id"
+        form.stump_bridge_seh_id.choices = fetch_tuples(
+            StumpBridgeTable, "stump_bridge_id", filters={"valid": True, "used": False}
         )
         # also add null value in below choice
-        form.stump_bridge_gb_id.choices = [(0, None)] + get_field_values_with_id(
-            StumpBridgeTable, "stump_bridge_id"
+        form.stump_bridge_gb_id.choices = [(0, None)] + fetch_tuples(
+            StumpBridgeTable, "stump_bridge_id", filters={"valid": True, "used": False}
         )
-        form.module_carrier_id.choices = get_field_values_with_id(
-            ModuleCarrierTable, "module_carrier_id"
+        form.module_carrier_id.choices = fetch_tuples(
+            ModuleCarrierTable,
+            "module_carrier_id",
+            filters={"valid": True, "used": False},
         )
         form.station_id.choices = filter_tuple_list(
-            get_station_info(), "center_assembly"
+            fetch_tuples(
+                StationTable, "station_name", filters={"valid": True, "is_active": True}
+            ),
+            "center_assembly",
         )
         if form.validate_on_submit():
             dict_sensor_gluing_data = get_dict_sensor_gluing_form(form)
 
             if dict_sensor_gluing_data:  # i.e dict_sensor_gluing_data is not empty
                 # print(dict_sensor_gluing_data)
-                save_sens_gluing(dict_sensor_gluing_data)
+                save_sensor_gluing(dict_sensor_gluing_data)
                 return redirect(
                     url_for("workflow_viewer_route", workflow_name="Sensor Gluing")
                 )
@@ -1501,19 +1598,22 @@ def add_data():
 
     elif workflow_name == "Needle Metrology":
         form = NeedleMetrologyForm()
-        sensor_gluing_module_id_fks = get_field_values_with_id(
-            SensorGluingTable, "module_id"
+        form.module_id.choices = fetch_tuples(
+            SensorGluingTable,
+            "module_id",
+            filters={"valid": True, "used": False},
+            # we set used True when hybrid gluing happens
         )
-        hybrid_gluing_module_list = get_field_array(HybridGluingTable, "module_id")
-        form.module_id.choices = [
-            (x, y)
-            for (x, y) in sensor_gluing_module_id_fks
-            if y not in hybrid_gluing_module_list
-        ]
         form.jig_id.choices = filter_tuple_list(
-            get_field_values_with_id(JigTable, "name"), "nis_nmf"
+            fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
+            "nis_nmf",
         )
-        form.station_id.choices = filter_tuple_list(get_station_info(), "mitutoyo")
+        form.station_id.choices = filter_tuple_list(
+            fetch_tuples(
+                StationTable, "station_name", filters={"valid": True, "is_active": True}
+            ),
+            "mitutoyo",
+        )
         if form.validate_on_submit():
             data_needle_form = get_dict_needle_metrology(form)
             print(data_needle_form)
@@ -1528,60 +1628,44 @@ def add_data():
 
     elif workflow_name == "Skeleton Preparation":
         form = SkeletonForm()
-        feh_choices = get_field_values_with_id(FEHTable, "feh_id")
-        feh_L_already_attached = get_field_array_with_foreign_id_filter_disassemble(
-            SkeletonTable, "feh_L_id", "feh_id"
-        )
-        form.feh_L_id.choices = [("", "---")] + [
-            (x, y)
-            for x, y in feh_choices
-            if "FEH18L" in y and y not in feh_L_already_attached
-        ]
-        feh_R_already_attached = get_field_array_with_foreign_id_filter_disassemble(
-            SkeletonTable, "feh_R_id", "feh_id"
-        )
-        form.feh_R_id.choices = [("", "---")] + [
-            (x, y)
-            for x, y in feh_choices
-            if "FEH18R" in y and y not in feh_R_already_attached
-        ]
 
-        seh_choices = get_field_values_with_id(SEHTable, "seh_id")
-        seh_already_attached = get_field_array_with_foreign_id_filter_disassemble(
-            SkeletonTable, "seh_id", "seh_id"
+        form.feh_L_id.choices = fetch_tuples(
+            FEHTable,
+            "feh_id",
+            filters={"valid": True, "used": False, "feh_id__contains": "FEH18L"},
         )
-        form.seh_id.choices = [
-            (x, y) for x, y in seh_choices if y not in seh_already_attached
-        ]
 
-        vtrx_choices = get_field_values_with_id(VTRxTable, "vtrx_id")
-        vtrx_already_attached = get_field_array_with_foreign_id_filter_disassemble(
-            SkeletonTable, "vtrx_id", "vtrx_id"
+        form.feh_R_id.choices = fetch_tuples(
+            FEHTable,
+            "feh_id",
+            filters={"valid": True, "used": False, "feh_id__contains": "FEH18R"},
         )
-        form.vtrx_id.choices = [
-            (x, y) for x, y in vtrx_choices if y not in vtrx_already_attached
-        ]
 
-        ground_balancer_choices = get_field_values_with_id(
-            GroundBalancerTable, "ground_balancer_id"
+        form.seh_id.choices = fetch_tuples(
+            SEHTable, "seh_id", filters={"valid": True, "used": False}
         )
-        ground_balancer_already_attached = get_field_array_with_foreign_id_filter_disassemble(
-            SkeletonTable, "ground_balancer_id", "ground_balancer_id"
+
+        form.vtrx_id.choices = fetch_tuples(
+            VTRxTable, "vtrx_id", filters={"valid": True, "used": False}
         )
-        form.ground_balancer_id.choices = [
-            (x, y)
-            for x, y in ground_balancer_choices
-            if y not in ground_balancer_already_attached
-        ]
+
+        form.ground_balancer_id.choices = fetch_tuples(
+            GroundBalancerTable,
+            "ground_balancer_id",
+            filters={"valid": True, "used": False},
+        )
 
         form.carrier_id.choices = filter_tuple_list(
-            get_field_values_with_id(JigTable, "name"), "nis_skcf"
+            fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
+            "nis_skcf",
         )
         form.bending_tool_seh_id.choices = filter_tuple_list(
-            get_field_values_with_id(JigTable, "name"), "nis_sehbt"
+            fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
+            "nis_sehbt",
         )
         form.bending_tool_gb_id.choices = filter_tuple_list(
-            get_field_values_with_id(JigTable, "name"), "nis_gbbt"
+            fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
+            "nis_gbbt",
         )
         if form.validate_on_submit():
             skeleton_dict = get_skeleton_form_data(form)
@@ -1596,26 +1680,26 @@ def add_data():
             )
 
     elif workflow_name == "Skeleton Test":
-        skeleton_skeleton_pks = [
-            row.id
-            for row in db.session.query(SkeletonTable)
-            .filter(SkeletonTable.valid == True)
-            .all()
-        ]
-        skeleton_hybrid_pks = [
-            row.skeleton_id
-            for row in db.session.query(HybridGluingTable)
-            .filter(HybridGluingTable.valid == True)
-            .all()
-        ]
-        selected_skeleton_pks = [
-            pk for pk in skeleton_skeleton_pks if pk not in skeleton_hybrid_pks
-        ]
         form = SkeletonTestForm()
-        form.skeleton_id.choices = get_field_values_by_given_ids(
-            SkeletonTable, selected_skeleton_pks, "skeleton_id"
+        skeleton_ids = fetch_available_ids(
+            SkeletonTable,
+            "id",
+            HybridGluingTable,
+            "skeleton_id",
+            source_filters={"valid": True},
+            used_filters={"valid": True},
         )
-        form.station_id.choices = filter_tuple_list(get_station_info(), "system_test")
+        form.skeleton_id.choices = fetch_tuples(
+            SkeletonTable,
+            "skeleton_id",
+            filters={"id__in": skeleton_ids, "valid": True, "used": False},
+        )
+        form.station_id.choices = filter_tuple_list(
+            fetch_tuples(
+                StationTable, "station_name", filters={"valid": True, "is_active": True}
+            ),
+            "system_test",
+        )
         if form.validate_on_submit():
             skeleton_test_dict = get_skeleton_test_form_data(form)
             print(skeleton_test_dict)
@@ -1629,53 +1713,45 @@ def add_data():
             )
 
     elif workflow_name == "Hybrid Gluing":
-        module_sensor_gluing_pks = [
-            row.id
-            for row in db.session.query(SensorGluingTable)
-            .filter(SensorGluingTable.valid == True)
-            .all()
-        ]
-        module_hybrid_gluing_fks = [
-            row.sensor_gluing_id
-            for row in db.session.query(HybridGluingTable)
-            .filter(HybridGluingTable.valid == True)
-            .all()
-        ]
-        selected_module_ids = [
-            pk for pk in module_sensor_gluing_pks if pk not in module_hybrid_gluing_fks
-        ]
-
         form = HybridGluingForm()
-        form.module_id.choices = get_field_values_by_given_ids(
-            SensorGluingTable, selected_module_ids, "module_id"
+
+        selected_module_ids = fetch_available_ids(
+            SensorGluingTable,
+            "id",
+            HybridGluingTable,
+            "sensor_gluing_id",
+            source_filters={"valid": True},
+            used_filters={"valid": True},
         )
-        all_skeleton_choices = get_field_values_with_id(
-            SkeletonTable, "skeleton_id", "status"
+        form.module_id.choices = fetch_tuples(
+            SensorGluingTable,
+            "module_id",
+            filters={"id__in": selected_module_ids, "valid": True, "used": False},
         )
-        logger_add(f"all_skeleton_choices: {all_skeleton_choices}")
-        skeleton_already_attached = get_field_array_with_foreign_id(
-            HybridGluingTable, "skeleton_id", "skeleton_id"
+        form.skeleton_id.choices = fetch_tuples(
+            SkeletonTable, "skeleton_id", filters={"valid": True, "used": False}
         )
-        skeleton_choices = [("", "---")] + [
-            (x, y)
-            for x, y, z in all_skeleton_choices[1:]
-            if z != "Disassemble" and y not in skeleton_already_attached
-        ]
-        form.skeleton_id.choices = skeleton_choices
         form.part_A_batch_no.choices = filter_tuple_list(
-            get_field_values_with_id(GlueTable, "glue_batch_id"), "polytec_tc437_part_a"
+            fetch_tuples(
+                GlueTable, "glue_batch_id", filters={"valid": True, "used": False}
+            ),
+            "polytec_tc437_part_a",
         )
         form.part_B_batch_no.choices = filter_tuple_list(
-            get_field_values_with_id(GlueTable, "glue_batch_id"), "polytec_tc437_part_b"
+            fetch_tuples(
+                GlueTable, "glue_batch_id", filters={"valid": True, "used": False}
+            ),
+            "polytec_tc437_part_b",
         )
         form.station_id.choices = filter_tuple_list(
-            get_station_info(), "center_assembly"
+            fetch_tuples(
+                StationTable, "station_name", filters={"valid": True, "is_active": True}
+            ),
+            "center_assembly",
         )
         form.jig_id.choices = filter_tuple_list(
-            get_field_values_with_id(JigTable, "name"), "nis_hgf"
-        )
-        form.module_carrier_id.choices = get_field_values_with_id(
-            ModuleCarrierTable, "module_carrier_id"
+            fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
+            "nis_hgf",
         )
         if form.validate_on_submit():
             hybrid_data_dict = get_hybrid_gluing_form_data(form)
@@ -1689,46 +1765,141 @@ def add_data():
                 url_for("workflow_viewer_route", workflow_name="Hybrid Gluing")
             )
 
+    elif workflow_name == "Wire Bonding":
+        form = WireBondingForm()
+
+        module_ids = fetch_available_ids(
+            HybridGluingTable,
+            "id",
+            ModuleEncapsulationTable,
+            "hybrid_gluing_id",
+            source_filters={"valid": True},
+            used_filters={"valid": True},
+        )
+        form.hybrid_gluing_id.choices = fetch_tuples(
+            HybridGluingTable,
+            "module_id",
+            filters={"id__in": module_ids, "valid": True, "used": False},
+        )
+        form.station_id.choices = filter_tuple_list(
+            fetch_tuples(
+                StationTable, "station_name", filters={"valid": True, "is_active": True}
+            ),
+            "wire_bonder",
+        )
+        form.top_jig_id.choices = filter_tuple_list(
+            fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
+            "wbf",
+        )
+        form.bottom_jig_id.choices = filter_tuple_list(
+            fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
+            "wbf",
+        )
+        form.bond_wire_id.choices = fetch_tuples(
+            BondWireTable, "spool_id", filters={"valid": True, "used": False}
+        )
+        form.wire_bonder_wedge_tool_id.choices = fetch_tuples(
+            WireBonderWedgeToolTable,
+            "wedge_tool_id",
+            filters={"valid": True, "used": False},
+        )
+        if form.validate_on_submit():
+            data_dict = wire_bonding_form_dict(form)
+            save_wire_bonding_data(data_dict)
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Wire Bonding")
+            )
+        elif form.view.data:
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Wire Bonding")
+            )
+
+    elif workflow_name == "Pull Test":
+        form = PullTestForm()
+
+        module_ids = fetch_available_ids(
+            HybridGluingTable,
+            "id",
+            ModuleEncapsulationTable,
+            "hybrid_gluing_id",
+            source_filters={"valid": True},
+            used_filters={"valid": True},
+        )
+        form.hybrid_gluing_id.choices = fetch_tuples(
+            HybridGluingTable,
+            "module_id",
+            filters={"id__in": module_ids, "valid": True, "used": False},
+        )
+        form.station_id.choices = filter_tuple_list(
+            fetch_tuples(
+                StationTable, "station_name", filters={"valid": True, "is_active": True}
+            ),
+            "pull_test",
+        )
+        form.jig_id.choices = filter_tuple_list(
+            fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
+            "nis_wbf",
+        )
+        form.quadrant.choices = ["Bottom Left", "Bottom Right", "Top Left", "Top Right"]
+        if form.validate_on_submit():
+            pull_test_data_dict = get_pull_test_form_data(form)
+            save_pull_test_data(pull_test_data_dict)
+            print(pull_test_data_dict)
+            return redirect(url_for("workflow_viewer_route", workflow_name="Pull Test"))
+        elif form.view.data:
+            return redirect(url_for("workflow_viewer_route", workflow_name="Pull Test"))
+
     elif workflow_name == "Module Encapsulation":
-        module_wire_bond_fks = [
-            row.hybrid_gluing_id
-            for row in db.session.query(WireBondingTable)
-            .filter(WireBondingTable.valid == True)
-            .all()
-        ]
-        module_module_encaps_fks = [
-            row.hybrid_gluing_id
-            for row in db.session.query(ModuleEncapsulationTable)
-            .filter(ModuleEncapsulationTable.valid == True)
-            .all()
-        ]
-        # single module encapsulation are meant to be done twice
-        # remove single entries and keep only entry which are double
         from collections import Counter
 
-        counts_module_encaps = Counter(module_module_encaps_fks)
-        module_module_encaps_fks = [
-            x for x in module_module_encaps_fks if counts_module_encaps[x] > 1
+        # single module encapsulation are meant to be done twice
+        # remove single entries and keep only entry which are double
+
+        module_wire_bond_ids = fetch_array(
+            WireBondingTable, "hybrid_gluing_id", filters={"valid": True, "used": False}
+        )
+        module_encapsulation_ids = fetch_array(
+            ModuleEncapsulationTable,
+            "hybrid_gluing_id",
+            filters={"valid": True, "used": False},
+        )
+
+        counts_module_encaps = Counter(module_encapsulation_ids)
+
+        module_encapsulation_ids = [
+            x for x in module_encapsulation_ids if counts_module_encaps[x] > 1
         ]
 
         selected_module_keys = [
-            pk for pk in module_wire_bond_fks if pk not in module_module_encaps_fks
+            pk for pk in module_wire_bond_ids if pk not in module_encapsulation_ids
         ]
         form = ModuleEncapsulationForm()
-        form.hybrid_gluing_id.choices = get_field_values_by_given_ids(
-            HybridGluingTable, selected_module_keys, "module_id"
+        form.hybrid_gluing_id.choices = fetch_tuples(
+            HybridGluingTable,
+            "module_id",
+            filters={"id__in": selected_module_keys, "valid": True, "used": False},
         )
         form.glue_part_A_id.choices = filter_tuple_list(
-            get_field_values_with_id(GlueTable, "glue_batch_id"), "sylgard_186_part_a"
+            fetch_tuples(
+                GlueTable, "glue_batch_id", filters={"valid": True, "used": False}
+            ),
+            "sylgard_186_part_a",
         )
         form.glue_part_B_id.choices = filter_tuple_list(
-            get_field_values_with_id(GlueTable, "glue_batch_id"), "sylgard_186_part_b"
+            fetch_tuples(
+                GlueTable, "glue_batch_id", filters={"valid": True, "used": False}
+            ),
+            "sylgard_186_part_b",
         )
         form.jig_id.choices = filter_tuple_list(
-            get_field_values_with_id(JigTable, "name"), "nis_enf"
+            fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
+            "nis_enf",
         )
         form.station_id.choices = filter_tuple_list(
-            get_station_info(), "glue_dispensor"
+            fetch_tuples(
+                StationTable, "station_name", filters={"valid": True, "is_active": True}
+            ),
+            "glue_dispensor",
         )
         form.encapsulation_side.choices = ["Top", "Bottom"]
         if form.validate_on_submit():
@@ -1745,31 +1916,52 @@ def add_data():
 
     elif workflow_name == "Module Encapsulation Glue Height Test":
         form = ModuleEncapsulationGlueHeightTestForm()
-        module_encapsulation_id = get_field_values_with_foreign_id(
+        module_encapsulation_id = fetch_tuples(
+            ModuleEncapsulationTable,
+            "hybrid_gluing_id",
+            sort=False,
+            filters={"valid": True, "used": False},
+        )
+        module_encapsulation_hybrid_gluing_id = fetch_foreign_key_tuples(
             ModuleEncapsulationTable,
             "hybrid_gluing_id",
             "module_id",
             sort=False,  # from module encapsulation table, get module id from hybrid_gluging foreign table
+            filters={"valid": True, "used": False},
         )
-        module_encapsulation_side = get_field_values_with_id(
-            ModuleEncapsulationTable, "encapsulation_side", sort=False
+        module_encapsulation_side = fetch_tuples(
+            ModuleEncapsulationTable,
+            "encapsulation_side",
+            sort=False,
+            filters={"valid": True, "used": False},
         )
-        bottom_module_encapsulation_id = [("", "")] + [
-            (y[0], x[1])  # encapsulation id and module id
-            for (x, y) in zip(module_encapsulation_id, module_encapsulation_side)
-            if y[1] == "Bottom"
+
+        # tuple entries are like
+        # id, hybrid_gluing_id, module_id->hybrid_gluing_id, encapsulation_side
+        module_encapsulation_grand_tuple_list = [
+            (x[0], x[1], y[1], z[1])
+            for (x, y, z) in zip(
+                module_encapsulation_id,
+                module_encapsulation_hybrid_gluing_id,
+                module_encapsulation_side,
+            )
         ]
-        module_encapsulation_wbe_completed_id = get_field_array(
+        print(module_encapsulation_grand_tuple_list)
+
+        module_encapsulation_wbe_completed_id = fetch_array(
             ModuleEncapsulationGlueHeightTestTable,
             "module_encapsulation_id",
         )
-        form.module_encapsulation_id.choices = [
-            x
-            for x in bottom_module_encapsulation_id
-            if x[1] not in module_encapsulation_wbe_completed_id
+
+        form.module_encapsulation_id.choices = [("", "---")] + [
+            (x[0], x[2])
+            for x in module_encapsulation_grand_tuple_list
+            if x[3] == "Bottom" and x[0] not in module_encapsulation_wbe_completed_id
         ]
+
         form.jig_id.choices = filter_tuple_list(
-            get_field_values_with_id(JigTable, "name"), "enht"
+            fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
+            "enht",
         )
         form.test_side.choices = ["Bottom"]
         form.test_passed.choices = [(0, "Fail"), (1, "Pass")]
@@ -1794,87 +1986,19 @@ def add_data():
                 )
             )
 
-    elif workflow_name == "Pull Test":
-        module_hybrid_gluing_pks = [
-            row.id
-            for row in db.session.query(HybridGluingTable)
-            .filter(HybridGluingTable.valid == True)
-            .all()
-        ]
-        module_module_encaps_fks = [
-            row.hybrid_gluing_id
-            for row in db.session.query(ModuleEncapsulationTable)
-            .filter(ModuleEncapsulationTable.valid == True)
-            .all()
-        ]
-        selected_module_keys = [
-            pk for pk in module_hybrid_gluing_pks if pk not in module_module_encaps_fks
-        ]
-        form = PullTestForm()
-        form.hybrid_gluing_id.choices = get_field_values_by_given_ids(
-            HybridGluingTable, selected_module_keys, "module_id"
-        )
-        form.station_id.choices = filter_tuple_list(get_station_info(), "pull_test")
-        form.jig_id.choices = filter_tuple_list(
-            get_field_values_with_id(JigTable, "name"), "nis_wbf"
-        )
-        form.quadrant.choices = ["Bottom Left", "Bottom Right", "Top Left", "Top Right"]
-        if form.validate_on_submit():
-            pull_test_data_dict = get_pull_test_form_data(form)
-            save_pull_test_data(pull_test_data_dict)
-            print(pull_test_data_dict)
-            return redirect(url_for("workflow_viewer_route", workflow_name="Pull Test"))
-        elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Pull Test"))
-
-    elif workflow_name == "Wire Bonding":
-        module_hybrid_gluing_pks = [
-            row.id
-            for row in db.session.query(HybridGluingTable)
-            .filter(HybridGluingTable.valid == True)
-            .all()
-        ]
-        module_module_encaps_fks = [
-            row.hybrid_gluing_id
-            for row in db.session.query(ModuleEncapsulationTable)
-            .filter(ModuleEncapsulationTable.valid == True)
-            .all()
-        ]
-        selected_module_keys = [
-            pk for pk in module_hybrid_gluing_pks if pk not in module_module_encaps_fks
-        ]
-        form = WireBondingForm()
-        form.hybrid_gluing_id.choices = get_field_values_by_given_ids(
-            HybridGluingTable, selected_module_keys, "module_id"
-        )
-        form.station_id.choices = filter_tuple_list(get_station_info(), "wire_bonder")
-        form.top_jig_id.choices = filter_tuple_list(
-            get_field_values_with_id(JigTable, "name"), "wbf"
-        )
-        form.bottom_jig_id.choices = filter_tuple_list(
-            get_field_values_with_id(JigTable, "name"), "wbf"
-        )
-        form.bond_wire_id.choices = get_field_values_with_id(BondWireTable, "spool_id")
-        form.wire_bonder_wedge_tool_id.choices = get_field_values_with_id(
-            WireBonderWedgeToolTable, "wedge_tool_id"
-        )
-        if form.validate_on_submit():
-            data_dict = wire_bonding_form_dict(form)
-            save_wire_bonding_data(data_dict)
-            return redirect(
-                url_for("workflow_viewer_route", workflow_name="Wire Bonding")
-            )
-        elif form.view.data:
-            return redirect(
-                url_for("workflow_viewer_route", workflow_name="Wire Bonding")
-            )
-
     elif workflow_name == "Noise Test Gipht":
         form = NoiseTestGiphtForm()
-        form.hybrid_gluing_id.choices = get_field_values_with_id(
-            HybridGluingTable, "module_id"
+        form.hybrid_gluing_id.choices = fetch_tuples(
+            HybridGluingTable, "module_id", filters={"valid": True, "used": False}
         )
-        form.station_id.choices = filter_tuple_list(get_station_info(), "system_test")
+
+        form.station_id.choices = filter_tuple_list(
+            fetch_tuples(
+                StationTable, "station_name", filters={"valid": True, "is_active": True}
+            ),
+            "system_test",
+        )
+
         form.run_type.choices = [
             "",
             "inc_mod_bonded",
@@ -1940,15 +2064,21 @@ def add_data():
 
     elif workflow_name == "Module Final":
         form = ModuleFinalForm()
-        form.sensor_gluing_id.choices = get_field_values_with_id(
-            SensorGluingTable, "module_id"
-        )  # this give module_id, module_name
-        module_final_completed = get_field_array(ModuleFinalTable, "module_name")
-        form.sensor_gluing_id.choices = [
-            x
-            for x in form.sensor_gluing_id.choices
-            if x[1] not in module_final_completed
-        ]
+
+        not_completed_modules = fetch_available_ids(
+            SensorGluingTable,
+            "module_id",  # return this id
+            ModuleFinalTable,
+            "module_name",
+            source_filters={"valid": True},
+            used_filters={"valid": True},
+        )
+
+        form.sensor_gluing_id.choices = fetch_tuples(
+            SensorGluingTable,
+            "module_id",
+            filters={"module_id__in": not_completed_modules, "valid": True},
+        )
         form.status.choices = [
             "",
             "Damaged",
@@ -1973,10 +2103,12 @@ def add_data():
 
     elif workflow_name == "Module Additional Comment":
         form = ModuleAdditionalCommentForm()
-        sensor_gluing_ids = get_field_values_with_id(SensorGluingTable, "module_id")
-        form.sensor_gluing_id.choices = [
-            ("", "---")
-        ] + sort_tuple_list_by_module_number(sensor_gluing_ids[1:])
+        sensor_gluing_ids = fetch_tuples(
+            SensorGluingTable, "module_id", filters={"valid": True}
+        )
+        form.sensor_gluing_id.choices = [("", "---")] + sort_by_module_number(
+            sensor_gluing_ids[1:]
+        )
 
         if form.validate_on_submit():
             data_dict = get_module_additional_comment_form_data(form)
@@ -1996,7 +2128,9 @@ def add_data():
 
     elif workflow_name == "Burnin Test":
         form = BurninTestStartForm()
-        module_choices = get_field_values_with_id(HybridGluingTable, "module_id")
+        module_choices = fetch_tuples(
+            HybridGluingTable, "module_id", filters={"valid": True}
+        )
 
         form.module1L_id.choices = module_choices
         form.module2L_id.choices = module_choices
@@ -2009,7 +2143,9 @@ def add_data():
         form.module4R_id.choices = module_choices
         form.module5R_id.choices = module_choices
 
-        form.station_id.choices = filter_tuple_list(get_station_info(), "burnin")
+        form.station_id.choices = filter_tuple_list(
+            fetch_tuples(StationTable, "station_name"), "burnin"
+        )
         if form.validate_on_submit():
             data_dict = burnin_test_start_form_dict(form)
             logger_add(f"Form Data: {data_dict}")
@@ -2052,18 +2188,18 @@ def add_data():
 @login_required
 def burnin_test_stop(primary_id, run_number):
     # fetch comment, files from db
-    run_from_db = get_field_values_by_given_ids(BurninTestTable, [primary_id], "run")[
-        1
-    ][1]
+    run_from_db = fetch_array(BurninTestTable, "run", filters={"id__in": [primary_id]})[
+        0
+    ]
     if run_from_db != run_number:
         raise ValueError("Run number mismatch")
 
-    comment = get_field_values_by_given_ids(BurninTestTable, [primary_id], "comment")[
-        1
-    ][1]
-    earlier_files = get_field_values_by_given_ids(
-        BurninTestTable, [primary_id], "files"
-    )[1][1]
+    comment = fetch_array(BurninTestTable, "comment", filters={"id__in": [primary_id]})[
+        0
+    ]
+    earlier_files = fetch_array(
+        BurninTestTable, "files", filters={"id__in": [primary_id]}
+    )[0]
 
     # Build the form – on GET we pre‑populate fields, on POST we let WTForms read request data
     form = BurninTestStopForm(comment=comment)  # comment is the default value
@@ -2098,8 +2234,8 @@ def visual_inspection_data():
     material_type = request.args.get("material_type")
     material_list = FORM_MAPPING_VISUAL_INSPECTION[material_type]
     visual_material_form = material_list[0]()
-    visual_material_form.station.choices = get_station_info()
-    visual_material_form.material_id.choices = get_field_values_with_id(
+    visual_material_form.station.choices = fetch_tuples(StationTable, "station_name")
+    visual_material_form.material_id.choices = fetch_tuples(
         material_list[2], material_list[1]
     )
     if visual_material_form.validate_on_submit():
@@ -2676,14 +2812,16 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, dat
         table_rows=entry_id,
     )
 
-    final_modules = get_field_array(ModuleFinalTable, "module_name")
+    final_modules = tuples_to_array(fetch_tuples(ModuleFinalTable, "module_name"))
     if (
         "2SfullTest" == test_type
         and "mod_final" in run_type
         and module_id not in final_modules
     ):
-        sensor_gluing_tuple = get_field_values_with_constraint(
-            SensorGluingTable, "module_id", text(f"module_id='{module_id}'")
+        sensor_gluing_tuple = fetch_tuples(
+            SensorGluingTable,
+            "module_id",
+            filters={"module_id": module_id},
         )[1:]
 
         if len(sensor_gluing_tuple) != 1:
@@ -2708,6 +2846,38 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, dat
 
     update_record(NoiseTestGiphtTable, entry_id, "dca_upload_flag", True)
     flash(f"Marked DCA upload for module {module_id}", "success")
+    return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+
+
+@app.route("/ready_for_encapsulation/<int:hybrid_gluing_id>/<module_name>", methods=["GET", "POST"])
+@login_required
+def ready_for_encapsulation(hybrid_gluing_id, module_name):
+    user_id = get_current_user_id()
+    current_datetime = datetime.datetime.now()
+
+    date_time_id = save_datetime_to_db(current_datetime)
+    ready_for_encapsulation_record = ReadyForEncapsulationTable(
+        date_time_id=date_time_id,
+        user_id=user_id,
+        hybrid_gluing_id=hybrid_gluing_id,
+    )
+
+    try:
+        db.session.add(ready_for_encapsulation_record)
+        db.session.commit()
+        save_elog_to_db(
+            date_time_id=date_time_id,
+            user_id=user_id,
+            action="Marked Ready for Encapsulation",
+            table_name=ReadyForEncapsulationTable.__tablename__,
+            table_rows=ready_for_encapsulation_record.id,
+        )
+    except Exception as e:
+        db.session.rollback()
+        flash(f"Error: {str(e)}", "danger")
+        return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+
+    flash(f"Marked {module_name} Ready for Encapsulation", "success")
     return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
 
 
@@ -2753,10 +2923,15 @@ def invalidate_entry(workflow_name, entry_id):
         flash(f"Entry with ID {entry_id} not found in {workflow_name}.", "danger")
         return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
 
-    entry.valid = False
     current_datetime = datetime.datetime.now()
     user_id = get_current_user_id()
+
+    # Always keep the parent leanage before, when invalidating, since valid is false so it would not find parent entry itself
+    propagate_parent_lineage(model_class, entry.id, action="Invalidate")
+
+    entry.valid = False
     db.session.commit()
+
     save_elog_to_db(
         date_time_id=save_datetime_to_db(current_datetime),
         user_id=user_id,
@@ -2789,10 +2964,14 @@ def disassemble_entry(workflow_name, entry_id):
         flash(f"Entry with ID {entry_id} not found in {workflow_name}.", "danger")
         return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
 
-    entry.status = "Disassemble"
     current_datetime = datetime.datetime.now()
     user_id = get_current_user_id()
     username = getattr(current_user, "username", "nouser")
+
+    # Always keep the parent leanage before, when disassembling, since valid is false so it would not find parent entry itself
+    propagate_parent_lineage(model_class, entry.id, action="Disassemble")
+
+    entry.status = "Disassemble"
     comment = entry.comment
     entry.comment = (
         comment
@@ -2948,6 +3127,141 @@ def mark_uploaded_burnin_all_modules(entry_id):
     return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
 
 
+@app.route("/detach_part_dca_upload/<category>/<int:entry_id>/<part_id>")
+@login_required
+def detach_part_dca_upload(category, entry_id, part_id):
+    from format_py4db.detachPart import detachPart
+
+    table_model = material_category_model_mapping.get(category.lower(), None)
+    if table_model is None:
+        flash(f"Invalid category: {category}, corresponding table not found", "danger")
+        return redirect(
+            url_for("material_receiver_category_route", category=category.lower())
+        )
+
+    if category.lower() in ["vtrx", "module carrier", "seh"]:
+        dca_dict = detachPart(
+            partId=part_id,
+            logDirectory=DCA_LOGS_DETACH,
+            upload=True,
+        )
+
+        upload_successful = is_success(dca_dict["logFile"])
+
+        user_id = get_current_user_id()
+        current_datetime = datetime.datetime.now()
+        save_elog_to_db(
+            date_time_id=save_datetime_to_db(current_datetime),
+            user_id=user_id,
+            action=(
+                "Successful Detach DCA upload"
+                if upload_successful
+                else "Failed Detach DCA upload"
+            ),
+            table_name=table_model.__tablename__,
+            table_rows=entry_id,
+        )
+
+        if upload_successful:
+            update_record(table_model, entry_id, "detach_dca_upload_flag", True)
+
+        all_entry = table_model.query.get(entry_id)
+        detach_prior_dca_logfiles = all_entry.detach_dca_logfiles
+        new_detach_dca_logfiles = (
+            detach_prior_dca_logfiles
+            + ","
+            + dca_dict["logFile"].replace(f"{DCA_LOGS_DETACH}/", "")
+            if detach_prior_dca_logfiles
+            else dca_dict["logFile"].replace(f"{DCA_LOGS_DETACH}/", "")
+        )
+
+        update_record(
+            table_model, entry_id, "detach_dca_logfiles", new_detach_dca_logfiles
+        )
+        if upload_successful:
+            flash(
+                f"DCA upload successful for <{table_model.__tablename__}|{entry_id}>",
+                "success",
+            )
+        else:
+            flash(
+                f"DCA upload failed for module <{table_model.__tablename__}|{entry_id}>",
+                "danger",
+            )
+        return redirect(
+            url_for("material_receiver_category_route", category=category.lower())
+        )
+
+
+@app.route("/detach_part/<category>/<int:entry_id>/<part_id>")
+@login_required
+def detach_part(category, entry_id, part_id):
+    table_model = material_category_model_mapping.get(category.lower(), None)
+    if table_model is None:
+        flash(f"Invalid category: {category}, corresponding table not found", "danger")
+        return redirect(
+            url_for("material_receiver_category_route", category=category.lower())
+        )
+
+    propagate_child_heritage(table_model, entry_id, action="Detach")
+
+    save_elog_to_db(
+        date_time_id=save_datetime_to_db(datetime.datetime.now()),
+        user_id=get_current_user_id(),
+        action=f"Detached",
+        table_name=table_model.__tablename__,
+        table_rows=entry_id,
+    )
+
+    detach_part_dca_upload(category, entry_id, part_id)
+
+    flash(f"{category} detached from entry {entry_id}.", "success")
+
+    return redirect(
+        url_for("material_receiver_category_route", category=category.lower())
+    )
+
+
+@app.route("/toggle_used/<category>/<int:entry_id>")
+@login_required
+def toggle_used(category, entry_id):
+    table_model = material_category_model_mapping.get(category.lower(), None)
+    if table_model is None:
+        flash(f"Invalid category: {category}, corresponding table not found", "danger")
+        return redirect(
+            url_for("material_receiver_category_route", category=category.lower())
+        )
+
+    entry_record = table_model.query.get(entry_id)
+    comment = entry_record.comment or ""
+    current_datetime = datetime.datetime.now()
+    action = ""
+    if entry_record.used:
+        entry_record.used = False
+        action = "Mark Unused"
+    else:
+        entry_record.used = True
+        action = "Mark used"
+
+    entry_record.comment = (comment + f"\n{action} at {current_datetime.strftime('%Y-%m-%d %H:%M')}").strip()
+    flash (
+        f"{action} <{category}|{entry_id}>", "success"
+    )
+
+    save_elog_to_db(
+        date_time_id=save_datetime_to_db(current_datetime),
+        user_id=get_current_user_id(),
+        action=action,
+        table_name=table_model.__tablename__,
+        table_rows=entry_id,
+    )
+
+    db.session.commit()
+    return redirect(
+        url_for("material_receiver_category_route", category=category.lower())
+    )
+
+
 def _fmt_date(dt):
     if not dt:
         return ""
@@ -2972,6 +3286,7 @@ def module_pipeline():
         "Pull Test",
         "Wire Bonding",
         "Quick Test",
+        "Ready 4Encap",
         "Module Encapsulation",
         "WBEH",
         "Full Test",
@@ -3253,6 +3568,23 @@ def module_pipeline():
     for rec in db.session.execute(wb_sql).mappings().all():
         m = rec["module_id"]
         data.setdefault(m, {})["Wire Bonding"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "module_id": rec["module_id"],
+        }
+
+    # Ready For Encapsulation
+    rfe_sql = text(
+        """
+        SELECT hg.module_id, d.working_datetime
+        FROM ReadyForEncapsulationTable rfe
+        JOIN HybridGluingTable hg ON rfe.hybrid_gluing_id = hg.id
+        LEFT JOIN DateTimeTable d ON rfe.date_time_id = d.id
+        WHERE hg.valid = 1 AND rfe.valid = 1
+        """
+    )
+    for rec in db.session.execute(rfe_sql).mappings().all():
+        m = rec["module_id"]
+        data.setdefault(m, {})["Ready 4Encap"] = {
             "date": _fmt_date(rec["working_datetime"]),
             "module_id": rec["module_id"],
         }

@@ -265,6 +265,18 @@ def get_dict_sensor_gluing_form(form):
         )
         return None
 
+    if form.main_bridge_L_id.data == form.main_bridge_R_id.data:
+        form.main_bridge_L_id.errors.append(
+            "Main bridge left and right ids should be different."
+        )
+        return None
+
+    if form.stump_bridge_seh_id.data == form.stump_bridge_gb_id.data:
+        form.stump_bridge_seh_id.errors.append(
+            "Stump bridge SEH and GB ids should be different."
+        )
+        return None
+
     filenames_cs = save_multi_files(
         form.multi_file.data, sub_directory="sensor_gluing_resources"
     )
@@ -408,7 +420,6 @@ def get_hybrid_gluing_form_data(form):
         "module_id": dict(form.module_id.choices)[int(form.module_id.data)],
         "sensor_gluing_id": form.module_id.data,
         "skeleton_id": form.skeleton_id.data,
-        "module_carrier_id": form.module_carrier_id.data,
         "part_A_batch_no": form.part_A_batch_no.data,
         "part_B_batch_no": form.part_B_batch_no.data,
         "glue_prepared_at": form.glue_prepared_at.data,

@@ -1,26 +1,22 @@
-from database_tables import db, StationTable
+from typing import Any, Dict, List, Tuple, Optional
 from sqlalchemy import inspect
-from sqlalchemy.orm import aliased, relationship
+from sqlalchemy.orm import aliased
+from database_tables import db
+
+
+DEFAULT_EMPTY_OPTION = [("", "---")]
+
+
+# =========================================================
+# SORT HELPERS
+# =========================================================
+
+def sort_alphabetically(data):
+    return sorted(data, key=lambda x: str(x[1]).lower())
 
 
 def filter_tuple_list(tuple_list, filter_value):
     return [(x, y) for x, y in tuple_list if x == "" or filter_value in y.lower()]
-
-
-def sort_by_alphabetical_order(tuple_list):
-    return sorted(tuple_list, key=lambda x: x[1])
-
-
-# requires tuple of [(id, module_name)]
-def sort_tuple_list_by_module_number(tuple_list):
-    return sorted(
-        tuple_list,
-        key=lambda x: (  # sort x[1] on basis of x[1].split('-')[-1] and make it reversed
-            int(x[1].split("-")[-1]) if x[1].split("-")[-1].isdigit() else -1
-        ),
-        reverse=True,
-    )
-
 
 # requires only module_name
 def sort_list_by_module_number(modules):
@@ -31,196 +27,302 @@ def sort_list_by_module_number(modules):
     )
 
 
-def get_station_info():
-    stations = db.session.query(StationTable.id, StationTable.station_name).all()
-    formatted_stations = [
-        (station_id, station_name) for station_id, station_name in stations
-    ]
-    return [("", "---")] + sort_by_alphabetical_order(formatted_stations)
+def sort_by_module_number(data):
+    return sorted(
+        data,
+        key=lambda x: (
+            int(str(x[1]).split("-")[-1])
+            if str(x[1]).split("-")[-1].isdigit()
+            else -1
+        ),
+        reverse=True,
+    )
 
-def get_field_values_with_constraint(model, field_name, constraint, sort=True):
-    try:
-        # Get the primary key field name dynamically
-        primary_key = inspect(model).primary_key[0].name
 
-        # Ensure the requested field exists in the model
+# =========================================================
+# FILTER BUILDER
+# =========================================================
+
+def build_filters(model, filters: Optional[Dict] = None):
+    """
+    Supported operators:
+
+    field=value
+    field__ne=value
+    field__in=[...]
+    field__like="%abc%"
+    field__gte=value
+    field__lte=value
+    field__contains="abc"
+    field__not_in=[...]
+    """
+
+    if not filters:
+        return []
+
+    conditions = []
+
+    operator_map = {
+        "ne": lambda c, v: c != v,
+        "in": lambda c, v: c.in_(v),
+        "like": lambda c, v: c.like(v),
+        "gte": lambda c, v: c >= v,
+        "lte": lambda c, v: c <= v,
+        "contains": lambda c, v: c.contains(v),
+        "not_in": lambda c, v: ~c.in_(v),
+    }
+
+    for key, value in filters.items():
+
+        if "__" in key:
+            field_name, operator = key.split("__", 1)
+        else:
+            field_name, operator = key, "eq"
+
         if not hasattr(model, field_name):
-            raise ValueError(f"Field '{field_name}' does not exist in {model.__name__}")
+            continue
 
-        # Query the database with the constraint
-        query_results = (
-            db.session.query(getattr(model, primary_key), getattr(model, field_name))
-            .filter(constraint, model.valid == True)
-            .all()
-        )
+        column = getattr(model, field_name)
 
-        result_list = [tuple(record) for record in query_results]
+        if operator == "eq":
+            conditions.append(column == value)
 
-        if sort:
-            result_list = sort_by_alphabetical_order(result_list)
-        return [("", "---")] + result_list
+        elif operator in operator_map:
+            conditions.append(operator_map[operator](column, value))
 
-    except Exception as e:
-        raise ValueError(f"Error retrieving data: {e}")
+    return conditions
 
 
-def get_field_values_with_id(model, *field_names, sort=True):
-    try:
-        # Get the primary key field name dynamically
-        primary_key = inspect(model).primary_key[0].name
+# =========================================================
+# CORE QUERY
+# =========================================================
 
-        # Ensure all requested fields exist in the model
-        fields = [getattr(model, field_name) for field_name in field_names]
-
-        # Query the database for the primary key and requested fields
-        query_results = (
-            db.session.query(getattr(model, primary_key), *fields)
-            .filter(model.valid == True)
-            .all()
-        )
-
-        result_list = [tuple(record) for record in query_results]
-
-        if sort:
-            result_list = sort_by_alphabetical_order(result_list)
-        return [("", "---")] + result_list
-
-    except AttributeError as e:
-        raise ValueError(f"One or more fields do not exist in {model.__name__}: {e}")
-
-
-def get_field_values_with_foreign_id_filter_disassemble(
-    model, field_name, foreign_table_field_name, sort=True
+def fetch_tuples(
+    model,
+    *fields,
+    filters=None,
+    sort=True,
+    include_empty=True,
+    sorter=sort_alphabetically,
 ):
-    try:
-        # Get the foreign key column from the model
-        foreign_key_column = getattr(model, field_name)
-        if not foreign_key_column:
-            raise ValueError(f"Field '{field_name}' does not exist in {model.__name__}")
-        # print(f"foreign key column: {foreign_key_column}")
+    """
+    Generic tuple fetcher.
 
-        # Inspect relationships to find the referenced model
-        mapper = inspect(model)
-        relationships = {rel.key: rel for rel in mapper.relationships}
+    Returns:
+        [(id, field1, field2)]
+    """
 
-        # Find the relationship that matches the given foreign key field
-        related_model = None
-        for rel in relationships.values():
-            if rel.local_columns and any(
-                col.name == field_name for col in rel.local_columns
-            ):
-                related_model = rel.mapper.class_
-                break
+    mapper = inspect(model)
+    primary_key = mapper.primary_key[0].name
 
-        if not related_model:
+    query_fields = [
+        getattr(model, primary_key)
+    ]
+
+    for field in fields:
+        if not hasattr(model, field):
             raise ValueError(
-                f"Field '{field_name}' is not a foreign key in {model.__name__}"
+                f"{field} not found in {model.__name__}"
             )
 
-        # Ensure the requested column exists in the related model
-        if not hasattr(related_model, foreign_table_field_name):
-            raise ValueError(
-                f"Column '{foreign_table_field_name}' does not exist in {related_model.__name__}"
-            )
+        query_fields.append(getattr(model, field))
 
-        # Create an alias for the related table
-        related_alias = aliased(related_model)
+    query = db.session.query(*query_fields)
 
-        # Query both the foreign key field from model and the requested field from the foreign table
-        # Query with valid == True filters on both sides
-        query_results = (
-            db.session.query(
-                foreign_key_column, getattr(related_alias, foreign_table_field_name)
-            )
-            .join(related_alias, foreign_key_column == related_alias.id)
-            .filter(model.valid == True, related_alias.valid == True).filter(model.status != "Disassemble")
-            .all()
-        )
+    filter_conditions = build_filters(model, filters)
 
-        result_list = [tuple(record) for record in query_results]
+    if filter_conditions:
+        query = query.filter(*filter_conditions)
 
-        if sort:
-            result_list = sort_by_alphabetical_order(result_list)
-        return [("", "---")] + result_list
+    results = [tuple(row) for row in query.all()]
 
-    except AttributeError as e:
-        raise ValueError(f"Error accessing attributes: {e}")
+    if sort:
+        results = sorter(results)
 
+    if include_empty:
+        return DEFAULT_EMPTY_OPTION + results
 
-def get_field_values_with_foreign_id(
-    model, field_name, foreign_table_field_name, sort=True
+    return results
+
+def fetch_array(
+    model,
+    field,
+    filters=None,
 ):
-    try:
-        # Get the foreign key column from the model
-        foreign_key_column = getattr(model, field_name)
-        if not foreign_key_column:
-            raise ValueError(f"Field '{field_name}' does not exist in {model.__name__}")
-        # print(f"foreign key column: {foreign_key_column}")
+    if not hasattr(model, field):
+        raise ValueError(...)
 
-        # Inspect relationships to find the referenced model
-        mapper = inspect(model)
-        relationships = {rel.key: rel for rel in mapper.relationships}
+    query = db.session.query(getattr(model, field))
 
-        # Find the relationship that matches the given foreign key field
-        related_model = None
-        for rel in relationships.values():
-            if rel.local_columns and any(
-                col.name == field_name for col in rel.local_columns
-            ):
-                related_model = rel.mapper.class_
-                break
+    conditions = build_filters(model, filters)
 
-        if not related_model:
-            raise ValueError(
-                f"Field '{field_name}' is not a foreign key in {model.__name__}"
-            )
+    if conditions:
+        query = query.filter(*conditions)
 
-        # Ensure the requested column exists in the related model
-        if not hasattr(related_model, foreign_table_field_name):
-            raise ValueError(
-                f"Column '{foreign_table_field_name}' does not exist in {related_model.__name__}"
-            )
+    return [x[0] for x in query.all()]
 
-        # Create an alias for the related table
-        related_alias = aliased(related_model)
 
-        # Query both the foreign key field from model and the requested field from the foreign table
-        # Query with valid == True filters on both sides
-        query_results = (
-            db.session.query(
-                foreign_key_column, getattr(related_alias, foreign_table_field_name)
-            )
-            .join(related_alias, foreign_key_column == related_alias.id)
-            .filter(model.valid == True, related_alias.valid == True)
-            .all()
+def fetch_available_ids(
+    source_model,
+    source_field,
+    used_model,
+    used_field,
+    source_filters=None,
+    used_filters=None,
+):
+    """
+    Returns source_model primary keys whose IDs are NOT already used
+    in used_model.
+
+    Example:
+        fetch_available_ids(
+            SensorTable,
+            "id",
+            KaptonGluingTable,
+            "sensor_id",
+            source_filters={"valid": True},
+            used_filters={"valid": True},
         )
 
-        result_list = [tuple(record) for record in query_results]
+    Returns:
+        [1, 2, 5, 8]
+    """
 
-        if sort:
-            result_list = sort_by_alphabetical_order(result_list)
-        return [("", "---")] + result_list
+    # -----------------------------
+    # Validate fields
+    # -----------------------------
 
-    except AttributeError as e:
-        raise ValueError(f"Error accessing attributes: {e}")
+    if not hasattr(source_model, source_field):
+        raise ValueError(
+            f"{source_field} not found in {source_model.__name__}"
+        )
 
+    if not hasattr(used_model, used_field):
+        raise ValueError(
+            f"{used_field} not found in {used_model.__name__}"
+        )
 
-def get_field_array_with_foreign_id(model, field_name, foreign_table_field_name):
-    field_values = get_field_values_with_foreign_id(
-        model, field_name, foreign_table_field_name
+    source_column = getattr(source_model, source_field)
+    used_column = getattr(used_model, used_field)
+
+    # -----------------------------
+    # Source query
+    # -----------------------------
+
+    source_query = db.session.query(source_column)
+
+    source_conditions = build_filters(
+        source_model,
+        source_filters,
     )
-    return [y for _, y in field_values[1:]]
 
+    if source_conditions:
+        source_query = source_query.filter(*source_conditions)
 
-def get_field_array_with_foreign_id_filter_disassemble(model, field_name, foreign_table_field_name):
-    field_values = get_field_values_with_foreign_id_filter_disassemble(
-        model, field_name, foreign_table_field_name
+    source_ids = {
+        row[0]
+        for row in source_query.all()
+    }
+
+    # -----------------------------
+    # Used query
+    # -----------------------------
+
+    used_query = db.session.query(used_column)
+
+    used_conditions = build_filters(
+        used_model,
+        used_filters,
     )
-    return [y for _, y in field_values[1:]]
 
-def get_field_array(model, field_name):
-    field_values = get_field_values_with_id(model, field_name)
-    return [y for _, y in field_values[1:]]
+    if used_conditions:
+        used_query = used_query.filter(*used_conditions)
+
+    used_ids = {
+        row[0]
+        for row in used_query.all()
+    }
+
+    # -----------------------------
+    # Available IDs
+    # -----------------------------
+
+    return list(source_ids - used_ids)
+
+
+# =========================================================
+# FOREIGN KEY HELPERS
+# =========================================================
+
+def get_related_model(model, foreign_key_field):
+
+    mapper = inspect(model)
+
+    for rel in mapper.relationships:
+        if any(col.name == foreign_key_field for col in rel.local_columns):
+            return rel.mapper.class_
+
+    raise ValueError(
+        f"{foreign_key_field} is not a valid FK in {model.__name__}"
+    )
+
+
+def fetch_foreign_key_tuples(
+    model,
+    foreign_key_field,
+    related_field,
+    filters=None,
+    related_filters=None,
+    sort=True,
+    include_empty=True,
+):
+
+    related_model = get_related_model(
+        model,
+        foreign_key_field,
+    )
+
+    related_alias = aliased(related_model)
+
+    foreign_column = getattr(model, foreign_key_field)
+
+    if not hasattr(related_alias, related_field):
+        raise ValueError(
+            f"{related_field} not found in related model"
+        )
+
+    query = (
+        db.session.query(
+            foreign_column,
+            getattr(related_alias, related_field),
+        )
+        .join(
+            related_alias,
+            foreign_column == related_alias.id
+        )
+    )
+
+    main_filters = build_filters(model, filters)
+    related_filter_conditions = build_filters(
+        related_alias,
+        related_filters,
+    )
+
+    if main_filters:
+        query = query.filter(*main_filters)
+
+    if related_filter_conditions:
+        query = query.filter(*related_filter_conditions)
+
+    results = [tuple(row) for row in query.all()]
+
+    if sort:
+        results = sort_alphabetically(results)
+
+    if include_empty:
+        return DEFAULT_EMPTY_OPTION + results
+
+    return results
 
 
 def get_table_data_dict_with_parent(model, session):
@@ -266,12 +368,9 @@ def get_table_data_dict_with_parent(model, session):
     return result
 
 
-def get_field_values_by_given_ids(model, list_pks, field_name, sort=True):
-    records = [
-        (row.id, getattr(row, field_name))
-        for row in model.query.filter(model.id.in_(list_pks), model.valid == True).all()
-    ]
+# =========================================================
+# ARRAY HELPERS
+# =========================================================
 
-    if sort:
-        records = sort_by_alphabetical_order(records)
-    return [("", "")] + records
+def tuples_to_array(tuple_list):
+    return [x[1] for x in tuple_list[1:]]
