@@ -3290,8 +3290,8 @@ def module_pipeline():
         "Module Encapsulation",
         "WBEH",
         "Full Test",
-        "Burnin Test",
         "Module Final",
+        "Burnin Test",
     ]
     data = {}
     module_vtrx_map = {}
