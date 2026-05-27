@@ -55,14 +55,12 @@
               <p><strong>Skeleton Name:</strong> {{ test.skeleton_id }}</p>
               <p><strong>Top Sensor: <a href="{{ url_for('sensor_summary', sensor_name=test.top_sensor_name) }}">
                   {{ test.top_sensor_name }}
-                </a></strong>
+                </a></strong>, {{ test.top_sensor_orientation }}
               </p>
               <p><strong>Bottom Sensor: <a href="{{ url_for('sensor_summary', sensor_name=test.bottom_sensor_name) }}">
                   {{ test.bottom_sensor_name }}
-                </a></strong>
+                </a></strong>, {{ test.bottom_sensor_orientation }}
               </p>
-              <p><strong>Sensor Position:</strong> {{ test.sensor_position }}</p>
-              <p><strong>Sensor Orientation:</strong> {{ test.sensor_orientation }}</p>
               <p><strong>Module Carrier :</strong> {{ test.module_carrier_name }}</p>
               <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
               <p><strong>Comment:</strong>
