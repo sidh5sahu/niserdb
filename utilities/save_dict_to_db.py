@@ -627,8 +627,8 @@ def save_sensor_gluing(data_dict):
         top_sensor_id=int(data_dict.get("top_sensor_id")),  # Convert to int
         main_bridge_L_id=int(data_dict.get("main_bridge_L_id")),  # Convert to int
         main_bridge_R_id=int(data_dict.get("main_bridge_R_id")),  # Convert to int
-        stump_bridge_seh_id=int(data_dict.get("stump_bridge_seh_id")),  # Convert to int
-        stump_bridge_gb_id=int(data_dict.get("stump_bridge_gb_id")),  # Convert to int
+        stump_bridge_seh_id=int(data_dict.get("stump_bridge_seh_id"),),  # Convert to int
+        stump_bridge_gb_id=int(data_dict.get("stump_bridge_gb_id") or 0),  # Convert to int
         jig_id=int(data_dict.get("jig_id")),  # Convert to int
         module_carrier_id=int(data_dict.get("module_carrier_id")),  # Convert to int
         station_id=int(data_dict.get("station_id")),  # Convert to int

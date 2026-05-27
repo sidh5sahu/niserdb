@@ -255,11 +255,12 @@ def get_dict_iv_form(form):
     return data_dict
 
 
-def get_dict_sensor_gluing_form(form):
+def get_dict_sensor_gluing_form(form, exsiting_modules=[]):
     module_id = form.module_id.data
 
     is_valid_module_id = bool(re.match(r"^2S_18_[56]_NIS-1\d{4}$", module_id))
     cooling_point_in_module_name = module_id.split("_")[2]
+
     if not is_valid_module_id:
         form.module_id.errors.append(
             f"Invalid id format. It should be of type 2S_18_C_NIS-1XXXX. While currently id is {module_id}. C is 5 or 6"
@@ -298,6 +299,10 @@ def get_dict_sensor_gluing_form(form):
                 "Stump bridge gb id should not be empty when cooling point is 6."
             )
             return None
+
+    if module_id in exsiting_modules:
+        form.module_id.errors.append("This module id already exists.")
+        return None
 
     filenames_cs = save_multi_files(
         form.multi_file.data, sub_directory="sensor_gluing_resources"
