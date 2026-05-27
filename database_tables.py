@@ -449,7 +449,6 @@ class ModuleCarrierTable(db.Model):
         "MaterialReceivingCommonTable", back_populates="module_carrier"
     )
     # -------------------- Child Tables --------------------------------
-    hybrid_gluing = relationship("HybridGluingTable", back_populates="module_carrier")
     sensor_gluing = relationship("SensorGluingTable", back_populates="module_carrier")
 
 
@@ -1700,11 +1699,6 @@ class HybridGluingTable(db.Model):
 
     jig_id: Mapped[int] = mapped_column(ForeignKey("JigTable.id"), nullable=False)
     jig = relationship("JigTable", back_populates="hybrid_gluing")
-
-    module_carrier_id: Mapped[int] = mapped_column(
-        ForeignKey("ModuleCarrierTable.id"), nullable=True
-    )
-    module_carrier = relationship("ModuleCarrierTable", back_populates="hybrid_gluing")
 
     station_id: Mapped[int] = mapped_column(
         ForeignKey("StationTable.id"), nullable=False
