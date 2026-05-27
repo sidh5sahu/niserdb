@@ -329,6 +329,15 @@
 </body>
 </html>
 
+<!-- tiny hidden template that will be cloned for each upload -->
+<template id="upload-progress-template">
+    <div class="upload-progress-wrapper" style="margin-top:1rem;">
+        <label>Uploading files:</label>
+        <progress value="0" max="100" style="width:100%;"></progress>
+        <span class="pct">0%</span>
+    </div>
+</template>
+
 <script>
     // We get the initial value from Flask/Jinja2
     let remainingSeconds = {{ session_remaining }};
@@ -376,15 +385,6 @@
     updateTimer();
     setInterval(updateTimer, 1000);
 </script>
-
-<!-- tiny hidden template that will be cloned for each upload -->
-<template id="upload-progress-template">
-    <div class="upload-progress-wrapper" style="margin-top:1rem;">
-        <label>Uploading files:</label>
-        <progress value="0" max="100" style="width:100%;"></progress>
-        <span class="pct">0%</span>
-    </div>
-</template>
 
 <script>
 // after DOM is ready
@@ -434,13 +434,58 @@ document.addEventListener('DOMContentLoaded', function () {
             xhr.onload = function () {
                 // 5a – success (status 200‑299)
                 if (xhr.status >= 200 && xhr.status < 300) {
-                    // Most Flask views redirect after a successful POST.
-                    // XHR follows redirects automatically, so we can just go to the final URL.
-                    window.location = xhr.responseURL;
+
+                    // CHECK: Did the server return HTML?
+                    // If it returned HTML, it means either:
+                    // 1. Validation failed and the form was re-rendered with errors.
+                    // 2. The server redirected, and XHR followed it, returning the new page's HTML.
+
+                    // We check the Content-Type header or simply try to parse the response as HTML.
+                    // If the response contains HTML tags, we should NOT just reload via window.location.
+                    // Instead, we should replace the current page content or perform a standard navigation
+                    // ONLY if it's a redirect.
+
+                    // Simplest robust fix: If the response is HTML, perform a standard browser navigation.
+                    // This preserves the session/flash context better than a forced location change from XHR
+                    // if the server intended a redirect.
+
+                    const contentType = xhr.getResponseHeader('Content-Type');
+
+                    // If the response is HTML, it's likely a redirect or a re-render.
+                    // We should let the browser handle the navigation normally to preserve Flash messages.
+                    if (contentType && contentType.includes('text/html')) {
+                         // If the responseURL is different from the current URL, it's a redirect.
+                         if (xhr.responseURL !== window.location.href) {
+                             window.location.href = xhr.responseURL;
+                         } else {
+                             // It's the same URL. This means the form was re-rendered (e.g., validation error).
+                             // We must inject the new HTML into the body so the user sees the errors.
+                             // We replace the innerHTML of the main content area.
+
+                             // Find the main content container (based on your base template structure)
+                             const mainContent = document.querySelector('.main-content');
+                             if (mainContent) {
+                                 // Parse the new HTML
+                                 const parser = new DOMParser();
+                                 const newDoc = parser.parseFromString(xhr.responseText, 'text/html');
+
+                                 // Extract the new content from the template
+                                 const newContent = newDoc.querySelector('.main-content');
+                                 if (newContent) {
+                                     mainContent.innerHTML = newContent.innerHTML;
+                                 }
+                             }
+                         }
+                    } else {
+                        // It's not HTML (e.g., JSON), so treat as pure success/error
+                        alert('Upload failed or unexpected response type');
+                    }
+
                 } else {
                     // Show a nice error message (you can replace with a toast, modal, etc.)
                     alert('Upload failed (status ' + xhr.status + ')');
                 }
+
                 // Clean up the progress bar UI
                 progressWrapper.remove();
             };
