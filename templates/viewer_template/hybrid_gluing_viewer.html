@@ -3,138 +3,140 @@
 {% block content %}
 <!DOCTYPE html>
 <html lang="en">
-<script>
-window.dependencyStatus = {
-  "Noise Test GIPHT": {
-    {% for hg in hybrid_gluing %}
-      "{{ hg.module_id }}": "{{ 'true' if hg.noise_test_invalidated else 'false' }}"{% if not loop.last %},{% endif %}
-    {% endfor %}
-  }
-};
-window.skeletonToModuleMap = {};
-</script>
+  <script>
+    window.dependencyStatus = {
+      "Noise Test GIPHT": {
+        {% for hg in hybrid_gluing %}
+        "{{ hg.module_id }}": "{{ 'true' if hg.noise_test_invalidated else 'false' }}"{% if not loop.last %},{% endif %}
+        {% endfor %}
+      }
+    };
+    window.skeletonToModuleMap = {};
+  </script>
 
-<script src="{{ url_for('static', filename='js/dependency_checker.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/dependency_checker.js') }}"></script>
 
-<head>
-  <meta charset="UTF-8">
-  <title>Hybrid Gluing Information</title>
-  {% include "common_styles.html" %}
-  {% import "common_styles.html" as file_utils %}
-</head>
-<body>
+  <head>
+    <meta charset="UTF-8">
+    <title>Hybrid Gluing Information</title>
+    {% include "common_styles.html" %}
+    {% import "common_styles.html" as file_utils %}
+  </head>
+  <body>
 
-  <div class="container">
+    <div class="container">
       <nav aria-label="breadcrumb">
-          <ol class="breadcrumb">
-              <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
-              <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
-              <li class="breadcrumb-item active" aria-current="page">Hybrid Gluing Information</li>
-          </ol>
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+          <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
+          <li class="breadcrumb-item active" aria-current="page">Hybrid Gluing Information</li>
+        </ol>
       </nav>
       <div class="container content-container">
-      <h2 class="custom-heading">Hybrid Gluing Information</h2>
+        <h2 class="custom-heading">Hybrid Gluing Information</h2>
 
-      {% if hybrid_gluing %}
-          {{ file_utils.render_pagination(pagination) }}
-          <div class="tile-container">
-              {% for test in hybrid_gluing %}
-              <div class="tile">
-                  <!-- Left Side Content -->
-                  <div class="tile-content">
-                    <h4>
-                        Module ID:
-                        <a href="{{ url_for('module_summary', module_id=test.module_id) }}">
-                            {{ test.module_id }}
-                        </a>
-                    </h4>
+        {% if hybrid_gluing %}
+        {{ file_utils.render_pagination(pagination) }}
+        <div class="tile-container">
+          {% for test in hybrid_gluing %}
+          <div class="tile">
+            <!-- Left Side Content -->
+            <div class="tile-content">
+              <h4>
+                Module ID:
+                <a href="{{ url_for('module_summary', module_id=test.module_id) }}">
+                  {{ test.module_id }}
+                </a>
+              </h4>
 
-                      <p><strong>Glue Prepared At:</strong> {{ test.glue_prepared_at }}</p>
-                      <p><strong>Glue Part A Batch:</strong> {{ test.glue_part_A_batch }}</p>
-                      <p><strong>Glue Part B Batch:</strong> {{ test.glue_part_B_batch }}</p>
-                      <p><strong>Skeleton Name:</strong> {{ test.skeleton_id }}</p>
-                      <p><strong>Sensor Gluing ID:</strong> {{ test.module_id }}</p>
-                      <p><strong>Top Sensor: <a href="{{ url_for('sensor_summary', sensor_name=test.top_sensor_name) }}">
-                          {{ test.top_sensor_name }}
-                      </a></strong></p>
-                      <p><strong>Bottom Sensor: <a href="{{ url_for('sensor_summary', sensor_name=test.bottom_sensor_name) }}">
-                          {{ test.bottom_sensor_name }}
-                      </a></strong></p>
-	                  <p><strong>Sensor Position:</strong> {{ test.sensor_position }}</p>
-                      <p><strong>Sensor Orientation:</strong> {{ test.sensor_orientation }}</p>
-		              <p><strong>Module Carrier :</strong> {{ test.module_carrier_name }}</p>
-                      <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
-                      <p><strong>Comment:</strong>
-                        <span class="{% if not test.test_comment %}text-light-gray{% endif %}">
-                            {{ test.test_comment if test.test_comment else "No Comment" }}
-                        </span>
-                      </p>
-                  </div>
+              <p><strong>Glue Prepared At:</strong> {{ test.glue_prepared_at }}</p>
+              <p><strong>Glue Part A Batch:</strong> {{ test.glue_part_A_batch }}</p>
+              <p><strong>Glue Part B Batch:</strong> {{ test.glue_part_B_batch }}</p>
+              <p><strong>Skeleton Name:</strong> {{ test.skeleton_id }}</p>
+              <p><strong>Sensor Gluing ID:</strong> {{ test.module_id }}</p>
+              <p><strong>Top Sensor: <a href="{{ url_for('sensor_summary', sensor_name=test.top_sensor_name) }}">
+                  {{ test.top_sensor_name }}
+                </a></strong>
+              </p>
+              <p><strong>Bottom Sensor: <a href="{{ url_for('sensor_summary', sensor_name=test.bottom_sensor_name) }}">
+                  {{ test.bottom_sensor_name }}
+                </a></strong>
+              </p>
+              <p><strong>Sensor Position:</strong> {{ test.sensor_position }}</p>
+              <p><strong>Sensor Orientation:</strong> {{ test.sensor_orientation }}</p>
+              <p><strong>Module Carrier :</strong> {{ test.module_carrier_name }}</p>
+              <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
+              <p><strong>Comment:</strong>
+              <span class="{% if not test.test_comment %}text-light-gray{% endif %}">
+                {{ test.test_comment if test.test_comment else "No Comment" }}
+              </span>
+              </p>
+            </div>
 
-                  <!-- Middle Content -->
-                  <div class="tile-content">
-                        <p><strong>Jig Name:</strong> {{ test.name }}</p>
-                        <p><strong>FEH Left:</strong> {{ test.feh_left_name }}</p>
-                        <p><strong>FEH Right:</strong> {{ test.feh_right_name }}</p>
-                        <p><strong>SEH:</strong> {{ test.seh_name }}</p>
-                        <p><strong>VTRX:</strong> {{ test.vtrx_name }}</p>
-                        <p><strong>Ground Balancer:</strong> {{ test.ground_balancer_name }}</p>
-                        <p><strong>User Name:</strong> {{ test.username }}</p>
-                        <p><strong>Station Name:</strong> {{ test.station_name }}</p>
-                        <p><strong>Working Date:</strong> {{ test.working_datetime }}</p>
-                        <p><strong>ID:</strong> {{ test.test_id}} </p>
-                        {{ file_utils.render_files(test.all_files) }}
-                  </div>
+            <!-- Middle Content -->
+            <div class="tile-content">
+              <p><strong>Jig Name:</strong> {{ test.name }}</p>
+              <p><strong>FEH Left:</strong> {{ test.feh_left_name }}</p>
+              <p><strong>FEH Right:</strong> {{ test.feh_right_name }}</p>
+              <p><strong>SEH:</strong> {{ test.seh_name }}</p>
+              <p><strong>VTRX:</strong> {{ test.vtrx_name }}</p>
+              <p><strong>Ground Balancer:</strong> {{ test.ground_balancer_name }}</p>
+              <p><strong>User Name:</strong> {{ test.username }}</p>
+              <p><strong>Station Name:</strong> {{ test.station_name }}</p>
+              <p><strong>Working Date:</strong> {{ test.working_datetime }}</p>
+              <p><strong>ID:</strong> {{ test.test_id}} </p>
+              {{ file_utils.render_files(test.all_files) }}
+            </div>
 
-                <!-- Right side content -->
-                <div class="tile-content">
-                    <div class="button-column d-grid gap-2">
-                        <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=test.test_id) }}"
-                           class="btn btn-primary w-100">
-                            Update
-                        </a>
+            <!-- Right side content -->
+            <div class="tile-content">
+              <div class="button-column d-grid gap-2">
+                <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=test.test_id) }}"
+                   class="btn btn-primary w-100">
+                  Update
+                </a>
 
-                        <form method="POST"
-                              class="invalidate-form"
-                              data-module-id="{{ test.module_id }}"
-                              action="{{ url_for('invalidate_entry', workflow_name=workflow_name, entry_id=test.test_id) }}"
-                              onsubmit="return confirm('Are you sure you want to invalidate entry ID {{ test.test_id }}?');">
-                            <button type="submit" class="btn btn-danger w-100">Invalidate</button>
-                        </form>
-                        <!-- if test.dca_upload_flag is false, show the upload button, else show inactive button -->
-                        {% if test.dca_upload_flag %}
-                        <button type="button" class="btn btn-secondary w-100" disabled>
-                            <i class="bi bi-cloud-upload"></i> DCA
-                        </button>
-                        {% else %}
-                        <a href="{{ url_for('preview_hybrid_gluing',
-                           entry_id=test.test_id,
-                           module_id=test.module_id,
-                           feh_right=test.feh_right_name,
-                           feh_left=test.feh_left_name,
-                           seh=test.seh_name,
-                           vtrx=test.vtrx_name) }}"
-                           class="btn btn-info">
-                            <i class="bi bi-cloud-upload"></i> DCA
-                        </a>
-                        {% endif %}
+                <form method="POST"
+                      class="invalidate-form"
+                      data-module-id="{{ test.module_id }}"
+                      action="{{ url_for('invalidate_entry', workflow_name=workflow_name, entry_id=test.test_id) }}"
+                      onsubmit="return confirm('Are you sure you want to invalidate entry ID {{ test.test_id }}?');">
+                  <button type="submit" class="btn btn-danger w-100">Invalidate</button>
+                </form>
+                <!-- if test.dca_upload_flag is false, show the upload button, else show inactive button -->
+                {% if test.dca_upload_flag %}
+                <button type="button" class="btn btn-secondary w-100" disabled>
+                  <i class="bi bi-cloud-upload"></i> DCA
+                </button>
+                {% else %}
+                <a href="{{ url_for('preview_hybrid_gluing',
+                             entry_id=test.test_id,
+                             module_id=test.module_id,
+                             feh_right=test.feh_right_name,
+                             feh_left=test.feh_left_name,
+                             seh=test.seh_name,
+                             vtrx=test.vtrx_name) }}"
+                   class="btn btn-info">
+                  <i class="bi bi-cloud-upload"></i> DCA
+                </a>
+                {% endif %}
 
-                        {% if test.dca_logfiles %}
-                        <strong>DCA logs</strong>
-                          {{ file_utils.render_files(test.dca_logfiles) }}
-                        {% endif %}
-                    </div>
-                </div>
+                {% if test.dca_logfiles %}
+                <strong>DCA logs</strong>
+                {{ file_utils.render_files(test.dca_logfiles) }}
+                {% endif %}
               </div>
-              {% endfor %}
+            </div>
           </div>
-            {{ file_utils.render_pagination(pagination) }}
-          {{ file_utils.render_pagination(pagination) }}
-      {% else %}
-          <p>⚠️ No Hybrid Gluing records found.</p>
-      {% endif %}
+          {% endfor %}
+        </div>
+        {{ file_utils.render_pagination(pagination) }}
+        {{ file_utils.render_pagination(pagination) }}
+        {% else %}
+        <p>⚠️ No Hybrid Gluing records found.</p>
+        {% endif %}
       </div>
-  </div>
-</body>
+    </div>
+  </body>
 </html>
 {% endblock %}
