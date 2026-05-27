@@ -40,10 +40,15 @@ def upgrade():
 
     # Optional: Print mismatches for debugging
     if mismatches:
-        print("All MCID = 0 in SensorGluingTable will be replaced by HybridGluingTable.module_carrier_id.")
+        print("All module_carrier_id with  0 or None in SensorGluingTable will be replaced by HybridGluingTable.module_carrier_id.")
         print(f"Found {len(mismatches)} potential mismatches to resolve:")
         for i, mismatch in enumerate(mismatches):
-            print(f"{i}: Hybrid ID {mismatch[0]}, Hybrid MCID {mismatch[1]}, Sensor MCID {mismatch[2]}")
+            if mismatch[2] == 0:
+                pass
+            elif mismatch[2] is None:
+                pass
+            else:
+                print(f"{i}: Hybrid ID {mismatch[0]}, Hybrid MCID {mismatch[1]}, Sensor MCID {mismatch[2]}")
 
     # Only raise error if there are actual conflicts (Hybrid != Sensor and Sensor is not empty)
     # If Sensor is NULL or 0, we will fix it in the next step, so we don't abort.
