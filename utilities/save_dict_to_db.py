@@ -795,21 +795,12 @@ def save_hybrid_gluing_data(data_dict):
     date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
     user_id = get_current_user_id()
 
-    module_carrier_ids = fetch_array(
-        SensorGluingTable,
-        "module_carrier_id",
-        filters={
-            "id": data_dict.get("sensor_gluing_id"),
-        }
-    )
-
     hybrid_gluing_record = HybridGluingTable(
         files=data_dict.get("files", None),
         comment=data_dict.get("comment", ""),
         module_id=data_dict.get("module_id"),  # If module_id should be module_id
         sensor_gluing_id=data_dict.get("sensor_gluing_id"),
         skeleton_id=data_dict.get("skeleton_id"),
-        module_carrier_id=module_carrier_ids[0],
         glue_part_A_id=int(data_dict.get("part_A_batch_no", 0)),  # Convert to int
         glue_part_B_id=int(data_dict.get("part_B_batch_no", 0)),  # Convert to int
         glue_prepared_at=data_dict.get("glue_prepared_at"),

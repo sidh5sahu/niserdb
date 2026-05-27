@@ -1001,7 +1001,7 @@ def get_hybrid_gluing():
             hg.id AS test_id, hg.module_id, strftime('%Y-%m-%d %H:%M', hg.glue_prepared_at) AS glue_prepared_at, hg.files AS test_files,
             hg.comment AS test_comment, hg.user_id, hg.date_time_id, hg.valid,
             hg.temp_humi_dew_id AS test_temp_humi_dew_id, hg.glue_part_A_id, hg.glue_part_B_id,
-            hg.sensor_gluing_id, hg.skeleton_id, hg.jig_id, hg.station_id, s.sensor_position, s.sensor_orientation, hg.module_carrier_id,
+            hg.sensor_gluing_id, hg.skeleton_id, hg.jig_id, hg.station_id, s.sensor_position, s.sensor_orientation, sg.module_carrier_id,
             hg.dca_upload_flag, hg.dca_logfiles,
 
             st.station_name, u.username, th.temperature, th.dew_point, th.humidity,
@@ -1036,7 +1036,7 @@ def get_hybrid_gluing():
             LEFT JOIN VTRXTable vtrx ON sk.vtrx_id = vtrx.id
             LEFT JOIN GroundBalancerTable groundb ON sk.ground_balancer_id = groundb.id
             LEFT JOIN JigTable j ON hg.jig_id = j.id
-            LEFT JOIN ModuleCarrierTable mc ON hg.module_carrier_id = mc.id
+            LEFT JOIN ModuleCarrierTable mc ON sg.module_carrier_id = mc.id
             LEFT JOIN GlueTable gA ON hg.glue_part_A_id = gA.id
             LEFT JOIN GlueTable gB ON hg.glue_part_B_id = gB.id
             LEFT JOIN TempHumiDewTable th ON hg.temp_humi_dew_id = th.id
