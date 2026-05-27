@@ -1001,8 +1001,10 @@ def get_hybrid_gluing():
             hg.id AS test_id, hg.module_id, strftime('%Y-%m-%d %H:%M', hg.glue_prepared_at) AS glue_prepared_at, hg.files AS test_files,
             hg.comment AS test_comment, hg.user_id, hg.date_time_id, hg.valid,
             hg.temp_humi_dew_id AS test_temp_humi_dew_id, hg.glue_part_A_id, hg.glue_part_B_id,
-            hg.sensor_gluing_id, hg.skeleton_id, hg.jig_id, hg.station_id, s.sensor_position, s.sensor_orientation, sg.module_carrier_id,
+            hg.sensor_gluing_id, hg.skeleton_id, hg.jig_id, hg.station_id, sg.module_carrier_id,
             hg.dca_upload_flag, hg.dca_logfiles,
+
+            top_sensor.sensor_position AS top_sensor_position, top_sensor.sensor_orientation AS top_sensor_orientation,bottom_sensor.sensor_position AS bottom_sensor_position, bottom_sensor.sensor_orientation AS bottom_sensor_orientation,
 
             st.station_name, u.username, th.temperature, th.dew_point, th.humidity,
             sk.skeleton_id,sk.vtrx_id AS sk_vtrx_id,sk.carrier_id,sk.bending_tool_seh_id,sk.bending_tool_gb_id,sk.ground_balancer_id AS sk_ground_balancer_id,sk.feh_R_id AS sk_feh_r_id,sk.feh_L_id AS sk_feh_l_id,sk.seh_id AS sk_seh_id,j.name, sg.module_id,
