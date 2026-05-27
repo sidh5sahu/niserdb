@@ -85,6 +85,21 @@
         <span class="dca-color-swatch dca-flag-false"></span>
         <span>DCA upload pending / not recorded</span>
       </div>
+	  
+	  <label class= "form-check-label">
+	    <input type= "checkbox" class= "form-check-input me-2" id= "show-module-final" checked>
+		Module final complete
+	  </label>
+	  
+	  <label class= "form-check-label">
+	    <input type= "checkbox" class= "form-check-input me-2" id= "show-without-module-final" checked>
+	    Module final incomplete
+	  </label>
+	  <label class= "form-check-label">
+	    <input type= "checkbox" class= "form-check-input me-2" id= "show-module-encap-ongoing">
+		Module encap ongoing
+	  </label>
+	  
     </div>
 
     <div class="table-responsive mt-4" style="max-height: 900px; overflow-y: auto;">
@@ -283,5 +298,81 @@
     </div>
   </div>
 </main>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const showWithModuleFinal =
+        document.getElementById("show-module-final");
+
+    const showWithoutModuleFinal =
+        document.getElementById("show-without-module-final");
+
+    const showWithEncapOngoing =
+        document.getElementById("show-module-encap-ongoing");
+
+    const rows =
+        document.querySelectorAll("tbody tr");
+
+    function applyFilter() {
+
+        rows.forEach(function (row) {
+
+            const hasFinal =
+                row.children[14].textContent.trim() !== "—";
+
+            const readyDone =
+                row.children[10].textContent.trim() !== "—";
+
+            const encapLines =
+                row.children[11]
+                    .innerHTML
+                    .split("<br>")
+                    .filter(function (line) {
+                        return line.trim() !== "";
+                    })
+                    .length;
+
+            const moduleVisible =
+                (hasFinal &&
+                    showWithModuleFinal.checked) ||
+
+                (!hasFinal &&
+                    showWithoutModuleFinal.checked);
+
+            const encapVisible =
+                showWithEncapOngoing.checked
+                    ? (
+                        readyDone &&
+                        encapLines <= 1
+                      )
+                    : true;
+
+            row.style.display =
+                moduleVisible &&
+                encapVisible
+                    ? ""
+                    : "none";
+        });
+    }
+
+    showWithModuleFinal.addEventListener(
+        "change",
+        applyFilter
+    );
+
+    showWithoutModuleFinal.addEventListener(
+        "change",
+        applyFilter
+    );
+
+    showWithEncapOngoing.addEventListener(
+        "change",
+        applyFilter
+    );
+
+    applyFilter();
+});
+</script>
 
 {% endblock %}
