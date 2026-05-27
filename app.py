@@ -1566,7 +1566,7 @@ def add_data():
             StumpBridgeTable, "stump_bridge_id", filters={"valid": True, "used": False}
         )
         # also add null value in below choice
-        form.stump_bridge_gb_id.choices = [(0, None)] + fetch_tuples(
+        form.stump_bridge_gb_id.choices = fetch_tuples(
             StumpBridgeTable, "stump_bridge_id", filters={"valid": True, "used": False}
         )
         form.module_carrier_id.choices = fetch_tuples(
@@ -1581,7 +1581,10 @@ def add_data():
             "center_assembly",
         )
         if form.validate_on_submit():
-            dict_sensor_gluing_data = get_dict_sensor_gluing_form(form)
+            existing_modules = fetch_array(
+                SensorGluingTable, "module_id", filters={"valid": True}
+            )
+            dict_sensor_gluing_data = get_dict_sensor_gluing_form(form, existing_modules)
 
             if dict_sensor_gluing_data:  # i.e dict_sensor_gluing_data is not empty
                 # print(dict_sensor_gluing_data)

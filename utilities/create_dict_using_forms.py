@@ -255,10 +255,12 @@ def get_dict_iv_form(form):
     return data_dict
 
 
-def get_dict_sensor_gluing_form(form):
+def get_dict_sensor_gluing_form(form, exsiting_modules=[]):
     module_id = form.module_id.data
 
     is_valid_module_id = bool(re.match(r"^2S_18_[56]_NIS-1\d{4}$", module_id))
+    cooling_point_in_module_name = module_id.split("_")[2]
+
     if not is_valid_module_id:
         form.module_id.errors.append(
             f"Invalid id format. It should be of type 2S_18_C_NIS-1XXXX. While currently id is {module_id}. C is 5 or 6"
@@ -271,10 +273,35 @@ def get_dict_sensor_gluing_form(form):
         )
         return None
 
-    if form.stump_bridge_seh_id.data == form.stump_bridge_gb_id.data:
-        form.stump_bridge_seh_id.errors.append(
-            "Stump bridge SEH and GB ids should be different."
+    if form.cooling_point.data != cooling_point_in_module_name:
+        form.module_id.errors.append(
+            f"Cooling point in module name should be same as cooling point entry below."
         )
+        form.cooling_point.errors.append(
+            "Cooling point should be same as cooling point in module name."
+        )
+        return None
+
+    if form.cooling_point.data == '5':
+        if form.stump_bridge_gb_id.data:
+            form.stump_bridge_gb_id.errors.append(
+                "Stump bridge gb id should be empty when cooling point is 5."
+            )
+            return None
+
+    if form.cooling_point.data == '6':
+        if not form.stump_bridge_gb_id.data:
+            form.stump_bridge_gb_id.errors.append(
+                "Stump bridge gb id should not be empty when cooling point is 6."
+            )
+        elif form.stump_bridge_gb_id.data == '0':
+            form.stump_bridge_gb_id.errors.append(
+                "Stump bridge gb id should not be empty when cooling point is 6."
+            )
+            return None
+
+    if module_id in exsiting_modules:
+        form.module_id.errors.append("This module id already exists.")
         return None
 
     filenames_cs = save_multi_files(
