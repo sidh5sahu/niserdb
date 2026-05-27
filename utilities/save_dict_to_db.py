@@ -333,7 +333,10 @@ def propagate_parent_lineage(model, parent_id, action="Attach", date_time_str=da
                 detach_dca_upload_flag = getattr(child_record, "detach_dca_upload_flag", None)
 
                 if action == "Attach":
-                    child_record.used = True
+                    if "stumpbridge" in child_record.__tablename__.lower():
+                        pass
+                    else:
+                        child_record.used = True
                     if detach_dca_upload_flag is not None: # can either to True or False
                         child_record.detach_dca_upload_flag = False
                 elif action == "Detach" or action == "Invalidate" or action == "Disassemble":
