@@ -63,13 +63,15 @@ def build_filters(model, filters: Optional[Dict] = None):
     conditions = []
 
     operator_map = {
-        "ne": lambda c, v: c != v,
+        # include NULL values for "ne", "not_in" operators
+        "ne": lambda c, v: (c != v) | (c.is_(None)),
+        "eq": lambda c, v: c == v,
         "in": lambda c, v: c.in_(v),
         "like": lambda c, v: c.like(v),
         "gte": lambda c, v: c >= v,
         "lte": lambda c, v: c <= v,
         "contains": lambda c, v: c.contains(v),
-        "not_in": lambda c, v: ~c.in_(v),
+        "not_in": lambda c, v: ~(c.in_(v)) | (c.is_(None)),
     }
 
     for key, value in filters.items():
@@ -84,10 +86,7 @@ def build_filters(model, filters: Optional[Dict] = None):
 
         column = getattr(model, field_name)
 
-        if operator == "eq":
-            conditions.append(column == value)
-
-        elif operator in operator_map:
+        if operator in operator_map:
             conditions.append(operator_map[operator](column, value))
 
     return conditions

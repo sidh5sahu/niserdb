@@ -1692,7 +1692,7 @@ def add_data():
         form.skeleton_id.choices = fetch_tuples(
             SkeletonTable,
             "skeleton_id",
-            filters={"id__in": skeleton_ids, "valid": True, "used": False, "status": None},
+            filters={"id__in": skeleton_ids, "valid": True, "status__not_in": ["Disassemble"]},
         )
         form.station_id.choices = filter_tuple_list(
             fetch_tuples(
