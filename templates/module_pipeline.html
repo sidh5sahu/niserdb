@@ -85,12 +85,12 @@
         <span class="dca-color-swatch dca-flag-false"></span>
         <span>DCA upload pending / not recorded</span>
       </div>
-	  
+
 	  <label class= "form-check-label">
 	    <input type= "checkbox" class= "form-check-input me-2" id= "show-module-final" checked>
 		Module final complete
 	  </label>
-	  
+
 	  <label class= "form-check-label">
 	    <input type= "checkbox" class= "form-check-input me-2" id= "show-without-module-final" checked>
 	    Module final incomplete
@@ -99,7 +99,16 @@
 	    <input type= "checkbox" class= "form-check-input me-2" id= "show-module-encap-ongoing">
 		Module encap ongoing
 	  </label>
-	  
+    <label class type= "form-check-label">
+      <input type= "checkbox" class= "form-check-input me-2" id= "show-burnin-complete">
+      Burnin complete
+    </label>
+
+    <label class type= "form-check-label">
+      <input type= "checkbox" class ="form-check-input me-2" id= "show-burnin-pending">
+      Burnin pending
+    </label>
+
     </div>
 
     <div class="table-responsive mt-4" style="max-height: 900px; overflow-y: auto;">
@@ -299,77 +308,66 @@
   </div>
 </main>
 
+
 <script>
 document.addEventListener("DOMContentLoaded", function () {
 
-    const showWithModuleFinal =
-        document.getElementById("show-module-final");
+    const showWithModuleFinal =document.getElementById("show-module-final");
 
-    const showWithoutModuleFinal =
-        document.getElementById("show-without-module-final");
+    const showWithoutModuleFinal =document.getElementById("show-without-module-final");
 
-    const showWithEncapOngoing =
-        document.getElementById("show-module-encap-ongoing");
+    const showWithEncapOngoing =document.getElementById("show-module-encap-ongoing");
 
-    const rows =
-        document.querySelectorAll("tbody tr");
+    const showWithBurninCompleted =document.getElementById("show-burnin-complete");
+
+    const showWithBurninPending =document.getElementById("show-burnin-pending");
+
+    showWithBurninCompleted.checked = true;
+    showWithBurninPending.checked = true;
+
+    const rows =document.querySelectorAll("tbody tr");
 
     function applyFilter() {
 
         rows.forEach(function (row) {
 
-            const hasFinal =
-                row.children[14].textContent.trim() !== "—";
+            const hasFinal =row.children[14].textContent.trim() !== "—";
 
-            const readyDone =
-                row.children[10].textContent.trim() !== "—";
+            const readyDone =row.children[10].textContent.trim() !== "—";
 
-            const encapLines =
-                row.children[11]
+            const encapLines =row.children[11]
                     .innerHTML
                     .split("<br>")
-                    .filter(function (line) {
-                        return line.trim() !== "";
-                    })
-                    .length;
+                    .filter(function (line) {return line.trim() !== "";}).length;
 
-            const moduleVisible =
-                (hasFinal &&
-                    showWithModuleFinal.checked) ||
+            const moduleVisible = (hasFinal && showWithModuleFinal.checked) ||(!hasFinal && showWithoutModuleFinal.checked);
 
-                (!hasFinal &&
-                    showWithoutModuleFinal.checked);
+            const encapVisible =showWithEncapOngoing.checked ? (readyDone &&encapLines <= 1): true;
 
-            const encapVisible =
-                showWithEncapOngoing.checked
-                    ? (
-                        readyDone &&
-                        encapLines <= 1
-                      )
-                    : true;
+            const burninCell =row.children[15].textContent.trim();
 
-            row.style.display =
-                moduleVisible &&
-                encapVisible
-                    ? ""
-                    : "none";
-        });
+            const hasStart =burninCell.includes("▶️");
+
+            const hasStop =burninCell.includes("⏹️") && !burninCell.includes("⏹️ , —");
+
+            const burninDone =hasStart && hasStop;
+
+            const burninPending =!burninDone;
+
+            const burninVisible =(burninDone && showWithBurninCompleted.checked) ||(burninPending && showWithBurninPending.checked);
+
+            row.style.display =(moduleVisible &&encapVisible && burninVisible)? "": "none";});
     }
 
-    showWithModuleFinal.addEventListener(
-        "change",
-        applyFilter
-    );
+    showWithModuleFinal.addEventListener("change",applyFilter);
 
-    showWithoutModuleFinal.addEventListener(
-        "change",
-        applyFilter
-    );
+    showWithoutModuleFinal.addEventListener("change",applyFilter);
 
-    showWithEncapOngoing.addEventListener(
-        "change",
-        applyFilter
-    );
+    showWithEncapOngoing.addEventListener("change",applyFilter);
+
+    showWithBurninCompleted.addEventListener("change",applyFilter);
+
+    showWithBurninPending.addEventListener("change",applyFilter);
 
     applyFilter();
 });
