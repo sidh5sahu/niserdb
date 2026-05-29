@@ -2253,3 +2253,29 @@ class BurninTestTable(db.Model):
         ForeignKey("StationTable.id"), nullable=False
     )
     station = relationship("StationTable", back_populates="burnin_test")
+
+
+class PotatoTable(db.Model):
+    __tablename__ = "PotatoTable"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    module_name: Mapped[str] = mapped_column(String, nullable=False)
+    working_datetime: Mapped[datetime.datetime] = mapped_column(
+        DateTime, nullable=False
+    )
+    temperature: Mapped[int] = mapped_column(Integer, nullable=False)
+    test_type: Mapped[str] = mapped_column(String, nullable=False)
+    ph2acf_version: Mapped[str] = mapped_column(String, nullable=False)
+    run_type: Mapped[str] = mapped_column(String, nullable=False)
+    analysis_version: Mapped[str] = mapped_column(String, nullable=False)
+    grader_version: Mapped[str] = mapped_column(String, nullable=False)
+    grade: Mapped[str] = mapped_column(String[1], nullable=False)
+    status: Mapped[str] = mapped_column(String, nullable=False)
+    valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    problem_type: Mapped[str] = mapped_column(String, nullable=True)
+    comment: Mapped[str] = mapped_column(String, nullable=True)
+    dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=True
+    )
+    workflow_table: Mapped[str] = mapped_column(String, nullable=True)
+    workflow_row: Mapped[int] = mapped_column(Integer, nullable=True)

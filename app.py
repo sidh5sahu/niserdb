@@ -109,6 +109,7 @@ from database_tables import (
     ModuleFinalTable,
     ModuleAdditionalCommentTable,
     BurninTestTable,
+    PotatoTable,
 )
 from utilities.viewer_tools import (
     DCA_LOGS_NEEDLE_METROLOGY,
@@ -234,6 +235,7 @@ workflow_model_map = {
 }
 
 TABLES = {
+    "PotatoTable": PotatoTable,
     "ModuleFinalTable": ModuleFinalTable,
     "KaptonGluingTable": KaptonGluingTable,
     "SensorHVTailBondingTable": SensorHVTailBondingTable,
