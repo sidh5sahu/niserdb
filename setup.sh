@@ -1,1 +1,10 @@
 source py4dbupload/bin/setup.sh
+export POTATODIR="/potatodata"
+export TEST_OUTPUT_FILES_DIR=${POTATODIR}/TestOutput
+export ANALYZER_FILES_DIR=${POTATODIR}/Analyzer
+export GRADER_FILES_DIR=${POTATODIR}/Grader
+export DROPBOX_FILES_DIR=${POTATODIR}/DropBox
+export NEED_REVIEW_FILES_DIR=${POTATODIR}/NeedReview
+export NOT_UPLOADING_ANALYZER_FILES_DIR=${POTATODIR}/NotUploading/Analyzer
+export NOT_UPLOADING_GRADER_FILES_DIR=${POTATODIR}/NotUploading/Grader
+export NOT_UPLOADING_DROPBOX_FILES_DIR=${POTATODIR}/NotUploading/DropBox
