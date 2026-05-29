@@ -2807,13 +2807,6 @@ def confirm_pull_test_upload():
 def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, date_time):
     user_id = get_current_user_id()
     current_datetime = datetime.datetime.now()
-    save_elog_to_db(
-        date_time_id=save_datetime_to_db(current_datetime),
-        user_id=user_id,
-        action="Marked DCA upload",
-        table_name=NoiseTestGiphtTable.__tablename__,
-        table_rows=entry_id,
-    )
 
     final_modules = tuples_to_array(fetch_tuples(ModuleFinalTable, "module_name"))
     if (
@@ -2824,7 +2817,7 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, dat
         sensor_gluing_tuple = fetch_tuples(
             SensorGluingTable,
             "module_id",
-            filters={"module_id": module_id},
+            filters={"module_id": module_id, valid: True},
         )[1:]
 
         if len(sensor_gluing_tuple) != 1:
@@ -2846,6 +2839,14 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, dat
             "comment": "",
         }
         save_module_final_data(module_final_dict)
+
+    save_elog_to_db(
+        date_time_id=save_datetime_to_db(current_datetime),
+        user_id=user_id,
+        action="Marked DCA upload",
+        table_name=NoiseTestGiphtTable.__tablename__,
+        table_rows=entry_id,
+    )
 
     update_record(NoiseTestGiphtTable, entry_id, "dca_upload_flag", True)
     flash(f"Marked DCA upload for module {module_id}", "success")
