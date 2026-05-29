@@ -2817,7 +2817,7 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, dat
         sensor_gluing_tuple = fetch_tuples(
             SensorGluingTable,
             "module_id",
-            filters={"module_id": module_id, valid: True},
+            filters={"module_id": module_id, "valid": True},
         )[1:]
 
         if len(sensor_gluing_tuple) != 1:
