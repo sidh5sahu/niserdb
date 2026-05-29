@@ -1535,7 +1535,7 @@ def add_data():
         )
         form.jig_id.choices = filter_tuple_list(
             fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
-            "nis_sgf",
+            "sgf",
         )
         form.top_sensor_id.choices = fetch_tuples(
             SensorTable,
@@ -1611,7 +1611,7 @@ def add_data():
         )
         form.jig_id.choices = filter_tuple_list(
             fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
-            "nis_nmf",
+            "nmf",
         )
         form.station_id.choices = filter_tuple_list(
             fetch_tuples(
@@ -1662,15 +1662,15 @@ def add_data():
 
         form.carrier_id.choices = filter_tuple_list(
             fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
-            "nis_skcf",
+            "skcf",
         )
         form.bending_tool_seh_id.choices = filter_tuple_list(
             fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
-            "nis_sehbt",
+            "sehbt",
         )
         form.bending_tool_gb_id.choices = filter_tuple_list(
             fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
-            "nis_gbbt",
+            "gbbt",
         )
         if form.validate_on_submit():
             skeleton_dict = get_skeleton_form_data(form)
@@ -1756,7 +1756,7 @@ def add_data():
         )
         form.jig_id.choices = filter_tuple_list(
             fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
-            "nis_hgf",
+            "hgf",
         )
         if form.validate_on_submit():
             hybrid_data_dict = get_hybrid_gluing_form_data(form)
@@ -1898,7 +1898,7 @@ def add_data():
         )
         form.jig_id.choices = filter_tuple_list(
             fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
-            "nis_enf",
+            "enf",
         )
         form.station_id.choices = filter_tuple_list(
             fetch_tuples(
