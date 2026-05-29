@@ -99,16 +99,19 @@
 	    <input type= "checkbox" class= "form-check-input me-2" id= "show-module-encap-ongoing">
 		Module encap ongoing
 	  </label>
-    <label class type= "form-check-label">
+    <label class = "form-check-label">
       <input type= "checkbox" class= "form-check-input me-2" id= "show-burnin-complete">
       Burnin complete
     </label>
 
-    <label class type= "form-check-label">
+    <label class= "form-check-label">
       <input type= "checkbox" class ="form-check-input me-2" id= "show-burnin-pending">
       Burnin pending
     </label>
-
+    <label class= "form-check-label">
+      <input type= "checkbox" class= "form-check-input me-2" id= "show-DCA-upload-pending-rows">
+      Rows with DCA upload pending
+    </label>
     </div>
 
     <div class="table-responsive mt-4" style="max-height: 900px; overflow-y: auto;">
@@ -322,10 +325,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const showWithBurninPending =document.getElementById("show-burnin-pending");
 
+    const showWithDcaUploadPending= document.getElementById("show-DCA-upload-pending-rows");
+
+
     showWithBurninCompleted.checked = true;
     showWithBurninPending.checked = true;
 
     const rows =document.querySelectorAll("tbody tr");
+
 
     function applyFilter() {
 
@@ -356,7 +363,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const burninVisible =(burninDone && showWithBurninCompleted.checked) ||(burninPending && showWithBurninPending.checked);
 
-            row.style.display =(moduleVisible &&encapVisible && burninVisible)? "": "none";});
+            const blueBoxesWithEntry= Array.from(row.querySelectorAll("td.dca-flag-false")).filter(function (cell) {
+                                                                                                        const value= cell.textContent.trim();
+                                                                                                        return value !== "—" && value !== "";
+                                                                                                        }).length;
+
+            const dcaPendingVisible= !showWithDcaUploadPending.checked || blueBoxesWithEntry  > 0;
+
+            row.style.display =(moduleVisible &&encapVisible && burninVisible && dcaPendingVisible)? "": "none";});
     }
 
     showWithModuleFinal.addEventListener("change",applyFilter);
@@ -368,6 +382,8 @@ document.addEventListener("DOMContentLoaded", function () {
     showWithBurninCompleted.addEventListener("change",applyFilter);
 
     showWithBurninPending.addEventListener("change",applyFilter);
+
+    showWithDcaUploadPending.addEventListener("change", applyFilter);
 
     applyFilter();
 });
