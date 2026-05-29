@@ -79,25 +79,25 @@
     <div class="dca-legend">
       <div class="dca-legend-item">
         <span class="dca-color-swatch dca-flag-true"></span>
-        <span>DCA upload complete for this workflow</span>
+        <span>DCA uploaded</span>
       </div>
       <div class="dca-legend-item">
         <span class="dca-color-swatch dca-flag-false"></span>
-        <span>DCA upload pending / not recorded</span>
+        <span>DCA not upload</span>
       </div>
 
 	  <label class= "form-check-label">
 	    <input type= "checkbox" class= "form-check-input me-2" id= "show-module-final" checked>
-		Module final complete
+		Module finalized
 	  </label>
 
 	  <label class= "form-check-label">
 	    <input type= "checkbox" class= "form-check-input me-2" id= "show-without-module-final" checked>
-	    Module final incomplete
+	    Module not finalized
 	  </label>
 	  <label class= "form-check-label">
 	    <input type= "checkbox" class= "form-check-input me-2" id= "show-module-encap-ongoing">
-		Module encap ongoing
+		Encapsulation ongoing
 	  </label>
     <label class = "form-check-label">
       <input type= "checkbox" class= "form-check-input me-2" id= "show-burnin-complete">
@@ -110,7 +110,7 @@
     </label>
     <label class= "form-check-label">
       <input type= "checkbox" class= "form-check-input me-2" id= "show-DCA-upload-pending-rows">
-      Rows with DCA upload pending
+      DCA upload pending
     </label>
     </div>
     <div class="table-responsive mt-4" style="max-height: 900px; overflow-y: auto;">
@@ -316,7 +316,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const showWith =document.getElementById("show-module-final");
     const showWithout =document.getElementById("show-without-module-final");
     const rows =document.querySelectorAll("tbody tr[data-has-module-final]");
-			
+
     function applyFilter() {rows.forEach(function (row) {
             const hasFinal =row.dataset.hasModuleFinal === "true";
             const visible =(hasFinal && showWith.checked)||(!hasFinal && showWithout.checked);
