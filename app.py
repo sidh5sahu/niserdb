@@ -1792,14 +1792,14 @@ def add_data():
             ),
             "wire_bonder",
         )
-        form.top_jig_id.choices = filter_tuple_list(
+        form.top_jig_id.choices = filter_tuple_list(filter_tuple_list(
             fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
             "wbf",
-        )
-        form.bottom_jig_id.choices = filter_tuple_list(
+        ), "top")
+        form.bottom_jig_id.choices = filter_tuple_list(filter_tuple_list(
             fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
             "wbf",
-        )
+        ), "bot")
         form.bond_wire_id.choices = fetch_tuples(
             BondWireTable, "spool_id", filters={"valid": True, "used": False}
         )
@@ -1843,7 +1843,7 @@ def add_data():
         )
         form.jig_id.choices = filter_tuple_list(
             fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
-            "nis_wbf",
+            "wbf",
         )
         form.quadrant.choices = ["Bottom Left", "Bottom Right", "Top Left", "Top Right"]
         if form.validate_on_submit():
