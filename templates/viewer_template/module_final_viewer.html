@@ -1,0 +1,83 @@
+{% extends "postlogin_base.html" %}
+
+{% block content %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Module Final</title>
+  {% include "common_styles.html" %}
+  {% import "common_styles.html" as file_utils %}
+</head>
+<body>
+
+  <div class="container">
+      <nav aria-label="breadcrumb">
+          <ol class="breadcrumb">
+              <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+              <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
+              <li class="breadcrumb-item">
+                <a href="{{ url_for('workflow_viewer_route', workflow_name='Module Final') }}">Module Final</a>
+              </li>
+          </ol>
+      </nav>
+      
+      <div class="container content-container">
+        <div class="bg-primary text-white text-center py-3 rounded mb-4" style="background-color: #007bff !important;">
+            <h2 class="mb-0" style="font-weight: 500;">Module Final Information</h2>
+        </div>
+
+        {% if records %}
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <button class="btn btn-dark" style="background-color: #343a40; border: none;">Sort ↕</button>
+                <div class="mx-auto">
+                    {{ file_utils.render_pagination(pagination) }}
+                </div>
+            </div>
+
+            <div class="tile-container">
+                {% for entry in records %}
+                <div class="tile">
+                    <div class="tile-content">
+                        <h4><strong>Sensor ID:</strong> 
+                            <a href="{{ url_for('sensor_summary', sensor_name=entry.top_sensor_name) }}">
+                            {{ entry.top_sensor_name }}
+                            </a>
+                        </h4>
+                        <h4><strong>Module ID:</strong>
+                            <a href="{{ url_for('module_summary', module_id=entry.module_id) }}">
+                              {{ entry.module_id }}
+                            </a>
+                        </h4>
+                        <p><strong>ID:</strong> {{ entry.module_final_id }} </p>
+                        <p><strong>Status:</strong> {{ entry.status }}</p>
+                        <br>
+                        <p><strong>User Name:</strong> {{ entry.module_final_username }}, <strong>Comment:</strong>
+                            <span class="{% if not entry.module_final_comment %}text-light-gray{% endif %}">
+                                {{ entry.module_final_comment if entry.module_final_comment else "No Comment" }}
+                            </span>
+                        </p>
+                    </div>
+
+                    <div class="tile-content">
+                        <p><strong>Working DateTime:</strong> {{ entry.module_final_working_datetime }}</p>
+
+                        {{ file_utils.render_files(entry.all_files) }}
+                    </div>
+
+                    <div class="tile-content"></div>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <div class="d-flex justify-content-center mt-3">
+                {{ file_utils.render_pagination(pagination) }}
+            </div>
+        {% else %}
+            <p>⚠️ No Module Final records found.</p>
+        {% endif %}
+      </div>
+  </div>
+</body>
+</html>
+{% endblock %}

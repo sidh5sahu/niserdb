@@ -48,11 +48,8 @@
                   {{ test.module_id }}
                 </a>
               </h4>
+              <p><strong>ID:</strong> {{ test.test_id}} </p>
 
-              <p><strong>Glue Prepared At:</strong> {{ test.glue_prepared_at }}</p>
-              <p><strong>Glue Part A Batch:</strong> {{ test.glue_part_A_batch }}</p>
-              <p><strong>Glue Part B Batch:</strong> {{ test.glue_part_B_batch }}</p>
-              <p><strong>Skeleton Name:</strong> {{ test.skeleton_id }}</p>
               <p><strong>Top Sensor: <a href="{{ url_for('sensor_summary', sensor_name=test.top_sensor_name) }}">
                   {{ test.top_sensor_name }}
                 </a></strong>, {{ test.top_sensor_orientation }}
@@ -61,9 +58,19 @@
                   {{ test.bottom_sensor_name }}
                 </a></strong>, {{ test.bottom_sensor_orientation }}
               </p>
-              <p><strong>Module Carrier :</strong> {{ test.module_carrier_name }}</p>
-              <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
-              <p><strong>Comment:</strong>
+
+              <p><strong>FEH Left:</strong> {{ test.feh_left_name }}</p>
+              <p><strong>FEH Right:</strong> {{ test.feh_right_name }}</p>
+              <p><strong>SEH:</strong> {{ test.seh_name }}</p>
+              <p><strong>VTRX:</strong> {{ test.vtrx_name }}</p>
+              <p><strong>Ground Balancer:</strong> {{ test.ground_balancer_name }}</p>
+
+              
+              
+              
+              
+              
+             <p><strong>User Name:</strong> {{ test.username }} ,<strong>Comment:</strong>
               <span class="{% if not test.test_comment %}text-light-gray{% endif %}">
                 {{ test.test_comment if test.test_comment else "No Comment" }}
               </span>
@@ -72,16 +79,20 @@
 
             <!-- Middle Content -->
             <div class="tile-content">
-              <p><strong>Jig Name:</strong> {{ test.name }}</p>
-              <p><strong>FEH Left:</strong> {{ test.feh_left_name }}</p>
-              <p><strong>FEH Right:</strong> {{ test.feh_right_name }}</p>
-              <p><strong>SEH:</strong> {{ test.seh_name }}</p>
-              <p><strong>VTRX:</strong> {{ test.vtrx_name }}</p>
-              <p><strong>Ground Balancer:</strong> {{ test.ground_balancer_name }}</p>
-              <p><strong>User Name:</strong> {{ test.username }}</p>
-              <p><strong>Station Name:</strong> {{ test.station_name }}</p>
               <p><strong>Working Date:</strong> {{ test.working_datetime }}</p>
-              <p><strong>ID:</strong> {{ test.test_id}} </p>
+              <p><strong>Station Name:</strong> {{ test.station_name }}</p>
+              <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
+              <p><strong>Glue Prepared At:</strong> {{ test.glue_prepared_at }}</p>
+              <p><strong>Glue Part A Batch:</strong> {{ test.glue_part_A_batch }}</p>
+              <p><strong>Glue Part B Batch:</strong> {{ test.glue_part_B_batch }}</p>
+              <p><strong>Skeleton Name:</strong> {{ test.skeleton_id }}</p>
+              <p><strong>Module Carrier :</strong> {{ test.module_carrier_name }}</p>
+              <p><strong>Jig Name:</strong> {{ test.name }}</p>
+              
+              
+              
+              
+              
               {{ file_utils.render_files(test.all_files) }}
             </div>
 

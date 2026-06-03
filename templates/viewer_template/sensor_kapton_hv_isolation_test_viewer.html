@@ -30,26 +30,31 @@
                         <h4>Sensor: <a href="{{ url_for('sensor_summary', sensor_name=hv.sensor_name) }}">
                             {{ hv.sensor_name }}
                         </a></h4>
-			<p><strong>Sensor Position:</strong> {{ hv.sensor_position }}</p>
-                        <p><strong>Sensor Orientation:</strong> {{ hv.sensor_orientation }}</p>
-                        <p><strong>Working DateTime:</strong> {{ hv.working_datetime }}</p>
-                        <p><strong>User:</strong> {{ hv.username }}</p>
-                        <p><strong>Temperature/Humidity/Dew Point:</strong> {{ hv.temperature }} °C / {{ hv.humidity }} % / {{ hv.dew_point }} °C</p>
-			<p><strong>Station:</strong> {{ hv.station_name }}</p>
-			<p><strong>ID:</strong> {{ hv.id }}</p>
-                    </div>
-                    <!-- Middle content -->
-                    <div class="tile-content">
-                        {% if hv.module_id %}
-                          <p><h4>Module:</strong>
+                        <p><h4>Module:</strong>
                             <a href="{{ url_for('module_summary', module_id=hv.module_id) }}">{{ hv.module_id }}</a></h4>
                           </p>
-                        {% endif %}
-                         <p><strong>Comment:</strong>
+                          <p><strong>ID:</strong> {{ hv.id }}</p>
+			<p><strong>Sensor Position:</strong> {{ hv.sensor_position }}</p>
+                        <p><strong>Sensor Orientation:</strong> {{ hv.sensor_orientation }}</p>
+                        
+                        <p><strong>User:</strong> {{ hv.username }},<strong>Comment:</strong>
                             <span class="{% if not hv.comment %}text-light-gray{% endif %}">
                                 {{ hv.comment if hv.comment else "No Comment" }}
                             </span>
                         </p>
+                        
+			
+			
+                    </div>
+                    <!-- Middle content -->
+                    <div class="tile-content">
+                        {% if hv.module_id %}
+                        <p><strong>Working DateTime:</strong> {{ hv.working_datetime }}</p>
+                        <p><strong>Station:</strong> {{ hv.station_name }}</p>
+                        <p><strong>Temperature/Humidity/Dew Point:</strong> {{ hv.temperature }} °C / {{ hv.humidity }} % / {{ hv.dew_point }} °C</p>
+                          
+                        {% endif %}
+                         
                         <div class="tile-content">
                             {{ file_utils.render_named_files(hv.named_files) }}
                             {{ file_utils.render_files(hv.all_files) }}
