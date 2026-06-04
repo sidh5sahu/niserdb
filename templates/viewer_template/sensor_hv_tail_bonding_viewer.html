@@ -28,19 +28,19 @@
               {% for bonding in sensor_hv_tail_bonding %}
               <div class="tile">
                   <div class="tile-content">
-                    <h4>Sensor: <a href="{{ url_for('sensor_summary', sensor_name=bonding.sensor_id) }}">
-                        {{ bonding.sensor_id }}
+                    <h4>Sensor: <a href="{{ url_for('sensor_summary', sensor_name=bonding.sensor_name) }}">
+                        {{ bonding.sensor_name }}
                     </a></h4>
                     <p><strong>ID:</strong> {{ bonding.test_id }}</p>
 		      <p><strong>Sensor Position:</strong> {{ bonding.sensor_position }}</p>
                       <p><strong>Sensor Orientation:</strong> {{ bonding.sensor_orientation }}</p>
                       
                       <p><strong>Jig:</strong> {{ bonding.jig_name }}</p>
-                      <p><strong>Bond Wire:</strong> {{ bonding.bond_wire_spool }}</p>
-		      <p><strong>Wire Bonder Wedge Tool:</strong> {{ bonding.wire_bonder_wedge_tool }}</p>
+                      <p><strong>Bond Wire:</strong> {{ bonding.bond_wire_batch_id }}</p>
+		      <p><strong>Wire Bonder Wedge Tool:</strong> {{ bonding.wedge_tool_id }}</p>
               <p><strong>User:</strong> {{ bonding.username }},<strong>Comment:</strong>
-                        <span class="{% if not bonding.comment %}text-light-gray{% endif %}">
-                            {{ bonding.comment if bonding.comment else "No Comment" }}
+                        <span class="{% if not bonding.test_comment %}text-light-gray{% endif %}">
+                            {{ bonding.test_comment if bonding.test_comment else "No Comment" }}
                         </span>
                     </p>
                   </div>

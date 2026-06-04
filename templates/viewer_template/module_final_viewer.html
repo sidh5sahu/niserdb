@@ -39,16 +39,14 @@
                 {% for entry in records %}
                 <div class="tile">
                     <div class="tile-content">
-                        <h4><strong>Sensor ID:</strong> 
-                            <a href="{{ url_for('sensor_summary', sensor_name=entry.top_sensor_name) }}">
-                            {{ entry.top_sensor_name }}
-                            </a>
-                        </h4>
                         <h4><strong>Module ID:</strong>
                             <a href="{{ url_for('module_summary', module_id=entry.module_id) }}">
                               {{ entry.module_id }}
                             </a>
                         </h4>
+                        <p><strong>Top Sensor:</strong> <a href="{{ url_for('sensor_summary', sensor_name=entry.top_sensor_name) }}">{{ entry.top_sensor_name }}</a></p>
+                        <p><strong>Bottom Sensor:</strong> <a href="{{ url_for('sensor_summary', sensor_name=entry.bottom_sensor_name) }}">{{ entry.bottom_sensor_name }}</a></p>
+                        
                         <p><strong>ID:</strong> {{ entry.module_final_id }} </p>
                         <p><strong>Status:</strong> {{ entry.status }}</p>
                         <br>

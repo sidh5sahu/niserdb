@@ -42,7 +42,7 @@
         {{ entry.sensor_name }}
     </a>
 </h4>
-                        <h4><strong>Module ID:</strong> {{ entry.module_id if entry.module_id else entry.hybrid_gluing_id }}</h4>
+                        <h4><strong>Module ID:</strong> {% if entry.module_id %}<a href="{{ url_for('module_summary', module_id=entry.module_id) }}">{{ entry.module_id }}</a>{% else %}No Module ID{% endif %}</h4>
                         
                         <p><strong>ID:</strong> {{ entry.test_id }}</p>
                         <p><strong>Status:</strong> {{ entry.status if entry.status else "None" }}</p>
@@ -60,10 +60,7 @@
                             {{ entry.dewpoint if entry.dewpoint else (entry.dew_point if entry.dew_point else "N/A") }}°C
                         </p>
                         <p><strong>station:</strong> {{ entry.station_name }}</p>
-                    </div>
-
-                    <div class="tile-content">
-                        {% if entry.named_files %}{% for nf in entry.named_files %}<p><strong>{{ nf.label }}:</strong> <a href="{{ nf.url }}" target="_blank">Download</a></p>{% endfor %}{% endif %}
+                        <p>{{ file_utils.render_named_files(entry.named_files) }}
                         {{ file_utils.render_files(entry.all_files) }}
                     </div>
                 </div>
