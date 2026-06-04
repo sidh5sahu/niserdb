@@ -112,6 +112,7 @@ from database_tables import (
 )
 from utilities.viewer_tools import (
     DCA_LOGS_NEEDLE_METROLOGY,
+    process_uploaded_logfiles,
     get_sensor_process_summary,
     get_module_process_summary,
     get_module_comments,
@@ -578,7 +579,14 @@ def material_receiver_category_route(category):
             "Name": getattr(entry, category_id_field, None),
             "used": getattr(entry, "used", None),
             "detach_dca_upload_flag": getattr(entry, "detach_dca_upload_flag", None),
-            "detach_dca_logfiles": getattr(entry, "detach_dca_logfiles", None),
+            "detach_dca_logfiles": [
+                {
+                    "label": os.path.basename(f.strip()),
+                    "url": "/download_detach_dca_logs_file/" + os.path.basename(f.strip()),
+                }
+                for f in (getattr(entry, "detach_dca_logfiles", None) or "").split(",")
+                if f.strip()
+            ],
             "parent_history": getattr(entry, "parent_history", None),
             "material_receiver_common_id": entry.material_receiver_common_id,
         }

@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ workflow_name }} - {{ category_selected.title() }}</title>
   {% include "common_styles.html" %}
+  {% import "common_styles.html" as file_utils %}
 </head>
 
 <body>
@@ -89,6 +90,12 @@
             </a>
           {% endif %}
 
+          {% if row.detach_dca_logfiles %}
+            <div class="mt-2">
+              <strong>DCA Logs:</strong>
+              {{ file_utils.render_named_files(row.detach_dca_logfiles) }}
+            </div>
+          {% endif %}
 
         </div>
 
