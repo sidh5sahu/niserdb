@@ -1596,4 +1596,3 @@ def import_potato_data():
 
             else:
                 pass
-                #print(f"Skipped {parsed_data['module_name']}")

@@ -3995,8 +3995,8 @@ def get_port():
 
 if __name__ == "__main__":
 
-    with app.app_context():
-        import_potato_data()
+    '''with app.app_context():
+        import_potato_data()'''
     port = get_port()
     print(f"\033[1mRunning the application on port: {port}\033[0m")
     app.run(host="0.0.0.0", port=port, debug=True)
