@@ -2269,7 +2269,7 @@ class PotatoTable(db.Model):
     run_type: Mapped[str] = mapped_column(String, nullable=False)
     analysis_version: Mapped[str] = mapped_column(String, nullable=False)
     grader_version: Mapped[str] = mapped_column(String, nullable=False)
-    grade: Mapped[str] = mapped_column(String[1], nullable=False)
+    grade: Mapped[str] = mapped_column(String(1), nullable=False)
     status: Mapped[str] = mapped_column(String, nullable=False)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     problem_type: Mapped[str] = mapped_column(String, nullable=True)

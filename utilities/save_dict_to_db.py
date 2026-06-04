@@ -46,7 +46,13 @@ from database_tables import (
     ModuleFinalTable,
     ModuleAdditionalCommentTable,
     BurninTestTable,
+    PotatoTable,
 )
+from pathlib import Path
+import os
+import datetime
+import xml.etree.ElementTree as ET
+
 from utilities.calculate_dew_point import calculate_dew_point
 from utilities.parentage_map import parentage_map
 from utilities.primary_part_map import primary_part_map
@@ -1475,3 +1481,119 @@ def save_burnin_test_stop_data(data_dict):
     except Exception as e:
         db.session.rollback()
         raise e
+#########################################################################################################################################
+DATA_DIRS  = ["/potatodata/Grader", "/potatodata/NotUploading/Grader"]
+
+def extract_data_from_file_name(filename: str) -> dict:
+    name = Path(filename).stem
+    parts = name.split("_")
+    parsed_data= {
+        "module_name": "_".join(parts[:4]),
+        "working_datetime": datetime.datetime.strptime(
+            f"{parts[4]}_{parts[5]}",
+            "%Y-%m-%d_%Hh%Mm%Ss",
+        ),
+        "temperature": int(parts[6][:-1]),
+        "test_type": parts[7],
+        "ph2acf_version": parts[8],
+        "run_type": parts[9],
+        "analysis_version": parts[10],
+        "valid": True,
+        "status": "Imported",
+        "comment": None,
+        "problem_type": None,
+        "dca_upload_flag": False,
+        "workflow_table": None,
+        "workflow_row": None,
+        "grade": parts[11],
+        "grader_version": parts[12]
+    }
+    return parsed_data
+
+def extract_data_from_file(filename):
+    parsed_data = extract_data_from_file_name(filename)
+    grade = parsed_data.get("grade")
+    problem_type = None
+    tree = ET.parse(filename)
+    root = tree.getroot()
+    if grade != "A":
+        types = root.findall(".//TYPE")
+        if len(types) >= 2:
+            problem_type = types[1].text.strip()
+        dca_upload_flag = None
+
+    filepath = Path(filename)
+
+    if "NotUploading" in str(filepath):
+        dca_upload_flag = False
+
+    else:
+
+        dca_upload_flag = None
+
+        stem = filepath.stem
+        analysis_pos = stem.find("_ANALYSIS")
+
+        if analysis_pos != -1:
+
+            root_file = stem[:analysis_pos] + ".root"
+
+            if (Path("/potatodata/TestOutput") / root_file).exists():
+
+                dca_upload_flag = True
+
+            elif (
+                (Path("/potatodata/Dropbox") / root_file).exists()
+                or
+                (Path("/potatodata/NeedReview") / root_file).exists()
+            ):
+
+                dca_upload_flag = None
+
+    parsed_data["problem_type"] = problem_type
+    parsed_data["dca_upload_flag"] = dca_upload_flag
+
+    return parsed_data
+
+def already_exists(parsed_data):
+
+    return (
+        PotatoTable.query.filter_by(
+            module_name=parsed_data["module_name"],
+            working_datetime=parsed_data["working_datetime"],
+        ).first()
+        is not None
+    )
+
+
+def save_potato_data(parsed_data):
+    #print("POTATO IMPORT STARTED")
+    potato_record= PotatoTable(**parsed_data)
+    try:
+        db.session.add(potato_record)
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        raise e
+
+def import_potato_data():
+
+    for data_dir in DATA_DIRS:
+
+        folder = Path(data_dir)
+
+        for file in folder.glob("*.xml"):
+
+            parsed_data = extract_data_from_file(file)
+
+            if not already_exists(parsed_data):
+
+                save_potato_data(parsed_data)
+
+                print(
+                    f"Inserted {parsed_data['module_name']}"
+                )
+
+            else:
+                pass
+                #print(f"Skipped {parsed_data['module_name']}")
