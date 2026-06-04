@@ -1455,7 +1455,8 @@ def get_noise_test():
                 st.station_name, u.username,th.temperature, th.dew_point, th.humidity, hg.module_id,
                 rfe.hybrid_gluing_id AS rfe_hybrid_gluing_id,
                 COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
-                COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
+                COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
+                COALESCE(hg.status, '') AS hybrid_gluing_status
 
             FROM NoiseTestGIPHTTable nt
             LEFT JOIN DateTimeTable d ON nt.date_time_id = d.id

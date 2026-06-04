@@ -104,6 +104,20 @@
                   {{ file_utils.render_files(test.dca_logfiles) }}
                 {% endif %}
 
+                {% if test.hybrid_gluing_status == 'damaged' %}
+                  <button type="button" class="btn btn-secondary w-100" disabled>
+                    ⚠ Damaged
+                  </button>
+                {% else %}
+                  <form method="POST"
+                        action="{{ url_for('mark_damaged', hybrid_gluing_id=test.test_hybrid_gluing_id, module_id=test.module_id) }}"
+                        onsubmit="return confirm('Are you sure you want to mark module {{ test.module_id }} as DAMAGED? This will highlight it red in the pipeline.');">
+                    <button type="submit" class="btn btn-warning w-100" style="color: #000;">
+                      ⚠ Damaged
+                    </button>
+                  </form>
+                {% endif %}
+
                 {% if test.test_type == "2SquickTest" and "mod_bonded" in test.run_type and test.dca_upload_flag %}
                   {% if test.rfe_hybrid_gluing_id %}
                     <button type="button" class="btn btn-info w-100" disabled>
