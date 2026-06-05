@@ -1572,7 +1572,7 @@ def file_from_which_test(filename):
 
             if (t1-eps <= treq <= t1 + eps and U[i].get("module_id") == parsed_data.get("module_name")):
                 workflow_table = "NoiseTestGIPHTTable"
-                workflow_row = U[i].get("test_id")
+                workflow_row = f"NoiseTestGIPHT_{U[i].get("test_id")}"
                 parsed_data["workflow_table"] = workflow_table
                 parsed_data["workflow_row"] = workflow_row
                 return parsed_data
@@ -1593,7 +1593,7 @@ def file_from_which_test(filename):
                 ]
 ):
                 workflow_table = "BurninTestTable"
-                workflow_row = V[j].get("primary_id")
+                workflow_row = f"Burnin_test_{V[j].get("primary_id")}"
                 parsed_data["workflow_table"] = workflow_table
                 parsed_data["workflow_row"] = workflow_row
                 return parsed_data
