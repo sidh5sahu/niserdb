@@ -1805,6 +1805,42 @@ def get_sensor_process_summary(sensor_name):
             """,
                 sensor_id,
             ),
+            "Sensor HV Tail Pull Test": (
+                """
+                SELECT p.id, d.working_datetime
+                FROM SensorHVTailPullTestTable p
+                LEFT JOIN DateTimeTable d ON p.date_time_id = d.id
+                WHERE p.sensor_id = ?
+            """,
+                sensor_id,
+            ),
+            "Sensor HV Tail Pull Test": (
+                """
+                SELECT p.id, d.working_datetime
+                FROM SensorHVTailPullTestTable p
+                LEFT JOIN DateTimeTable d ON p.date_time_id = d.id
+                WHERE p.sensor_id = ?
+            """,
+                sensor_id,
+            ),
+            "Sensor HV Tail Pull Test": (
+                """
+                SELECT p.id, d.working_datetime
+                FROM SensorHVTailPullTestTable p
+                LEFT JOIN DateTimeTable d ON p.date_time_id = d.id
+                WHERE p.sensor_id = ?
+            """,
+                sensor_id,
+            ),
+            "Sensor HV Tail Pull Test": (
+                """
+                SELECT p.id, d.working_datetime
+                FROM SensorHVTailPullTestTable p
+                LEFT JOIN DateTimeTable d ON p.date_time_id = d.id
+                WHERE p.sensor_id = ?
+            """,
+                sensor_id,
+            ),
             "Sensor-Kapton HV Isolation Test": (
                 """
                 SELECT h.id, d.working_datetime
@@ -2428,6 +2464,17 @@ def get_module_process_summary(module_id):
                       SELECT bottom_sensor_id FROM SensorGluingTable WHERE module_id = ? AND valid = 1
                   )
             """,
+            "Sensor HV Tail Pull Test": """
+                SELECT p.id, d.working_datetime, s.sensor_id AS sensor_name
+                FROM SensorHVTailPullTestTable p
+                LEFT JOIN DateTimeTable d ON p.date_time_id = d.id
+                LEFT JOIN SensorTable s ON p.sensor_id = s.id
+                WHERE p.sensor_id IN (
+                      SELECT top_sensor_id FROM SensorGluingTable WHERE module_id = ? AND valid = 1
+                      UNION
+                      SELECT bottom_sensor_id FROM SensorGluingTable WHERE module_id = ? AND valid = 1
+                  )
+            """,
             "Sensor-Kapton HV Isolation Test": """
                 SELECT h.id, d.working_datetime, s.sensor_id AS sensor_name
                 FROM HVTable h
@@ -2565,6 +2612,7 @@ def get_module_process_summary(module_id):
                 "Sensor IV Test",
                 "Sensor HV Tail Bonding",
                 "Sensor HV Tail Encapsulation",
+                "Sensor HV Tail Pull Test",
                 "Sensor-Kapton HV Isolation Test",
                 "Kapton Gluing",
             }:
