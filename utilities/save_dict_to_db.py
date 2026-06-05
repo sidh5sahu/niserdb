@@ -57,7 +57,7 @@ from utilities.calculate_dew_point import calculate_dew_point
 from utilities.parentage_map import parentage_map
 from utilities.primary_part_map import primary_part_map
 from utilities.list_service import fetch_array
-
+from utilities.viewer_tools import get_noise_test, get_burnin_test_data
 
 def get_current_user_id():
     if current_user.is_authenticated:
@@ -1555,6 +1555,50 @@ def extract_data_from_file(filename):
 
     return parsed_data
 
+def file_from_which_test(filename):
+    workflow_table = None
+    workflow_row = None
+    parsed_data = extract_data_from_file_name(filename)
+    V = get_burnin_test_data()
+    U = get_noise_test()
+
+    for i in range(len(U)):
+        for j in range(len(V)):
+            t1 = datetime.datetime.strptime(U[i].get("working_datetime"),"%Y-%m-%d %H:%M")
+            treq = parsed_data.get("working_datetime")
+            t_1 = datetime.datetime.strptime(V[j].get("run_start_date_time"),"%Y-%m-%d %H:%M:%S.%f")
+            t_2 = datetime.datetime.strptime(V[j].get("run_stop_date_time"),"%Y-%m-%d %H:%M:%S.%f")
+            eps = datetime.timedelta(seconds=15)
+
+            if (t1-eps <= treq <= t1 + eps and U[i].get("module_id") == parsed_data.get("module_name")):
+                workflow_table = "NoiseTestGIPHTTable"
+                workflow_row = U[i].get("test_id")
+                parsed_data["workflow_table"] = workflow_table
+                parsed_data["workflow_row"] = workflow_row
+                return parsed_data
+            elif (
+                t_1 <= treq <= t_2
+                and parsed_data.get("module_name")
+                in [
+                    V[j].get("module1L_id"),
+                    V[j].get("module2L_id"),
+                    V[j].get("module3L_id"),
+                    V[j].get("module4L_id"),
+                    V[j].get("module5L_id"),
+                    V[j].get("module1R_id"),
+                    V[j].get("module2R_id"),
+                    V[j].get("module3R_id"),
+                    V[j].get("module4R_id"),
+                    V[j].get("module5R_id"),
+                ]
+):
+                workflow_table = "BurninTestTable"
+                workflow_row = V[j].get("primary_id")
+                parsed_data["workflow_table"] = workflow_table
+                parsed_data["workflow_row"] = workflow_row
+                return parsed_data
+    return parsed_data
+        
 def already_exists(parsed_data):
 
     return (
@@ -1584,7 +1628,7 @@ def import_potato_data():
 
         for file in folder.glob("*.xml"):
 
-            parsed_data = extract_data_from_file(file)
+            parsed_data = file_from_which_test(file)
 
             if not already_exists(parsed_data):
 
@@ -1596,3 +1640,4 @@ def import_potato_data():
 
             else:
                 pass
+
