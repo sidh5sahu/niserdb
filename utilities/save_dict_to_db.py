@@ -1518,36 +1518,29 @@ def extract_data_from_file(filename):
     root = tree.getroot()
     if grade != "A":
         types = root.findall(".//TYPE")
-        if len(types) >= 2:
+        if len(types) > 1:
             problem_type = types[1].text.strip()
+            print("Já tens....")
         dca_upload_flag = None
 
     filepath = Path(filename)
 
     if "NotUploading" in str(filepath):
         dca_upload_flag = False
-
     else:
-
         dca_upload_flag = None
-
         stem = filepath.stem
         analysis_pos = stem.find("_ANALYSIS")
 
         if analysis_pos != -1:
-
             root_file = stem[:analysis_pos] + ".root"
-
             if (Path("/potatodata/TestOutput") / root_file).exists():
-
                 dca_upload_flag = True
-
             elif (
                 (Path("/potatodata/Dropbox") / root_file).exists()
                 or
                 (Path("/potatodata/NeedReview") / root_file).exists()
             ):
-
                 dca_upload_flag = None
 
     parsed_data["problem_type"] = problem_type
@@ -1558,7 +1551,7 @@ def extract_data_from_file(filename):
 def file_from_which_test(filename):
     workflow_table = None
     workflow_row = None
-    parsed_data = extract_data_from_file_name(filename)
+    parsed_data = extract_data_from_file(filename)
     V = get_burnin_test_data()
     U = get_noise_test()
 
@@ -1568,7 +1561,7 @@ def file_from_which_test(filename):
             treq = parsed_data.get("working_datetime")
             t_1 = datetime.datetime.strptime(V[j].get("run_start_date_time"),"%Y-%m-%d %H:%M:%S.%f")
             t_2 = datetime.datetime.strptime(V[j].get("run_stop_date_time"),"%Y-%m-%d %H:%M:%S.%f")
-            eps = datetime.timedelta(seconds=15)
+            eps = datetime.timedelta(seconds=100)
 
             if (t1-eps <= treq <= t1 + eps and U[i].get("module_id") == parsed_data.get("module_name")):
                 workflow_table = "NoiseTestGIPHTTable"
@@ -1590,8 +1583,7 @@ def file_from_which_test(filename):
                     V[j].get("module3R_id"),
                     V[j].get("module4R_id"),
                     V[j].get("module5R_id"),
-                ]
-):
+                ]):
                 workflow_table = "BurninTestTable"
                 workflow_row = f"Burnin_test_{V[j].get("primary_id")}"
                 parsed_data["workflow_table"] = workflow_table
