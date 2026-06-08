@@ -3310,7 +3310,6 @@ def module_pipeline():
     data = {}
     module_vtrx_map = {}
     dca_status_map = {}
-    damaged_modules = set()
     dca_highlight_steps = [
         "Sensor IV Test",
         "Sensor Gluing",
@@ -3371,7 +3370,7 @@ def module_pipeline():
     # Hybrid Gluing
     hg_sql = text(
         """
-        SELECT hg.module_id, d.working_datetime, hg.dca_upload_flag, hg.status
+        SELECT hg.module_id, d.working_datetime, hg.dca_upload_flag
         FROM HybridGluingTable hg
         LEFT JOIN DateTimeTable d ON hg.date_time_id = d.id
         WHERE hg.valid = 1
@@ -3383,11 +3382,8 @@ def module_pipeline():
             "date": _fmt_date(rec["working_datetime"]),
             "module_id": rec["module_id"],
             "dca_upload_flag": rec["dca_upload_flag"],
-            "damaged": rec["status"] == "damaged",
         }
         set_dca_status(m, "Hybrid Gluing", rec["dca_upload_flag"])
-        if rec["status"] == "damaged":
-            damaged_modules.add(m)
 
     # Skeleton Preparation
     sp_sql = text(
@@ -3842,19 +3838,8 @@ def module_pipeline():
         latest_comments=latest_comment_display,
         dca_status_map=dca_status_map,
         dca_highlight_steps=dca_highlight_steps,
-        damaged_modules=list(damaged_modules),
     )
 
-
-
-@app.route("/mark_damaged/<int:hybrid_gluing_id>/<path:module_id>", methods=["POST"])
-@login_required
-def mark_damaged(hybrid_gluing_id, module_id):
-    entry = db.session.get(HybridGluingTable, hybrid_gluing_id)
-    if entry:
-        entry.status = "damaged"
-        db.session.commit()
-    return redirect(request.referrer or url_for("module_pipeline"))
 
 @app.route("/sensor_pipeline")
 @login_required
