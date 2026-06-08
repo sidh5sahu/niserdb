@@ -52,9 +52,6 @@
     border: 1px solid rgba(0, 0, 0, 0.15);
     display: inline-block;
   }
-  .damaged-row td {
-    background-color: #ffcccc !important;
-  }
   .pull-test-entry {
     display: inline-flex;
     align-items: center;
@@ -89,10 +86,6 @@
         <span>DCA upload pending / not recorded</span>
       </div>
 	  
-      <div class="dca-legend-item">
-        <span class="dca-color-swatch" style="background-color: #ffcccc; border: 1px solid rgba(0,0,0,0.15);"></span>
-        <span>Damaged module</span>
-      </div>
 	  <label class= "form-check-label">
 	    <input type= "checkbox" class= "form-check-input me-2" id= "show-module-final" checked>
 		Module final complete
@@ -128,7 +121,7 @@
           {% for module, steps in data.items() %}
 		    {% set module_final = steps.get("Module Final") %}
 
-            <tr data-has-module-final="{% if module_final and module_final.date %}true{% else %}false{% endif %}" {% if damaged_modules and module in damaged_modules %}class="damaged-row"{% endif %}>
+            <tr data-has-module-final="{% if module_final and module_final.date %}true{% else %}false{% endif %}">
                 {% set display = module_display_map.get(module, {'prefix': '', 'suffix': module}) %}
                 {% set module_suffix = display['suffix'] if display['suffix'] else module %}
                 <td class="col-module">
