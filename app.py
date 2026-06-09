@@ -3225,15 +3225,13 @@ def detach_part_dca_upload(category, entry_id, part_id):
         if upload_successful:
             update_record(table_model, entry_id, "detach_dca_upload_flag", True)
 
-        all_entry = table_model.query.get(entry_id)
-        detach_prior_dca_logfiles = all_entry.detach_dca_logfiles
+        entry = table_model.query.get(entry_id)
+        detach_prior_dca_logfiles = entry.detach_dca_logfiles
         new_detach_dca_logfiles = (
-            detach_prior_dca_logfiles
+            (detach_prior_dca_logfiles or "")
             + ","
             + dca_dict["logFile"].replace(f"{DCA_LOGS_DETACH}/", "")
-            if detach_prior_dca_logfiles
-            else dca_dict["logFile"].replace(f"{DCA_LOGS_DETACH}/", "")
-        )
+        ).strip(",")
 
         update_record(
             table_model, entry_id, "detach_dca_logfiles", new_detach_dca_logfiles
