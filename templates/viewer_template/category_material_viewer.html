@@ -35,7 +35,7 @@
           <div><strong>Name:</strong> {{ row.Name }}</div>
 
           {% for key, value in row.items() %}
-            {% if key not in ['id', 'Name', 'material_receiver_common_id', 'used', 'parent_history', 'detach_dca_upload_flag', 'detach_dca_logfiles', 'detach_dca_logfiles_url'] %}
+            {% if key not in ['id', 'Name', 'material_receiver_common_id', 'used', 'parent_history', 'detach_dca_upload_flag', 'detach_dca_logfiles', 'detach_dca_logfiles_url', 'status_history'] %}
               <div>
                 <strong>{{ key.replace('_', ' ').title() }}:</strong>
                 {{ value }}
@@ -51,6 +51,15 @@
             <strong>Material Receiver ID:</strong>
             {{ row.material_receiver_common_id }}
           </div>
+
+
+          {% if row.status_history %}
+            <strong>Status history:</strong>
+            <div class="history-block">
+                <span style="white-space: pre-wrap"
+                    >{{ row.status_history.strip() }}</span>
+            </div>
+          {% endif %}
 
           {% if row.parent_history %}
             <strong>Parent history:</strong>
