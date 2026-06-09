@@ -528,7 +528,7 @@ class ModuleData(FlaskForm):
 
 class EditEntryForm(FlaskForm):
     comment = TextAreaField("Comment", validators=[DataRequired()])
-    file = MultipleFileField("Upload New File", validators=[Optional()])
+    file = MultipleFileField("Upload New Files", validators=[Optional()])
     submit = SubmitField("Submit Update")
 
 class StatusUpdateForm(FlaskForm):
