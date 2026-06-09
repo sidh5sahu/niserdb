@@ -28,20 +28,19 @@
         <div class="tile">
           <!-- Left -->
           <div class="tile-content">
-            <h4>
-              Module ID:
+            <p><strong>Module ID:</strong>
               <a href="{{ url_for('module_summary', module_id=test.module_id) }}">
                 {{ test.module_id }}
-              </a>
-            </h4>
+              </a></p>
             <p><strong>ID:</strong> {{ test.test_id }}</p>
             <p><strong>Top Jig:</strong> {{ test.top_jig_name }}</p>
             <p><strong>Bottom Jig:</strong> {{ test.bottom_jig_name }}</p>
             <p><strong>Bond Wire Batch:</strong> {{ test.bond_wire_batch_id }}</p>
             <p><strong>Wedge Tool:</strong> {{ test.wedge_tool_id }}</p>
             <p><strong>Status:</strong> {{ test.status }}</p>
-            
-           <p><strong>User:</strong> {{ test.username }} ,<strong>Comment:</strong>
+
+           <p><strong>User:</strong> {{ test.username }}</p>
+            <p><strong>Comment:</strong>
               <span class="{% if not test.test_comment %}text-light-gray{% endif %}">
                 {{ test.test_comment if test.test_comment else "No Comment" }}
               </span>
@@ -54,10 +53,10 @@
             <p><strong>Station:</strong> {{ test.station_name }}</p>
             <p><strong>Temperature/Humidity/Dew Point:</strong>
               {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
-            
-            
-            
-            
+
+
+
+
 
             {{ file_utils.render_files(test.all_files) }}
           </div>
