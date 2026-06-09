@@ -52,6 +52,7 @@ from pathlib import Path
 import os
 import datetime
 import xml.etree.ElementTree as ET
+import math
 
 from utilities.calculate_dew_point import calculate_dew_point
 from utilities.parentage_map import parentage_map
@@ -1509,6 +1510,64 @@ def extract_data_from_file_name(filename: str) -> dict:
         "grader_version": parts[12]
     }
     return parsed_data
+parsed_data=[]
+PARSED_LOOKUP = {}
+for i in DATA_DIRS:
+    folder = Path(i)
+    for file in folder.glob("*.xml"):
+        p = extract_data_from_file_name(file)
+        parsed_data.append(p)
+        PARSED_LOOKUP[(p["module_name"], p["working_datetime"])] = len(parsed_data)-1
+
+V = get_burnin_test_data()
+U = get_noise_test()
+
+def noise_test_diff_array(DATA_DIRS):
+
+    U1 = [int(datetime.datetime.strptime(k.get("working_datetime"), "%Y-%m-%d %H:%M").timestamp()) for k in U]
+    U2 = [k.get("module_id") for k in U]
+    W1 = [int(p.get("working_datetime").timestamp()) for p in parsed_data]
+    W2 = [p.get("module_name") for p in parsed_data]
+
+    return [(i, j) for i, u in enumerate(U1) for j, w in enumerate(W1) if abs(w - u) <= 300 and U2[i] == W2[j]]
+
+def burnin_test_diff_array(DATA_DIRS):
+
+    W1 = [int(p.get("working_datetime").timestamp()) for p in parsed_data]
+    W2 = [p.get("module_name") for p in parsed_data]
+    matches = []
+    for i, row in enumerate(V):
+
+        try:
+            start = int(datetime.datetime.strptime(row.get("run_start_date_time"), "%Y-%m-%d %H:%M:%S.%f").timestamp())
+            stop = int(datetime.datetime.strptime(row.get("run_stop_date_time"), "%Y-%m-%d %H:%M:%S.%f").timestamp())
+        except (ValueError, TypeError):
+            continue
+
+        modules = {
+            row.get("module1L_id"),
+            row.get("module2L_id"),
+            row.get("module3L_id"),
+            row.get("module4L_id"),
+            row.get("module5L_id"),
+            row.get("module1R_id"),
+            row.get("module2R_id"),
+            row.get("module3R_id"),
+            row.get("module4R_id"),
+            row.get("module5R_id"),
+        }
+        for j, t in enumerate(W1):
+            if start <= t <= stop and W2[j] in modules:
+                matches.append((i, j))
+
+    return matches
+
+M = noise_test_diff_array(DATA_DIRS)
+B = burnin_test_diff_array(DATA_DIRS)
+
+NOISE_LOOKUP = {j: U[i].get("test_id") for i, j in M}
+BURNIN_LOOKUP = {j: V[i].get("primary_id") for i, j in B}
+
 
 def extract_data_from_file(filename):
     parsed_data = extract_data_from_file_name(filename)
@@ -1518,29 +1577,36 @@ def extract_data_from_file(filename):
     root = tree.getroot()
     if grade != "A":
         types = root.findall(".//TYPE")
-        if len(types) > 1:
+        if len(types) >= 2:
             problem_type = types[1].text.strip()
-            print("Já tens....")
         dca_upload_flag = None
 
     filepath = Path(filename)
 
     if "NotUploading" in str(filepath):
         dca_upload_flag = False
+
     else:
+
         dca_upload_flag = None
+
         stem = filepath.stem
         analysis_pos = stem.find("_ANALYSIS")
 
         if analysis_pos != -1:
+
             root_file = stem[:analysis_pos] + ".root"
+
             if (Path("/potatodata/TestOutput") / root_file).exists():
+
                 dca_upload_flag = True
+
             elif (
                 (Path("/potatodata/Dropbox") / root_file).exists()
                 or
                 (Path("/potatodata/NeedReview") / root_file).exists()
             ):
+
                 dca_upload_flag = None
 
     parsed_data["problem_type"] = problem_type
@@ -1548,62 +1614,48 @@ def extract_data_from_file(filename):
 
     return parsed_data
 
+V = get_burnin_test_data()
+U = get_noise_test()
+
+
 def file_from_which_test(filename):
-    workflow_table = None
-    workflow_row = None
-    parsed_data = extract_data_from_file(filename)
-    V = get_burnin_test_data()
-    U = get_noise_test()
 
-    for i in range(len(U)):
-        for j in range(len(V)):
-            t1 = datetime.datetime.strptime(U[i].get("working_datetime"),"%Y-%m-%d %H:%M")
-            treq = parsed_data.get("working_datetime")
-            t_1 = datetime.datetime.strptime(V[j].get("run_start_date_time"),"%Y-%m-%d %H:%M:%S.%f")
-            t_2 = datetime.datetime.strptime(V[j].get("run_stop_date_time"),"%Y-%m-%d %H:%M:%S.%f")
-            eps = datetime.timedelta(seconds=100)
+    parsed = extract_data_from_file_name(filename)
 
-            if (t1-eps <= treq <= t1 + eps and U[i].get("module_id") == parsed_data.get("module_name")):
-                workflow_table = "NoiseTestGIPHTTable"
-                workflow_row = f"NoiseTestGIPHT_{U[i].get("test_id")}"
-                parsed_data["workflow_table"] = workflow_table
-                parsed_data["workflow_row"] = workflow_row
-                return parsed_data
-            elif (
-                t_1 <= treq <= t_2
-                and parsed_data.get("module_name")
-                in [
-                    V[j].get("module1L_id"),
-                    V[j].get("module2L_id"),
-                    V[j].get("module3L_id"),
-                    V[j].get("module4L_id"),
-                    V[j].get("module5L_id"),
-                    V[j].get("module1R_id"),
-                    V[j].get("module2R_id"),
-                    V[j].get("module3R_id"),
-                    V[j].get("module4R_id"),
-                    V[j].get("module5R_id"),
-                ]):
-                workflow_table = "BurninTestTable"
-                workflow_row = f"Burnin_test_{V[j].get("primary_id")}"
-                parsed_data["workflow_table"] = workflow_table
-                parsed_data["workflow_row"] = workflow_row
-                return parsed_data
-    return parsed_data
-        
+    j = PARSED_LOOKUP.get((parsed["module_name"], parsed["working_datetime"]))
+
+    if j is None:
+        return parsed
+
+    noise_id = NOISE_LOOKUP.get(j)
+
+    if noise_id is not None:
+        parsed["workflow_table"] = "NoiseTestGIPHTTable"
+        parsed["workflow_row"] = noise_id
+        return parsed
+
+    burnin_id = BURNIN_LOOKUP.get(j)
+
+    if burnin_id is not None:
+        parsed["workflow_table"] = "BurninTestTable"
+        parsed["workflow_row"] = burnin_id
+        return parsed
+
+    parsed["workflow_table"] = None
+    parsed["workflow_row"] = None
+
+    return parsed
+
 def already_exists(parsed_data):
 
     return (
-        PotatoTable.query.filter_by(
-            module_name=parsed_data["module_name"],
-            working_datetime=parsed_data["working_datetime"],
-        ).first()
+        PotatoTable.query.filter_by(**parsed_data).first()
         is not None
     )
 
 
 def save_potato_data(parsed_data):
-    #print("POTATO IMPORT STARTED")
+
     potato_record= PotatoTable(**parsed_data)
     try:
         db.session.add(potato_record)
@@ -1614,22 +1666,59 @@ def save_potato_data(parsed_data):
 
 def import_potato_data():
 
+    total_files = 0
+    inserted = 0
+    existing = 0
+    failed = 0
+
     for data_dir in DATA_DIRS:
 
         folder = Path(data_dir)
 
-        for file in folder.glob("*.xml"):
+        files = list(folder.glob("*.xml"))
+        print(f"\n{data_dir}: found {len(files)} XML files")
 
-            parsed_data = file_from_which_test(file)
+        total_files += len(files)
 
-            if not already_exists(parsed_data):
+        for idx, file in enumerate(files, start=1):
 
-                save_potato_data(parsed_data)
-
+            if idx % 100 == 0:
                 print(
-                    f"Inserted {parsed_data['module_name']}"
+                    f"[{data_dir}] Processed {idx}/{len(files)} "
+                    f"(inserted={inserted}, existing={existing}, failed={failed})"
                 )
 
-            else:
-                pass
+            try:
 
+                parsed_data = file_from_which_test(file)
+
+                if not already_exists(parsed_data):
+
+                    save_potato_data(parsed_data)
+
+                    inserted += 1
+
+                    print(
+                        f"Inserted {parsed_data['module_name']} "
+                        f"{parsed_data['working_datetime']}"
+                    )
+
+                else:
+
+                    existing += 1
+
+            except Exception as e:
+
+                failed += 1
+
+                print(f"\nERROR processing: {file}")
+                print(f"Reason: {e}\n")
+
+                continue
+
+    print("\n========== IMPORT SUMMARY ==========")
+    print(f"Total XML files found : {total_files}")
+    print(f"Inserted             : {inserted}")
+    print(f"Already existing     : {existing}")
+    print(f"Failed               : {failed}")
+    print("====================================")
