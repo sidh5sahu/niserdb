@@ -373,6 +373,7 @@ class JigTable(db.Model):
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     comment: Mapped[str] = mapped_column(String, nullable=True)
+    files: Mapped[str] = mapped_column(String, nullable=True)
     #  ------------------------------- Parent Tables ---------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
     user = relationship("UserTable", back_populates="jig")
@@ -445,6 +446,7 @@ class ModuleCarrierTable(db.Model):
         Boolean, nullable=False, default=False
     )
     status_dca_logfiles: Mapped[str] = mapped_column(String, nullable=True)
+    files: Mapped[str] = mapped_column(String, nullable=True)
     # -------------------- Parent Tables --------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -479,6 +481,7 @@ class SensorTable(db.Model):
         Boolean, nullable=False, default=False
     )
     status_dca_logfiles: Mapped[str] = mapped_column(String, nullable=True)
+    files: Mapped[str] = mapped_column(String, nullable=True)
     # ----------------------------- Parent Tables ------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -536,6 +539,7 @@ class FEHTable(db.Model):
         Boolean, nullable=False, default=False
     )
     status_dca_logfiles: Mapped[str] = mapped_column(String, nullable=True)
+    files: Mapped[str] = mapped_column(String, nullable=True)
     # ----------------------------------- Parent Tables -----------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -581,6 +585,7 @@ class SEHTable(db.Model):
         Boolean, nullable=False, default=False
     )
     status_dca_logfiles: Mapped[str] = mapped_column(String, nullable=True)
+    files: Mapped[str] = mapped_column(String, nullable=True)
     # ---------------------------- Parent Tables -----------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -606,6 +611,7 @@ class MainBridgeTable(db.Model):
     comment: Mapped[str] = mapped_column(String, nullable=True)
     used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     parent_history: Mapped[str] = mapped_column(String, nullable=True)
+    files: Mapped[str] = mapped_column(String, nullable=True)
     # ------------------------------- Parent Tables ------------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -640,6 +646,7 @@ class StumpBridgeTable(db.Model):
     comment: Mapped[str] = mapped_column(String, nullable=True)
     used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     parent_history: Mapped[str] = mapped_column(String, nullable=True)
+    files: Mapped[str] = mapped_column(String, nullable=True)
     # ------------------------------- Parent Tables --------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -673,6 +680,7 @@ class KaptonStripsTable(db.Model):
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     comment: Mapped[str] = mapped_column(String, nullable=True)
+    files: Mapped[str] = mapped_column(String, nullable=True)
     # ----------------------------------- Parent Tables ------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -702,6 +710,7 @@ class OtherTable(db.Model):
     material_id: Mapped[str] = mapped_column(
         String(255), nullable=False
     )  # Description of the item
+    files: Mapped[str] = mapped_column(String, nullable=True)
     # -------------------------------------- Parent Tables ------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -736,6 +745,7 @@ class VTRxTable(db.Model):
         Boolean, nullable=False, default=False
     )
     status_dca_logfiles: Mapped[str] = mapped_column(String, nullable=True)
+    files: Mapped[str] = mapped_column(String, nullable=True)
     # ------------------------------ Parent Tables ----------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -763,6 +773,7 @@ class GroundBalancerTable(db.Model):
     detach_dca_upload_flag: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False
     )
+    files: Mapped[str] = mapped_column(String, nullable=True)
     # ----------------------------  parent tables -------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -789,6 +800,7 @@ class GlueTable(db.Model):
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     comment: Mapped[str] = mapped_column(String, nullable=True)
+    files: Mapped[str] = mapped_column(String, nullable=True)
     # ----------------------------------- Parent Tables ----------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -864,6 +876,7 @@ class BondWireTable(db.Model):
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     comment: Mapped[str] = mapped_column(String, nullable=True)
+    files: Mapped[str] = mapped_column(String, nullable=True)
     # -------------------- Parent Tables --------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -890,6 +903,7 @@ class WireBonderWedgeToolTable(db.Model):
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     comment: Mapped[str] = mapped_column(String, nullable=True)
+    files: Mapped[str] = mapped_column(String, nullable=True)
     # -------------------- Parent Tables --------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
