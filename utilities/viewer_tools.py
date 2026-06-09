@@ -254,6 +254,7 @@ def get_kapton_gluing_data():
                 kg.valid,
                 s.sensor_position,
                 s.sensor_orientation,
+                th.temperature, th.dew_point, th.humidity,
                 COALESCE(u.username, 'Unknown User') AS username,
                 COALESCE(s.sensor_id, 'Unknown Sensor') AS sensor_name,
                 COALESCE(j.name, 'Unknown Jig') AS jig_name,
