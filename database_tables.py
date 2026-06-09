@@ -427,8 +427,6 @@ class ModuleCarrierTable(db.Model):
     __tablename__ = "ModuleCarrierTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     module_carrier_id: Mapped[str] = mapped_column(String(255), nullable=False)
-    status: Mapped[str] = mapped_column(String(255), nullable=True)
-    status_history: Mapped[str] = mapped_column(String, nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     comment: Mapped[str] = mapped_column(String, nullable=True)
     used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
@@ -441,6 +439,12 @@ class ModuleCarrierTable(db.Model):
         Boolean, nullable=False, default=False
     )
     detach_dca_logfiles: Mapped[str] = mapped_column(String, nullable=True)
+    status: Mapped[str] = mapped_column(String(255), nullable=True)
+    status_history: Mapped[str] = mapped_column(String, nullable=True)
+    status_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    status_dca_logfiles: Mapped[str] = mapped_column(String, nullable=True)
     # -------------------- Parent Tables --------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -461,8 +465,6 @@ class SensorTable(db.Model):
     )  # Type of the sensor
     sensor_position: Mapped[str] = mapped_column(String(255), nullable=True)
     sensor_orientation: Mapped[str] = mapped_column(String(255), nullable=True)
-    status: Mapped[str] = mapped_column(String(255), nullable=True)
-    status_history: Mapped[str] = mapped_column(String, nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     comment: Mapped[str] = mapped_column(String, nullable=True)
     used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
@@ -471,6 +473,12 @@ class SensorTable(db.Model):
         Boolean, nullable=False, default=False
     )
     dca_logfiles: Mapped[str] = mapped_column(String, nullable=True)
+    status: Mapped[str] = mapped_column(String(255), nullable=True)
+    status_history: Mapped[str] = mapped_column(String, nullable=True)
+    status_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    status_dca_logfiles: Mapped[str] = mapped_column(String, nullable=True)
     # ----------------------------- Parent Tables ------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -509,8 +517,6 @@ class FEHTable(db.Model):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     feh_id: Mapped[str] = mapped_column(String(255), nullable=False)
-    status: Mapped[str] = mapped_column(String(255), nullable=True)
-    status_history: Mapped[str] = mapped_column(String, nullable=True)
     soldered: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     soldered_upload_flag: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False
@@ -524,6 +530,12 @@ class FEHTable(db.Model):
         Boolean, nullable=False, default=False
     )
     dca_logfiles: Mapped[str] = mapped_column(String, nullable=True)
+    status: Mapped[str] = mapped_column(String(255), nullable=True)
+    status_history: Mapped[str] = mapped_column(String, nullable=True)
+    status_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    status_dca_logfiles: Mapped[str] = mapped_column(String, nullable=True)
     # ----------------------------------- Parent Tables -----------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -546,8 +558,6 @@ class SEHTable(db.Model):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     seh_id: Mapped[str] = mapped_column(String(255), nullable=False)
-    status: Mapped[str] = mapped_column(String(255), nullable=True)
-    status_history: Mapped[str] = mapped_column(String, nullable=True)
     soldered: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     soldered_upload_flag: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False
@@ -565,6 +575,12 @@ class SEHTable(db.Model):
         Boolean, nullable=False, default=False
     )
     detach_dca_logfiles: Mapped[str] = mapped_column(String, nullable=True)
+    status: Mapped[str] = mapped_column(String(255), nullable=True)
+    status_history: Mapped[str] = mapped_column(String, nullable=True)
+    status_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    status_dca_logfiles: Mapped[str] = mapped_column(String, nullable=True)
     # ---------------------------- Parent Tables -----------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -702,8 +718,6 @@ class VTRxTable(db.Model):
     vtrx_id: Mapped[str] = mapped_column(
         String(255), nullable=False
     )  # Name of the VTRx
-    status: Mapped[str] = mapped_column(String(255), nullable=True)
-    status_history: Mapped[str] = mapped_column(String, nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     comment: Mapped[str] = mapped_column(String, nullable=True)
     used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
@@ -716,6 +730,12 @@ class VTRxTable(db.Model):
         Boolean, nullable=False, default=False
     )
     detach_dca_logfiles: Mapped[str] = mapped_column(String, nullable=True)
+    status: Mapped[str] = mapped_column(String(255), nullable=True)
+    status_history: Mapped[str] = mapped_column(String, nullable=True)
+    status_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    status_dca_logfiles: Mapped[str] = mapped_column(String, nullable=True)
     # ------------------------------ Parent Tables ----------------------------------
     material_receiver_common_id: Mapped[int] = mapped_column(
         ForeignKey("MaterialReceivingCommonTable.id"), nullable=False
@@ -2042,6 +2062,12 @@ class ModuleFinalTable(db.Model):
         Boolean, nullable=False, default=False
     )
     dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
+    status: Mapped[str] = mapped_column(String(255), nullable=True)
+    status_history: Mapped[str] = mapped_column(String, nullable=True)
+    status_dca_upload_flag: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
+    status_dca_logfiles: Mapped[str] = mapped_column(String, nullable=True)
     # Relationship with othertables
     # ------------------ Parent Tables --------------------------------
     user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
