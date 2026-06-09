@@ -1873,16 +1873,16 @@ def add_data():
 
         module_ids = fetch_available_ids(
             HybridGluingTable,
-            "id",
-            ModuleEncapsulationTable,
-            "hybrid_gluing_id",
+            "module_id",
+            ModuleFinalTable,
+            "module_name",
             source_filters={"valid": True},
             used_filters={"valid": True},
         )
         form.hybrid_gluing_id.choices = fetch_tuples(
             HybridGluingTable,
             "module_id",
-            filters={"id__in": module_ids, "valid": True, "used": False},
+            filters={"module_id__in": module_ids, "valid": True, "used": False},
         )
         form.station_id.choices = filter_tuple_list(
             fetch_tuples(
