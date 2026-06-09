@@ -3297,27 +3297,51 @@ def status_update(category, entry_id):
 
     form = StatusUpdateForm()
 
+    current_status = entry.status
+    form.status.choices = list(set(STATUS_LIST) - {current_status})
+
     if request.method == "GET":
         form.comment.data = entry.comment
-        current_status = entry.status
-        form.status.choices = list(set(STATUS_LIST) - {current_status})
 
     if form.validate_on_submit():
         entry.comment = form.comment.data
         user_id = get_current_user_id()
         current_datetime = datetime.datetime.now()
-
+        time_stamp = current_datetime.strftime("%Y%m%d_%H%M%S.%f")
         entry.comment = form.comment.data
         entry.status = form.status.data
-        db.session.commit()
+        status_history = entry.status_history
+        entry.status_history = (
+            (status_history or "")
+            + "\n"
+            + f"{entry.status} at {current_datetime.strftime('%Y-%m-%d %H:%M')}"
+        ).strip()
 
-        save_elog_to_db(
-            date_time_id=save_datetime_to_db(current_datetime),
-            user_id=user_id,
-            action="Status Updated",
-            table_name=table_model.__tablename__,
-            table_rows=entry_id,
-        )
+        if form.file.data:
+            sub_directory = f"{workflow_name.lower().replace(' ', '_')}_resources"
+
+            new_files = save_multi_files(
+                form.file.data, sub_directory, date_time_directory=time_stamp
+            )
+
+            entry.files = (new_files or "") + "," + (entry.files or "")
+            entry.files = entry.files.strip(",")
+
+        try:
+            db.session.commit()
+            save_elog_to_db(
+                date_time_id=save_datetime_to_db(current_datetime),
+                user_id=user_id,
+                action="Status Updated",
+                table_name=table_model.__tablename__,
+                table_rows=entry_id,
+            )
+        except Exception as e:
+            db.session.rollback()
+            flash(f"Error updating status: {str(e)}", "danger")
+            return redirect(
+                url_for("material_receiver_category_route", category=category.lower())
+            )
 
         flash(f"Status updated for <{table_model.__tablename__}|{entry_id}>", "success")
 
@@ -3326,7 +3350,10 @@ def status_update(category, entry_id):
         )
 
     return render_template(
-        "edit_entry.html", form=form, entry_id=entry_id
+        "status_update_template.html",
+        form=form,
+        entry_id=entry_id,
+        workflow_name=table_model.__tablename__, # Ensure this is passed if not globally available
     )
 
 
