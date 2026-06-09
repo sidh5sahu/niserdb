@@ -52,7 +52,8 @@
                                 {{ metrology.module_id }}
                             </a>
                         </h4>
-                        <p><strong>User:</strong> {{ metrology.username }}</p>
+                        <p><strong>ID:</strong> {{ metrology.id }}</p>
+                        
                         <p><strong>Delta X:</strong>
                         <span class="{% if metrology.delta_x is not none and (metrology.delta_x | abs) > 50 %}bg-danger text-white fw-bold px-1 px-1 rounded{% endif %}">
                             {{ metrology.delta_x }}
@@ -72,19 +73,22 @@
                         </p>
 
                         <p><strong>Jig:</strong> {{ metrology.jig_name }}</p>
-                        <p><strong>Station:</strong> {{ metrology.station_name }}</p>
-                        <p><strong>Comment:</strong>
+                        
+                        
+                        <p><strong>User:</strong> {{ metrology.username }},<strong>Comment:</strong>
                             <span class="{% if not metrology.comment %}text-light-gray{% endif %}">
                                 {{ metrology.comment if metrology.comment else "No Comment" }}
                             </span>
                         </p>
-                        <p><strong>Working DateTime:</strong> {{ metrology.working_datetime }}</p>
+                        
                     </div>
 
                     <!-- Middle Column -->
                     <div class="tile-content">
+                        <p><strong>Working DateTime:</strong> {{ metrology.working_datetime }}</p>
+                        <p><strong>Station:</strong> {{ metrology.station_name }}</p>
                         <p><strong>Temperature/Humidity/Dew Point:</strong> {{ metrology.temperature }} °C / {{ metrology.humidity }} % / {{ metrology.dew_point }} °C</p>
-                        <p><strong>ID:</strong> {{ metrology.id }}</p>
+                        
                         {{ file_utils.render_named_files(metrology.named_files) }}
                         {{ file_utils.render_files(metrology.all_files) }}
                     </div>

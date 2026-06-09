@@ -34,13 +34,13 @@
                   {{ test.module_id }}
                 </a>
               </h4>
+              <p><strong>ID: </strong> {{test.test_id}} </p>
               <p><strong>Encapsulation Side:</strong> {{ test.encapsulation_side }}</p>
               <p><strong>Glue Prepared At:</strong> {{ test.glue_prepared_at }}</p>
               <p><strong>Glue Part A Batch:</strong> {{ test.glue_part_A_batch }}</p>
               <p><strong>Glue Part B Batch:</strong> {{ test.glue_part_B_batch }}</p>
-              <p><strong>Temperature/Humidity/Dew Point:</strong>
-                {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
-              <p><strong>Comment:</strong>
+              <p><strong>Jig Name:</strong> {{ test.jig_name }}</p>
+             <p><strong>User Name:</strong> {{ test.username }} ,<strong>Comment:</strong>
                 <span class="{% if not test.test_comment %}text-light-gray{% endif %}">
                   {{ test.test_comment if test.test_comment else "No Comment" }}
                 </span>
@@ -49,11 +49,15 @@
 
             <!-- Middle Side -->
             <div class="tile-content">
-              <p><strong>Jig Name:</strong> {{ test.jig_name }}</p>
-              <p><strong>User Name:</strong> {{ test.username }}</p>
-              <p><strong>Station Name:</strong> {{ test.station_name }}</p>
               <p><strong>Working Date:</strong> {{ test.working_datetime }}</p>
-              <p><strong>ID: </strong> {{test.test_id}} </p>
+               <p><strong>Station Name:</strong> {{ test.station_name }}</p>
+              <p><strong>Temperature/Humidity/Dew Point:</strong>
+                {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
+              
+              
+             
+              
+              
 
               {{ file_utils.render_files(test.all_files) }}
             </div>

@@ -66,44 +66,46 @@
                             {{ test.module_id }}
                         </a>
                     </h4>
-
-                      <p><strong>Module Spacing:</strong> {{ test.module_spacing }}</p>
-                      <p><strong>Cooling Point:</strong> {{ test.cooling_point }}</p>
-                      <p><strong>Glue Prepared At:</strong> {{ test.glue_prepared_at }}</p>
-                      <p><strong>Glue Part A Batch:</strong> {{ test.glue_part_A_batch }}</p>
-                      <p><strong>Glue Part B Batch:</strong> {{ test.glue_part_B_batch }}</p>
                       <p><strong>Top Sensor: <a href="{{ url_for('sensor_summary', sensor_name=test.top_sensor_name) }}">
                         {{ test.top_sensor_name }}
                     </a></strong>, {{ test.top_sensor_orientation }}</p>
                         <p><strong>Bottom Sensor: <a href="{{ url_for('sensor_summary', sensor_name=test.bottom_sensor_name) }}">
                             {{ test.bottom_sensor_name }}
                         </a></strong>, {{ test.bottom_sensor_orientation }}</p>
+                      <p><strong>Module Spacing:</strong> {{ test.module_spacing }}</p>
                       <p><strong>Main Bridge R ID:</strong> {{ test.main_bridge_R_id }}</p>
                       <p><strong>Main Bridge L ID:</strong> {{ test.main_bridge_L_id }}</p>
+                      <p><strong>Stump Bridge SEH ID:</strong> {{ test.stump_bridge_seh_id }}</p>
+                      <p><strong>Stump Bridge GB ID:</strong> {{ test.stump_bridge_gb_id }}</p>
+                      <p><strong>Glue Prepared At:</strong> {{ test.glue_prepared_at }}</p>
+                      <p><strong>Glue Part A Batch:</strong> {{ test.glue_part_A_batch }}</p>
+                      <p><strong>Glue Part B Batch:</strong> {{ test.glue_part_B_batch }}</p>
+                      <p><strong>Cooling Point:</strong> {{ test.cooling_point }}</p>
+                      <p><strong>User Name:</strong> {{ test.username }},<strong>Comment:</strong>
+                            <span class="{% if not test.test_comment %}text-light-gray{% endif %}">
+                                {{ test.test_comment if test.test_comment else "No Comment" }}
+                            </span>
+                     <p>
 
                   </div>
 
                   <!-- Middle Content -->
                   <div class="tile-content">
-                    <p><strong>Stump Bridge SEH ID:</strong> {{ test.stump_bridge_seh_id }}</p>
-                      <p><strong>Stump Bridge GB ID:</strong> {{ test.stump_bridge_gb_id }}</p>
+                    
+                      <p><strong>Working Date:</strong> {{ test.working_datetime }}</p>
+                      <p><strong>Station Name:</strong> {{ test.station_name }}</p>
+                      <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
                       <p><strong>Jig Name:</strong> {{ test.jig_name }}</p>
-                        <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
-                      <p><strong>User Name:</strong> {{ test.username }}</p>
                       <p><strong>Module Carrier:</strong>
                       <span class="{% if not test.module_carrier_id %}text-light-gray{% endif %}">
                           {{ test.module_carrier_id }}</p>
                       </span>
-                      <p><strong>Station Name:</strong> {{ test.station_name }}</p>
-                      <p><strong>Working Date:</strong> {{ test.working_datetime }}</p>
+                      
+                      
 
                       {{ file_utils.render_files(test.all_files) }}
 
-                      <p><strong>Comment:</strong>
-                            <span class="{% if not test.test_comment %}text-light-gray{% endif %}">
-                                {{ test.test_comment if test.test_comment else "No Comment" }}
-                            </span>
-                     <p>
+                      
                   </div>
 
                 <!-- Right side content -->

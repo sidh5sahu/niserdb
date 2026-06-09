@@ -644,6 +644,8 @@ def download_file(folder_name, filename):
         "module_metrology_dca_logs": DCA_LOGS_MODULE_METROLOGY,
         "hybrid_gluing_dca_logs": DCA_LOGS_HYBRID_GLUING,
         "pull_test_dca_logs": DCA_LOGS_PULL_TEST,
+        "module_additional_comment": "DATABASE/UPLOADS/module_additional_comment_resources/",
+        "sensor_hv_tail_pull_test": SENSOR_HV_TAIL_PULL_TEST_UPLOAD_FOLDER,
         "detach_dca_logs": DCA_LOGS_DETACH,
     }
 
@@ -676,6 +678,7 @@ SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER = (
 SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER = (
     "DATABASE/UPLOADS/sensor_hv_tail_encapsulation_resources/"
 )
+SENSOR_HV_TAIL_PULL_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/sensor_hv_tail_pull_test_resources/"
 NOISE_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/noise_test_resources/"
 PULL_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/pull_test_resources/"
 WIRE_BONDING_UPLOAD_FOLDER = "DATABASE/UPLOADS/wire_bonding_resources"
@@ -3976,9 +3979,46 @@ def sensor_pipeline():
         dca_status_map=dca_status_map,
         dca_highlight_steps=dca_highlight_steps,
     )
+@app.route('/workflow/sensor-hv-tail-pull')
+def sensor_hv_tail_pull_route():
+        # 1. Fetch data from your database for this specific test
+    # (Example placeholder queries)
+    page = request.args.get('page', 1, type=int)
+    
+    # You'll replace this with your actual database queries
+    records = Database.query_sensor_hv_tail_pull(page=page, per_page=30)
+    pagination = Database.get_pagination_meta(page=page, per_page=30)
+    
+    # 2. Render the new template and pass the data into it 
+    return render_template("sensor_hv_tail_pull_test.html", records=records, pagination=pagination,workflow_name="Sensor HV Tail Pull Test")
+@app.route('/workflow/module-additional-content')
+def module_additional_content_route():
+    page = request.args.get('page', 1, type=int)
+    records = Database.query_module_comments(page=page, per_page=30)
+    pagination = Database.get_pagination_meta(page=page, per_page=30)
+    
+    return render_template(
+        "module_additional_content_viewer.html", 
+        records=records, 
+        pagination=pagination,
+        workflow_name="Module Additional Content"
+    )
+ 
 
+@app.route('/workflow/module-final')
+def module_final_route():
+    page = request.args.get('page', 1, type=int)
+    records = Database.query_module_final(page=page, per_page=30)
+    pagination = Database.get_pagination_meta(page=page, per_page=30)
+    
+    return render_template(
+        "module_final.html", 
+        records=records, 
+        pagination=pagination,
+        workflow_name="Module Final"
+    )
 
-def get_port():
+def get_port():  
     default_port = 8080
     port_file = "utilities/user_port.json"
     username = os.popen(f"whoami").read().strip()
@@ -3992,7 +4032,7 @@ def get_port():
         return default_port
 
 
-if __name__ == "__main__":
+if __name__ == "__main__": 
     port = get_port()
     print(f"\033[1mRunning the application on port: {port}\033[0m")
     app.run(host="0.0.0.0", port=port, debug=True)
