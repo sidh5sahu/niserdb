@@ -34,14 +34,15 @@
                         <p><strong>Material Name:</strong> {{ test.material_name }}</p>
                         <p><strong>PO Number:</strong> {{ test.po_number }}</p>
                         <p><strong>Received From:</strong> {{ test.received_from }}</p>
-                        <p><strong>User:</strong> {{ test.username }},<strong>Comment:</strong>
+                        <p><strong>User:</strong> {{ test.username }}</p>
+                        <p><strong>Comment:</strong>
                             <span class="{% if not test.test_comment %}text-light-gray{% endif %}">
                                 {{ test.test_comment if test.test_comment else "No Comment" }}
                             </span>
                         </p>
-                        
-                        
-                        
+
+
+
                     </div>
 
                     <!-- Middle Column -->
@@ -49,8 +50,8 @@
                         <p><strong>Date:</strong> {{ test.working_datetime }}</p>
                         <p><strong>Station:</strong> {{ test.station_name }}</p>
                         {{ file_utils.render_files(test.all_files) }}
-                        
-                        
+
+
                     </div>
                 </div>
                 {% endfor %}

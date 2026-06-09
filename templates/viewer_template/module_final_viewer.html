@@ -21,11 +21,9 @@
               </li>
           </ol>
       </nav>
-      
+
       <div class="container content-container">
-        <div class="bg-primary text-white text-center py-3 rounded mb-4" style="background-color: #007bff !important;">
-            <h2 class="mb-0" style="font-weight: 500;">Module Final Information</h2>
-        </div>
+        <h2 class="custom-heading">Module Final Information</h2>
 
         {% if records %}
             <div class="d-flex justify-content-between align-items-center mb-3">
@@ -39,18 +37,15 @@
                 {% for entry in records %}
                 <div class="tile">
                     <div class="tile-content">
-                        <h4><strong>Module ID:</strong>
-                            <a href="{{ url_for('module_summary', module_id=entry.module_id) }}">
-                              {{ entry.module_id }}
-                            </a>
-                        </h4>
-                        <p><strong>Top Sensor:</strong> <a href="{{ url_for('sensor_summary', sensor_name=entry.top_sensor_name) }}">{{ entry.top_sensor_name }}</a></p>
-                        <p><strong>Bottom Sensor:</strong> <a href="{{ url_for('sensor_summary', sensor_name=entry.bottom_sensor_name) }}">{{ entry.bottom_sensor_name }}</a></p>
-                        
+
+                        <p><strong>Module ID:</strong> <a href="{{ url_for('module_summary', module_id=entry.module_id) }}"  style="font-size:0.9rem;">{{ entry.module_id }}</a></p>
+
+
                         <p><strong>ID:</strong> {{ entry.module_final_id }} </p>
                         <p><strong>Status:</strong> {{ entry.status }}</p>
-                        <br>
-                        <p><strong>User Name:</strong> {{ entry.module_final_username }}, <strong>Comment:</strong>
+
+                        <p><strong>User:</strong> {{ entry.module_final_username }}</p>
+                          <p><strong>Comment:</strong>
                             <span class="{% if not entry.module_final_comment %}text-light-gray{% endif %}">
                                 {{ entry.module_final_comment if entry.module_final_comment else "No Comment" }}
                             </span>
@@ -67,7 +62,7 @@
                 </div>
                 {% endfor %}
             </div>
-            
+
             <div class="d-flex justify-content-center mt-3">
                 {{ file_utils.render_pagination(pagination) }}
             </div>
