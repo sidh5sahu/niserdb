@@ -120,6 +120,7 @@ from utilities.viewer_tools import (
     get_module_comments,
     get_station_info_for_viewer,
     split_module_name,
+    title_case_to_snake_case,
 )
 from utilities.create_dict_using_forms import (
     get_add_station_form_data,
@@ -3319,7 +3320,7 @@ def status_update(category, entry_id):
         ).strip()
 
         if form.file.data:
-            sub_directory = f"{workflow_name.lower().replace(' ', '_')}_resources"
+            sub_directory = f"{title_case_to_snake_case(table_model.__tablename__.replace('Table', ''))}_resources"
 
             new_files = save_multi_files(
                 form.file.data, sub_directory, date_time_directory=time_stamp
