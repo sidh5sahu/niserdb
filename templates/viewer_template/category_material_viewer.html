@@ -35,7 +35,7 @@
           <div><strong>Name:</strong> {{ row.Name }}</div>
 
           {% for key, value in row.items() %}
-            {% if key not in ['id', 'Name', 'material_receiver_common_id', 'used', 'parent_history', 'detach_dca_upload_flag', 'detach_dca_logfiles', 'detach_dca_logfiles_url', 'status_history'] %}
+            {% if key not in ['id', 'Name', 'material_receiver_common_id', 'used', 'parent_history', 'detach_dca_upload_flag', 'detach_dca_logfiles', 'detach_dca_logfiles_url', 'status_history', 'comment'] %}
               <div>
                 <strong>{{ key.replace('_', ' ').title() }}:</strong>
                 {{ value }}
@@ -53,7 +53,7 @@
           </div>
 
           {% if row.comment %}
-            <div class="history-block">
+            <div class="history-block-large">
               <strong>Comment:</strong>
               <span style="white-space: pre-wrap">{{ row.comment.strip() }}</span>
             </div>
@@ -195,6 +195,11 @@
     width: 100%;
     clear: both;
     font-size: 0.8rem;
+ }
+
+  .history-block-large {
+    width: 100%;
+    clear: both;
  }
 
 </style>
