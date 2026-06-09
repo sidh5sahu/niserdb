@@ -41,7 +41,7 @@
       {% for module, entries in comments_by_module.items() %}
         <div class="card shadow-sm mt-4">
           <div class="card-header bg-light d-flex justify-content-between align-items-center">
-            <h5 class="mb-0">{{ module }}</h5>
+            <h5 class="mb-0"><a href="{{ url_for('module_summary', module_id=module) }}">{{ module }}</a></h5>
             <span class="badge bg-primary">{{ entries|length }} comment{% if entries|length != 1 %}s{% endif %}</span>
           </div>
           <div class="card-body p-0">
@@ -60,7 +60,7 @@
                   <tbody>
                     {% for entry in entries %}
                       <tr>
-                        <td class="text-center fw-semibold">{{ entry.process }}</td>
+                        <td class="text-center fw-semibold"><a href="{{ url_for('workflow_viewer_route', workflow_name=entry.process, module_id=module) }}">{{ entry.process }}</a></td>
                         <td>
                           {% if entry.metadata %}
                             <div class="d-flex flex-wrap gap-1">

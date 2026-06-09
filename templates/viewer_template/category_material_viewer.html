@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ workflow_name }} - {{ category_selected.title() }}</title>
   {% include "common_styles.html" %}
+  {% import "common_styles.html" as file_utils %}
 </head>
 
 <body>
@@ -34,7 +35,7 @@
           <div><strong>Name:</strong> {{ row.Name }}</div>
 
           {% for key, value in row.items() %}
-            {% if key not in ['id', 'Name', 'material_receiver_common_id', 'used', 'parent_history'] %}
+            {% if key not in ['id', 'Name', 'material_receiver_common_id', 'used', 'parent_history', 'detach_dca_upload_flag', 'detach_dca_logfiles', 'detach_dca_logfiles_url', 'status_history', 'comment'] %}
               <div>
                 <strong>{{ key.replace('_', ' ').title() }}:</strong>
                 {{ value }}
@@ -51,6 +52,21 @@
             {{ row.material_receiver_common_id }}
           </div>
 
+          {% if row.comment %}
+            <div class="history-block-large">
+              <strong>Comment:</strong>
+              <span style="white-space: pre-wrap">{{ row.comment.strip() }}</span>
+            </div>
+          {% endif %}
+
+          {% if row.status_history %}
+            <strong>Status history:</strong>
+            <div class="history-block">
+                <span style="white-space: pre-wrap"
+                    >{{ row.status_history.strip() }}</span>
+            </div>
+          {% endif %}
+
           {% if row.parent_history %}
             <strong>Parent history:</strong>
             <div class="history-block">
@@ -62,6 +78,20 @@
 
         <!-- RIGHT BUTTON COLUMN -->
         <div class="button-column d-grid gap-2 w-100">
+          {% if row.status_dca_upload_flag == 0 or row.status_dca_upload_flag == 1 %}
+            <a href="{{ url_for('status_update', category=category_selected, entry_id=row.id, part_id=row.Name) }}"
+               class="btn btn-primary w-100" style="font-size: 0.75rem">
+              Status
+            </a>
+          {% endif %}
+
+          {% if row.status_dca_upload_flag == 0 and row.status_dca_logfiles is not none %}
+            <a href="{{ url_for('home') }}"
+               class="btn btn-primary w-100" style="font-size: 0.65rem">
+                Status <i class="bi bi-cloud-upload"></i> DCA
+            </a>
+          {% endif %}
+
           {% if row.detach_dca_upload_flag == 0 or row.detach_dca_upload_flag == 1 %}
             {% if row.detach_dca_upload_flag == 0 and row.used == 1 %}
             <a href="{{ url_for('detach_part', category=category_selected, entry_id=row.id, part_id=row.Name) }}"
@@ -77,8 +107,8 @@
 
             {% if row.used == 0 and row.detach_dca_upload_flag == 0 and (row.detach_dca_logfiles is not none) %}
             <a href="{{ url_for('detach_part_dca_upload', category=category_selected, entry_id=row.id, part_id=row.Name) }}"
-               class="btn btn-primary w-100" style="font-size: 0.75rem">
-                DCA Upload
+               class="btn btn-primary w-100" style="font-size: 0.65rem">
+                Detach <i class="bi bi-cloud-upload"></i> DCA
             </a>
             {% endif %}
           {% elif category_selected.lower() in ['glue', 'kapton strips', 'bond wire', 'wire bonder wedge tool', 'jig', 'stump bridge'] %}
@@ -89,6 +119,12 @@
             </a>
           {% endif %}
 
+          {% if row.detach_dca_logfiles %}
+            <div class="mt-2">
+              <strong style="font-size: 0.73rem">Detach DCA logs:</strong>
+              {{ file_utils.render_named_files_icons_only(row.detach_dca_logfiles_url) }}
+            </div>
+          {% endif %}
 
         </div>
 
@@ -159,6 +195,11 @@
     width: 100%;
     clear: both;
     font-size: 0.8rem;
+ }
+
+  .history-block-large {
+    width: 100%;
+    clear: both;
  }
 
 </style>

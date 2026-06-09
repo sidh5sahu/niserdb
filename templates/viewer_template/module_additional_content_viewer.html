@@ -1,0 +1,71 @@
+{% extends "postlogin_base.html" %}
+
+{% block content %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Module Additional Comments</title>
+  {% include "common_styles.html" %}
+  {% import "common_styles.html" as file_utils %}
+</head>
+<body>
+
+  <div class="container">
+      <nav aria-label="breadcrumb">
+          <ol class="breadcrumb">
+              <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
+              <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
+              <li class="breadcrumb-item">
+                <a href="{{ url_for('workflow_viewer_route', workflow_name='Module Additional Content') }}">Module Additional Content</a>
+              </li>
+          </ol>
+      </nav>
+
+      <div class="container content-container">
+        <h2 class="custom-heading">Module Additional Comments</h2>
+
+        {% if records %}
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="mx-auto">
+                    {{ file_utils.render_pagination(pagination) }}
+                </div>
+            </div>
+
+            <div class="tile-container">
+                {% for entry in records %}
+                <div class="tile">
+                    <div class="tile-content">
+                        <h4>Module ID: <a href="{{ url_for('module_summary', module_id=entry.module_id) }}"  class="text-primary">{{ entry.module_id }}</a></h4 >
+                        <p><strong>ID:</strong> {{ entry.id }} </p>
+
+                        <p><strong>User:</strong> {{ entry.username }}</p>
+                        <p><strong>Comment:</strong>
+                            <span class="{% if not entry.comment %}text-light-gray{% endif %}">
+                                {{ entry.comment if entry.comment else "No Comment" }}
+                            </span>
+                        </p>
+                    </div>
+
+                    <div class="tile-content">
+                        <p><strong>Date and Time:</strong> {{ entry.working_datetime }}</p>
+
+                        {{ file_utils.render_files(entry.all_files) }}
+                    </div>
+
+                    <div class="tile-content"></div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="d-flex justify-content-center mt-3">
+                {{ file_utils.render_pagination(pagination) }}
+            </div>
+        {% else %}
+            <p>⚠️ No Module Additional Content records found.</p>
+        {% endif %}
+      </div>
+  </div>
+</body>
+</html>
+{% endblock %}

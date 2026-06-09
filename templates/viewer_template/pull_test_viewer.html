@@ -39,31 +39,30 @@
               <div class="tile">
                   <!-- Left Side Content -->
                   <div class="tile-content">
-                    <h4>
-                        Module ID:
+                    <h4>Module ID:
                         <a href="{{ url_for('module_summary', module_id=test.module_id) }}">
                             {{ test.module_id }}
-                        </a>
-                    </h4>
-                        <p><strong>User:</strong> {{ test.username }}</p>
+                        </a></h4>
+                        <p><strong>ID: </strong> {{test.test_id}} </p>
+
                         <p><strong>Quadrant: </strong> {{test.quadrant}}</p>
                         <p><strong>Jig Name:</strong> {{ test.jig_name }}</p>
-                        <p><strong>ID: </strong> {{test.test_id}} </p>
-                        <p><strong>Station Name:</strong> {{ test.station_name }}</p>
-                  </div>
-                  <!-- Middle Content -->
-                  <div class="tile-content">
-                        <p><strong>Working Date:</strong> {{ test.working_datetime }}</p>
-                        <p><strong>Record Insertion Date and Time:</strong> {{ test.record_insertion_datetime }}</p>
-                        <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
 
-                        {{ file_utils.render_named_files(test.named_files) }}
-
+                        <p><strong>User:</strong> {{ test.username }}</p>
                         <p><strong>Comment:</strong>
                             <span class="{% if not test.test_comment %}text-light-gray{% endif %}">
                                 {{ test.test_comment if test.test_comment else "No Comment" }}
                             </span>
                         </p>
+                  </div>
+                  <!-- Middle Content -->
+                  <div class="tile-content">
+                        <p><strong>Working Date:</strong> {{ test.working_datetime }}</p>
+                        <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
+                        <p><strong>Station Name:</strong> {{ test.station_name }}</p>
+                        {{ file_utils.render_named_files(test.named_files) }}
+
+
                   </div>
 
                 <!-- Right side content -->
