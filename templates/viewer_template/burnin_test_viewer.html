@@ -183,6 +183,7 @@
 
               <h4>{% if burnin.run %}<a href="http://10.4.11.79/Run_{{ burnin.run }}" target="_blank">Run {{ burnin.run }}</a>{% endif %}</h4>
               <!-- if no burnin.module is defined, then dont show this fancy block of module placement -->
+              {% if burnin.module1L_id or burnin.module1R_id or burnin.module2L_id or burnin.module2R_id or burnin.module3L_id or burnin.module3R_id or burnin.module4L_id or burnin.module4R_id or burnin.module5L_id or burnin.module5R_id %}
               <div class="burnin-bulk-controls">
                 <input type="checkbox"
                        class="form-check-input burnin-select-all"
@@ -419,6 +420,9 @@
                   </tr>
                 </tbody>
               </table>
+              {% else %}
+              <p class="text-light-gray" style="text-align: center;">No modules found</p>
+              {% endif %}
             </div>
 
             <div class="burnin-bottom-grid">
