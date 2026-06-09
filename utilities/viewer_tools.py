@@ -254,6 +254,7 @@ def get_kapton_gluing_data():
                 kg.valid,
                 s.sensor_position,
                 s.sensor_orientation,
+                th.temperature, th.dew_point, th.humidity,
                 COALESCE(u.username, 'Unknown User') AS username,
                 COALESCE(s.sensor_id, 'Unknown Sensor') AS sensor_name,
                 COALESCE(j.name, 'Unknown Jig') AS jig_name,
@@ -310,9 +311,6 @@ def download_kapton_gluing_file(filename):
         )
     else:
         return "File Not Found", 404
-
-
-
 
 
 def get_sensor_hv_tail_encapsulation():
