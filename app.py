@@ -109,6 +109,7 @@ from database_tables import (
     ModuleFinalTable,
     ModuleAdditionalCommentTable,
     BurninTestTable,
+    PotatoTable,
 )
 from utilities.viewer_tools import (
     DCA_LOGS_NEEDLE_METROLOGY,
@@ -235,6 +236,7 @@ workflow_model_map = {
 }
 
 TABLES = {
+    "PotatoTable": PotatoTable,
     "ModuleFinalTable": ModuleFinalTable,
     "KaptonGluingTable": KaptonGluingTable,
     "SensorHVTailBondingTable": SensorHVTailBondingTable,
@@ -1544,7 +1546,7 @@ def add_data():
         )
         form.jig_id.choices = filter_tuple_list(
             fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
-            "nis_sgf",
+            "sgf",
         )
         form.top_sensor_id.choices = fetch_tuples(
             SensorTable,
@@ -1620,7 +1622,7 @@ def add_data():
         )
         form.jig_id.choices = filter_tuple_list(
             fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
-            "nis_nmf",
+            "nmf",
         )
         form.station_id.choices = filter_tuple_list(
             fetch_tuples(
@@ -1671,15 +1673,15 @@ def add_data():
 
         form.carrier_id.choices = filter_tuple_list(
             fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
-            "nis_skcf",
+            "skcf",
         )
         form.bending_tool_seh_id.choices = filter_tuple_list(
             fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
-            "nis_sehbt",
+            "sehbt",
         )
         form.bending_tool_gb_id.choices = filter_tuple_list(
             fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
-            "nis_gbbt",
+            "gbbt",
         )
         if form.validate_on_submit():
             skeleton_dict = get_skeleton_form_data(form)
@@ -1765,7 +1767,7 @@ def add_data():
         )
         form.jig_id.choices = filter_tuple_list(
             fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
-            "nis_hgf",
+            "hgf",
         )
         if form.validate_on_submit():
             hybrid_data_dict = get_hybrid_gluing_form_data(form)
@@ -1801,14 +1803,14 @@ def add_data():
             ),
             "wire_bonder",
         )
-        form.top_jig_id.choices = filter_tuple_list(
+        form.top_jig_id.choices = filter_tuple_list(filter_tuple_list(
             fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
             "wbf",
-        )
-        form.bottom_jig_id.choices = filter_tuple_list(
+        ), "top")
+        form.bottom_jig_id.choices = filter_tuple_list(filter_tuple_list(
             fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
             "wbf",
-        )
+        ), "bot")
         form.bond_wire_id.choices = fetch_tuples(
             BondWireTable, "spool_id", filters={"valid": True, "used": False}
         )
@@ -1852,7 +1854,7 @@ def add_data():
         )
         form.jig_id.choices = filter_tuple_list(
             fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
-            "nis_wbf",
+            "wbf",
         )
         form.quadrant.choices = ["Bottom Left", "Bottom Right", "Top Left", "Top Right"]
         if form.validate_on_submit():
@@ -1907,7 +1909,7 @@ def add_data():
         )
         form.jig_id.choices = filter_tuple_list(
             fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
-            "nis_enf",
+            "enf",
         )
         form.station_id.choices = filter_tuple_list(
             fetch_tuples(
@@ -2818,13 +2820,6 @@ def confirm_pull_test_upload():
 def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, date_time):
     user_id = get_current_user_id()
     current_datetime = datetime.datetime.now()
-    save_elog_to_db(
-        date_time_id=save_datetime_to_db(current_datetime),
-        user_id=user_id,
-        action="Marked DCA upload",
-        table_name=NoiseTestGiphtTable.__tablename__,
-        table_rows=entry_id,
-    )
 
     final_modules = tuples_to_array(fetch_tuples(ModuleFinalTable, "module_name"))
     if (
@@ -2835,7 +2830,7 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, dat
         sensor_gluing_tuple = fetch_tuples(
             SensorGluingTable,
             "module_id",
-            filters={"module_id": module_id},
+            filters={"module_id": module_id, "valid": True},
         )[1:]
 
         if len(sensor_gluing_tuple) != 1:
@@ -2857,6 +2852,14 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, dat
             "comment": "",
         }
         save_module_final_data(module_final_dict)
+
+    save_elog_to_db(
+        date_time_id=save_datetime_to_db(current_datetime),
+        user_id=user_id,
+        action="Marked DCA upload",
+        table_name=NoiseTestGiphtTable.__tablename__,
+        table_rows=entry_id,
+    )
 
     update_record(NoiseTestGiphtTable, entry_id, "dca_upload_flag", True)
     flash(f"Marked DCA upload for module {module_id}", "success")

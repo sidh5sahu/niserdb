@@ -146,5 +146,9 @@ Simply enable **EditorConfig** support in your editor, and it will automatically
 - Use **feature_name** branch  for new changes.
 - Never **edit migration files manually** .
 
+## Simple git guide
+
+- <https://rogerdudler.github.io/git-guide/>
+
 ---
 If you're unsure about any of these steps, reach out to the **maintainers**.
