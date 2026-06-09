@@ -60,7 +60,7 @@ from forms import (
     ModuleFinalForm,
     ModuleAdditionalCommentForm,
     EditEntryForm,
-    StatusChangeForm,
+    StatusUpdateForm,
     BurninTestStartForm,
     BurninTestStopForm,
 )
@@ -3295,7 +3295,7 @@ def status_update(category, entry_id):
         flash(f"Entry with ID {entry_id} not found!", "danger")
         return redirect(url_for("material_receiver_category_route", category=category))
 
-    form = StatusChangeForm()
+    form = StatusUpdateForm()
 
     if request.method == "GET":
         form.comment.data = entry.comment

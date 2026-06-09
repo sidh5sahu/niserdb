@@ -531,7 +531,7 @@ class EditEntryForm(FlaskForm):
     file = MultipleFileField("Upload New File", validators=[Optional()])
     submit = SubmitField("Submit Update")
 
-class StatusChangeForm(FlaskForm):
+class StatusUpdateForm(FlaskForm):
     status = SelectField("Status", validators=[DataRequired()])
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
