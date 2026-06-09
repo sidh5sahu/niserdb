@@ -331,9 +331,10 @@
 /* styles for sort*/
 
 .sort-wrapper {
-  position: relative;
-  margin: 20px 0 10px 10px;
-  top: 230px
+  position: fixed;
+  top: 70px;
+  left: 16px;
+  z-index: 100;
 }
 .sort-button {
   background-color: #424242;
@@ -490,7 +491,7 @@
                     {% if f.url %}
                     <a href="{{ f.url }}" download title="Download" class="icon-button">⬇Download</a>
                         {% set ext = f.url.split('.')[-1].lower() %}
-                        {% if ext in ['txt', 'csv', 'yaml', 'yml'] %}
+                        {% if ext in ['txt', 'csv', 'yaml', 'yml', 'log'] %}
                         <a onclick="fetchText('{{ f.url }}', '{{ f.label }}')"class="icon-button">📖 Preview</a>
                         {% elif ext == 'root' %}
                             <a href="/jsroot{{ f.url }}" target="_blank" class="icon-button">📖JSROOT</a>
@@ -504,6 +505,25 @@
     {% endif %}
 {% endmacro %}
 
+{% macro render_named_files_icons_only(named_files) %}
+    {% if named_files %}
+        <div class="file-block">
+            {% for f in named_files %}
+                <div class="mb-2">
+                    {% if f.url %}
+                        <a href="{{ f.url }}" download class="icon-button">⬇</a>
+                        {% set ext = f.url.split('.')[-1].lower() %}
+                        {% if ext in ['txt', 'csv', 'yaml', 'yml', 'log'] %}
+                            <a onclick="fetchText('{{ f.url }}', '{{ f.label }}')" class="icon-button">📖</a>
+                        {% elif ext == 'root' %}
+                            <a href="/jsroot{{ f.url }}" target="_blank" class="icon-button">📖</a>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endmacro %}
 {% macro render_pagination(pagination, uid=range(1000000, 9999999)|random) %}
     <div class="pagination-container">
       <div class="pagination-inline">

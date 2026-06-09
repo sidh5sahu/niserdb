@@ -34,13 +34,14 @@
                 {{ test.module_id }}
               </a>
             </h4>
+            <p><strong>ID:</strong> {{ test.test_id }}</p>
             <p><strong>Top Jig:</strong> {{ test.top_jig_name }}</p>
             <p><strong>Bottom Jig:</strong> {{ test.bottom_jig_name }}</p>
             <p><strong>Bond Wire Batch:</strong> {{ test.bond_wire_batch_id }}</p>
             <p><strong>Wedge Tool:</strong> {{ test.wedge_tool_id }}</p>
-            <p><strong>Temperature/Humidity/Dew Point:</strong>
-              {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
-            <p><strong>Comment:</strong>
+            <p><strong>Status:</strong> {{ test.status }}</p>
+            
+           <p><strong>User:</strong> {{ test.username }} ,<strong>Comment:</strong>
               <span class="{% if not test.test_comment %}text-light-gray{% endif %}">
                 {{ test.test_comment if test.test_comment else "No Comment" }}
               </span>
@@ -49,11 +50,14 @@
 
           <!-- Middle -->
           <div class="tile-content">
-            <p><strong>Station:</strong> {{ test.station_name }}</p>
-            <p><strong>User:</strong> {{ test.username }}</p>
-            <p><strong>Status:</strong> {{ test.status }}</p>
             <p><strong>Working Date:</strong> {{ test.working_datetime }}</p>
-            <p><strong>ID:</strong> {{ test.test_id }}</p>
+            <p><strong>Station:</strong> {{ test.station_name }}</p>
+            <p><strong>Temperature/Humidity/Dew Point:</strong>
+              {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
+            
+            
+            
+            
 
             {{ file_utils.render_files(test.all_files) }}
           </div>

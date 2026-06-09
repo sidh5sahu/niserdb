@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ workflow_name }} - {{ category_selected.title() }}</title>
   {% include "common_styles.html" %}
+  {% import "common_styles.html" as file_utils %}
 </head>
 
 <body>
@@ -34,7 +35,7 @@
           <div><strong>Name:</strong> {{ row.Name }}</div>
 
           {% for key, value in row.items() %}
-            {% if key not in ['id', 'Name', 'material_receiver_common_id', 'used', 'parent_history'] %}
+            {% if key not in ['id', 'Name', 'material_receiver_common_id', 'used', 'parent_history', 'detach_dca_upload_flag', 'detach_dca_logfiles'] %}
               <div>
                 <strong>{{ key.replace('_', ' ').title() }}:</strong>
                 {{ value }}
@@ -89,6 +90,12 @@
             </a>
           {% endif %}
 
+          {% if row.detach_dca_logfiles %}
+            <div class="mt-2">
+              <strong>DCA Logs:</strong>
+              {{ file_utils.render_named_files_icons_only(row.detach_dca_logfiles) }}
+            </div>
+          {% endif %}
 
         </div>
 

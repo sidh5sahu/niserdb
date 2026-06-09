@@ -46,6 +46,10 @@ ELOG_UPLOAD_FOLDER = "DATABASE/UPLOADS/elog_resources/"
 SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER = (
     "DATABASE/UPLOADS/sensor_hv_tail_bonding_resources/"
 )
+SENSOR_HV_TAIL_PULL_TEST_UPLOAD_FOLDER = (
+    "DATABASE/UPLOADS/sensor_hv_tail_pull_test_resources/"
+)
+
 SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER = (
     "DATABASE/UPLOADS/sensor_hv_tail_encapsulation_resources/"
 )
@@ -308,80 +312,7 @@ def download_kapton_gluing_file(filename):
         return "File Not Found", 404
 
 
-def get_sensor_hv_tail_bonding():
-    """
-    Fetch Sensor HV Tail Bonding data from SensorHVTailBondingTable and return it as a list of dictionaries.
-    """
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-    sensor_hv_tail_bonding = []
 
-    try:
-        cursor.execute(
-            """
-            SELECT
-                sb.id AS test_id, sb.comment , sb.files AS test_files,
-                sb.user_id AS test_user_id, sb.date_time_id AS test_date_time_id,
-                sb.temp_humi_dew_id AS test_temp_humi_dew_id, sb.sensor_id AS test_sensor_id,
-                sb.jig_id AS test_jig_id, sb.bond_wire_id AS test_bond_wire_id, sb.valid,
-                sb.wire_bonder_wedge_tool_id AS test_wire_bonder_wedge_tool_id, sb.station_id AS test_station_id,
-
-                s.sensor_id,
-                j.name AS jig_name, bw.spool_id AS bond_wire_spool,
-                wbt.wedge_tool_id AS wire_bonder_wedge_tool,
-                s.sensor_position, s.sensor_orientation,
-                COALESCE(sg.module_id, '') AS module_id,
-                st.station_name, u.username,
-                COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
-                COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
-
-            FROM SensorHVTailBondingTable sb
-            LEFT JOIN DateTimeTable d ON sb.date_time_id = d.id
-            LEFT JOIN SensorTable s ON sb.sensor_id = s.id
-            LEFT JOIN SensorGluingTable sg
-                   ON sg.valid = 1 AND (sg.top_sensor_id = s.id OR sg.bottom_sensor_id = s.id)
-            LEFT JOIN JigTable j ON sb.jig_id = j.id
-            LEFT JOIN BondWireTable bw ON sb.bond_wire_id = bw.id
-            LEFT JOIN WireBonderWedgeToolTable wbt ON sb.wire_bonder_wedge_tool_id = wbt.id
-            LEFT JOIN StationTable st ON sb.station_id = st.id
-            LEFT JOIN UserTable u ON sb.user_id = u.id
-            ORDER BY d.working_datetime DESC
-        """
-        )
-
-        results = cursor.fetchall()
-        columns = [desc[0] for desc in cursor.description]
-
-        for row in results:
-            data = dict(zip(columns, row))
-            data["all_files"] = process_uploaded_files(
-                data.get("test_files"), base_url="/download_sensor_hv_tail_bonding_file"
-            )
-            sensor_hv_tail_bonding.append(data)
-
-    except sqlite3.Error as e:
-        print(f"Database Error: {e}")  # Print error message
-    finally:
-        cursor.close()
-        conn.close()
-
-    print(
-        f"Total Sensor HV Tail Bonding Records Retrieved: {len(sensor_hv_tail_bonding)}"
-    )  # Debugging statement
-    return sensor_hv_tail_bonding
-
-
-def download_sensor_hv_tail_bonding_file(filename):
-    """
-    Route to download files from the Sensor HV Tail Bonding upload folder.
-    """
-    file_path = os.path.join(SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
 
 
 def get_sensor_hv_tail_encapsulation():
@@ -469,6 +400,103 @@ def download_sensor_hv_tail_encapsulation_file(filename):
     else:
         return "File Not Found", 404
 
+def get_sensor_hv_tail_pull_test():
+    """
+    Fetch Sensor HV Tail Pull Test data from SensorHVTailPullTestTable and return it as a list of dictionaries.
+    """
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    sensor_hv_tail_pull_tests = []
+
+    try:
+        cursor.execute(
+            """
+            SELECT
+                pt.id AS test_id,
+                pt.comment AS test_comment,
+                COALESCE(pt.files, '') AS test_files,
+                pt.excel_file,
+                pt.status,
+                pt.status_history,
+                pt.valid,
+                pt.date_time_id AS test_date_time_id,
+                pt.user_id AS test_user_id,
+                pt.temp_humi_dew_id AS test_temp_humi_dew_id,
+                pt.sensor_id AS test_sensor_id,
+                pt.jig_id AS test_jig_id,
+                pt.station_id AS test_station_id,
+                s.sensor_position,
+                s.sensor_orientation,
+
+                COALESCE(s.sensor_id, 'Unknown Sensor') AS sensor_name,
+                COALESCE(j.name, 'Unknown Jig') AS jig_name,
+                COALESCE(st.station_name, 'Unknown Station') AS station_name,
+                COALESCE(u.username, 'Unknown User') AS username,
+                COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
+                COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
+                COALESCE(th.temperature, 'N/A') AS temperature,
+                COALESCE(th.humidity, 'N/A') AS humidity,
+                COALESCE(th.dew_point, 'N/A') AS dew_point,
+                COALESCE(sg.module_id, '') AS module_id
+
+            FROM SensorHVTailPullTestTable pt
+            LEFT JOIN DateTimeTable d ON pt.date_time_id = d.id
+            LEFT JOIN SensorTable s ON pt.sensor_id = s.id
+            LEFT JOIN SensorGluingTable sg
+                   ON sg.valid = 1 AND (sg.top_sensor_id = s.id OR sg.bottom_sensor_id = s.id)
+            LEFT JOIN JigTable j ON pt.jig_id = j.id
+            LEFT JOIN StationTable st ON pt.station_id = st.id
+            LEFT JOIN UserTable u ON pt.user_id = u.id
+            LEFT JOIN TempHumiDewTable th ON pt.temp_humi_dew_id = th.id
+            ORDER BY d.working_datetime DESC
+            """
+        )
+
+        results = cursor.fetchall()
+        columns = [desc[0] for desc in cursor.description]
+
+        for row in results:
+            data = dict(zip(columns, row))
+
+            # Handle named excel file separately
+            data["named_files"] = []
+            if data.get("excel_file"):
+                data["named_files"].append(
+                    {
+                        "label": "Excel File",
+                        "url": f"/download_sensor_hv_tail_pull_test_file/{data['excel_file']}",
+                        "mime": mimetypes.guess_type(data["excel_file"])[0]
+                        or "application/octet-stream",
+                    }
+                )
+
+            data["all_files"] = process_uploaded_files(
+                data.get("test_files"),
+                base_url="/download_sensor_hv_tail_pull_test_file",
+            )
+            sensor_hv_tail_pull_tests.append(data)
+
+    except sqlite3.Error as e:
+        print(f"Database Error: {e}")
+    finally:
+        cursor.close()
+        conn.close()
+
+    print(f"Total Sensor HV Tail Pull Test Records Retrieved: {len(sensor_hv_tail_pull_tests)}")
+    return sensor_hv_tail_pull_tests
+
+
+def download_sensor_hv_tail_pull_test_file(filename):
+    """
+    Route to download files from the Sensor HV Tail Pull Test upload folder.
+    """
+    file_path = os.path.join(SENSOR_HV_TAIL_PULL_TEST_UPLOAD_FOLDER, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            SENSOR_HV_TAIL_PULL_TEST_UPLOAD_FOLDER, filename, as_attachment=True
+        )
+    else:
+        return "File Not Found", 404
 
 def get_sensor_hv_isolation_tests():
     import sqlite3
@@ -1525,99 +1553,63 @@ def download_noise_test_dca_logs_file(filename):
 
 def get_module_final_data():
     """
-    Fetch Module Final Assembly data and join it with all relevant tables.
+    Fetch Module Final data and join it with all relevant tables.
     Returns a list of dictionaries with structured data.
     """
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     module_final_data = []
 
-    cursor.execute(
-        """
-        SELECT
-            mf.id AS module_final_id, mf.module_name, mf.production_date,
-            mf.files AS module_final_files, mf.comment AS module_final_comment,
-            mf.user_id AS module_final_user_id, mf.valid,
-            COALESCE(u.username, 'Unknown User') AS module_final_username,  -- Include username
-            COALESCE(strftime('%Y-%m-%d %H:%M', dt.working_datetime), 'N/A') AS module_final_working_datetime,
-            COALESCE(strftime('%Y-%m-%d %H:%M', dt.record_insertion_datetime), 'N/A') AS module_final_record_insertion_datetime,
+    try:
+        cursor.execute(
+            """
+            SELECT
+                mf.id AS module_final_id,
+                mf.module_name,
+                mf.production_date,
+                mf.files AS module_final_files,
+                mf.comment AS module_final_comment,
+                mf.status,
+                mf.valid,
+                mf.dca_upload_flag,
+                mf.dca_logfiles,
 
-            -- Hybrid Gluing Details
-            hg.id AS hybrid_gluing_id, hg.glue_prepared_at, hg.files AS hybrid_gluing_files, hg.comment AS hybrid_gluing_comment,
-            hg.user_id AS hybrid_gluing_user_id, hg.temp_humi_dew_id, hg.glue_part_A_id, hg.glue_part_B_id,
-            hg.sensor_gluing_id, hg.skeleton_id, hg.jig_id, hg.station_id,
+                COALESCE(u.username, 'Unknown User') AS module_final_username,
+                COALESCE(strftime('%Y-%m-%d %H:%M', dt.working_datetime), 'N/A') AS module_final_working_datetime,
+                COALESCE(strftime('%Y-%m-%d %H:%M', dt.record_insertion_datetime), 'N/A') AS module_final_record_insertion_datetime,
 
-            -- Sensor Gluing Details
-            sg.module_id, sg.module_spacing, sg.cooling_point, sg.glue_prepared_at AS sensor_glue_prepared_at,
-            sg.files AS sensor_gluing_files, sg.comment AS sensor_gluing_comment,
-            sg.user_id AS sensor_gluing_user_id, sg.temp_humi_dew_id AS sensor_temp_humi_dew_id,
-            sg.top_sensor_id, sg.bottom_sensor_id, sg.main_bridge_R_id, sg.main_bridge_L_id,
-            sg.stump_bridge_seh_id, sg.stump_bridge_gb_id, sg.jig_id AS sensor_jig_id,
-            sg.glue_part_A_id AS sensor_glue_part_A_id, sg.glue_part_B_id AS sensor_glue_part_B_id, sg.station_id AS sensor_station_id,
-            COALESCE(s_top.sensor_id, 'Unknown Top Sensor') AS top_sensor_name,  -- Top Sensor Name
-            COALESCE(s_bottom.sensor_id, 'Unknown Bottom Sensor') AS bottom_sensor_name,  -- Bottom Sensor Name
+                sg.module_id,
+                COALESCE(s_top.sensor_id, 'Unknown Top Sensor') AS top_sensor_name,
+                COALESCE(s_bottom.sensor_id, 'Unknown Bottom Sensor') AS bottom_sensor_name
 
-            -- Skeleton Table
-            sk.skeleton_id, sk.files AS skeleton_files, sk.comment AS skeleton_comment, sk.user_id AS skeleton_user_id,
-            sk.date_time_id AS skeleton_date_time_id, sk.temp_humi_dew_id AS skeleton_temp_humi_dew_id, sk.vtrx_id, sk.carrier_id,
-            sk.bending_tool_seh_id, sk.bending_tool_gb_id, sk.ground_balancer_id, sk.feh_R_id, sk.feh_L_id, sk.seh_id,
+            FROM ModuleFinalTable mf
+            LEFT JOIN DateTimeTable dt ON mf.date_time_id = dt.id
+            LEFT JOIN UserTable u ON mf.user_id = u.id
+            LEFT JOIN SensorGluingTable sg ON mf.sensor_gluing_id = sg.id
+            LEFT JOIN SensorTable s_top ON sg.top_sensor_id = s_top.id
+            LEFT JOIN SensorTable s_bottom ON sg.bottom_sensor_id = s_bottom.id
+            ORDER BY dt.working_datetime DESC
+            """
+        )
 
-            -- FEH Table
-            feh.feh_id, feh.material_receiver_common_id AS feh_material_receiver_common_id,
+        results = cursor.fetchall()
+        columns = [desc[0] for desc in cursor.description]
 
-            -- SEH Table
-            seh.seh_id, seh.material_receiver_common_id AS seh_material_receiver_common_id,
+        for row in results:
+            data = dict(zip(columns, row))
+            data["all_files"] = process_uploaded_files(
+                data.get("module_final_files"),
+                base_url="/download_module_final_file",
+            )
+            module_final_data.append(data)
 
-            -- VTRx Table
-            vtrx.vtrx_id, vtrx.material_receiver_common_id AS vtrx_material_receiver_common_id
+    except sqlite3.Error as e:
+        print(f"Database Error: {e}")
+    finally:
+        cursor.close()
+        conn.close()
 
-        FROM ModuleFinalTable mf
-        LEFT JOIN DateTimeTable dt ON mf.date_time_id = dt.id
-        LEFT JOIN HybridGluingTable hg ON mf.hybrid_gluing_id = hg.id
-        LEFT JOIN SensorGluingTable sg ON hg.sensor_gluing_id = sg.id
-        LEFT JOIN SensorTable s_top ON sg.top_sensor_id = s_top.id
-        LEFT JOIN SensorTable s_bottom ON sg.bottom_sensor_id = s_bottom.id
-        LEFT JOIN SkeletonTable sk ON hg.skeleton_id = sk.skeleton_id
-        LEFT JOIN FEHTable feh ON sk.feh_R_id = feh.id OR sk.feh_L_id = feh.id
-        LEFT JOIN SEHTable seh ON sk.seh_id = seh.id
-        LEFT JOIN VTRxTable vtrx ON sk.vtrx_id = vtrx.id
-        LEFT JOIN UserTable u ON mf.user_id = u.id
-
-    """
-    )
-
-    results = cursor.fetchall()
-    print("DEBUG: Raw SQL Query Results -->", results)
-    columns = [desc[0] for desc in cursor.description]
-
-    # Define folder mappings
-    folder_mapping = {
-        "module_final_files": "MODULE_ENCAPSULATION_UPLOAD_FOLDER",
-        "hybrid_gluing_files": "HYBRID_GLUING_UPLOAD_FOLDER",
-        "sensor_gluing_files": "SENSOR_GLUING_UPLOAD_FOLDER",
-        "skeleton_files": "SKELETON_TEST_UPLOAD_FOLDER",
-    }
-
-    for row in results:
-        data = dict(zip(columns, row))
-
-        # Process file paths and associate them with their correct folder
-        for key, folder in folder_mapping.items():
-            if data[key]:
-                file_names = data[key].split(",")
-                data[key] = [
-                    f"/download_workflow_file/{folder}/{file.strip()}"
-                    for file in file_names
-                ]
-            else:
-                data[key] = []
-
-        module_final_data.append(data)
-    print("DEBUG: Processed Module Final Data -->", module_final_data)
-
-    cursor.close()
-    conn.close()
-
+    print(f"Total Module Final Records Retrieved: {len(module_final_data)}")
     return module_final_data
 
 
@@ -1809,6 +1801,42 @@ def get_sensor_process_summary(sensor_name):
                 FROM SensorHVTailEncapsulationTable e
                 LEFT JOIN DateTimeTable d ON e.date_time_id = d.id
                 WHERE e.sensor_id = ?
+            """,
+                sensor_id,
+            ),
+            "Sensor HV Tail Pull Test": (
+                """
+                SELECT p.id, d.working_datetime
+                FROM SensorHVTailPullTestTable p
+                LEFT JOIN DateTimeTable d ON p.date_time_id = d.id
+                WHERE p.sensor_id = ?
+            """,
+                sensor_id,
+            ),
+            "Sensor HV Tail Pull Test": (
+                """
+                SELECT p.id, d.working_datetime
+                FROM SensorHVTailPullTestTable p
+                LEFT JOIN DateTimeTable d ON p.date_time_id = d.id
+                WHERE p.sensor_id = ?
+            """,
+                sensor_id,
+            ),
+            "Sensor HV Tail Pull Test": (
+                """
+                SELECT p.id, d.working_datetime
+                FROM SensorHVTailPullTestTable p
+                LEFT JOIN DateTimeTable d ON p.date_time_id = d.id
+                WHERE p.sensor_id = ?
+            """,
+                sensor_id,
+            ),
+            "Sensor HV Tail Pull Test": (
+                """
+                SELECT p.id, d.working_datetime
+                FROM SensorHVTailPullTestTable p
+                LEFT JOIN DateTimeTable d ON p.date_time_id = d.id
+                WHERE p.sensor_id = ?
             """,
                 sensor_id,
             ),
@@ -2435,6 +2463,17 @@ def get_module_process_summary(module_id):
                       SELECT bottom_sensor_id FROM SensorGluingTable WHERE module_id = ? AND valid = 1
                   )
             """,
+            "Sensor HV Tail Pull Test": """
+                SELECT p.id, d.working_datetime, s.sensor_id AS sensor_name
+                FROM SensorHVTailPullTestTable p
+                LEFT JOIN DateTimeTable d ON p.date_time_id = d.id
+                LEFT JOIN SensorTable s ON p.sensor_id = s.id
+                WHERE p.sensor_id IN (
+                      SELECT top_sensor_id FROM SensorGluingTable WHERE module_id = ? AND valid = 1
+                      UNION
+                      SELECT bottom_sensor_id FROM SensorGluingTable WHERE module_id = ? AND valid = 1
+                  )
+            """,
             "Sensor-Kapton HV Isolation Test": """
                 SELECT h.id, d.working_datetime, s.sensor_id AS sensor_name
                 FROM HVTable h
@@ -2572,6 +2611,7 @@ def get_module_process_summary(module_id):
                 "Sensor IV Test",
                 "Sensor HV Tail Bonding",
                 "Sensor HV Tail Encapsulation",
+                "Sensor HV Tail Pull Test",
                 "Sensor-Kapton HV Isolation Test",
                 "Kapton Gluing",
             }:
@@ -2909,5 +2949,154 @@ def download_elog_file(filename):
     file_path = os.path.join(ELOG_UPLOAD_FOLDER, filename)
     if os.path.exists(file_path):
         return send_from_directory(ELOG_UPLOAD_FOLDER, filename, as_attachment=True)
+    else:
+        return "File Not Found", 404
+
+def get_module_additional_comment_data():
+    """
+    Fetch Module Additional Comment data from ModuleAdditionalCommentTable.
+    """
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    records = []
+
+    try:
+        cursor.execute(
+            """
+            SELECT
+                mac.id,
+                mac.comment,
+                mac.files,
+                mac.valid,
+                mac.sensor_gluing_id,
+                COALESCE(u.username, 'Unknown User') AS username,
+                COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
+                COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
+                COALESCE(sg.module_id, '') AS module_id
+            FROM ModuleAdditionalCommentTable mac
+            LEFT JOIN DateTimeTable d ON mac.date_time_id = d.id
+            LEFT JOIN UserTable u ON mac.user_id = u.id
+            LEFT JOIN SensorGluingTable sg ON mac.sensor_gluing_id = sg.id
+            ORDER BY d.working_datetime DESC
+            """
+        )
+
+        results = cursor.fetchall()
+        columns = [desc[0] for desc in cursor.description]
+
+        for row in results:
+            data = dict(zip(columns, row))
+            data["all_files"] = process_uploaded_files(
+                data.get("files"),
+                base_url="/download_module_additional_comment_file",
+            )
+            records.append(data)
+
+    except sqlite3.Error as e:
+        print(f"Database Error: {e}")
+    finally:
+        cursor.close()
+        conn.close()
+
+    print(f"Total Module Additional Comment Records Retrieved: {len(records)}")
+    return records
+
+
+def download_module_additional_comment_file(filename):
+    """
+    Route to download files from the Module Additional Comment upload folder.
+    """
+    upload_folder = "DATABASE/UPLOADS/module_additional_comment_resources/"
+    file_path = os.path.join(upload_folder, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(upload_folder, filename, as_attachment=True)
+    else:
+        return "File Not Found", 404
+
+def get_sensor_hv_tail_bonding():
+    """
+    Fetch Sensor HV Tail Bonding data from SensorHVTailBondingTable and return it as a list of dictionaries.
+    """
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    sensor_hv_tail_bonding_tests = []
+
+    try:
+        cursor.execute(
+            """
+            SELECT
+                shb.id AS test_id,
+                shb.comment AS test_comment,
+                COALESCE(shb.files, '') AS test_files,
+                shb.status,
+                shb.status_history,
+                shb.valid,
+                shb.date_time_id AS test_date_time_id,
+                shb.user_id AS test_user_id,
+                shb.temp_humi_dew_id AS test_temp_humi_dew_id,
+                shb.sensor_id AS test_sensor_id,
+                shb.jig_id AS test_jig_id,
+                shb.station_id AS test_station_id,
+                s.sensor_position,
+                s.sensor_orientation,
+
+                COALESCE(s.sensor_id, 'Unknown Sensor') AS sensor_name,
+                COALESCE(j.name, 'Unknown Jig') AS jig_name,
+                COALESCE(st.station_name, 'Unknown Station') AS station_name,
+                COALESCE(u.username, 'Unknown User') AS username,
+                COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
+                COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
+                COALESCE(th.temperature, 'N/A') AS temperature,
+                COALESCE(th.humidity, 'N/A') AS humidity,
+                COALESCE(th.dew_point, 'N/A') AS dew_point,
+                COALESCE(bw.spool_id, 'Unknown Bond Wire') AS bond_wire_batch_id,
+                COALESCE(wt.wedge_tool_id, 'Unknown Wedge Tool') AS wedge_tool_id,
+                COALESCE(sg.module_id, '') AS module_id
+
+            FROM SensorHVTailBondingTable shb
+            LEFT JOIN DateTimeTable d ON shb.date_time_id = d.id
+            LEFT JOIN SensorTable s ON shb.sensor_id = s.id
+            LEFT JOIN SensorGluingTable sg
+                   ON sg.valid = 1 AND (sg.top_sensor_id = s.id OR sg.bottom_sensor_id = s.id)
+            LEFT JOIN JigTable j ON shb.jig_id = j.id
+            LEFT JOIN StationTable st ON shb.station_id = st.id
+            LEFT JOIN UserTable u ON shb.user_id = u.id
+            LEFT JOIN TempHumiDewTable th ON shb.temp_humi_dew_id = th.id
+            LEFT JOIN BondWireTable bw ON shb.bond_wire_id = bw.id
+            LEFT JOIN WireBonderWedgeToolTable wt ON shb.wire_bonder_wedge_tool_id = wt.id
+            ORDER BY d.working_datetime DESC
+            """
+        )
+
+        results = cursor.fetchall()
+        columns = [desc[0] for desc in cursor.description]
+
+        for row in results:
+            data = dict(zip(columns, row))
+            data["all_files"] = process_uploaded_files(
+                data.get("test_files"),
+                base_url="/download_sensor_hv_tail_bonding_file",
+            )
+            sensor_hv_tail_bonding_tests.append(data)
+
+    except sqlite3.Error as e:
+        print(f"Database Error: {e}")
+    finally:
+        cursor.close()
+        conn.close()
+
+    print(f"Total Sensor HV Tail Bonding Records Retrieved: {len(sensor_hv_tail_bonding_tests)}")
+    return sensor_hv_tail_bonding_tests
+
+
+def download_sensor_hv_tail_bonding_file(filename):
+    """
+    Route to download files from the Sensor HV Tail Bonding upload folder.
+    """
+    file_path = os.path.join(SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(
+            SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER, filename, as_attachment=True
+        )
     else:
         return "File Not Found", 404

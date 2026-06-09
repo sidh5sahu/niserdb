@@ -34,32 +34,37 @@
                     <h4>Sensor: <a href="{{ url_for('sensor_summary', sensor_name=encap.sensor_name) }}">
                         {{ encap.sensor_name }}
                     </a></h4>
+                    <p><h4>Module ID:</strong>
+                        <a href="{{ url_for('module_summary', module_id=encap.module_id) }}">{{ encap.module_id }}</a></h4>
+                      </p>
+                    <p><strong>ID:</strong> {{ encap.test_id  }}</p>
 		      <p><strong>Sensor Position:</strong> {{ encap.sensor_position }}</p>
                       <p><strong>Sensor Orientation:</strong> {{ encap.sensor_orientation }}</p>
                       <p><strong>Glue Prepared At:</strong> {{ encap.glue_prepared_at }}</p>
                       <p><strong>Glue Part A Batch:</strong> {{ encap.glue_part_A_batch }}</p>
                       <p><strong>Glue Part B Batch:</strong> {{ encap.glue_part_B_batch }}</p>
                       <p><strong>Jig Name:</strong> {{ encap.jig_name }}</p>
-                    <p><strong>Station Name:</strong> {{ encap.station_name }}</p>
-		    <p><strong>Temperature/Humidity/Dew Point:</strong> {{ encap.temperature }} °C / {{ encap.humidity }} % / {{ encap.dew_point }} °C</p>
+                <p><strong>User Name:</strong> {{ encap.username }},<strong>Comment:</strong>
+                        <span class="{% if not encap.test_comment %}text-light-gray{% endif %}">
+                            {{ encap.test_comment if encap.test_comment else "No Comment" }}
+                        </span>
+                    </p>         
+		    
                   </div>
 
                   <!-- Middle Content -->
                   <div class="tile-content">
                     {% if encap.module_id %}
-                      <p><h4>Module ID:</strong>
-                        <a href="{{ url_for('module_summary', module_id=encap.module_id) }}">{{ encap.module_id }}</a></h4>
-                      </p>
+                      
                     {% endif %}
-                      <p><strong>ID:</strong> {{ encap.test_id  }}</p>
-                      <p><strong>User Name:</strong> {{ encap.username }}</p>
                       <p><strong>Working Datetime:</strong> {{ encap.working_datetime }}</p>
-                      <p><strong>Record Insertion Datetime:</strong> {{ encap.record_insertion_datetime }}</p>
-                      <p><strong>Comment:</strong>
-                        <span class="{% if not encap.test_comment %}text-light-gray{% endif %}">
-                            {{ encap.test_comment if encap.test_comment else "No Comment" }}
-                        </span>
-                    </p>
+                      <p><strong>Station Name:</strong> {{ encap.station_name }}</p>
+                      <p><strong>Temperature/Humidity/Dew Point:</strong> {{ encap.temperature }} °C / {{ encap.humidity }} % / {{ encap.dew_point }} °C</p>
+                      
+                      
+                      
+                      
+                      
 
                     {{ file_utils.render_files(encap.all_files) }}
                     </div>

@@ -1,13 +1,15 @@
 import sqlite3
 from flask import render_template, request, redirect, url_for
 from utilities.viewer_tools import (
+    get_sensor_hv_tail_bonding,
+    get_module_additional_comment_data,
+    get_module_final_data,
     get_material_receiver_data,
     get_sensor_iv_tests,
     get_sensor_hv_isolation_tests,
     get_needle_metrology,
     get_skeleton_tests,
     get_kapton_gluing_data,
-    get_sensor_hv_tail_bonding,
     get_noise_test,
     get_sensor_hv_tail_encapsulation,
     get_hybrid_gluing,
@@ -18,6 +20,7 @@ from utilities.viewer_tools import (
     get_module_encapsulation_glue_height_tests,
     get_burnin_test_data,
     get_elog_data,
+    get_sensor_hv_tail_pull_test,
 )
 from operator import itemgetter
 from datetime import datetime
@@ -401,7 +404,7 @@ def workflow_viewer():
             )
         if sort_by == "sensor_id":
             sensor_hv_tail_bonding = sort_by_field(
-                sensor_hv_tail_bonding, "sensor_id", order
+                sensor_hv_tail_bonding, "sensor_name", order
             )
 
         return _render_paginated(
@@ -415,25 +418,6 @@ def workflow_viewer():
             },
             page,
             per_page,
-        )
-
-    elif workflow_name == "Sensor HV Tail Pull Test":
-        return redirect(
-            "/show_database_table?table_name=SensorHVTailPullTestTable&invert=true"
-        )  # redirect to /show_database_table
-        sensor_hv_tail_pull_test = query_db(
-            """
-            SELECT k.*,
-                COALESCE(d.working_datetime, 'N/A') AS working_datetime,
-                COALESCE(d.record_insertion_datetime, 'N/A') AS record_insertion_datetime
-            FROM KaptonGluingTable k
-            LEFT JOIN DateTimeTable d ON k.date_time_id = d.id;
-        """
-        )
-        return render_template(
-            "viewer_template/sensor_hv_tail_pull_test_viewer.html",
-            workflow_name=workflow_name,
-            sensor_hv_tail_pull_test=sensor_hv_tail_pull_test,
         )
 
     elif workflow_name == "Sensor HV Tail Encapsulation":
@@ -493,7 +477,62 @@ def workflow_viewer():
             page,
             per_page,
         )
+    elif workflow_name == "Sensor HV Tail Pull Test":
+        sensor_id = request.args.get("sensor_id")
+        module_id_filter = request.args.get("module_id")
+        sensor_hv_tail_pull_test = get_sensor_hv_tail_pull_test()
+        sensor_hv_tail_pull_test = [
+            t for t in sensor_hv_tail_pull_test if t.get("valid", True) == True
+        ]
+        if raw_id:
+            try:
+                raw_id = int(raw_id)
+                sensor_hv_tail_pull_test = [
+                    t for t in sensor_hv_tail_pull_test if t["test_id"] == raw_id
+                ]
+            except ValueError:
+                sensor_hv_tail_pull_test = []
+        if username:
+            sensor_hv_tail_pull_test = [
+                t
+                for t in sensor_hv_tail_pull_test
+                if t.get("username", "").lower() == username
+            ]
+        if module_id_filter:
+            sensor_hv_tail_pull_test = [
+                t
+                for t in sensor_hv_tail_pull_test
+                if t.get("module_id") == module_id_filter
+            ]
+        if sensor_id:
+            sensor_hv_tail_pull_test = [
+                t for t in sensor_hv_tail_pull_test if t["sensor_name"] == sensor_id
+            ]
+        if sort_by == "date":
+            sensor_hv_tail_pull_test = sort_by_datetime(
+                sensor_hv_tail_pull_test, order
+            )
+        elif sort_by == "insertion":
+            sensor_hv_tail_pull_test = sort_by_insertion_datetime(
+                sensor_hv_tail_pull_test, order
+            )
+        if sort_by == "sensor_name":
+            sensor_hv_tail_pull_test = sort_by_field(
+                sensor_hv_tail_pull_test, "sensor_name", order
+            )
 
+        return _render_paginated(
+            "viewer_template/sensor_hv_tail_pull_test_viewer.html",
+            "records",
+            sensor_hv_tail_pull_test,
+            {
+                "workflow_name": workflow_name,
+                "sort_enabled": True,
+                "custom_sort_fields": ["sensor_name"],
+            },
+            page,
+            per_page,
+        )
     elif workflow_name == "Sensor-Kapton HV Isolation Test":
         hv_tests = []
         sensor_id = request.args.get("sensor_id")
@@ -1191,13 +1230,63 @@ def workflow_viewer():
             page,
             per_page,
         )
-
-    elif workflow_name == "Module Final":
-        return redirect("/show_database_table?table_name=ModuleFinalTable&invert=true")
-
     elif workflow_name == "Module Additional Comment":
-        return redirect(
-            "/show_database_table?table_name=ModuleAdditionalCommentTable&invert=true"
+        module_id = request.args.get("module_id")
+        records = get_module_additional_comment_data()
+        records = [t for t in records if t.get("valid", True) == True]
+        if raw_id:
+            try:
+                raw_id = int(raw_id)
+                records = [t for t in records if t["id"] == raw_id]
+            except ValueError:
+                records = []
+        if username:
+            records = [t for t in records if t.get("username", "").lower() == username]
+        if module_id:
+            records = [t for t in records if t.get("module_id") == module_id]
+        if sort_by == "date":
+            records = sort_by_datetime(records, order)
+        elif sort_by == "insertion":
+            records = sort_by_insertion_datetime(records, order)
+        return _render_paginated(
+            "viewer_template/module_additional_content_viewer.html",
+            "records",
+            records,
+            {
+                "workflow_name": workflow_name,
+                "sort_enabled": True,
+            },
+            page,
+            per_page,
+        )
+    elif workflow_name == "Module Final":
+        module_id = request.args.get("module_id")
+        module_final = get_module_final_data()
+        module_final = [t for t in module_final if t.get("valid", True) == True]
+        if raw_id:
+            try:
+                raw_id = int(raw_id)
+                module_final = [t for t in module_final if t["module_final_id"] == raw_id]
+            except ValueError:
+                module_final = []
+        if username:
+            module_final = [t for t in module_final if t.get("module_final_username", "").lower() == username]
+        if module_id:
+            module_final = [t for t in module_final if t.get("module_id") == module_id]
+        if sort_by == "date":
+            module_final = sort_by_datetime(module_final, order)
+        elif sort_by == "insertion":
+            module_final = sort_by_insertion_datetime(module_final, order)
+        return _render_paginated(
+            "viewer_template/module_final_viewer.html",
+            "records",
+            module_final,
+            {
+                "workflow_name": workflow_name,
+                "sort_enabled": True,
+            },
+            page,
+            per_page,
         )
 
     elif workflow_name == "Burnin Test":
