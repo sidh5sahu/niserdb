@@ -599,6 +599,10 @@ def material_receiver_category_route(category):
                 if f.strip()
             ],
             "parent_history": getattr(entry, "parent_history", None),
+            "status": getattr(entry, "status", None),
+            "status_history": getattr(entry, "status_history", None),
+            "status_dca_upload_flag": getattr(entry, "status_dca_upload_flag", None),
+            "status_dca_logfiles": getattr(entry, "status_dca_logfiles", None),
             "material_receiver_common_id": entry.material_receiver_common_id,
         }
 
