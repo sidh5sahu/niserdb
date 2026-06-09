@@ -79,7 +79,7 @@
         <!-- RIGHT BUTTON COLUMN -->
         <div class="button-column d-grid gap-2 w-100">
           {% if row.status_dca_upload_flag == 0 or row.status_dca_upload_flag == 1 %}
-            <a href="{{ url_for('status_update', category=category_selected, entry_id=row.id) }}"
+            <a href="{{ url_for('status_update', category=category_selected, entry_id=row.id, part_id=row.Name) }}"
                class="btn btn-primary w-100" style="font-size: 0.75rem">
               Status
             </a>
