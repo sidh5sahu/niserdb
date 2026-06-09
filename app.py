@@ -282,6 +282,15 @@ TABLES = {
     "UserTable": UserTable,
 }
 
+STATUS_LIST = [
+    "Damaged",
+    "Needs retest",
+    "Needs repair",
+    "Untested",
+    "Under test",
+]
+
+
 FORM_MAPPING_VISUAL_INSPECTION = {
     "sensor_visual": [SensorVisualForm, "sensor_id", SensorTable, VSensorTable],
     "FEH_visual": [FEHVisualForm, "feh_id", FEHTable, VFEHTable],
