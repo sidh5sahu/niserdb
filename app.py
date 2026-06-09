@@ -593,7 +593,8 @@ def material_receiver_category_route(category):
             "detach_dca_logfiles": [
                 {
                     "label": os.path.basename(f.strip()),
-                    "url": "/download_detach_dca_logs_file/" + os.path.basename(f.strip()),
+                    "url": "/download_detach_dca_logs_file/"
+                    + os.path.basename(f.strip()),
                 }
                 for f in (getattr(entry, "detach_dca_logfiles", None) or "").split(",")
                 if f.strip()
@@ -699,7 +700,9 @@ SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER = (
 SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER = (
     "DATABASE/UPLOADS/sensor_hv_tail_encapsulation_resources/"
 )
-SENSOR_HV_TAIL_PULL_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/sensor_hv_tail_pull_test_resources/"
+SENSOR_HV_TAIL_PULL_TEST_UPLOAD_FOLDER = (
+    "DATABASE/UPLOADS/sensor_hv_tail_pull_test_resources/"
+)
 NOISE_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/noise_test_resources/"
 PULL_TEST_UPLOAD_FOLDER = "DATABASE/UPLOADS/pull_test_resources/"
 WIRE_BONDING_UPLOAD_FOLDER = "DATABASE/UPLOADS/wire_bonding_resources"
@@ -1610,7 +1613,9 @@ def add_data():
             existing_modules = fetch_array(
                 SensorGluingTable, "module_id", filters={"valid": True}
             )
-            dict_sensor_gluing_data = get_dict_sensor_gluing_form(form, existing_modules)
+            dict_sensor_gluing_data = get_dict_sensor_gluing_form(
+                form, existing_modules
+            )
 
             if dict_sensor_gluing_data:  # i.e dict_sensor_gluing_data is not empty
                 # print(dict_sensor_gluing_data)
@@ -1721,7 +1726,11 @@ def add_data():
         form.skeleton_id.choices = fetch_tuples(
             SkeletonTable,
             "skeleton_id",
-            filters={"id__in": skeleton_ids, "valid": True, "status__not_in": ["Disassemble"]},
+            filters={
+                "id__in": skeleton_ids,
+                "valid": True,
+                "status__not_in": ["Disassemble"],
+            },
         )
         form.station_id.choices = filter_tuple_list(
             fetch_tuples(
@@ -1816,14 +1825,20 @@ def add_data():
             ),
             "wire_bonder",
         )
-        form.top_jig_id.choices = filter_tuple_list(filter_tuple_list(
-            fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
-            "wbf",
-        ), "top")
-        form.bottom_jig_id.choices = filter_tuple_list(filter_tuple_list(
-            fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
-            "wbf",
-        ), "bot")
+        form.top_jig_id.choices = filter_tuple_list(
+            filter_tuple_list(
+                fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
+                "wbf",
+            ),
+            "top",
+        )
+        form.bottom_jig_id.choices = filter_tuple_list(
+            filter_tuple_list(
+                fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
+                "wbf",
+            ),
+            "bot",
+        )
         form.bond_wire_id.choices = fetch_tuples(
             BondWireTable, "spool_id", filters={"valid": True, "used": False}
         )
@@ -2879,7 +2894,10 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, dat
     return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
 
 
-@app.route("/ready_for_encapsulation/<int:hybrid_gluing_id>/<module_name>", methods=["GET", "POST"])
+@app.route(
+    "/ready_for_encapsulation/<int:hybrid_gluing_id>/<module_name>",
+    methods=["GET", "POST"],
+)
 @login_required
 def ready_for_encapsulation(hybrid_gluing_id, module_name):
     user_id = get_current_user_id()
@@ -2905,7 +2923,9 @@ def ready_for_encapsulation(hybrid_gluing_id, module_name):
     except Exception as e:
         db.session.rollback()
         flash(f"Error: {str(e)}", "danger")
-        return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+        return redirect(
+            url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
+        )
 
     flash(f"Marked {module_name} Ready for Encapsulation", "success")
     return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
@@ -3273,10 +3293,10 @@ def toggle_used(category, entry_id):
         entry_record.used = True
         action = "Mark used"
 
-    entry_record.comment = (comment + f"\n{action} at {current_datetime.strftime('%Y-%m-%d %H:%M')}").strip()
-    flash (
-        f"{action} <{category}|{entry_id}>", "success"
-    )
+    entry_record.comment = (
+        comment + f"\n{action} at {current_datetime.strftime('%Y-%m-%d %H:%M')}"
+    ).strip()
+    flash(f"{action} <{category}|{entry_id}>", "success")
 
     save_elog_to_db(
         date_time_id=save_datetime_to_db(current_datetime),
@@ -4000,46 +4020,56 @@ def sensor_pipeline():
         dca_status_map=dca_status_map,
         dca_highlight_steps=dca_highlight_steps,
     )
-@app.route('/workflow/sensor-hv-tail-pull')
+
+
+@app.route("/workflow/sensor-hv-tail-pull")
 def sensor_hv_tail_pull_route():
-        # 1. Fetch data from your database for this specific test
+    # 1. Fetch data from your database for this specific test
     # (Example placeholder queries)
-    page = request.args.get('page', 1, type=int)
-    
+    page = request.args.get("page", 1, type=int)
+
     # You'll replace this with your actual database queries
     records = Database.query_sensor_hv_tail_pull(page=page, per_page=30)
     pagination = Database.get_pagination_meta(page=page, per_page=30)
-    
-    # 2. Render the new template and pass the data into it 
-    return render_template("sensor_hv_tail_pull_test.html", records=records, pagination=pagination,workflow_name="Sensor HV Tail Pull Test")
-@app.route('/workflow/module-additional-content')
+
+    # 2. Render the new template and pass the data into it
+    return render_template(
+        "sensor_hv_tail_pull_test.html",
+        records=records,
+        pagination=pagination,
+        workflow_name="Sensor HV Tail Pull Test",
+    )
+
+
+@app.route("/workflow/module-additional-content")
 def module_additional_content_route():
-    page = request.args.get('page', 1, type=int)
+    page = request.args.get("page", 1, type=int)
     records = Database.query_module_comments(page=page, per_page=30)
     pagination = Database.get_pagination_meta(page=page, per_page=30)
-    
-    return render_template(
-        "module_additional_content_viewer.html", 
-        records=records, 
-        pagination=pagination,
-        workflow_name="Module Additional Content"
-    )
- 
 
-@app.route('/workflow/module-final')
+    return render_template(
+        "module_additional_content_viewer.html",
+        records=records,
+        pagination=pagination,
+        workflow_name="Module Additional Content",
+    )
+
+
+@app.route("/workflow/module-final")
 def module_final_route():
-    page = request.args.get('page', 1, type=int)
+    page = request.args.get("page", 1, type=int)
     records = Database.query_module_final(page=page, per_page=30)
     pagination = Database.get_pagination_meta(page=page, per_page=30)
-    
+
     return render_template(
-        "module_final.html", 
-        records=records, 
+        "module_final.html",
+        records=records,
         pagination=pagination,
-        workflow_name="Module Final"
+        workflow_name="Module Final",
     )
 
-def get_port():  
+
+def get_port():
     default_port = 8080
     port_file = "utilities/user_port.json"
     username = os.popen(f"whoami").read().strip()
@@ -4053,7 +4083,7 @@ def get_port():
         return default_port
 
 
-if __name__ == "__main__": 
+if __name__ == "__main__":
     port = get_port()
     print(f"\033[1mRunning the application on port: {port}\033[0m")
     app.run(host="0.0.0.0", port=port, debug=True)
