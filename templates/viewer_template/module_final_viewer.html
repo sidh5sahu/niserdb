@@ -42,18 +42,19 @@
 
                         <p><strong>ID:</strong> {{ entry.module_final_id }} </p>
                         <p><strong>Status:</strong> {{ entry.status }}</p>
-
+                        <p><strong>Status history:</strong> {{ entry.status_history }}</p>
                         <p><strong>User:</strong> {{ entry.module_final_username }}</p>
                           <p><strong>Comment:</strong>
                             <span class="{% if not entry.module_final_comment %}text-light-gray{% endif %}">
                                 {{ entry.module_final_comment if entry.module_final_comment else "No Comment" }}
                             </span>
                         </p>
+
                     </div>
 
                     <div class="tile-content">
-                        <p><strong>Working DateTime:</strong> {{ entry.module_final_working_datetime }}</p>
-
+                        <p><strong>Working datetime:</strong> {{ entry.module_final_working_datetime }}</p>
+                        <p><strong>Production Date:</strong> {{ entry.production_date }}</p>
                         {{ file_utils.render_files(entry.all_files) }}
                     </div>
 
