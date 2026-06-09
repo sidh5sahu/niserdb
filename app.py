@@ -3275,6 +3275,61 @@ def detach_part(category, entry_id, part_id):
     )
 
 
+@app.route("/status_update/<category>/<int:entry_id>", methods=["GET", "POST"])
+@login_required
+def status_update(category, entry_id):
+    table_model = material_category_model_mapping.get(category.lower(), None)
+
+    if table_model is None:
+        table_model = workflow_model_map.get(workflow_name, None)
+
+    if table_model is None:
+        flash(f"Invalid category: {category}, corresponding table not found", "danger")
+        return redirect(
+            url_for("material_receiver_category_route", category=category.lower())
+        )
+
+    entry = db.session.get(table_model, entry_id)
+
+    if not entry:
+        flash(f"Entry with ID {entry_id} not found!", "danger")
+        return redirect(url_for("material_receiver_category_route", category=category))
+
+    form = StatusChangeForm()
+
+    if request.method == "GET":
+        form.comment.data = entry.comment
+        current_status = entry.status
+        form.status.choices = list(set(STATUS_LIST) - {current_status})
+
+    if form.validate_on_submit():
+        entry.comment = form.comment.data
+        user_id = get_current_user_id()
+        current_datetime = datetime.datetime.now()
+
+        entry.comment = form.comment.data
+        entry.status = form.status.data
+        db.session.commit()
+
+        save_elog_to_db(
+            date_time_id=save_datetime_to_db(current_datetime),
+            user_id=user_id,
+            action="Status Updated",
+            table_name=table_model.__tablename__,
+            table_rows=entry_id,
+        )
+
+        flash(f"Status updated for <{table_model.__tablename__}|{entry_id}>", "success")
+
+        return redirect(
+            url_for("material_receiver_category_route", category=category.lower())
+        )
+
+    return render_template(
+        "edit_entry.html", form=form, entry_id=entry_id
+    )
+
+
 @app.route("/toggle_used/<category>/<int:entry_id>")
 @login_required
 def toggle_used(category, entry_id):
