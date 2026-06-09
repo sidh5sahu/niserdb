@@ -31,10 +31,10 @@
                 <div class="tile">
                     <!-- Left Side Content -->
                     <div class="tile-content">
-                        <h4><strong>Sensor ID:</strong> <a href="{{ url_for('sensor_summary', sensor_name=test.sensor_name) }}" class="text-primary">
+                        <h4>Sensor ID: <a href="{{ url_for('sensor_summary', sensor_name=test.sensor_name) }}" class="text-primary">
                             {{ test.sensor_name }}
                         </a></h4>
-                        <p><strong>Module ID:</strong> <a href="{{ url_for('module_summary', module_id=test.module_id) }}"class="text-primary">{{ test.module_id }}</a></p>
+                        <p><strong>Module ID: <a href="{{ url_for('module_summary', module_id=test.module_id) }}"class="text-primary">{{ test.module_id }}</a></strong></p>
                         <p><strong>ID:</strong> {{ test.id }} </p>
                         <p><strong>Sensor Position:</strong> {{ test.sensor_position }}</p>
                         <p><strong>Sensor Orientation:</strong> {{ test.sensor_orientation }}</p>

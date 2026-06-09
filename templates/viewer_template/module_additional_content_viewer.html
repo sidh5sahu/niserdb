@@ -37,7 +37,7 @@
                 {% for entry in records %}
                 <div class="tile">
                     <div class="tile-content">
-                        <h4><strong>Module ID:</strong> <a href="{{ url_for('module_summary', module_id=entry.module_id) }}"  class="text-primary">{{ entry.module_id }}</a></h4 >
+                        <h4>Module ID: <a href="{{ url_for('module_summary', module_id=entry.module_id) }}"  class="text-primary">{{ entry.module_id }}</a></h4 >
                         <p><strong>Sensor Gluing ID:</strong> {{ entry.sensor_gluing_id }}</p>
                         <p><strong>ID:</strong> {{ entry.id }} </p>
                         <p><strong>Status:</strong> {{ entry.status }}</p>
