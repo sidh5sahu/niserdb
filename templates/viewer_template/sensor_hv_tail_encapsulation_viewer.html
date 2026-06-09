@@ -34,7 +34,9 @@
                     <h4><strong>Sensor ID:</strong> <a href="{{ url_for('sensor_summary', sensor_name=encap.sensor_name) }}" class="text-primary">
                         {{ encap.sensor_name }}
                     </a></h4>
-                    <p><strong>Module ID: <a href="{{ url_for('module_summary', module_id=encap.module_id) }}" class="text-primary">{{ encap.module_id }}</a></strong></p>
+                    <span class="{% if not encap.module_id %}text-light-gray{% endif %}">
+                    <p><strong>Module ID: {%if encap.module_id %}<a href="{{ url_for('module_summary', module_id=encap.module_id) }}" class="text-primary">{{ encap.module_id }}</a>{% else %}None{% endif %}</strong></p>
+                    </span>
                     <p><strong>ID:</strong> {{ encap.test_id  }}</p>
 		      <p><strong>Sensor Position:</strong> {{ encap.sensor_position }}</p>
                       <p><strong>Sensor Orientation:</strong> {{ encap.sensor_orientation }}</p>

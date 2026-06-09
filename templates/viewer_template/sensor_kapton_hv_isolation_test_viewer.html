@@ -30,7 +30,8 @@
                         <h4>Sensor ID: <a href="{{ url_for('sensor_summary', sensor_name=hv.sensor_name) }}" class="text-primary">
                             {{ hv.sensor_name }}
                         </a></h4>
-                        <p><strong>Module ID: <a href="{{ url_for('module_summary', module_id=hv.module_id) }}" class="text-primary">{{ hv.module_id }}</a></strong></p>
+                        <span class="{% if not hv.module_id %}text-light-gray{% endif %}">
+                        <p><strong>Module ID: {% if hv.module_id %}<a href="{{ url_for('module_summary', module_id=hv.module_id) }}" class="text-primary">{{ hv.module_id }}</a>{% else %}None{% endif %}</strong></p></span>
                           <p><strong>ID:</strong> {{ hv.id }}</p>
 			<p><strong>Sensor Position:</strong> {{ hv.sensor_position }}</p>
                         <p><strong>Sensor Orientation:</strong> {{ hv.sensor_orientation }}</p>
