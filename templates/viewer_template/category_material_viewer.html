@@ -78,8 +78,8 @@
 
             {% if row.used == 0 and row.detach_dca_upload_flag == 0 and (row.detach_dca_logfiles is not none) %}
             <a href="{{ url_for('detach_part_dca_upload', category=category_selected, entry_id=row.id, part_id=row.Name) }}"
-               class="btn btn-primary w-100" style="font-size: 0.75rem">
-                DCA Upload
+               class="btn btn-primary w-100" style="font-size: 0.65rem">
+                Detach <i class="bi bi-cloud-upload"></i> DCA
             </a>
             {% endif %}
           {% elif category_selected.lower() in ['glue', 'kapton strips', 'bond wire', 'wire bonder wedge tool', 'jig', 'stump bridge'] %}
