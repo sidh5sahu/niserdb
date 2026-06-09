@@ -31,10 +31,12 @@
                 <div class="tile">
                     <!-- Left Side Content -->
                     <div class="tile-content">
-                        <h4><strong>Sensor ID:</strong> <a href="{{ url_for('sensor_summary', sensor_name=test.sensor_name) }}" class="text-primary">
+                        <h4>Sensor ID: <a href="{{ url_for('sensor_summary', sensor_name=test.sensor_name) }}" class="text-primary">
                             {{ test.sensor_name }}
                         </a></h4>
-                        <p><strong>Module ID:</strong> <a href="{{ url_for('module_summary', module_id=test.module_id) }}" style="font-size:0.9rem;">{{ test.module_id }}</a></p>
+                        <span class="{% if not test.module_id %}text-light-gray{% endif %}">
+                        <p><strong>Module ID: {%if test.module_id %}<a href="{{ url_for('module_summary', module_id=test.module_id) }}"class="text-primary">{{ test.module_id }}</a>{% else %}None{% endif %}</strong></p>
+                        </span>
                         <p><strong>ID:</strong> {{ test.id }} </p>
                         <p><strong>Sensor Position:</strong> {{ test.sensor_position }}</p>
                         <p><strong>Sensor Orientation:</strong> {{ test.sensor_orientation }}</p>
@@ -42,7 +44,8 @@
                         <p><strong>Glue Part A Batch:</strong> {{ test.glue_part_A_batch }}</p>
                         <p><strong>Glue Part B Batch:</strong> {{ test.glue_part_B_batch }}</p>
                         <p><strong>Cooling Point:</strong> {{ test.cooling_point }}</p>
-                        <p><strong>User:</strong> {{ test.username }},<strong>Comment:</strong>
+                        <p><strong>User:</strong> {{ test.username }}</p>
+                          <p><strong>Comment:</strong>
                             <span class="{% if not test.comment %}text-light-gray{% endif %}">
                                 {{ test.comment if test.comment else "No Comment" }}
                             </span>

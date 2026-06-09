@@ -60,12 +60,12 @@
               <div class="tile">
                   <!-- Left Side Content -->
                   <div class="tile-content">
-                      <p><strong>
+                      <h4>
                         Module ID:
                         <a href="{{ url_for('module_summary', module_id=test.module_id) }}">
                             {{ test.module_id }}
                         </a>
-                    </strong></p>
+                    </h4>
                       <p><strong>Top Sensor: <a href="{{ url_for('sensor_summary', sensor_name=test.top_sensor_name) }}" class="text-primary">
                         {{ test.top_sensor_name }}
                     </a></strong>, {{ test.top_sensor_orientation }}</p>

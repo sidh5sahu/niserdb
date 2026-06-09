@@ -34,9 +34,10 @@
                 {% for entry in records %}
                 <div class="tile">
                     <div class="tile-content">
-                        <h4>Sensor ID: <a href="{{ url_for('sensor_summary', sensor_name=entry.sensor_name) }}" class="text-primary" style="font-size:0.9rem;">{{ entry.sensor_name }}</a></h4>
-                        <p><strong>Module ID:</strong> {% if entry.module_id %}<a href="{{ url_for('module_summary', module_id=entry.module_id) }}"  style="font-size:0.9rem;">{{ entry.module_id }}</a>{% else %}No Module ID{% endif %}</p>
-
+                        <h4>Sensor ID: <a href="{{ url_for('sensor_summary', sensor_name=entry.sensor_name) }}" class="text-primary" >{{ entry.sensor_name }}</a></h4>
+                        <span class="{% if not entry.module_id %}text-light-gray{% endif %}">
+                        <p><strong>Module ID: {% if entry.module_id %}<a href="{{ url_for('module_summary', module_id=entry.module_id) }}" class="text-primary">{{ entry.module_id }}</a>{% else %}None{% endif %}</strong></p>
+                          </span>
                         <p><strong>ID:</strong> {{ entry.test_id }}</p>
                         <p><strong>Status:</strong> {{ entry.status if entry.status else "None" }}</p>
                         <p><strong>Jig Name:</strong> {{ entry.jig_name if entry.jig_name else (entry.jig if entry.jig else "N/A") }}</p>

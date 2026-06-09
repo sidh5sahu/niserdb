@@ -26,14 +26,13 @@
           {% for test in glue_height_tests %}
             <div class="tile">
               <div class="tile-content">
-                <p><strong>Module ID:</strong>
+                <h4>Module ID:
                   <a href="{{ url_for('module_summary', module_id=test.module_id) }}">
                     {{ test.module_id }}
                   </a>
-                </p>
+                </h4>
                 <p><strong>Glue Height Test ID:</strong> {{ test.test_id }}</p>
-                <p><strong>Encapsulation Side:</strong> {{ test.encapsulation_side }}</p>
-                <p><strong>Test Side:</strong> {{ test.test_side or 'N/A' }}</p>
+                  <p><strong>Test Side:</strong> {{ test.test_side or 'N/A' }}</p>
                 <p><strong>Test Passed:</strong> {{ test.test_passed }}</p>
                 <p><strong>Jig:</strong> {{ test.jig_name }}</p>
 
