@@ -424,12 +424,12 @@
                         <div class="tile-content burnin-bottom-tile">
                             <h4>Details</h4>
                             <p><strong>ID:</strong> {{  burnin.primary_id }}</p>
-                            <p><strong>Run Start Date-Time:</strong> {{ burnin.run_start_date_time[:16] if burnin.run_start_date_time and burnin.run_start_date_time != 'N/A' else burnin.run_start_date_time }}</p>
+                            <p><strong>Run Start DateTime:</strong> {{ burnin.run_start_date_time[:16] if burnin.run_start_date_time and burnin.run_start_date_time != 'N/A' else burnin.run_start_date_time }}</p>
                             <p><strong>Run Started by:</strong> {{ burnin.run_start_user }}</p>
                             <p><strong>Iteration Plan:</strong> {{  burnin.iteration_plan }}</p>
                             <p><strong>Status:</strong> {{  burnin.run_status }}</p>
                             <p><strong>Cycle Count:</strong> {{  burnin.cycle_count }}</p>
-                            <p><strong>Run Stop Date-Time:</strong> {{ burnin.run_stop_date_time[:16] if burnin.run_stop_date_time and burnin.run_stop_date_time != 'N/A' else burnin.run_stop_date_time }}</p>
+                            <p><strong>Run Stop DateTime:</strong> {{ burnin.run_stop_date_time[:16] if burnin.run_stop_date_time and burnin.run_stop_date_time != 'N/A' else burnin.run_stop_date_time }}</p>
                             <p><strong>Run Stopped by:</strong> {{ burnin.run_stop_user }}</p>
                             <p><strong>Comment:</strong>
                             <span class="{% if not burnin.comment %}text-light-gray{% endif %}" style="white-space: pre-wrap"
