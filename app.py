@@ -287,11 +287,14 @@ TABLES = {
 
 STATUS_LIST = [
     "",
+    "Good",
+    "Bad",
     "Damaged",
     "Needs retest",
     "Needs repair",
     "Untested",
     "Under test",
+    "Not Usable",
 ]
 
 
