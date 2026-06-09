@@ -590,7 +590,8 @@ def material_receiver_category_route(category):
             "Name": getattr(entry, category_id_field, None),
             "used": getattr(entry, "used", None),
             "detach_dca_upload_flag": getattr(entry, "detach_dca_upload_flag", None),
-            "detach_dca_logfiles": [
+            "detach_dca_logfiles": getattr(entry, "detach_dca_logfiles", None),
+            "detach_dca_logfiles_url": [
                 {
                     "label": os.path.basename(f.strip()),
                     "url": "/download_detach_dca_logs_file/"
