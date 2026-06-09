@@ -2310,7 +2310,7 @@ def edit_entry(workflow_name, entry_id):
 
     entry = db.session.get(model_class, entry_id)
     if not entry:
-        flash("Entry not found!", "danger")
+        flash(f"Entry with ID {entry_id} not found!", "danger")
         return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
 
     form = EditEntryForm()
