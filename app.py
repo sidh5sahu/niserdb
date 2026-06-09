@@ -591,6 +591,7 @@ def material_receiver_category_route(category):
             "id": entry.id,
             "Name": getattr(entry, category_id_field, None),
             "used": getattr(entry, "used", None),
+            "comment": getattr(entry, "comment", None),
             "detach_dca_upload_flag": getattr(entry, "detach_dca_upload_flag", None),
             "detach_dca_logfiles": getattr(entry, "detach_dca_logfiles", None),
             "detach_dca_logfiles_url": [
@@ -3344,7 +3345,6 @@ def status_update(category, entry_id):
             )
 
         flash(f"Status updated for <{table_model.__tablename__}|{entry_id}>", "success")
-
         return redirect(
             url_for("material_receiver_category_route", category=category.lower())
         )

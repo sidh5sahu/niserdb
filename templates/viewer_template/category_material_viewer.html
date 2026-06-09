@@ -52,6 +52,12 @@
             {{ row.material_receiver_common_id }}
           </div>
 
+          {% if row.comment %}
+            <div class="history-block">
+              <strong>Comment:</strong>
+              <span style="white-space: pre-wrap">{{ row.comment.strip() }}</span>
+            </div>
+          {% endif %}
 
           {% if row.status_history %}
             <strong>Status history:</strong>
