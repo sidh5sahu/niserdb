@@ -505,6 +505,25 @@
     {% endif %}
 {% endmacro %}
 
+{% macro render_named_files_icons_only(named_files) %}
+    {% if named_files %}
+        <div class="file-block">
+            {% for f in named_files %}
+                <div class="mb-2">
+                    {% if f.url %}
+                        <a href="{{ f.url }}" download class="icon-button">⬇</a>
+                        {% set ext = f.url.split('.')[-1].lower() %}
+                        {% if ext in ['txt', 'csv', 'yaml', 'yml', 'log'] %}
+                            <a onclick="fetchText('{{ f.url }}', '{{ f.label }}')" class="icon-button">📖</a>
+                        {% elif ext == 'root' %}
+                            <a href="/jsroot{{ f.url }}" target="_blank" class="icon-button">📖</a>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endmacro %}
 {% macro render_pagination(pagination, uid=range(1000000, 9999999)|random) %}
     <div class="pagination-container">
       <div class="pagination-inline">
