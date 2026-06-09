@@ -60,6 +60,7 @@ from forms import (
     ModuleFinalForm,
     ModuleAdditionalCommentForm,
     EditEntryForm,
+    StatusChangeForm,
     BurninTestStartForm,
     BurninTestStopForm,
 )

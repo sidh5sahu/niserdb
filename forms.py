@@ -531,6 +531,11 @@ class EditEntryForm(FlaskForm):
     file = MultipleFileField("Upload New File", validators=[Optional()])
     submit = SubmitField("Submit Update")
 
+class StatusChangeForm(FlaskForm):
+    status = SelectField("Status", validators=[DataRequired()])
+    comment = TextAreaField("Comments", validators=[Optional()])
+    submit = SubmitField("Save")
+
 
 # ------------------------------ Burn in Test Form (WorkFlow)------------------------------------->
 
