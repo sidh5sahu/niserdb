@@ -285,6 +285,7 @@ TABLES = {
 }
 
 STATUS_LIST = [
+    "",
     "Damaged",
     "Needs retest",
     "Needs repair",
