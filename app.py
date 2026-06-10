@@ -1955,7 +1955,7 @@ def add_data():
             ),
             "glue_dispensor",
         )
-        form.encapsulation_side.choices = ["Top", "Bottom"]
+        form.encapsulation_side.choices = ["", "Top", "Bottom"]
         if form.validate_on_submit():
             module_encapsulation_data_dict = get_module_encapsulation_form_data(form)
             save_module_encapsulation_data(module_encapsulation_data_dict)
@@ -2025,8 +2025,15 @@ def add_data():
             module_encapsulation_glue_height_test_data_dict = (
                 get_module_encapsulation_glue_height_test_form_data(form)
             )
-            save_module_encapsulation_glue_height_test_data(
+            module_encapsulation_glue_height_test_record = save_module_encapsulation_glue_height_test_data(
                 module_encapsulation_glue_height_test_data_dict
+            )
+            #def upload_module_encapsulation_glue_height_test(entry_id, module_id, height_test):
+            [module_id] = [y for x, y in form.module_encapsulation_id.choices if x == module_encapsulation_glue_height_test_record.module_encapsulation_id]
+            upload_module_encapsulation_glue_height_test(
+                module_encapsulation_glue_height_test_record.id,
+                module_id,
+                module_encapsulation_glue_height_test_record.height_test,
             )
             return redirect(
                 url_for(

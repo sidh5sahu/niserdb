@@ -921,6 +921,8 @@ def save_module_encapsulation_glue_height_test_data(data_dict):
         db.session.rollback()
         raise e
 
+    return module_encapsulation_glue_height_test_record
+
 
 def save_pull_test_data(data_dict):
     temp_humi_dew_id = save_temp_humi_dew_to_db(
