@@ -31,7 +31,7 @@
                     {{ test.module_id }}
                   </a>
                 </h4>
-                <p><strong>Glue Height Test ID:</strong> {{ test.test_id }}</p>
+                <p><strong>ID:</strong> {{ test.test_id }}</p>
                   <p><strong>Test Side:</strong> {{ test.test_side or 'N/A' }}</p>
                 <p><strong>Test Passed:</strong> {{ test.test_passed }}</p>
                 <p><strong>Jig:</strong> {{ test.jig_name }}</p>
@@ -46,7 +46,6 @@
 
               <div class="tile-content">
                 <p><strong>working DateTime:</strong> {{ test.working_datetime }}</p>
-                <p><strong>Station:</strong> {{ test.station_name }}</p>
                  <p><strong>Temperature/Humidity/Dew Point:</strong>
                   {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C
                 </p>
