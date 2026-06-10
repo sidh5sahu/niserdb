@@ -26,19 +26,18 @@
           {% for test in glue_height_tests %}
             <div class="tile">
               <div class="tile-content">
-                <h4>
-                  Module ID:
+                <h4>Module ID:
                   <a href="{{ url_for('module_summary', module_id=test.module_id) }}">
                     {{ test.module_id }}
                   </a>
                 </h4>
                 <p><strong>Glue Height Test ID:</strong> {{ test.test_id }}</p>
-                <p><strong>Encapsulation Side:</strong> {{ test.encapsulation_side }}</p>
-                <p><strong>Test Side:</strong> {{ test.test_side or 'N/A' }}</p>
+                  <p><strong>Test Side:</strong> {{ test.test_side or 'N/A' }}</p>
                 <p><strong>Test Passed:</strong> {{ test.test_passed }}</p>
                 <p><strong>Jig:</strong> {{ test.jig_name }}</p>
 
-                <p><strong>User:</strong> {{ test.username }},<strong>Comment:</strong>
+                <p><strong>User:</strong> {{ test.username }}</p>
+                <p><strong>Comment:</strong>
                   <span class="{% if not test.test_comment %}text-light-gray{% endif %}">
                     {{ test.test_comment if test.test_comment else 'No Comment' }}
                   </span>
@@ -50,6 +49,7 @@
                 <p><strong>Station:</strong> {{ test.station_name }}</p>
                  <p><strong>Temperature/Humidity/Dew Point:</strong>
                   {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C
+                </p>
 
 
 

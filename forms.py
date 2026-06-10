@@ -528,8 +528,14 @@ class ModuleData(FlaskForm):
 
 class EditEntryForm(FlaskForm):
     comment = TextAreaField("Comment", validators=[DataRequired()])
-    file = MultipleFileField("Upload New File", validators=[Optional()])
+    file = MultipleFileField("Upload New Files", validators=[Optional()])
     submit = SubmitField("Submit Update")
+
+class StatusUpdateForm(FlaskForm):
+    status = SelectField("Status", validators=[DataRequired()])
+    comment = TextAreaField("Comments", validators=[Optional()])
+    file = MultipleFileField("Upload New Files", validators=[Optional()])
+    submit = SubmitField("Save")
 
 
 # ------------------------------ Burn in Test Form (WorkFlow)------------------------------------->
@@ -563,8 +569,8 @@ class BurninTestStopForm(FlaskForm):
     )
     run = SelectField("Run Number", validators=[DataRequired()])
     cycle_count = IntegerField("Cycle Count (Optional)")
-    iteration_list = FileField("Iteration List Json", validators=[DataRequired()])
-    module_placement = FileField("Module Placement Json", validators=[DataRequired()])
+    iteration_list = FileField("Iteration List Json (Optional)")
+    module_placement = FileField("Module Placement Json (Optional)")
     burnin_box_root_file = FileField("Burninbox Root File", validators=[DataRequired()])
     power_supply_root_file = FileField("Power Supply Root File (Optional)")
     tracker_root_file = FileField("Tracker Root File (Optional)")

@@ -28,36 +28,33 @@
               {% for bonding in sensor_hv_tail_bonding %}
               <div class="tile">
                   <div class="tile-content">
-                    <h4>Sensor: <a href="{{ url_for('sensor_summary', sensor_name=bonding.sensor_name) }}">
-                        {{ bonding.sensor_name }}
-                    </a></h4>
-                    <p><strong>ID:</strong> {{ bonding.test_id }}</p>
-		      <p><strong>Sensor Position:</strong> {{ bonding.sensor_position }}</p>
-                      <p><strong>Sensor Orientation:</strong> {{ bonding.sensor_orientation }}</p>
-                      
-                      <p><strong>Jig:</strong> {{ bonding.jig_name }}</p>
-                      <p><strong>Bond Wire:</strong> {{ bonding.bond_wire_batch_id }}</p>
-		      <p><strong>Wire Bonder Wedge Tool:</strong> {{ bonding.wedge_tool_id }}</p>
-              <p><strong>User:</strong> {{ bonding.username }},<strong>Comment:</strong>
+                      <h4><strong>Sensor ID:</strong> <a href="{{ url_for('sensor_summary', sensor_name=bonding.sensor_name) }}" class="text-primary" ">{{ bonding.sensor_name }}  </a></h4>
+                      <span class="{% if not bonding.module_id %}text-light-gray{% endif %}">
+                     <p><strong>Module ID: {%if bonding.module_id %}<a href="{{ url_for('module_summary', module_id=bonding.module_id) }}" class="text-primary" >{{ bonding.module_id }}</a>{% else %}None{% endif %}</strong></p>
+                      </p>
+                      </span>
+                     <p><strong>ID:</strong> {{ bonding.test_id }}</p>
+		                   <p><strong>Sensor Position:</strong> {{ bonding.sensor_position }}</p>
+                       <p><strong>Sensor Orientation:</strong> {{ bonding.sensor_orientation }}</p>
+
+                       <p><strong>Jig:</strong> {{ bonding.jig_name }}</p>
+                        <p><strong>Bond Wire:</strong> {{ bonding.bond_wire_batch_id }}</p>
+		                   <p><strong>Wire Bonder Wedge Tool:</strong> {{ bonding.wedge_tool_id }}</p>
+                        <p><strong>User:</strong> {{ bonding.username }}<p>
+                        <p><strong>Comment:</strong>
                         <span class="{% if not bonding.test_comment %}text-light-gray{% endif %}">
                             {{ bonding.test_comment if bonding.test_comment else "No Comment" }}
                         </span>
-                    </p>
+                         </p>
                   </div>
 
                   <div class="tile-content">
                         {% if bonding.module_id %}
-                      <p><h4>Module ID:</strong>
-                        <a href="{{ url_for('module_summary', module_id=bonding.module_id) }}">{{ bonding.module_id }}</a></h4>
-                      </p>
+
                     {% endif %}
                       <p><strong>Working DateTime:</strong> {{ bonding.working_datetime }}</p>
                       <p><strong>Station:</strong> {{ bonding.station_name }}</p>
-                      
-                      
-                      
-                    
-
+                      <p><strong>Temperature/Humidity/Dew point:</strong> {{ bonding.temperature }}°C / {{ bonding.humidity }}% / {{ bonding.dew_point }}°C</p>
                     {{ file_utils.render_files(bonding.all_files) }}
                     </div>
 

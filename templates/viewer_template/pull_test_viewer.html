@@ -39,17 +39,17 @@
               <div class="tile">
                   <!-- Left Side Content -->
                   <div class="tile-content">
-                    <h4>
-                        Module ID:
+                    <h4>Module ID:
                         <a href="{{ url_for('module_summary', module_id=test.module_id) }}">
                             {{ test.module_id }}
-                        </a>
-                    </h4>
+                        </a></h4>
                         <p><strong>ID: </strong> {{test.test_id}} </p>
 
                         <p><strong>Quadrant: </strong> {{test.quadrant}}</p>
                         <p><strong>Jig Name:</strong> {{ test.jig_name }}</p>
-                        <p><strong>User:</strong> {{ test.username }},<strong>Comment:</strong>
+
+                        <p><strong>User:</strong> {{ test.username }}</p>
+                        <p><strong>Comment:</strong>
                             <span class="{% if not test.test_comment %}text-light-gray{% endif %}">
                                 {{ test.test_comment if test.test_comment else "No Comment" }}
                             </span>

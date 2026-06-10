@@ -19,11 +19,9 @@
               <li class="breadcrumb-item active">Sensor HV Tail Pull Test</li>
           </ol>
       </nav>
-      
+
       <div class="container content-container">
-        <div class="bg-primary text-white text-center py-3 rounded mb-4" style="background-color: #007bff !important;">
-            <h2 class="mb-0" style="font-weight: 500;">Sensor HV Tail Pull Test Information</h2>
-        </div>
+        <h2 class="custom-heading">Sensor HV Tail Pull Test Information</h2>
 
         {% if records %}
             <div class="d-flex justify-content-between align-items-center mb-3">
@@ -36,27 +34,22 @@
                 {% for entry in records %}
                 <div class="tile">
                     <div class="tile-content">
-                        <h4>
-    <strong>Sensor ID:</strong>
-    <a href="/sensor_summary/{{ entry.sensor_name }}">
-        {{ entry.sensor_name }}
-    </a>
-</h4>
-                        <h4><strong>Module ID:</strong> {% if entry.module_id %}<a href="{{ url_for('module_summary', module_id=entry.module_id) }}">{{ entry.module_id }}</a>{% else %}No Module ID{% endif %}</h4>
-                        
+                        <h4>Sensor ID: <a href="{{ url_for('sensor_summary', sensor_name=entry.sensor_name) }}" class="text-primary" >{{ entry.sensor_name }}</a></h4>
+                        <span class="{% if not entry.module_id %}text-light-gray{% endif %}">
+                        <p><strong>Module ID: {% if entry.module_id %}<a href="{{ url_for('module_summary', module_id=entry.module_id) }}" class="text-primary">{{ entry.module_id }}</a>{% else %}None{% endif %}</strong></p>
+                          </span>
                         <p><strong>ID:</strong> {{ entry.test_id }}</p>
                         <p><strong>Status:</strong> {{ entry.status if entry.status else "None" }}</p>
                         <p><strong>Jig Name:</strong> {{ entry.jig_name if entry.jig_name else (entry.jig if entry.jig else "N/A") }}</p>
-                        <p><strong>User Name:</strong> {{ entry.username if entry.username else (entry.user_name if entry.user_name else "N/A") }}, 
-                           <strong>Comment:</strong> {{ entry.test_comment if entry.test_comment else "No Comment" }}
-                        </p>
+                        <p><strong>User:</strong> {{ entry.username if entry.username else (entry.user_name if entry.user_name else "N/A") }}</p>
+                        <p><strong>Comment:</strong> {{ entry.test_comment if entry.test_comment else "No Comment" }}</p>
                     </div>
 
                     <div class="tile-content">
                         <p><strong>Working DateTime:</strong> {{ entry.working_datetime }}</p>
-                        <p><strong>Temperature/Humidity/Dew Point:</strong> 
-                            {{ entry.temperature if entry.temperature else "N/A" }}°C / 
-                            {{ entry.humidity if entry.humidity else "N/A" }}% / 
+                        <p><strong>Temperature/Humidity/Dew Point:</strong>
+                            {{ entry.temperature if entry.temperature else "N/A" }}°C /
+                            {{ entry.humidity if entry.humidity else "N/A" }}% /
                             {{ entry.dewpoint if entry.dewpoint else (entry.dew_point if entry.dew_point else "N/A") }}°C
                         </p>
                         <p><strong>station:</strong> {{ entry.station_name }}</p>
@@ -66,7 +59,7 @@
                 </div>
                 {% endfor %}
             </div>
-            
+
             <div class="d-flex justify-content-center mt-3">
                 {{ file_utils.render_pagination(pagination) }}
             </div>

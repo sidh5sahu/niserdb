@@ -32,33 +32,31 @@
                 <div class="tile">
                     <!-- Left Side Content -->
                     <div class="tile-content">
-                        <h4>Sensor: <a href="{{ url_for('sensor_summary', sensor_name=iv.sensor_name) }}">
+                        <h4>Sensor ID: <a href="{{ url_for('sensor_summary', sensor_name=iv.sensor_name) }}" class="text-primary">
                             {{ iv.sensor_name }}
                         </a></h4>
-                        <h4>Module ID:
-                            {% if iv.module_id %}
-                        <a href="{{ url_for('module_summary', module_id=iv.module_id) }}">{{ iv.module_id }}</a>
-                        {% else %}
-                           <span>No Module ID</span>
-                        {% endif %}</h4>
+                        <span class="{% if not iv.module_id %}text-light-gray{% endif %}">
+                        <p><strong>Module ID: {% if iv.module_id %}<a href="{{ url_for('module_summary', module_id=iv.module_id) }}" class="text-primary">{{ iv.module_id }}</a>{% else %}None{% endif %}</strong></p>
+                        </span>
                         <p><strong>ID:</strong> {{ iv.id }}</p>
                         <p><strong>Sensor Position:</strong> {{ iv.sensor_position }}</p>
                         <p><strong>Sensor Orientation:</strong> {{ iv.sensor_orientation }}</p>
-                        
-                        <p><strong>User:</strong> {{ iv.username }},<strong>Comment:</strong>
+
+                        <p><strong>User:</strong> {{ iv.username }}</p>
+                        <p><strong>Comment:</strong>
                           <span class="{% if not iv.comment %}text-light-gray{% endif %}">{{ iv.comment if iv.comment else "No Comment" }}</span>
                         </p>
-                        
-                        
-                        
+
+
+
                     </div>
                     <!-- Middle Content -->
                     <div class="tile-content">
-                        
+
                         <p><strong>Date:</strong> {{ iv.working_datetime }}</p>
                         <p><strong>Station:</strong> {{ iv.station_name }}</p>
                         <p><strong>Temperature/Humidity/Dew Point:</strong> {{ iv.temperature }}°C / {{ iv.humidity }}% / {{ iv.dew_point }}°C</p>
-                        
+
                         <div class="tile-content">
                           {{ file_utils.render_named_files(iv.named_files) }}
                           {{ file_utils.render_files(iv.all_files) }}

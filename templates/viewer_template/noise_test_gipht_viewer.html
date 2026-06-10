@@ -34,12 +34,10 @@
             <!-- Left side Content -->
             <div class="tile-content">
 
-              <h4>
-                Module ID:
+              <h4>Module ID:
                 <a href="{{ url_for('module_summary', module_id=test.module_id) }}">
                   {{ test.module_id }}
-                </a>
-              </h4>
+                </a></h4>
               <p><strong>ID: </strong>{{ test.test_id }}</p>
               <p><strong>GIPHT Version:</strong> {{ test.gipht_version }}</p>
               <p><strong>Run Type:</strong> {{ test.run_type }}</p>
@@ -50,9 +48,10 @@
 
 
 
-              <p><strong>User:</strong> {{ test.username }},<strong>Comment:</strong>
-              <span class="{% if not test.test_comment %}text-light-gray{% endif %}" style="white-space: pre-wrap"
-                                                                                     >{{ test.test_comment.strip() if test.test_comment else "No Comment" }}</span>
+              <p><strong>User:</strong> {{ test.username }}</p>
+              <p><strong>Comment:</strong>
+                <span class="{% if not test.test_comment %}text-light-gray{% endif %}" style="white-space: pre-wrap"
+                                                                                       >{{ test.test_comment.strip() if test.test_comment else "No Comment" }}</span>
               </p>
 
             </div>

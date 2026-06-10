@@ -56,6 +56,7 @@ window.skeletonToModuleMap = {
                             {% else %}
                                 None
                             {% endif %}
+
                         </span>
                         </strong>
                       </p>
@@ -66,7 +67,8 @@ window.skeletonToModuleMap = {
                       <p><strong>SEH ID:</strong> {{ skeleton.seh_name }}</p>
                       <p><strong>VTRX ID:</strong> {{ skeleton.vtrx_name }}</p>
                       <p><strong>Ground Balancer:</strong> {{ skeleton.gb_name }}</p>
-                      <p><strong>User:</strong> {{ skeleton.username }},<strong>Comment:</strong>
+                      <p><strong>User:</strong> {{ skeleton.username }}</p>
+                      <p><strong>Comment:</strong>
                         <span class="{% if not skeleton.skeleton_comment %}text-light-gray{% endif %}" style="white-space: pre-wrap"
                             >{{ skeleton.skeleton_comment if skeleton.skeleton_comment else "No Comment" }}</span>
                       </p>

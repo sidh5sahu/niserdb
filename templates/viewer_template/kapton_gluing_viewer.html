@@ -31,13 +31,12 @@
                 <div class="tile">
                     <!-- Left Side Content -->
                     <div class="tile-content">
-                        <h4>Sensor: <a href="{{ url_for('sensor_summary', sensor_name=test.sensor_name) }}">
+                        <h4>Sensor ID: <a href="{{ url_for('sensor_summary', sensor_name=test.sensor_name) }}" class="text-primary">
                             {{ test.sensor_name }}
                         </a></h4>
-                        <p><h4>Module ID:</strong>
-                            <a href="{{ url_for('module_summary', module_id=test.module_id) }}">
-                              {{ test.module_id }}
-                            </a></h4>
+                        <span class="{% if not test.module_id %}text-light-gray{% endif %}">
+                        <p><strong>Module ID: {%if test.module_id %}<a href="{{ url_for('module_summary', module_id=test.module_id) }}"class="text-primary">{{ test.module_id }}</a>{% else %}None{% endif %}</strong></p>
+                        </span>
                         <p><strong>ID:</strong> {{ test.id }} </p>
                         <p><strong>Sensor Position:</strong> {{ test.sensor_position }}</p>
                         <p><strong>Sensor Orientation:</strong> {{ test.sensor_orientation }}</p>
@@ -45,7 +44,8 @@
                         <p><strong>Glue Part A Batch:</strong> {{ test.glue_part_A_batch }}</p>
                         <p><strong>Glue Part B Batch:</strong> {{ test.glue_part_B_batch }}</p>
                         <p><strong>Cooling Point:</strong> {{ test.cooling_point }}</p>
-                        <p><strong>User Name:</strong> {{ test.username }},<strong>Comment:</strong>
+                        <p><strong>User:</strong> {{ test.username }}</p>
+                          <p><strong>Comment:</strong>
                             <span class="{% if not test.comment %}text-light-gray{% endif %}">
                                 {{ test.comment if test.comment else "No Comment" }}
                             </span>
@@ -56,11 +56,12 @@
                     <!-- Middle Content -->
                     <div class="tile-content">
                         {% if test.module_id %}
-                          
+
                           </p>
                         {% endif %}
                         <p><strong>Working DateTime:</strong> {{ test.working_datetime }}</p>
                         <p><strong>Station Name:</strong> {{ test.station_name }}</p>
+                        <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
                         <p><strong>Jig Name:</strong> {{ test.jig_name }}</p>
                         <p><strong>Kapton Long Strips ID:</strong> {{ test.kapton_long_strips_id }}</p>
                         <p><strong>Kapton Short Strips ID:</strong> {{ test.kapton_short_strips_id }}</p>

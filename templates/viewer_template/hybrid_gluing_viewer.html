@@ -42,19 +42,16 @@
           <div class="tile">
             <!-- Left Side Content -->
             <div class="tile-content">
-              <h4>
-                Module ID:
-                <a href="{{ url_for('module_summary', module_id=test.module_id) }}">
+              <h4>Module ID: <a href="{{ url_for('module_summary', module_id=test.module_id) }}" class="text-primary">
                   {{ test.module_id }}
-                </a>
-              </h4>
+                </a></h4>
               <p><strong>ID:</strong> {{ test.test_id}} </p>
 
-              <p><strong>Top Sensor: <a href="{{ url_for('sensor_summary', sensor_name=test.top_sensor_name) }}">
+              <p><strong>Top Sensor: <a href="{{ url_for('sensor_summary', sensor_name=test.top_sensor_name) }}" class="text-primary">
                   {{ test.top_sensor_name }}
                 </a></strong>, {{ test.top_sensor_orientation }}
               </p>
-              <p><strong>Bottom Sensor: <a href="{{ url_for('sensor_summary', sensor_name=test.bottom_sensor_name) }}">
+              <p><strong>Bottom Sensor: <a href="{{ url_for('sensor_summary', sensor_name=test.bottom_sensor_name) }}" class="text-primary">
                   {{ test.bottom_sensor_name }}
                 </a></strong>, {{ test.bottom_sensor_orientation }}
               </p>
@@ -65,12 +62,8 @@
               <p><strong>VTRX:</strong> {{ test.vtrx_name }}</p>
               <p><strong>Ground Balancer:</strong> {{ test.ground_balancer_name }}</p>
 
-
-
-
-
-
-             <p><strong>User Name:</strong> {{ test.username }} ,<strong>Comment:</strong>
+             <p><strong>User:</strong> {{ test.username }}</p>
+              <p><strong>Comment:</strong>
               <span class="{% if not test.test_comment %}text-light-gray{% endif %}">
                 {{ test.test_comment if test.test_comment else "No Comment" }}
               </span>
@@ -138,7 +131,6 @@
           </div>
           {% endfor %}
         </div>
-        {{ file_utils.render_pagination(pagination) }}
         {{ file_utils.render_pagination(pagination) }}
         {% else %}
         <p>⚠️ No Hybrid Gluing records found.</p>

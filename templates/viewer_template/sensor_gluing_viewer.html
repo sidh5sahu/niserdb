@@ -66,10 +66,10 @@
                             {{ test.module_id }}
                         </a>
                     </h4>
-                      <p><strong>Top Sensor: <a href="{{ url_for('sensor_summary', sensor_name=test.top_sensor_name) }}">
+                      <p><strong>Top Sensor: <a href="{{ url_for('sensor_summary', sensor_name=test.top_sensor_name) }}" class="text-primary">
                         {{ test.top_sensor_name }}
                     </a></strong>, {{ test.top_sensor_orientation }}</p>
-                        <p><strong>Bottom Sensor: <a href="{{ url_for('sensor_summary', sensor_name=test.bottom_sensor_name) }}">
+                        <p><strong>Bottom Sensor: <a href="{{ url_for('sensor_summary', sensor_name=test.bottom_sensor_name) }}" class="text-primary">
                             {{ test.bottom_sensor_name }}
                         </a></strong>, {{ test.bottom_sensor_orientation }}</p>
                       <p><strong>Module Spacing:</strong> {{ test.module_spacing }}</p>
@@ -81,17 +81,18 @@
                       <p><strong>Glue Part A Batch:</strong> {{ test.glue_part_A_batch }}</p>
                       <p><strong>Glue Part B Batch:</strong> {{ test.glue_part_B_batch }}</p>
                       <p><strong>Cooling Point:</strong> {{ test.cooling_point }}</p>
-                      <p><strong>User Name:</strong> {{ test.username }},<strong>Comment:</strong>
+                      <p><strong>User:</strong> {{ test.username }}</p>
+                      <p><strong>Comment:</strong>
                             <span class="{% if not test.test_comment %}text-light-gray{% endif %}">
                                 {{ test.test_comment if test.test_comment else "No Comment" }}
                             </span>
-                     <p>
+                      </p>
 
                   </div>
 
                   <!-- Middle Content -->
                   <div class="tile-content">
-                    
+
                       <p><strong>Working Date:</strong> {{ test.working_datetime }}</p>
                       <p><strong>Station Name:</strong> {{ test.station_name }}</p>
                       <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
@@ -100,12 +101,12 @@
                       <span class="{% if not test.module_carrier_id %}text-light-gray{% endif %}">
                           {{ test.module_carrier_id }}</p>
                       </span>
-                      
-                      
+
+
 
                       {{ file_utils.render_files(test.all_files) }}
 
-                      
+
                   </div>
 
                 <!-- Right side content -->
