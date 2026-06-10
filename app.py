@@ -2000,7 +2000,7 @@ def add_data():
                 module_encapsulation_side,
             )
         ]
-        print(module_encapsulation_grand_tuple_list)
+        #print(module_encapsulation_grand_tuple_list)
 
         module_encapsulation_wbe_completed_id = fetch_array(
             ModuleEncapsulationGlueHeightTestTable,
