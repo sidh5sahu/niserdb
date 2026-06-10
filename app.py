@@ -3255,6 +3255,7 @@ def detach_part_dca_upload(category, entry_id, part_id):
 @login_required
 def detach_part(category, entry_id, part_id):
     table_model = material_category_model_mapping.get(category.lower(), None)
+
     if table_model is None:
         flash(f"Invalid category: {category}, corresponding table not found", "danger")
         return redirect(
@@ -3285,6 +3286,10 @@ def attribute_dca_upload(table_name, entry_id, part_id, attribute_type, attribut
     from format_py4db.updateAttribute import updateAttribute
 
     table_model = TABLES.get(table_name, None)
+
+    if table_model is None:
+        table_model = material_category_model_mapping.get(table_name.lower(), None)
+
     if table_model is None:
         flash(f"Invalid table name: {table_name}, corresponding table not found", "danger")
         return redirect(url_for("home"))
@@ -3344,6 +3349,13 @@ def attribute_dca_upload(table_name, entry_id, part_id, attribute_type, attribut
         flash(f"DCA upload successful for <{table_model.__tablename__}|{entry_id}> ({attribute_type})", "success")
     else:
         flash(f"DCA upload failed for <{table_model.__tablename__}|{entry_id}> ({attribute_type})", "danger")
+
+    if table_name.lower() in list(material_category_model_mapping.keys()):
+        return redirect(
+            url_for("material_receiver_category_route", category=table_name.lower())
+        )
+    else:
+        return redirect(url_for("home"))
 
 
 @app.route("/status_update/<category>/<int:entry_id>/<part_id>", methods=["GET", "POST"])
