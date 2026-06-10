@@ -2000,11 +2000,12 @@ def add_data():
                 module_encapsulation_side,
             )
         ]
-        print(module_encapsulation_grand_tuple_list)
+        #print(module_encapsulation_grand_tuple_list)
 
         module_encapsulation_wbe_completed_id = fetch_array(
             ModuleEncapsulationGlueHeightTestTable,
             "module_encapsulation_id",
+            filters={"valid": True, "test_passed": True},
         )
 
         form.module_encapsulation_id.choices = [("", "---")] + [
@@ -2018,7 +2019,8 @@ def add_data():
             "enht",
         )
         form.test_side.choices = ["Bottom"]
-        form.test_passed.choices = [(0, "Fail"), (1, "Pass")]
+        form.height_test.choices = ["", "Below 1000µm", "Below 1100µm", "Below 1200µm", "Below 1300µm", "Below 1400µm", "Above 1400µm"]
+        #form.test_passed.choices = [(0, "Fail"), (1, "Pass")]
         if form.validate_on_submit():
             module_encapsulation_glue_height_test_data_dict = (
                 get_module_encapsulation_glue_height_test_form_data(form)
@@ -2942,26 +2944,21 @@ def ready_for_encapsulation(hybrid_gluing_id, module_name):
 
 
 @app.route(
-    "/mark_uploaded_module_encapsulation_glue_height_test/<int:entry_id>/<module_id>",
+    "/upload_module_encapsulation_glue_height_test/<int:entry_id>/<module_id>/<height_test>",
     methods=["GET", "POST"],
 )
 @login_required
-def mark_uploaded_module_encapsulation_glue_height_test(entry_id, module_id):
-    user_id = get_current_user_id()
-    current_datetime = datetime.datetime.now()
-    save_elog_to_db(
-        date_time_id=save_datetime_to_db(current_datetime),
-        user_id=user_id,
-        action="Marked DCA upload",
+def upload_module_encapsulation_glue_height_test(entry_id, module_id, height_test):
+#def attribute_dca_upload(table_name, entry_id, part_id, attribute_type, attribute_value, attribute_backend_prefix):
+    attribute_dca_upload(
         table_name=ModuleEncapsulationGlueHeightTestTable.__tablename__,
-        table_rows=entry_id,
+        entry_id=entry_id,
+        part_id=module_id,
+        attribute_type="Bottom WBE Height",
+        attribute_value=height_test,
+        attribute_backend_prefix="",
     )
 
-    update_record(
-        ModuleEncapsulationGlueHeightTestTable, entry_id, "dca_upload_flag", True
-    )
-
-    flash(f"Marked DCA upload for module {module_id}", "success")
     return redirect(
         url_for(
             "workflow_viewer_route",

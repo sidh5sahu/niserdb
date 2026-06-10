@@ -899,6 +899,7 @@ def save_module_encapsulation_glue_height_test_data(data_dict):
             module_encapsulation_id=int(data_dict.get("module_encapsulation_id")),
             test_side=data_dict.get("test_side"),
             test_passed=bool(data_dict.get("test_passed")),
+            height_test=data_dict.get("height_test"),
             jig_id=int(data_dict.get("jig_id")),
             files=data_dict.get("files"),
             comment=data_dict.get("comment"),
