@@ -3279,9 +3279,9 @@ def detach_part(category, entry_id, part_id):
         url_for("material_receiver_category_route", category=category.lower())
     )
 
-@app.route("/status_dca_upload/<table_name>/<int:entry_id>/<part_id>/<attribute_type>/<attribute_value>")
+@app.route("/attribute_dca_upload/<table_name>/<int:entry_id>/<part_id>/<attribute_type>/<attribute_value>/<attribute_backend_prefix>")
 @login_required
-def status_dca_upload(table_name, entry_id, part_id, attribute_type, attribute_value):
+def attribute_dca_upload(table_name, entry_id, part_id, attribute_type, attribute_value, attribute_backend_prefix):
     from format_py4db.updateAttribute import updateAttribute
 
     table_model = TABLES.get(table_name, None)
@@ -3289,6 +3289,19 @@ def status_dca_upload(table_name, entry_id, part_id, attribute_type, attribute_v
         flash(f"Invalid table name: {table_name}, corresponding table not found", "danger")
         return redirect(url_for("home"))
 
+    # 1. Dynamically construct column names
+    if attribute_backend_prefix:
+        attribute_backend_prefix = f"{attribute_backend_prefix}_"
+
+    flag_col = f"{attribute_backend_prefix}dca_upload_flag"
+    logfile_col = f"{attribute_backend_prefix}dca_logfiles"
+
+    # 2. Validate that columns actually exist in the model
+    if flag_col not in table_model.__table__.columns or logfile_col not in table_model.__table__.columns:
+        flash(f"Invalid attribute prefix: '{attribute_backend_prefix}'. Columns '{flag_col}' or '{logfile_col}' not found in '{table_name}'.", "danger")
+        return redirect(url_for("home"))
+
+    # 3. Call external updateAttribute
     dca_dict = updateAttribute(
         partId=part_id,
         attributeType=attribute_type,
@@ -3297,49 +3310,40 @@ def status_dca_upload(table_name, entry_id, part_id, attribute_type, attribute_v
         upload=True,
     )
 
-    upload_successful = True if dca_dict["returncode"] == 0 else False
+    upload_successful = (dca_dict.get("returncode") == 0)
 
+    # 4. Log the action
     user_id = get_current_user_id()
     current_datetime = datetime.datetime.now()
     save_elog_to_db(
         date_time_id=save_datetime_to_db(current_datetime),
         user_id=user_id,
-        action=(
-            "Successful Status DCA upload"
-            if upload_successful
-            else "Failed Status DCA upload"
-        ),
+        action=f"{'Successful' if upload_successful else 'Failed'} DCA upload for {attribute_type}",
         table_name=table_model.__tablename__,
         table_rows=entry_id,
     )
 
-    if upload_successful:
-        update_record(table_model, entry_id, "status_dca_upload_flag", True)
-    else:
-        update_record(table_model, entry_id, "status_dca_upload_flag", False)
+    # 5. Update flag column
+    update_record(table_model, entry_id, flag_col, upload_successful)
 
+    # 6. Update logfile column
     entry = table_model.query.get(entry_id)
-    status_prior_dca_logfiles = entry.status_dca_logfiles
-    new_status_dca_logfiles = (
-        (status_prior_dca_logfiles or "")
-        + ","
-        + dca_dict["logFile"].replace(f"{DCA_LOGS_ATTRIBUTE}/", "")
+    if entry is None:
+        flash(f"Entry with ID {entry_id} not found in {table_name}.", "danger")
+        return redirect(url_for("home"))
+
+    prior_logfiles = getattr(entry, logfile_col, None) or ""
+    new_logfiles = (
+        prior_logfiles + "," + dca_dict.get("logFile", "").replace(f"{DCA_LOGS_ATTRIBUTE}/", "")
     ).strip(",")
 
-    update_record(
-        table_model, entry_id, "status_dca_logfiles", new_status_dca_logfiles
-    )
+    update_record(table_model, entry_id, logfile_col, new_logfiles)
 
+    # 7. Flash messages
     if upload_successful:
-        flash(
-            f"DCA Status upload successful for <{table_model.__tablename__}|{entry_id}>",
-            "success",
-        )
+        flash(f"DCA upload successful for <{table_model.__tablename__}|{entry_id}> ({attribute_type})", "success")
     else:
-        flash(
-            f"DCA Status upload failed for module <{table_model.__tablename__}|{entry_id}>",
-            "danger",
-        )
+        flash(f"DCA upload failed for <{table_model.__tablename__}|{entry_id}> ({attribute_type})", "danger")
 
 
 @app.route("/status_update/<category>/<int:entry_id>/<part_id>", methods=["GET", "POST"])
@@ -3412,18 +3416,17 @@ def status_update(category, entry_id, part_id):
 
         flash(f"Status updated for <{table_model.__tablename__}|{entry_id}>", "success")
 
-        print(f"Before status dca upload: {entry.status_dca_upload_flag}")
         try:
-            status_dca_upload(
+            attribute_dca_upload(
                 table_name=table_model.__tablename__,
                 entry_id=entry_id,
                 part_id=part_id,
                 attribute_type="Status",
                 attribute_value=entry.status,
+                attribute_backend_prefix="status",
             )
         except Exception as e:
             print(f"Error uploading status dca: {str(e)}")
-        print(f"After status dca upload: {entry.status_dca_upload_flag}")
 
         return redirect(
             url_for("material_receiver_category_route", category=category.lower())
