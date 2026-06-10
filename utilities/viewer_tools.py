@@ -1387,6 +1387,7 @@ def get_module_encapsulation_glue_height_tests():
                 ght.valid,
                 ght.module_encapsulation_id,
                 ght.dca_upload_flag,
+                ght.dca_logfiles,
                 COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
                 COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
                 COALESCE(u.username, 'Unknown User') AS username,
@@ -1420,6 +1421,10 @@ def get_module_encapsulation_glue_height_tests():
             data["all_files"] = process_uploaded_files(
                 data.get("test_files"),
                 base_url="/download_module_encapsulation_glue_height_file",
+            )
+            data["dca_logfiles"] = process_uploaded_logfiles(
+                data.get("dca_logfiles"),
+                base_url="/download_module_encapsulation_glue_height_dca_logs_file",
             )
             records.append(data)
 
