@@ -3539,6 +3539,7 @@ def module_pipeline():
         "Hybrid Gluing",
         "Pull Test",
         "Quick Test",
+        "WBEH",
         "Full Test",
         "Burnin Test",
     ]
@@ -3862,6 +3863,7 @@ def module_pipeline():
                ght.test_side,
                me.encapsulation_side,
                ght.test_passed,
+               ght.dca_upload_flag,
                d.working_datetime
         FROM ModuleEncapsulationGlueHeightTestTable ght
         JOIN ModuleEncapsulationTable me ON ght.module_encapsulation_id = me.id
@@ -3889,8 +3891,10 @@ def module_pipeline():
                 "result": formatted_result,
                 "date": _fmt_date(rec["working_datetime"]),
                 "workflow_name": "Module Encapsulation Glue Height Test",
+                "dca_upload_flag": rec["dca_upload_flag"],
             }
         )
+        set_dca_status(module_id, "WBEH", rec["dca_upload_flag"], aggregate_with_and=True)
 
     # Burnin Test
     # Collect module IDs from all module slots in burn-in records.
