@@ -675,6 +675,8 @@ def download_file(folder_name, filename):
         "hybrid_gluing_dca_logs": DCA_LOGS_HYBRID_GLUING,
         "pull_test_dca_logs": DCA_LOGS_PULL_TEST,
         "module_additional_comment": "DATABASE/UPLOADS/module_additional_comment_resources/",
+        "module_encapsulation_glue_height_dca_logs": "DATABASE/UPLOADS/dca_logs/update_attribute/",
+        "attribute_dca_logs": "DATABASE/UPLOADS/dca_logs/update_attribute/",
         "sensor_hv_tail_pull_test": SENSOR_HV_TAIL_PULL_TEST_UPLOAD_FOLDER,
         "detach_dca_logs": DCA_LOGS_DETACH,
     }
