@@ -72,15 +72,16 @@
                 {# If the entry is already marked as uploaded, show a disabled button #}
                 {% if test.dca_upload_flag %}
                     <button type="button" class="btn btn-secondary w-100" disabled>
-                        Mark <i class="bi bi-cloud-upload"></i> DCA
+                      <i class="bi bi-cloud-upload"></i> DCA
                     </button>
                 {% else %}
                     {# Otherwise provide a link that calls the view which marks the record #}
-                    <a href="{{ url_for('mark_uploaded_module_encapsulation_glue_height_test',
+                    <a href="{{ url_for('upload_module_encapsulation_glue_height_test',
                                          entry_id=test.test_id,
-                                         module_id=test.module_id) }}"
+                                         module_id=test.module_id,
+                                         height_test=test.height_test) }}"
                        class="btn btn-info w-100">
-                        Mark <i class="bi bi-cloud-upload"></i> DCA
+                        <i class="bi bi-cloud-upload"></i> DCA
                     </a>
                 {% endif %}
 
