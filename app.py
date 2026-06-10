@@ -2019,7 +2019,8 @@ def add_data():
             "enht",
         )
         form.test_side.choices = ["Bottom"]
-        form.test_passed.choices = [(0, "Fail"), (1, "Pass")]
+        form.height_test.choices = ["", "Below 1000µm", "Below 1100µm", "Below 1200µm", "Below 1300µm", "Below 1400µm", "Above 1400µm"]
+        #form.test_passed.choices = [(0, "Fail"), (1, "Pass")]
         if form.validate_on_submit():
             module_encapsulation_glue_height_test_data_dict = (
                 get_module_encapsulation_glue_height_test_form_data(form)
