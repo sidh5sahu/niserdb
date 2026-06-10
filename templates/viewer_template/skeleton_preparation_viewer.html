@@ -45,8 +45,8 @@ window.skeletonToModuleMap = {
               <div class="tile">
                   <!-- Left Side Content -->
                   <div class="tile-content">
-                      <h4>Skeleton ID: {{ skeleton.skeleton_skeleton_id }}</h4>
-                      <h4>
+                      <h4><strong>Skeleton ID:</strong> {{ skeleton.skeleton_skeleton_id }}</h4>
+                      <p><strong>
                         <span class="{% if not skeleton.module_id %}text-light-gray{% else %}text-primary{% endif %}">Module ID:</span>
                         <span class="{% if not skeleton.module_id %}text-light-gray{% endif %}">
                             {% if skeleton.module_id %}
@@ -58,7 +58,8 @@ window.skeletonToModuleMap = {
                             {% endif %}
 
                         </span>
-                    </h4>
+                        </strong>
+                      </p>
 
                       <p><strong>ID:</strong> {{ skeleton.skeleton_id }}</p>
                       <p><strong>FEH Left:</strong> {{ skeleton.feh_left_name }}</p>
@@ -77,8 +78,7 @@ window.skeletonToModuleMap = {
                   <div class="tile-content">
 
                     <p><strong>Working DateTime:</strong> {{ skeleton.skeleton_working_datetime }}</p>
-                    <p><strong>Temp/Humidity/Dew ID:</strong> {{ skeleton.temperature }} °C / {{ skeleton.humidity }} % / {{ skeleton.dew_point }} °C</p>
-
+                    <p><strong>Temp/Humidity/Dew point:</strong> {{ skeleton.temperature }} °C / {{ skeleton.humidity }} % / {{ skeleton.dew_point }} °C</p>
                       <p><strong>Skeleton Carrier ID:</strong> {{ skeleton.carrier_name }}</p>
                       <p><strong>Bending Tool SEH:</strong> {{ skeleton.bending_tool_seh_name }}</p>
                       <p><strong>Bending Tool GB:</strong> {{ skeleton.bending_tool_gb_name }}</p>

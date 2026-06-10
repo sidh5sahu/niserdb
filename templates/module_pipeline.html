@@ -170,7 +170,7 @@
                         </a>
                       {% endif %}
                       {% if cell.status %}
-                        , {{ cell.status }}
+                        {{ cell.status }}
                       {% endif %}
                     </td>
                   {% else %}
@@ -183,7 +183,7 @@
                             {% if item.side %}
                                     <strong>{{ item.side }}</strong>
                                 {% endif %}
-                                {% if item.date %} ,
+                                {% if item.date %}
                                     <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ step|urlencode }}&id={{ item.id|urlencode }}"
                                     class="text-black text-decoration-underline">
                                        {{ item.date }}
@@ -200,13 +200,7 @@
                     {% if cell and cell|length > 0 %}
                         <td class="{{ cell_classes }}">
                             {% for item in cell %}
-                                {% if item.side %}
-                                    <strong>{{ item.side }}</strong>
-                                {% endif %}
-                                {% if item.result %}
-                                    <span class="text-uppercase"> ({{ item.result }})</span>
-                                {% endif %}
-                                {% if item.date %} ,
+                                {% if item.date %}
                                     <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ item.workflow_name|urlencode }}&id={{ item.id|urlencode }}"
                                        class="text-black text-decoration-underline">
                                         {{ item.date }}
@@ -234,7 +228,6 @@
                                         <strong>{{ item.quadrant }}</strong>
                                     {% endif %}
                                     {% if item.date %}
-                                        <span>,&nbsp;</span>
                                         <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ step|urlencode }}&id={{ item.id|urlencode }}"
                                            class="text-black text-decoration-underline">
                                            {{ item.date }}
@@ -258,23 +251,23 @@
                       <div class="burnin-date-line">
                         <strong>▶️</strong>
                         {% if cell.start_date %}
-                          , <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ step|urlencode }}&module_id={{ cell.module_id|urlencode }}"
+                          <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ step|urlencode }}&module_id={{ cell.module_id|urlencode }}"
                                class="text-black text-decoration-underline">
                             {{ cell.start_date }}
                           </a>
                         {% else %}
-                          , —
+                          —
                         {% endif %}
                       </div>
                       <div class="burnin-date-line">
                         <strong>⏹️</strong>
                         {% if cell.stop_date %}
-                          , <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ step|urlencode }}&module_id={{ cell.module_id|urlencode }}"
+                          <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ step|urlencode }}&module_id={{ cell.module_id|urlencode }}"
                                class="text-black text-decoration-underline">
                             {{ cell.stop_date }}
                           </a>
                         {% else %}
-                          , —
+                          —
                         {% endif %}
                       </div>
                     </td>
@@ -374,7 +367,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const hasStart =burninCell.includes("▶️");
 
-            const hasStop =burninCell.includes("⏹️") && !burninCell.includes("⏹️ , —");
+            const hasStop =burninCell.includes("⏹️") && !burninCell.includes("⏹️  —");
 
             const burninDone =hasStart && hasStop;
 

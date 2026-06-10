@@ -1381,6 +1381,7 @@ def get_module_encapsulation_glue_height_tests():
                 ght.id AS test_id,
                 ght.test_side,
                 ght.test_passed,
+                ght.height_test,
                 ght.comment AS test_comment,
                 ght.files AS test_files,
                 ght.valid,

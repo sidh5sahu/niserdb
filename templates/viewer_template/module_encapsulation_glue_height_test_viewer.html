@@ -31,11 +31,10 @@
                     {{ test.module_id }}
                   </a>
                 </h4>
-                <p><strong>Glue Height Test ID:</strong> {{ test.test_id }}</p>
-                  <p><strong>Test Side:</strong> {{ test.test_side or 'N/A' }}</p>
-                <p><strong>Test Passed:</strong> {{ test.test_passed }}</p>
+                <p><strong>ID:</strong> {{ test.test_id }}</p>
+                <p><strong>Test Side:</strong> {{ test.test_side or 'N/A' }}</p>
+                <p><strong>Height Test:</strong> {{ test.height_test }}</p>
                 <p><strong>Jig:</strong> {{ test.jig_name }}</p>
-
                 <p><strong>User:</strong> {{ test.username }}</p>
                 <p><strong>Comment:</strong>
                   <span class="{% if not test.test_comment %}text-light-gray{% endif %}">
@@ -45,8 +44,8 @@
               </div>
 
               <div class="tile-content">
-                <p><strong>Date:</strong> {{ test.working_datetime }}</p>
-                <p><strong>Temperature/Humidity/Dew Point:</strong>
+                <p><strong>working DateTime:</strong> {{ test.working_datetime }}</p>
+                 <p><strong>Temperature/Humidity/Dew Point:</strong>
                   {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C
                 </p>
 
@@ -73,15 +72,16 @@
                 {# If the entry is already marked as uploaded, show a disabled button #}
                 {% if test.dca_upload_flag %}
                     <button type="button" class="btn btn-secondary w-100" disabled>
-                        Mark <i class="bi bi-cloud-upload"></i> DCA
+                      <i class="bi bi-cloud-upload"></i> DCA
                     </button>
                 {% else %}
                     {# Otherwise provide a link that calls the view which marks the record #}
-                    <a href="{{ url_for('mark_uploaded_module_encapsulation_glue_height_test',
+                    <a href="{{ url_for('upload_module_encapsulation_glue_height_test',
                                          entry_id=test.test_id,
-                                         module_id=test.module_id) }}"
+                                         module_id=test.module_id,
+                                         height_test=test.height_test) }}"
                        class="btn btn-info w-100">
-                        Mark <i class="bi bi-cloud-upload"></i> DCA
+                        <i class="bi bi-cloud-upload"></i> DCA
                     </a>
                 {% endif %}
 

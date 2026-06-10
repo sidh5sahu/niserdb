@@ -42,7 +42,32 @@
               <p><strong>GIPHT Version:</strong> {{ test.gipht_version }}</p>
               <p><strong>Run Type:</strong> {{ test.run_type }}</p>
               <p><strong>Test Type:</strong> {{ test.test_type }}</p>
-              <p><strong>Test Path:</strong> <span class="{% if not test.test_path %}text-light-gray{% endif %}">{{ test.test_path }}</p>
+              <p><strong>Test Path:</strong>
+                <span id="path-{{ test.test_id }}" class="{% if not test.test_path %}text-light-gray{% endif %}">
+                {% if test.test_path %}
+              <button onclick="
+                var txt=document.getElementById('path-{{ test.test_id }}').innerText;
+
+                var temp=document.createElement('textarea');
+                temp.value=txt;
+                document.body.appendChild(temp);
+                temp.select();
+                document.execCommand('copy');
+                document.body.removeChild(temp);
+
+                this.textContent='Copied!';
+                var btn=this;
+                setTimeout(function(){
+                    btn.textContent='Copy';
+                },2000);
+                "
+                class="btn btn-sm btn-outline-secondary ms-2"
+                style="font-size:0.75rem; padding:1px 6px;">
+                Copy
+              </button>
+              </span>
+                {% endif %}
+              </p>
 
 
 
@@ -58,7 +83,7 @@
 
             <!-- Middle Content -->
             <div class="tile-content">
-              <p><strong>Date:</strong> {{ test.working_datetime }}</p>
+              <p><strong>Working DateTime:</strong> {{ test.working_datetime }}</p>
               <p><strong>Station:</strong> {{ test.station_name }}</p>
                <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
               {{ file_utils.render_named_files(test.named_files) }}
