@@ -86,7 +86,7 @@
           {% endif %}
 
           {% if row.status_dca_upload_flag == 0 and row.status_dca_logfiles is not none %}
-            <a href="{{ url_for('home') }}"
+            <a href="{{ url_for('attribute_dca_upload', table_name=category_selected, entry_id=row.id, part_id=row.Name, attribute_type='Status', attribute_value=row.status, attribute_backend_prefix='status') }}"
                class="btn btn-primary w-100" style="font-size: 0.65rem">
                 Status <i class="bi bi-cloud-upload"></i> DCA
             </a>
