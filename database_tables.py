@@ -1981,6 +1981,7 @@ class ModuleEncapsulationGlueHeightTestTable(db.Model):
     files: Mapped[str] = mapped_column(String, nullable=True)
     test_side: Mapped[str] = mapped_column(String, nullable=False)
     test_passed: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    height_test: Mapped[str] = mapped_column(String, nullable=False)
     dca_upload_flag: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False
     )
