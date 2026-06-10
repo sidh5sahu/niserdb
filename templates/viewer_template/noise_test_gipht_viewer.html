@@ -58,7 +58,7 @@
 
             <!-- Middle Content -->
             <div class="tile-content">
-              <p><strong>Date:</strong> {{ test.working_datetime }}</p>
+              <p><strong>Working DateTime:</strong> {{ test.working_datetime }}</p>
               <p><strong>Station:</strong> {{ test.station_name }}</p>
                <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
               {{ file_utils.render_named_files(test.named_files) }}
