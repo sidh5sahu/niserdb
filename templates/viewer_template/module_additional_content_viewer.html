@@ -21,7 +21,7 @@
               </li>
           </ol>
       </nav>
-      
+
       <div class="container content-container">
         <div class="bg-primary text-white text-center py-3 rounded mb-4" style="background-color: #007bff !important;">
             <h2 class="mb-0" style="font-weight: 500;">Module Additional Comments</h2>
@@ -48,7 +48,7 @@
                         <p><strong>ID:</strong> {{ entry.id }} </p>
                         <p><strong>Status:</strong> {{ entry.status }}</p>
                         <br>
-                        <p><strong>User Name:</strong> {{ entry.username }}, <strong>Comment:</strong>
+                        <p><strong>User:</strong> {{ entry.username }}, <strong>Comment:</strong>
                             <span class="{% if not entry.comment %}text-light-gray{% endif %}">
                                 {{ entry.comment if entry.comment else "No Comment" }}
                             </span>
@@ -56,7 +56,7 @@
                     </div>
 
                     <div class="tile-content">
-                        <p><strong>Date and Time:</strong> {{ entry.working_datetime }}</p>
+                        <p><strong>Working DateTime:</strong> {{ entry.working_datetime }}</p>
 
                         {{ file_utils.render_files(entry.all_files) }}
                     </div>
@@ -65,7 +65,7 @@
                 </div>
                 {% endfor %}
             </div>
-            
+
             <div class="d-flex justify-content-center mt-3">
                 {{ file_utils.render_pagination(pagination) }}
             </div>

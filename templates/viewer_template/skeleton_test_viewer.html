@@ -40,17 +40,17 @@
                                 None
                             {% endif %}
                         </span>
-                    </h4> 
+                    </h4>
                       <p><strong>ID:</strong> {{ test.test_id }}</p>
-                      
-                      
-                      
-                      
+
+
+
+
                       <p><strong>FEH Left:</strong> {{ test.feh_left_name }}</p>
                       <p><strong>FEH Right:</strong> {{ test.feh_right_name }}</p>
                       <p><strong>SEH ID:</strong> {{ test.seh_name }}</p>
                       <p><strong>VTRX ID:</strong> {{ test.vtrx_name }}</p>
-                      <p><strong>GIPHT Version:</strong> {{ test.gipht_version }}</p>  
+                      <p><strong>GIPHT Version:</strong> {{ test.gipht_version }}</p>
                       <p><strong>User:</strong> {{ test.username }},<strong>Comment:</strong>
                         <span class="{% if not test.test_comment %}text-light-gray{% endif %}" style="white-space: pre-wrap"
                             >{{ test.test_comment if test.test_comment else "No Comment" }}</span>
@@ -60,13 +60,13 @@
                   <!-- Middle Column -->
                   <div class="tile-content">
                     <p><strong>Working DateTime:</strong> {{ test.test_working_datetime }}</p>
-                      <p><strong>Station ID:</strong> {{ test.station_name }}</p>
-                      <p><strong>Temp/Humidity/Dew ID:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
+                      <p><strong>Station :</strong> {{ test.station_name }}</p>
+                      <p><strong>Temp/Humidity/Dew point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
                     <div class="tile-content">
                         {{ file_utils.render_named_files(test.named_files) }}
                         {{ file_utils.render_files(test.all_files) }}
                     </div>
-                   
+
                     <!-- if status is empty then dont show status -->
                     {% if test.skeleton_status %}
                         <p><strong>Status: <span class="text-danger">{{ test.skeleton_status }}</span></strong></p>
