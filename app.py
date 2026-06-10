@@ -2005,6 +2005,7 @@ def add_data():
         module_encapsulation_wbe_completed_id = fetch_array(
             ModuleEncapsulationGlueHeightTestTable,
             "module_encapsulation_id",
+            filters={"valid": True, "test_passed": True},
         )
 
         form.module_encapsulation_id.choices = [("", "---")] + [
