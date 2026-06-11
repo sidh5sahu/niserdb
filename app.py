@@ -3515,6 +3515,7 @@ def module_pipeline():
     workflow_steps = [
         "Module Type",
         "Sensor Gluing",
+        "Module Carrier",
         "Needle Metrology",
         "Skeleton Preparation",
         "SEH",
@@ -3924,6 +3925,35 @@ def module_pipeline():
         data.setdefault(module_id, {})["SEH"] = {
             "seh_id": seh_id,
             "status": seh_status,
+            "date": _fmt_date(rec["working_datetime"]),
+            "module_id": module_id,
+        }
+
+    # Module Carrier Attached/Detached
+    mc_sql = text(
+        """
+        SELECT sg.module_id,
+               mc.id AS mc_db_id,
+               mc.module_carrier_id,
+               mc.used,
+               mc.parent_history,
+               d.working_datetime
+        FROM SensorGluingTable sg
+        LEFT JOIN ModuleCarrierTable mc ON sg.module_carrier_id = mc.id
+        LEFT JOIN DateTimeTable d ON sg.date_time_id = d.id
+        WHERE sg.valid = 1
+    """
+    )
+    for rec in db.session.execute(mc_sql).mappings().all():
+        module_id = rec["module_id"]
+        mc_id = rec["module_carrier_id"]
+        if not mc_id:
+            continue
+        is_used = bool(rec["used"])
+        mc_status = "Attached" if is_used else "Detached"
+        data.setdefault(module_id, {})["Module Carrier"] = {
+            "module_carrier_id": mc_id,
+            "status": mc_status,
             "date": _fmt_date(rec["working_datetime"]),
             "module_id": module_id,
         }
