@@ -3517,6 +3517,7 @@ def module_pipeline():
         "Sensor Gluing",
         "Needle Metrology",
         "Skeleton Preparation",
+        "SEH",
         "Skeleton Test",
         "Hybrid Gluing",
         "Pull Test",
@@ -3895,6 +3896,37 @@ def module_pipeline():
             }
         )
         set_dca_status(module_id, "WBEH", rec["dca_upload_flag"], aggregate_with_and=True)
+
+    # SEH Attached/Detached
+    seh_sql = text(
+        """
+        SELECT hg.module_id,
+               sk.id AS skeleton_id,
+               seh.id AS seh_db_id,
+               seh.seh_id,
+               seh.used,
+               seh.parent_history,
+               d.working_datetime
+        FROM HybridGluingTable hg
+        JOIN SkeletonTable sk ON hg.skeleton_id = sk.id
+        LEFT JOIN SEHTable seh ON sk.seh_id = seh.id
+        LEFT JOIN DateTimeTable d ON sk.date_time_id = d.id
+        WHERE hg.valid = 1 AND sk.valid = 1
+    """
+    )
+    for rec in db.session.execute(seh_sql).mappings().all():
+        module_id = rec["module_id"]
+        seh_id = rec["seh_id"]
+        if not seh_id:
+            continue
+        is_used = bool(rec["used"])
+        seh_status = "Attached" if is_used else "Detached"
+        data.setdefault(module_id, {})["SEH"] = {
+            "seh_id": seh_id,
+            "status": seh_status,
+            "date": _fmt_date(rec["working_datetime"]),
+            "module_id": module_id,
+        }
 
     # Burnin Test
     # Collect module IDs from all module slots in burn-in records.
