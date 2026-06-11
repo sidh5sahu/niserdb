@@ -2294,7 +2294,7 @@ MODULE_COMMENT_QUERIES = [
         "module_filter": "hg.module_id = ?",
     },
     {
-        "process": "Additional Comment",
+        "process": "Module Additional Comment",
         "sql": (
             "SELECT sg.module_id AS module_id, "
             "       mac.comment AS comment_text, "
