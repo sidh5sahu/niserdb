@@ -611,7 +611,8 @@ def material_receiver_category_route(category):
             "status": getattr(entry, "status", None),
             "status_history": getattr(entry, "status_history", None),
             "status_dca_upload_flag": getattr(entry, "status_dca_upload_flag", None),
-            "status_dca_logfiles": [
+            "status_dca_logfiles": getattr(entry, "status_dca_logfiles", None),
+            "status_dca_logfiles_url": [
                 {
                     "label": os.path.basename(f.strip()),
                     "url": "/download_status_dca_logs_file/" + os.path.basename(f.strip()),
