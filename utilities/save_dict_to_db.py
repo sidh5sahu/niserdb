@@ -60,6 +60,8 @@ from utilities.parentage_map import parentage_map
 from utilities.primary_part_map import primary_part_map
 from utilities.list_service import fetch_array
 from utilities.viewer_tools import get_noise_test, get_burnin_test_data
+from typing import Optional
+
 
 def get_current_user_id():
     if current_user.is_authenticated:
@@ -1527,7 +1529,7 @@ for i in DATA_DIRS:
 V = get_burnin_test_data()
 U = get_noise_test()
 
-def _parse_ts(s: str) -> int | None:
+def _parse_ts(s: str) -> Optional[int]:
     for fmt in ("%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M:%S"):
         try:
             return int(datetime.datetime.strptime(s, fmt).timestamp())
