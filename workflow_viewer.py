@@ -394,7 +394,7 @@ def workflow_viewer():
             ]
         if sensor_id:
             sensor_hv_tail_bonding = [
-                t for t in sensor_hv_tail_bonding if t["sensor_id"] == sensor_id
+                t for t in sensor_hv_tail_bonding if t["sensor_name"] == sensor_id
             ]
         if sort_by == "date":
             sensor_hv_tail_bonding = sort_by_datetime(sensor_hv_tail_bonding, order)
