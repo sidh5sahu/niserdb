@@ -53,6 +53,7 @@ import os
 import datetime
 import xml.etree.ElementTree as ET
 import math
+import pandas as pd
 
 from utilities.calculate_dew_point import calculate_dew_point
 from utilities.parentage_map import parentage_map
@@ -1482,10 +1483,10 @@ def save_burnin_test_stop_data(data_dict):
     except Exception as e:
         db.session.rollback()
         raise e
-#########################################################################################################################################
-DATA_DIRS  = ["/potatodata/Grader", "/potatodata/NotUploading/Grader"]
+#PotatoTable functionss
 
-def extract_data_from_file_name(filename: str) -> dict:
+DATA_DIRS  = ["/potatodata/Grader", "/potatodata/NotUploading/Grader"]
+def extract_data_from_file_name(filename: str):
     name = Path(filename).stem
     parts = name.split("_")
     parsed_data= {
@@ -1497,7 +1498,7 @@ def extract_data_from_file_name(filename: str) -> dict:
         "temperature": int(parts[6][:-1]),
         "test_type": parts[7],
         "ph2acf_version": parts[8],
-        "run_type": parts[9],
+        "run_type": None,
         "analysis_version": parts[10],
         "valid": True,
         "status": "Imported",
@@ -1510,6 +1511,7 @@ def extract_data_from_file_name(filename: str) -> dict:
         "grader_version": parts[12]
     }
     return parsed_data
+
 parsed_data=[]
 PARSED_LOOKUP = {}
 for i in DATA_DIRS:
@@ -1521,6 +1523,14 @@ for i in DATA_DIRS:
 
 V = get_burnin_test_data()
 U = get_noise_test()
+
+def _parse_ts(s: str) -> int | None:
+    for fmt in ("%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M:%S"):
+        try:
+            return int(datetime.datetime.strptime(s, fmt).timestamp())
+        except (ValueError, TypeError):
+            pass
+    return None
 
 def noise_test_diff_array(DATA_DIRS):
 
@@ -1537,14 +1547,12 @@ def burnin_test_diff_array(DATA_DIRS):
     W2 = [p.get("module_name") for p in parsed_data]
     matches = []
     for i, row in enumerate(V):
-
-        try:
-            start = int(datetime.datetime.strptime(row.get("run_start_date_time"), "%Y-%m-%d %H:%M:%S.%f").timestamp())
-            stop = int(datetime.datetime.strptime(row.get("run_stop_date_time"), "%Y-%m-%d %H:%M:%S.%f").timestamp())
-        except (ValueError, TypeError):
+        start = _parse_ts(row.get("run_start_date_time"))
+        stop  = _parse_ts(row.get("run_stop_date_time"))
+        if start is None or stop is None:
             continue
 
-        modules = {
+        modules = [
             row.get("module1L_id"),
             row.get("module2L_id"),
             row.get("module3L_id"),
@@ -1555,11 +1563,10 @@ def burnin_test_diff_array(DATA_DIRS):
             row.get("module3R_id"),
             row.get("module4R_id"),
             row.get("module5R_id"),
-        }
+        ]
         for j, t in enumerate(W1):
             if start <= t <= stop and W2[j] in modules:
                 matches.append((i, j))
-
     return matches
 
 M = noise_test_diff_array(DATA_DIRS)
@@ -1568,19 +1575,27 @@ B = burnin_test_diff_array(DATA_DIRS)
 NOISE_LOOKUP = {j: U[i].get("test_id") for i, j in M}
 BURNIN_LOOKUP = {j: V[i].get("primary_id") for i, j in B}
 
+matched_j = set(NOISE_LOOKUP) | set(BURNIN_LOOKUP)
+
 
 def extract_data_from_file(filename):
+
     parsed_data = extract_data_from_file_name(filename)
     grade = parsed_data.get("grade")
     problem_type = None
     tree = ET.parse(filename)
     root = tree.getroot()
+
     if grade != "A":
         types = root.findall(".//TYPE")
+
         if len(types) >= 2:
             problem_type = types[1].text.strip()
+
         dca_upload_flag = None
 
+    run= root.find(".//RUN_TYPE")
+    run_type= run.text.strip()
     filepath = Path(filename)
 
     if "NotUploading" in str(filepath):
@@ -1611,51 +1626,39 @@ def extract_data_from_file(filename):
 
     parsed_data["problem_type"] = problem_type
     parsed_data["dca_upload_flag"] = dca_upload_flag
-
+    parsed_data["run_type"]= run_type
     return parsed_data
-
-V = get_burnin_test_data()
-U = get_noise_test()
-
 
 def file_from_which_test(filename):
 
-    parsed = extract_data_from_file_name(filename)
-
+    parsed = extract_data_from_file(filename)
     j = PARSED_LOOKUP.get((parsed["module_name"], parsed["working_datetime"]))
 
     if j is None:
         return parsed
 
     noise_id = NOISE_LOOKUP.get(j)
-
     if noise_id is not None:
         parsed["workflow_table"] = "NoiseTestGIPHTTable"
         parsed["workflow_row"] = noise_id
         return parsed
 
-    burnin_id = BURNIN_LOOKUP.get(j)
-
-    if burnin_id is not None:
+    elif j in BURNIN_LOOKUP:
         parsed["workflow_table"] = "BurninTestTable"
-        parsed["workflow_row"] = burnin_id
+        parsed["workflow_row"] = BURNIN_LOOKUP[j]
         return parsed
+
 
     parsed["workflow_table"] = None
     parsed["workflow_row"] = None
 
     return parsed
 
+
 def already_exists(parsed_data):
-
-    return (
-        PotatoTable.query.filter_by(**parsed_data).first()
-        is not None
-    )
-
+    return (PotatoTable.query.filter_by(**parsed_data).first() is not None)
 
 def save_potato_data(parsed_data):
-
     potato_record= PotatoTable(**parsed_data)
     try:
         db.session.add(potato_record)
@@ -1682,35 +1685,18 @@ def import_potato_data():
 
         for idx, file in enumerate(files, start=1):
 
-            if idx % 100 == 0:
-                print(
-                    f"[{data_dir}] Processed {idx}/{len(files)} "
-                    f"(inserted={inserted}, existing={existing}, failed={failed})"
-                )
-
             try:
-
                 parsed_data = file_from_which_test(file)
 
                 if not already_exists(parsed_data):
-
                     save_potato_data(parsed_data)
-
                     inserted += 1
 
-                    print(
-                        f"Inserted {parsed_data['module_name']} "
-                        f"{parsed_data['working_datetime']}"
-                    )
-
                 else:
-
                     existing += 1
 
             except Exception as e:
-
                 failed += 1
-
                 print(f"\nERROR processing: {file}")
                 print(f"Reason: {e}\n")
 
