@@ -611,7 +611,14 @@ def material_receiver_category_route(category):
             "status": getattr(entry, "status", None),
             "status_history": getattr(entry, "status_history", None),
             "status_dca_upload_flag": getattr(entry, "status_dca_upload_flag", None),
-            "status_dca_logfiles": getattr(entry, "status_dca_logfiles", None),
+            "status_dca_logfiles": [
+                {
+                    "label": os.path.basename(f.strip()),
+                    "url": "/download_status_dca_logs_file/" + os.path.basename(f.strip()),
+                }
+                for f in (getattr(entry, "status_dca_logfiles", None) or "").split(",")
+                if f.strip()
+            ],
             "material_receiver_common_id": entry.material_receiver_common_id,
         }
 
@@ -679,6 +686,7 @@ def download_file(folder_name, filename):
         "attribute_dca_logs": "DATABASE/UPLOADS/dca_logs/update_attribute/",
         "sensor_hv_tail_pull_test": SENSOR_HV_TAIL_PULL_TEST_UPLOAD_FOLDER,
         "detach_dca_logs": DCA_LOGS_DETACH,
+        "status_dca_logs": DCA_LOGS_STATUS,
     }
 
     # Get the folder path from the mapping
@@ -725,6 +733,7 @@ DCA_LOGS_HYBRID_GLUING = "DATABASE/UPLOADS/dca_logs/hybrid_gluing/"
 DCA_LOGS_PULL_TEST = "DATABASE/UPLOADS/dca_logs/pull_test/"
 DCA_LOGS_NOISE_TEST = "DATABASE/UPLOADS/dca_logs/noise_test/"
 DCA_LOGS_DETACH = "DATABASE/UPLOADS/dca_logs/detach_part/"
+DCA_LOGS_STATUS = "DATABASE/UPLOADS/dca_logs/update_attribute/"
 DCA_LOGS_ATTRIBUTE = "DATABASE/UPLOADS/dca_logs/update_attribute/"
 
 
