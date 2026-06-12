@@ -613,6 +613,14 @@ def material_receiver_category_route(category):
             "status_history": getattr(entry, "status_history", None),
             "status_dca_upload_flag": getattr(entry, "status_dca_upload_flag", None),
             "status_dca_logfiles": getattr(entry, "status_dca_logfiles", None),
+            "status_dca_logfiles_url": [
+                {
+                    "label": os.path.basename(f.strip()),
+                    "url": "/download_status_dca_logs_file/" + os.path.basename(f.strip()),
+                }
+                for f in (getattr(entry, "status_dca_logfiles", None) or "").split(",")
+                if f.strip()
+            ],
             "material_receiver_common_id": entry.material_receiver_common_id,
         }
 
@@ -680,6 +688,7 @@ def download_file(folder_name, filename):
         "attribute_dca_logs": "DATABASE/UPLOADS/dca_logs/update_attribute/",
         "sensor_hv_tail_pull_test": SENSOR_HV_TAIL_PULL_TEST_UPLOAD_FOLDER,
         "detach_dca_logs": DCA_LOGS_DETACH,
+        "status_dca_logs": DCA_LOGS_STATUS,
     }
 
     # Get the folder path from the mapping
@@ -726,6 +735,7 @@ DCA_LOGS_HYBRID_GLUING = "DATABASE/UPLOADS/dca_logs/hybrid_gluing/"
 DCA_LOGS_PULL_TEST = "DATABASE/UPLOADS/dca_logs/pull_test/"
 DCA_LOGS_NOISE_TEST = "DATABASE/UPLOADS/dca_logs/noise_test/"
 DCA_LOGS_DETACH = "DATABASE/UPLOADS/dca_logs/detach_part/"
+DCA_LOGS_STATUS = "DATABASE/UPLOADS/dca_logs/update_attribute/"
 DCA_LOGS_ATTRIBUTE = "DATABASE/UPLOADS/dca_logs/update_attribute/"
 
 
@@ -3516,6 +3526,7 @@ def module_pipeline():
     workflow_steps = [
         "Module Type",
         "Sensor Gluing",
+        "Module Carrier",
         "Needle Metrology",
         "Skeleton Preparation",
         "SEH",
@@ -3925,6 +3936,35 @@ def module_pipeline():
         data.setdefault(module_id, {})["SEH"] = {
             "seh_id": seh_id,
             "status": seh_status,
+            "date": _fmt_date(rec["working_datetime"]),
+            "module_id": module_id,
+        }
+
+    # Module Carrier Attached/Detached
+    mc_sql = text(
+        """
+        SELECT sg.module_id,
+               mc.id AS mc_db_id,
+               mc.module_carrier_id,
+               mc.used,
+               mc.parent_history,
+               d.working_datetime
+        FROM SensorGluingTable sg
+        LEFT JOIN ModuleCarrierTable mc ON sg.module_carrier_id = mc.id
+        LEFT JOIN DateTimeTable d ON sg.date_time_id = d.id
+        WHERE sg.valid = 1
+    """
+    )
+    for rec in db.session.execute(mc_sql).mappings().all():
+        module_id = rec["module_id"]
+        mc_id = rec["module_carrier_id"]
+        if not mc_id:
+            continue
+        is_used = bool(rec["used"])
+        mc_status = "Attached" if is_used else "Detached"
+        data.setdefault(module_id, {})["Module Carrier"] = {
+            "module_carrier_id": mc_id,
+            "status": mc_status,
             "date": _fmt_date(rec["working_datetime"]),
             "module_id": module_id,
         }
