@@ -42,6 +42,7 @@
               <p><strong>GIPHT Version:</strong> {{ test.gipht_version }}</p>
               <p><strong>Run Type:</strong> {{ test.run_type }}</p>
               <p><strong>Test Type:</strong> {{ test.test_type }}</p>
+              {% if test.test_path %}
               <p><strong>Test Path:</strong>
                 <span id="path-{{ test.test_id }}" class="{% if not test.test_path %}text-light-gray{% endif %}">{{ test.test_path if test.test_path else "N/A" }}</span>
                 {% if test.test_path %}
@@ -67,6 +68,7 @@
               </button>
                 {% endif %}
               </p>
+              {% endif %}
 
 
 
