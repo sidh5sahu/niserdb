@@ -360,6 +360,7 @@ def load_user(username):
 
 #added PotatoTable import function
 def run_potato_import():
+    # time this function
     with app.app_context():
         import_potato_data()
 
@@ -4358,7 +4359,7 @@ def run_potato_import():
         import_potato_data()
 
 
-@app.route("/refresh_potato_table", methods=["POST"])
+@app.route("/refresh_potato_table")
 @login_required
 def refresh_potato_table():
     try:
@@ -4367,8 +4368,7 @@ def refresh_potato_table():
     except Exception as e:
         logger.exception("Failed to refresh PotatoTable")
         flash(f"Failed to refresh PotatoTable: {e}", "danger")
-
-    return redirect(url_for("show_database_table", table_name="PotatoTable"))
+    return redirect(url_for("home"))
 
 
 
