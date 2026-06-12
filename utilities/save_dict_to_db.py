@@ -1488,7 +1488,9 @@ def save_burnin_test_stop_data(data_dict):
     except Exception as e:
         db.session.rollback()
         raise e
-#PotatoTable functionss
+
+
+#PotatoTable functions
 
 DATA_DIRS  = ["/potatodata/Grader", "/potatodata/NotUploading/Grader"]
 def extract_data_from_file_name(filename: str):
@@ -1593,10 +1595,8 @@ def extract_data_from_file(filename):
 
     if grade != "A":
         types = root.findall(".//TYPE")
-
         if len(types) >= 2:
             problem_type = types[1].text.strip()
-
         dca_upload_flag = None
 
     run= root.find(".//RUN_TYPE")
@@ -1607,26 +1607,19 @@ def extract_data_from_file(filename):
         dca_upload_flag = False
 
     else:
-
         dca_upload_flag = None
-
         stem = filepath.stem
         analysis_pos = stem.find("_ANALYSIS")
 
         if analysis_pos != -1:
-
             root_file = stem[:analysis_pos] + ".root"
-
             if (Path("/potatodata/TestOutput") / root_file).exists():
-
                 dca_upload_flag = True
-
             elif (
                 (Path("/potatodata/Dropbox") / root_file).exists()
                 or
                 (Path("/potatodata/NeedReview") / root_file).exists()
             ):
-
                 dca_upload_flag = None
 
     parsed_data["problem_type"] = problem_type
@@ -1671,18 +1664,19 @@ def save_potato_data(parsed_data):
     except Exception as e:
         db.session.rollback()
         raise e
+A= {"run_id":0, "existing_files":[], "new_files":[], "failed_files":[], "no_of_existing_files": 0, "no_of_new_files": 0, "no_of_failed_files": 0, "no_of_total_files": 0}
 
 def import_potato_data():
-
+    global A
     total_files = 0
     inserted = 0
     existing = 0
     failed = 0
-
+    A["existing_files"].extend(A["new_files"])
+    A["new_files"]= []
+    A["failed_files"]=[]
     for data_dir in DATA_DIRS:
-
         folder = Path(data_dir)
-
         files = list(folder.glob("*.xml"))
         print(f"\n{data_dir}: found {len(files)} XML files")
 
@@ -1696,16 +1690,24 @@ def import_potato_data():
                 if not already_exists(parsed_data):
                     save_potato_data(parsed_data)
                     inserted += 1
-
+                    A["new_files"].append(str(file))
                 else:
                     existing += 1
+                    A["existing_files"].append(str(file))
 
             except Exception as e:
                 failed += 1
                 print(f"\nERROR processing: {file}")
                 print(f"Reason: {e}\n")
-
+                A["failed_files"].append(str(file))
                 continue
+
+    A["no_of_existing_files"] = len(A["existing_files"])
+    A["no_of_new_files"] = len(A["new_files"])
+    A["no_of_failed_files"] = len(A["failed_files"])
+
+    A["no_of_total_files"] = len(A["existing_files"])+len(A["new_files"])+len(A["failed_files"])
+
 
     print("\n========== IMPORT SUMMARY ==========")
     print(f"Total XML files found : {total_files}")
@@ -1713,3 +1715,5 @@ def import_potato_data():
     print(f"Already existing     : {existing}")
     print(f"Failed               : {failed}")
     print("====================================")
+    A["run_id"]+=1
+    return A
