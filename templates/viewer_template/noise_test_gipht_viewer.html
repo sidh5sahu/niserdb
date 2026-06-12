@@ -44,29 +44,8 @@
               <p><strong>Test Type:</strong> {{ test.test_type }}</p>
               {% if test.test_path %}
               <p><strong>Test Path:</strong>
-                <span id="path-{{ test.test_id }}" class="{% if not test.test_path %}text-light-gray{% endif %}">{{ test.test_path if test.test_path else "N/A" }}</span>
-                {% if test.test_path %}
-              <button onclick="
-                var txt=document.getElementById('path-{{ test.test_id }}').innerText;
-
-                var temp=document.createElement('textarea');
-                temp.value=txt;
-                document.body.appendChild(temp);
-                temp.select();
-                document.execCommand('copy');
-                document.body.removeChild(temp);
-
-                this.textContent='Copied!';
-                var btn=this;
-                setTimeout(function(){
-                    btn.textContent='Copy';
-                },2000);
-                "
-                class="btn btn-sm btn-outline-secondary ms-2"
-                style="font-size:0.75rem; padding:1px 6px;">
-                Copy
-              </button>
-                {% endif %}
+                <span id="path-{{ test.test_id }}" style="display:none;">{{ test.test_path }}</span>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-2 copy-path-btn" data-target="path-{{ test.test_id }}" style="font-size:0.75rem; padding:1px 6px;">Copy</button>
               </p>
               {% endif %}
 
@@ -152,7 +131,27 @@
         {% endif %}
       </div>
     </div>
+    <script>
+    document.addEventListener('click', function(e) {
+      if (e.target.classList.contains('copy-path-btn')) {
+        var targetId = e.target.getAttribute('data-target');
+        var span = document.getElementById(targetId);
+        if (!span) return;
+        var txt = span.innerText;
+        var temp = document.createElement('textarea');
+        temp.value = txt;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+        var originalText = e.target.textContent;
+        e.target.textContent = 'Copied!';
+        setTimeout(function() {
+          e.target.textContent = originalText;
+        }, 2000);
+      }
+    });
+    </script>
   </body>
 </html>
-
 {% endblock %}
