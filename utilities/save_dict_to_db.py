@@ -1664,17 +1664,19 @@ def save_potato_data(parsed_data):
     except Exception as e:
         db.session.rollback()
         raise e
-A= {"run_id":0, "existing_files":[], "new_files":[], "failed_files":[], "no_of_existing_files": 0, "no_of_new_files": 0, "no_of_failed_files": 0, "no_of_total_files": 0}
+
 
 def import_potato_data():
-    global A
+    import time
+    start_time = time.time()
+    potato_import_summary = {"existing_files":[], "new_files":[], "failed_files":[], "no_of_existing_files": 0, "no_of_new_files": 0, "no_of_failed_files": 0, "no_of_total_files": 0, "time_taken": 0}
     total_files = 0
     inserted = 0
     existing = 0
     failed = 0
-    A["existing_files"].extend(A["new_files"])
-    A["new_files"]= []
-    A["failed_files"]=[]
+    potato_import_summary["existing_files"].extend(potato_import_summary["new_files"])
+    potato_import_summary["new_files"]= []
+    potato_import_summary["failed_files"]=[]
     for data_dir in DATA_DIRS:
         folder = Path(data_dir)
         files = list(folder.glob("*.xml"))
@@ -1690,23 +1692,23 @@ def import_potato_data():
                 if not already_exists(parsed_data):
                     save_potato_data(parsed_data)
                     inserted += 1
-                    A["new_files"].append(str(file))
+                    potato_import_summary["new_files"].append(str(file))
                 else:
                     existing += 1
-                    A["existing_files"].append(str(file))
+                    potato_import_summary["existing_files"].append(str(file))
 
             except Exception as e:
                 failed += 1
                 print(f"\nERROR processing: {file}")
                 print(f"Reason: {e}\n")
-                A["failed_files"].append(str(file))
+                potato_import_summary["failed_files"].append(str(file))
                 continue
 
-    A["no_of_existing_files"] = len(A["existing_files"])
-    A["no_of_new_files"] = len(A["new_files"])
-    A["no_of_failed_files"] = len(A["failed_files"])
+    potato_import_summary["no_of_existing_files"] = len(potato_import_summary["existing_files"])
+    potato_import_summary["no_of_new_files"] = len(potato_import_summary["new_files"])
+    potato_import_summary["no_of_failed_files"] = len(potato_import_summary["failed_files"])
 
-    A["no_of_total_files"] = len(A["existing_files"])+len(A["new_files"])+len(A["failed_files"])
+    potato_import_summary["no_of_total_files"] = len(potato_import_summary["existing_files"])+len(potato_import_summary["new_files"])+len(potato_import_summary["failed_files"])
 
 
     print("\n========== IMPORT SUMMARY ==========")
@@ -1715,5 +1717,6 @@ def import_potato_data():
     print(f"Already existing     : {existing}")
     print(f"Failed               : {failed}")
     print("====================================")
-    A["run_id"]+=1
-    return A
+    end_time = time.time()
+    potato_import_summary["time_taken"] = end_time - start_time
+    return potato_import_summary
