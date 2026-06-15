@@ -42,6 +42,7 @@
               <p><strong>GIPHT Version:</strong> {{ test.gipht_version }}</p>
               <p><strong>Run Type:</strong> {{ test.run_type }}</p>
               <p><strong>Test Type:</strong> {{ test.test_type }}</p>
+              {% if test.test_path %}
               <p><strong>Test Path:</strong>
                 <span id="path-{{ test.test_id }}" class="{% if not test.test_path %}text-light-gray{% endif %}">{{ test.test_path }}</span>
                 {% if test.test_path %}
@@ -67,6 +68,7 @@
               </button>
                 {% endif %}
               </p>
+              {% endif %}
 
 
 
@@ -150,7 +152,27 @@
         {% endif %}
       </div>
     </div>
+    <script>
+    document.addEventListener('click', function(e) {
+      if (e.target.classList.contains('copy-path-btn')) {
+        var targetId = e.target.getAttribute('data-target');
+        var span = document.getElementById(targetId);
+        if (!span) return;
+        var txt = span.innerText;
+        var temp = document.createElement('textarea');
+        temp.value = txt;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+        var originalText = e.target.textContent;
+        e.target.textContent = 'Copied!';
+        setTimeout(function() {
+          e.target.textContent = originalText;
+        }, 2000);
+      }
+    });
+    </script>
   </body>
 </html>
-
 {% endblock %}

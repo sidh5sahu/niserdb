@@ -46,11 +46,21 @@ from database_tables import (
     ModuleFinalTable,
     ModuleAdditionalCommentTable,
     BurninTestTable,
+    PotatoTable,
 )
+from pathlib import Path
+import os
+import datetime
+import xml.etree.ElementTree as ET
+import math
+import pandas as pd
+
 from utilities.calculate_dew_point import calculate_dew_point
 from utilities.parentage_map import parentage_map
 from utilities.primary_part_map import primary_part_map
 from utilities.list_service import fetch_array
+from utilities.viewer_tools import get_noise_test, get_burnin_test_data
+from typing import Optional
 
 
 def get_current_user_id():
@@ -1478,3 +1488,235 @@ def save_burnin_test_stop_data(data_dict):
     except Exception as e:
         db.session.rollback()
         raise e
+
+
+#PotatoTable functions
+
+DATA_DIRS  = ["/potatodata/Grader", "/potatodata/NotUploading/Grader"]
+def extract_data_from_file_name(filename: str):
+    name = Path(filename).stem
+    parts = name.split("_")
+    parsed_data= {
+        "module_name": "_".join(parts[:4]),
+        "working_datetime": datetime.datetime.strptime(
+            f"{parts[4]}_{parts[5]}",
+            "%Y-%m-%d_%Hh%Mm%Ss",
+        ),
+        "temperature": int(parts[6][:-1]),
+        "test_type": parts[7],
+        "ph2acf_version": parts[8],
+        "run_type": None,
+        "analysis_version": parts[10],
+        "valid": True,
+        "status": "Imported",
+        "comment": None,
+        "problem_type": None,
+        "dca_upload_flag": False,
+        "workflow_table": None,
+        "workflow_row": None,
+        "grade": parts[11],
+        "grader_version": parts[12]
+    }
+    return parsed_data
+
+parsed_data=[]
+PARSED_LOOKUP = {}
+for i in DATA_DIRS:
+    folder = Path(i)
+    for file in folder.glob("*.xml"):
+        p = extract_data_from_file_name(file)
+        parsed_data.append(p)
+        PARSED_LOOKUP[(p["module_name"], p["working_datetime"])] = len(parsed_data)-1
+
+V = get_burnin_test_data()
+U = get_noise_test()
+
+def _parse_ts(s: str) -> Optional[int]:
+    for fmt in ("%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M:%S"):
+        try:
+            return int(datetime.datetime.strptime(s, fmt).timestamp())
+        except (ValueError, TypeError):
+            pass
+    return None
+
+def noise_test_diff_array(DATA_DIRS):
+
+    U1 = [int(datetime.datetime.strptime(k.get("working_datetime"), "%Y-%m-%d %H:%M").timestamp()) for k in U]
+    U2 = [k.get("module_id") for k in U]
+    W1 = [int(p.get("working_datetime").timestamp()) for p in parsed_data]
+    W2 = [p.get("module_name") for p in parsed_data]
+
+    return [(i, j) for i, u in enumerate(U1) for j, w in enumerate(W1) if abs(w - u) <= 300 and U2[i] == W2[j]]
+
+def burnin_test_diff_array(DATA_DIRS):
+
+    W1 = [int(p.get("working_datetime").timestamp()) for p in parsed_data]
+    W2 = [p.get("module_name") for p in parsed_data]
+    matches = []
+    for i, row in enumerate(V):
+        start = _parse_ts(row.get("run_start_date_time"))
+        stop  = _parse_ts(row.get("run_stop_date_time"))
+        if start is None or stop is None:
+            continue
+
+        modules = [
+            row.get("module1L_id"),
+            row.get("module2L_id"),
+            row.get("module3L_id"),
+            row.get("module4L_id"),
+            row.get("module5L_id"),
+            row.get("module1R_id"),
+            row.get("module2R_id"),
+            row.get("module3R_id"),
+            row.get("module4R_id"),
+            row.get("module5R_id"),
+        ]
+        for j, t in enumerate(W1):
+            if start <= t <= stop and W2[j] in modules:
+                matches.append((i, j))
+    return matches
+
+M = noise_test_diff_array(DATA_DIRS)
+B = burnin_test_diff_array(DATA_DIRS)
+
+NOISE_LOOKUP = {j: U[i].get("test_id") for i, j in M}
+BURNIN_LOOKUP = {j: V[i].get("primary_id") for i, j in B}
+
+matched_j = set(NOISE_LOOKUP) | set(BURNIN_LOOKUP)
+
+
+def extract_data_from_file(filename):
+
+    parsed_data = extract_data_from_file_name(filename)
+    grade = parsed_data.get("grade")
+    problem_type = None
+    tree = ET.parse(filename)
+    root = tree.getroot()
+
+    if grade != "A":
+        types = root.findall(".//TYPE")
+        if len(types) >= 2:
+            problem_type = types[1].text.strip()
+        dca_upload_flag = None
+
+    run= root.find(".//RUN_TYPE")
+    run_type= run.text.strip()
+    filepath = Path(filename)
+
+    if "NotUploading" in str(filepath):
+        dca_upload_flag = False
+
+    else:
+        dca_upload_flag = None
+        stem = filepath.stem
+        analysis_pos = stem.find("_ANALYSIS")
+
+        if analysis_pos != -1:
+            root_file = stem[:analysis_pos] + ".root"
+            if (Path("/potatodata/TestOutput") / root_file).exists():
+                dca_upload_flag = True
+            elif (
+                (Path("/potatodata/Dropbox") / root_file).exists()
+                or
+                (Path("/potatodata/NeedReview") / root_file).exists()
+            ):
+                dca_upload_flag = None
+
+    parsed_data["problem_type"] = problem_type
+    parsed_data["dca_upload_flag"] = dca_upload_flag
+    parsed_data["run_type"]= run_type
+    return parsed_data
+
+def file_from_which_test(filename):
+
+    parsed = extract_data_from_file(filename)
+    j = PARSED_LOOKUP.get((parsed["module_name"], parsed["working_datetime"]))
+
+    if j is None:
+        return parsed
+
+    noise_id = NOISE_LOOKUP.get(j)
+    if noise_id is not None:
+        parsed["workflow_table"] = "NoiseTestGIPHTTable"
+        parsed["workflow_row"] = noise_id
+        return parsed
+
+    elif j in BURNIN_LOOKUP:
+        parsed["workflow_table"] = "BurninTestTable"
+        parsed["workflow_row"] = BURNIN_LOOKUP[j]
+        return parsed
+
+
+    parsed["workflow_table"] = None
+    parsed["workflow_row"] = None
+
+    return parsed
+
+
+def already_exists(parsed_data):
+    return (PotatoTable.query.filter_by(**parsed_data).first() is not None)
+
+def save_potato_data(parsed_data):
+    potato_record= PotatoTable(**parsed_data)
+    try:
+        db.session.add(potato_record)
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        raise e
+
+
+def import_potato_data():
+    import time
+    start_time = time.time()
+    potato_import_summary = {"existing_files":[], "new_files":[], "failed_files":[], "no_of_existing_files": 0, "no_of_new_files": 0, "no_of_failed_files": 0, "no_of_total_files": 0, "time_taken": 0}
+    total_files = 0
+    inserted = 0
+    existing = 0
+    failed = 0
+    potato_import_summary["existing_files"].extend(potato_import_summary["new_files"])
+    potato_import_summary["new_files"]= []
+    potato_import_summary["failed_files"]=[]
+    for data_dir in DATA_DIRS:
+        folder = Path(data_dir)
+        files = list(folder.glob("*.xml"))
+        print(f"\n{data_dir}: found {len(files)} XML files")
+
+        total_files += len(files)
+
+        for idx, file in enumerate(files, start=1):
+
+            try:
+                parsed_data = file_from_which_test(file)
+
+                if not already_exists(parsed_data):
+                    save_potato_data(parsed_data)
+                    inserted += 1
+                    potato_import_summary["new_files"].append(str(file))
+                else:
+                    existing += 1
+                    potato_import_summary["existing_files"].append(str(file))
+
+            except Exception as e:
+                failed += 1
+                print(f"\nERROR processing: {file}")
+                print(f"Reason: {e}\n")
+                potato_import_summary["failed_files"].append(str(file))
+                continue
+
+    potato_import_summary["no_of_existing_files"] = len(potato_import_summary["existing_files"])
+    potato_import_summary["no_of_new_files"] = len(potato_import_summary["new_files"])
+    potato_import_summary["no_of_failed_files"] = len(potato_import_summary["failed_files"])
+
+    potato_import_summary["no_of_total_files"] = len(potato_import_summary["existing_files"])+len(potato_import_summary["new_files"])+len(potato_import_summary["failed_files"])
+
+
+    print("\n========== IMPORT SUMMARY ==========")
+    print(f"Total XML files found : {total_files}")
+    print(f"Inserted             : {inserted}")
+    print(f"Already existing     : {existing}")
+    print(f"Failed               : {failed}")
+    print("====================================")
+    end_time = time.time()
+    potato_import_summary["time_taken"] = end_time - start_time
+    return potato_import_summary

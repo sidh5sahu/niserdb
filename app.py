@@ -177,6 +177,7 @@ from utilities.save_dict_to_db import (
     save_material_receiving_data_to_db,
     save_burnin_test_start_data,
     save_burnin_test_stop_data,
+    import_potato_data,
 )
 from utilities.list_service import (
     fetch_tuples,
@@ -357,9 +358,19 @@ login_manager.login_message_category = "info"
 def load_user(username):
     return db.get_or_404(UserTable, username)
 
+#added PotatoTable import function
+def run_potato_import():
+    # time this function
+    with app.app_context():
+        import_potato_data()
+
 
 with app.app_context():
     db.create_all()
+    try:
+        run_potato_import()
+    except Exception:
+        logger.exception("Failed to run potato import during initialization")
 
 
 @app.context_processor
@@ -612,6 +623,14 @@ def material_receiver_category_route(category):
             "status_history": getattr(entry, "status_history", None),
             "status_dca_upload_flag": getattr(entry, "status_dca_upload_flag", None),
             "status_dca_logfiles": getattr(entry, "status_dca_logfiles", None),
+            "status_dca_logfiles_url": [
+                {
+                    "label": os.path.basename(f.strip()),
+                    "url": "/download_status_dca_logs_file/" + os.path.basename(f.strip()),
+                }
+                for f in (getattr(entry, "status_dca_logfiles", None) or "").split(",")
+                if f.strip()
+            ],
             "material_receiver_common_id": entry.material_receiver_common_id,
         }
 
@@ -679,6 +698,7 @@ def download_file(folder_name, filename):
         "attribute_dca_logs": "DATABASE/UPLOADS/dca_logs/update_attribute/",
         "sensor_hv_tail_pull_test": SENSOR_HV_TAIL_PULL_TEST_UPLOAD_FOLDER,
         "detach_dca_logs": DCA_LOGS_DETACH,
+        "status_dca_logs": DCA_LOGS_STATUS,
     }
 
     # Get the folder path from the mapping
@@ -725,6 +745,7 @@ DCA_LOGS_HYBRID_GLUING = "DATABASE/UPLOADS/dca_logs/hybrid_gluing/"
 DCA_LOGS_PULL_TEST = "DATABASE/UPLOADS/dca_logs/pull_test/"
 DCA_LOGS_NOISE_TEST = "DATABASE/UPLOADS/dca_logs/noise_test/"
 DCA_LOGS_DETACH = "DATABASE/UPLOADS/dca_logs/detach_part/"
+DCA_LOGS_STATUS = "DATABASE/UPLOADS/dca_logs/update_attribute/"
 DCA_LOGS_ATTRIBUTE = "DATABASE/UPLOADS/dca_logs/update_attribute/"
 
 
@@ -3515,6 +3536,7 @@ def module_pipeline():
     workflow_steps = [
         "Module Type",
         "Sensor Gluing",
+        "Module Carrier",
         "Needle Metrology",
         "Skeleton Preparation",
         "SEH",
@@ -3928,6 +3950,35 @@ def module_pipeline():
             "module_id": module_id,
         }
 
+    # Module Carrier Attached/Detached
+    mc_sql = text(
+        """
+        SELECT sg.module_id,
+               mc.id AS mc_db_id,
+               mc.module_carrier_id,
+               mc.used,
+               mc.parent_history,
+               d.working_datetime
+        FROM SensorGluingTable sg
+        LEFT JOIN ModuleCarrierTable mc ON sg.module_carrier_id = mc.id
+        LEFT JOIN DateTimeTable d ON sg.date_time_id = d.id
+        WHERE sg.valid = 1
+    """
+    )
+    for rec in db.session.execute(mc_sql).mappings().all():
+        module_id = rec["module_id"]
+        mc_id = rec["module_carrier_id"]
+        if not mc_id:
+            continue
+        is_used = bool(rec["used"])
+        mc_status = "Attached" if is_used else "Detached"
+        data.setdefault(module_id, {})["Module Carrier"] = {
+            "module_carrier_id": mc_id,
+            "status": mc_status,
+            "date": _fmt_date(rec["working_datetime"]),
+            "module_id": module_id,
+        }
+
     # Burnin Test
     # Collect module IDs from all module slots in burn-in records.
     bt_sql = text(
@@ -4303,6 +4354,23 @@ def get_port():
         return json_data[username]
     else:
         return default_port
+def run_potato_import():
+    with app.app_context():
+        import_potato_data()
+
+
+@app.route("/refresh_potato_table")
+@login_required
+def refresh_potato_table():
+    try:
+        run_potato_import()
+        flash("PotatoTable refreshed successfully.", "success")
+    except Exception as e:
+        logger.exception("Failed to refresh PotatoTable")
+        flash(f"Failed to refresh PotatoTable: {e}", "danger")
+    return redirect(url_for("home"))
+
+
 
 
 if __name__ == "__main__":
