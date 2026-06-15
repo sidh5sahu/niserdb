@@ -1704,6 +1704,7 @@ def get_burnin_test_data():
             LEFT JOIN HybridGluingTable hg3r ON b.module3R_id = hg3r.id
             LEFT JOIN HybridGluingTable hg4r ON b.module4R_id = hg4r.id
             LEFT JOIN HybridGluingTable hg5r ON b.module5R_id = hg5r.id
+            WHERE b.valid = 1
             ORDER BY ds.working_datetime DESC, b.id DESC
             """
         )
