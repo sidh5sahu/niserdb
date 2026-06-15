@@ -4296,6 +4296,21 @@ def sensor_pipeline():
             steps = {k: v for k, v in steps.items() if k != "_kapton_raw"}
         sorted_data[sensor_name] = steps
 
+    # Count summary for Sensor Gluing header
+    sg_sql = text("""
+        SELECT s.sensor_id
+        FROM SensorGluingTable sg
+        LEFT JOIN SensorTable s ON sg.top_sensor_id = s.id OR sg.bottom_sensor_id = s.id
+        WHERE sg.valid = 1 AND s.sensor_id IS NOT NULL
+    """)
+    gluing_sensor_ids = set(
+        rec["sensor_id"] for rec in db.session.execute(sg_sql).mappings().all()
+    )
+    gluing_total = len(sorted_data)
+    gluing_inused = sum(
+        1 for sensor in sorted_data if sensor in gluing_sensor_ids
+    )
+
     return render_template(
         "sensor_pipeline.html",
         workflow_steps=workflow_steps,
@@ -4303,6 +4318,8 @@ def sensor_pipeline():
         dca_status_map=dca_status_map,
         dca_highlight_steps=dca_highlight_steps,
         damaged_sensors=list(damaged_sensors),
+        gluing_inused=gluing_inused,
+        gluing_total=gluing_total,
     )
 
 

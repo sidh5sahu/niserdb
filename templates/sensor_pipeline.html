@@ -80,6 +80,12 @@
             {% for step in workflow_steps %}
               <th>
                 {{ step }}
+                {% if step == "Sensor Gluing" %}
+                  <br>
+                  <small style="font-weight: normal; font-size: 0.78em; color: #555;">
+                    {{ gluing_inused }} / {{ gluing_total }}
+                  </small>
+                {% endif %}
               </th>
             {% endfor %}
           </tr>
