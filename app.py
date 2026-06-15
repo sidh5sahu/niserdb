@@ -4153,6 +4153,7 @@ def sensor_pipeline():
     ]
     data = {}
     dca_status_map = {}
+    damaged_sensors = set()
     dca_highlight_steps = ["Sensor IV Test"]
 
     def set_dca_status(sensor_name: str, step_name: str, flag):
@@ -4170,6 +4171,15 @@ def sensor_pipeline():
         except ValueError:
             return None
 
+    # Damaged Sensors
+    damaged_sql = text(
+        """
+        SELECT sensor_id FROM SensorTable WHERE status = 'Damaged' AND valid = 1
+    """
+    )
+    for rec in db.session.execute(damaged_sql).mappings().all():
+        if rec["sensor_id"]:
+            damaged_sensors.add(rec["sensor_id"])
     # Kapton Gluing
     kg_sql = text(
         """
@@ -4282,6 +4292,7 @@ def sensor_pipeline():
         data=sorted_data,
         dca_status_map=dca_status_map,
         dca_highlight_steps=dca_highlight_steps,
+        damaged_sensors=list(damaged_sensors),
     )
 
 

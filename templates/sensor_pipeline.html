@@ -17,6 +17,9 @@
     font-size: 0.85rem;
     padding: 4px 6px !important;
   }
+  .damaged-row td {
+    background-color: #ffcccc !important;
+  }
   .dca-flag-true {
     background-color: #d1f7c4 !important;
     color: #0b421a !important;
@@ -62,6 +65,10 @@
         <span class="dca-color-swatch dca-flag-false"></span>
         <span>DCA upload pending / not recorded</span>
       </div>
+      <div class="dca-legend-item">
+        <span class="dca-color-swatch" style="background-color: #ffcccc; border: 1px solid rgba(0,0,0,0.15);"></span>
+        <span>Damaged sensor</span>
+      </div>
     </div>
 
     <div class="table-responsive mt-4" style="max-height: 700px; overflow-y: auto;">
@@ -79,7 +86,7 @@
         </thead>
         <tbody>
           {% for sensor, steps in data.items() %}
-            <tr>
+            <tr {% if damaged_sensors and sensor in damaged_sensors %}class="damaged-row"{% endif %}>
               <td class="col-module"><a href="{{ url_for('sensor_summary', sensor_name=sensor) }}" class="text-black text-decoration-underline">
                 <strong>{{ sensor }}</strong></a>
               </td>
