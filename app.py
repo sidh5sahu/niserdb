@@ -3530,6 +3530,16 @@ def _fmt_date(dt):
         pass
 
 
+
+def _fmt_date_no_year(dt):
+    if not dt:
+        return ""
+    try:
+        parsed = datetime.datetime.fromisoformat(str(dt))
+        return parsed.strftime("%d/%m")
+    except Exception:
+        pass
+
 @app.route("/module_pipeline")
 @login_required
 def module_pipeline():
@@ -3625,7 +3635,7 @@ def module_pipeline():
     for rec in db.session.execute(hg_sql).mappings().all():
         m = rec["module_id"]
         data.setdefault(m, {})["Hybrid Gluing"] = {
-            "date": _fmt_date(rec["working_datetime"]),
+            "date": _fmt_date_no_year(rec["working_datetime"]),
             "module_id": rec["module_id"],
             "dca_upload_flag": rec["dca_upload_flag"],
         }
@@ -3645,7 +3655,7 @@ def module_pipeline():
     for rec in db.session.execute(sp_sql).mappings().all():
         m = rec["module_id"]
         data.setdefault(m, {})["Skeleton Preparation"] = {
-            "date": _fmt_date(rec["working_datetime"]),
+            "date": _fmt_date_no_year(rec["working_datetime"]),
             "module_id": rec["module_id"],
         }
         if rec.get("vtrx_name"):
@@ -3664,7 +3674,7 @@ def module_pipeline():
     for rec in db.session.execute(st_sql).mappings().all():
         m = rec["module_id"]
         data.setdefault(m, {})["Skeleton Test"] = {
-            "date": _fmt_date(rec["working_datetime"]),
+            "date": _fmt_date_no_year(rec["working_datetime"]),
             "module_id": rec["module_id"],
         }
 
@@ -3694,7 +3704,7 @@ def module_pipeline():
             continue
 
         candidate = {
-            "date": _fmt_date(rec["working_datetime"]),
+            "date": _fmt_date_no_year(rec["working_datetime"]),
             "module_id": rec["module_id"],
             "dca_upload_flag": rec["dca_upload_flag"],
             "test_type": rec["test_type"],
@@ -3748,7 +3758,7 @@ def module_pipeline():
     for rec in db.session.execute(nm_sql).mappings().all():
         m = rec["module_id"]
         data.setdefault(m, {})["Needle Metrology"] = {
-            "date": _fmt_date(rec["working_datetime"]),
+            "date": _fmt_date_no_year(rec["working_datetime"]),
             "module_id": rec["module_id"],
             "dca_upload_flag": rec["dca_upload_flag"],
         }
@@ -3769,7 +3779,7 @@ def module_pipeline():
     for rec in db.session.execute(sg_sql).mappings().all():
         m = rec["module_id"]
         data.setdefault(m, {})["Sensor Gluing"] = {
-            "date": _fmt_date(rec["working_datetime"]),
+            "date": _fmt_date_no_year(rec["working_datetime"]),
             "module_id": rec["module_id"],
             "dca_upload_flag": rec["dca_upload_flag"],
         }
@@ -3806,7 +3816,7 @@ def module_pipeline():
                 "id": rec["id"],
                 "module_id": rec["module_id"],
                 "quadrant": short_quadrant,
-                "date": _fmt_date(rec["working_datetime"]),
+                "date": _fmt_date_no_year(rec["working_datetime"]),
                 "dca_upload_flag": rec["dca_upload_flag"],
             }
         )
@@ -3828,7 +3838,7 @@ def module_pipeline():
     for rec in db.session.execute(wb_sql).mappings().all():
         m = rec["module_id"]
         data.setdefault(m, {})["Wire Bonding"] = {
-            "date": _fmt_date(rec["working_datetime"]),
+            "date": _fmt_date_no_year(rec["working_datetime"]),
             "module_id": rec["module_id"],
         }
 
@@ -3845,7 +3855,7 @@ def module_pipeline():
     for rec in db.session.execute(rfe_sql).mappings().all():
         m = rec["module_id"]
         data.setdefault(m, {})["Ready 4Encap"] = {
-            "date": _fmt_date(rec["working_datetime"]),
+            "date": _fmt_date_no_year(rec["working_datetime"]),
             "module_id": rec["module_id"],
         }
 
@@ -3874,7 +3884,7 @@ def module_pipeline():
                 "id": rec["id"],
                 "module_id": rec["module_id"],
                 "side": side,
-                "date": _fmt_date(rec["working_datetime"]),
+                "date": _fmt_date_no_year(rec["working_datetime"]),
             }
         )
 
@@ -3912,7 +3922,7 @@ def module_pipeline():
                 "module_id": module_id,
                 "side": side,
                 "result": formatted_result,
-                "date": _fmt_date(rec["working_datetime"]),
+                "date": _fmt_date_no_year(rec["working_datetime"]),
                 "workflow_name": "Module Encapsulation Glue Height Test",
                 "dca_upload_flag": rec["dca_upload_flag"],
             }
@@ -3946,7 +3956,7 @@ def module_pipeline():
         data.setdefault(module_id, {})["SEH"] = {
             "seh_id": seh_id,
             "status": seh_status,
-            "date": _fmt_date(rec["working_datetime"]),
+            "date": _fmt_date_no_year(rec["working_datetime"]),
             "module_id": module_id,
         }
 
@@ -3975,7 +3985,7 @@ def module_pipeline():
         data.setdefault(module_id, {})["Module Carrier"] = {
             "module_carrier_id": mc_id,
             "status": mc_status,
-            "date": _fmt_date(rec["working_datetime"]),
+            "date": _fmt_date_no_year(rec["working_datetime"]),
             "module_id": module_id,
         }
 
@@ -4061,11 +4071,11 @@ def module_pipeline():
 
         if existing is None or candidate_sort_key >= existing_sort_key:
             data.setdefault(m, {})["Burnin Test"] = {
-                "date": _fmt_date(
+                "date": _fmt_date_no_year(
                     rec.get("run_stop_datetime") or rec.get("run_start_datetime")
                 ),
-                "start_date": _fmt_date(rec.get("run_start_datetime")),
-                "stop_date": _fmt_date(rec.get("run_stop_datetime")),
+                "start_date": _fmt_date_no_year(rec.get("run_start_datetime")),
+                "stop_date": _fmt_date_no_year(rec.get("run_stop_datetime")),
                 "run_start_datetime": rec.get("run_start_datetime"),
                 "run_stop_datetime": rec.get("run_stop_datetime"),
                 "dca_upload_flag": bool(rec.get("dca_uploaded")),
