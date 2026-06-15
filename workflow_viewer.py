@@ -1292,6 +1292,16 @@ def workflow_viewer():
     elif workflow_name == "Burnin Test":
         #  Burn‑in Test viewer – analogous to the Noise‑test viewer
         burnin_tests = get_burnin_test_data()
+        module_id_filter = request.args.get("module_id")
+        if module_id_filter:
+            module_slot_fields = [
+                "module1L_id", "module2L_id", "module3L_id", "module4L_id", "module5L_id",
+                "module1R_id", "module2R_id", "module3R_id", "module4R_id", "module5R_id",
+            ]
+            burnin_tests = [
+                b for b in burnin_tests
+                if module_id_filter in [b.get(f) for f in module_slot_fields]
+            ]
 
         # Optional filtering – the same pattern used by other viewers
         if raw_id:
