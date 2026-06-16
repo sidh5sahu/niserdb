@@ -4148,6 +4148,12 @@ def module_pipeline():
         for module, info in latest_comment_map.items()
     }
 
+    # Count summary for Module Pipeline header
+    module_total = len(sorted_data)
+    module_inused = sum(
+        1 for steps in sorted_data.values() if steps.get("Hybrid Gluing")
+    )
+
     return render_template(
         "module_pipeline.html",
         workflow_steps=workflow_steps,
@@ -4157,6 +4163,8 @@ def module_pipeline():
         latest_comments=latest_comment_display,
         dca_status_map=dca_status_map,
         dca_highlight_steps=dca_highlight_steps,
+        module_inused=module_inused,
+        module_total=module_total,
     )
 
 
@@ -4292,6 +4300,25 @@ def sensor_pipeline():
     for rec in db.session.execute(skh_sql).mappings().all():
         m = rec["sensor_id"]
         data.setdefault(m, {})["Sensor-Kapton HV Isolation Test"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "sensor_id": rec["sensor_id"],
+        }
+
+    # Sensor Gluing
+    sgl_sql = text(
+        """
+        SELECT s.sensor_id, d.working_datetime
+        FROM SensorGluingTable sg
+        LEFT JOIN DateTimeTable d ON sg.date_time_id = d.id
+        LEFT JOIN SensorTable s ON sg.top_sensor_id = s.id OR sg.bottom_sensor_id = s.id
+        WHERE sg.valid = 1 AND s.sensor_id IS NOT NULL
+    """
+    )
+    for rec in db.session.execute(sgl_sql).mappings().all():
+        m = rec["sensor_id"]
+        if not m:
+            continue
+        data.setdefault(m, {})["Sensor Gluing"] = {
             "date": _fmt_date(rec["working_datetime"]),
             "sensor_id": rec["sensor_id"],
         }
