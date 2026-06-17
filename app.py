@@ -1693,7 +1693,7 @@ def add_data():
                 url_for("workflow_viewer_route", workflow_name="Needle Metrology")
             )
 
-    elif workflow_name == "Skeleton Prep":
+    elif workflow_name == "Skeleton Preparation":
         form = SkeletonForm()
 
         form.feh_L_id.choices = fetch_tuples(
@@ -1739,11 +1739,11 @@ def add_data():
             print(skeleton_dict)
             save_skeleton_data(skeleton_dict)
             return redirect(
-                url_for("workflow_viewer_route", workflow_name="Skeleton Prep")
+                url_for("workflow_viewer_route", workflow_name="Skeleton Preparation")
             )
         elif form.view.data:
             return redirect(
-                url_for("workflow_viewer_route", workflow_name="Skeleton Prep")
+                url_for("workflow_viewer_route", workflow_name="Skeleton Prepartion")
             )
 
     elif workflow_name == "Skeleton Test":
@@ -3547,7 +3547,7 @@ def module_pipeline():
         "Module Type",
         "Sensor Gluing",
         "Needle Metrology",
-        "Skeleton Prep",
+        "Skeleton Preparation",
         "Skeleton Test",
         "Hybrid Gluing",
         "Pull Test",
@@ -3652,7 +3652,7 @@ def module_pipeline():
     )
     for rec in db.session.execute(sp_sql).mappings().all():
         m = rec["module_id"]
-        data.setdefault(m, {})["Skeleton Prep"] = {
+        data.setdefault(m, {})["Skeleton Preparation"] = {
             "date": _fmt_date_no_year(rec["working_datetime"]),
             "module_id": rec["module_id"],
         }
