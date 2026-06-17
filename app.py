@@ -224,7 +224,7 @@ workflow_model_map = {
     "Sensor IV Test": IVTable,
     "Sensor Gluing": SensorGluingTable,
     "Needle Metrology": NeedleMetrologyTable,
-    "Skeleton Preparation": SkeletonTable,
+    "Skeleton Prep": SkeletonTable,
     "Skeleton Test": SkeletonTestTable,
     "Hybrid Gluing": HybridGluingTable,
     "Pull Test": PullTestTable,
@@ -1693,7 +1693,7 @@ def add_data():
                 url_for("workflow_viewer_route", workflow_name="Needle Metrology")
             )
 
-    elif workflow_name == "Skeleton Preparation":
+    elif workflow_name == "Skeleton Prep":
         form = SkeletonForm()
 
         form.feh_L_id.choices = fetch_tuples(
@@ -1739,11 +1739,11 @@ def add_data():
             print(skeleton_dict)
             save_skeleton_data(skeleton_dict)
             return redirect(
-                url_for("workflow_viewer_route", workflow_name="Skeleton Preparation")
+                url_for("workflow_viewer_route", workflow_name="Skeleton Prep")
             )
         elif form.view.data:
             return redirect(
-                url_for("workflow_viewer_route", workflow_name="Skeleton Preparation")
+                url_for("workflow_viewer_route", workflow_name="Skeleton Prep")
             )
 
     elif workflow_name == "Skeleton Test":
@@ -3546,10 +3546,8 @@ def module_pipeline():
     workflow_steps = [
         "Module Type",
         "Sensor Gluing",
-        "Module Carrier",
         "Needle Metrology",
-        "Skeleton Preparation",
-        "SEH",
+        "Skeleton Prep",
         "Skeleton Test",
         "Hybrid Gluing",
         "Pull Test",
@@ -3654,7 +3652,7 @@ def module_pipeline():
     )
     for rec in db.session.execute(sp_sql).mappings().all():
         m = rec["module_id"]
-        data.setdefault(m, {})["Skeleton Preparation"] = {
+        data.setdefault(m, {})["Skeleton Prep"] = {
             "date": _fmt_date_no_year(rec["working_datetime"]),
             "module_id": rec["module_id"],
         }
