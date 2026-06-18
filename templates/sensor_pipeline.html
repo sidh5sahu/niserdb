@@ -12,6 +12,15 @@
     z-index: 2;
     background-color: #f8f9fa;
   }
+  .stats-bar-table {
+    margin-bottom: 0;
+  }
+  .stats-row th {
+    background-color: #eef3ff;
+    color: #1a56db;
+    font-weight: 700;
+    border-bottom: 2px solid #1a56db;
+  }
   .table th,
   .table td {
     font-size: 0.85rem;
@@ -71,7 +80,19 @@
       </div>
     </div>
 
-    <div class="table-responsive mt-4" style="max-height: 700px; overflow-y: auto;">
+    <div class="table-responsive mt-4">
+      <table class="table table-bordered text-center stats-bar-table">
+        <thead>
+          <tr class="stats-row">
+            <th>Stats ({{ sensor_total }})</th>
+            {% for step in workflow_steps %}
+              <th>{{ step_stats.get(step, 0) }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+      </table>
+    </div>
+    <div class="table-responsive" style="max-height: 700px; overflow-y: auto;">
 
       <table class="table table-bordered table-striped text-center">
         <thead class="table-light">
@@ -80,12 +101,6 @@
             {% for step in workflow_steps %}
               <th>
                 {{ step }}
-                {% if step == "Sensor Gluing" %}
-                  <br>
-                  <small style="font-weight: normal; font-size: 0.78em; color: #555;">
-                    {{ gluing_inused }} / {{ gluing_total }}
-                  </small>
-                {% endif %}
               </th>
             {% endfor %}
           </tr>

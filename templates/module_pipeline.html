@@ -23,6 +23,15 @@
     z-index: 2;
     background-color: #f8f9fa;
   }
+  .stats-bar-table {
+    margin-bottom: 0;
+  }
+  .stats-row th {
+    background-color: #eef3ff;
+    color: #1a56db;
+    font-weight: 700;
+    border-bottom: 2px solid #1a56db;
+  }
   .table th,
   .table td {
     font-size: 0.85rem;
@@ -118,17 +127,18 @@
       DCA upload pending
     </label>
     </div>
-    <div class="table-responsive mt-4" style="max-height: 900px; overflow-y: auto;">
-
+    <div class="table-responsive" style="max-height: 900px; overflow-y: auto;">
       <table class="table table-bordered table-striped text-center">
         <thead class="table-light">
+          <tr class="stats-row">
+            <th>Stats ({{ module_total }})</th>
+            {% for step in workflow_steps %}
+              <th class="{% if step == 'Pull Test' %}col-pull col-compact{% elif step == 'WBEH' %}col-wbeh col-compact{% endif %}">{{ step_stats.get(step, 0) }}</th>
+            {% endfor %}
+            <th class="col-latest"></th>
+          </tr>
           <tr>
-            <th>Module
-              <br>
-              <small style="font-weight: bold; font-size: 1em; color: #000;">
-                {{ module_inused }} / {{ module_total }}
-              </small>
-            </th>
+            <th>Module</th>
             {% for step in workflow_steps %}
               <th class="{% if step == 'Pull Test' %}col-pull col-compact{% elif step == 'WBEH' %}col-wbeh col-compact{% endif %}">
                 {{ workflow_steps_title.get(step, step) }}

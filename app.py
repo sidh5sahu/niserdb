@@ -4162,13 +4162,13 @@ def module_pipeline():
         }
         for module, info in latest_comment_map.items()
     }
-
-    # Count summary for Module Pipeline header
+    # Stats row: count of entries currently recorded for each workflow step
     module_total = len(sorted_data)
-    module_inused = sum(
-        1 for steps in sorted_data.values() if steps.get("Hybrid Gluing")
-    )
-
+    step_stats = {}
+    for step in workflow_steps:
+        step_stats[step] = sum(
+            1 for steps in sorted_data.values() if steps.get(step)
+        )
     return render_template(
         "module_pipeline.html",
         workflow_steps=workflow_steps,
@@ -4179,8 +4179,8 @@ def module_pipeline():
         latest_comments=latest_comment_display,
         dca_status_map=dca_status_map,
         dca_highlight_steps=dca_highlight_steps,
-        module_inused=module_inused,
         module_total=module_total,
+        step_stats=step_stats,
     )
 
 
@@ -4508,22 +4508,13 @@ def sensor_pipeline():
         if "_kapton_raw" in steps:
             steps = {k: v for k, v in steps.items() if k != "_kapton_raw"}
         sorted_data[sensor_name] = steps
-
-    # Count summary for Sensor Gluing header
-    sg_sql = text("""
-        SELECT s.sensor_id
-        FROM SensorGluingTable sg
-        LEFT JOIN SensorTable s ON sg.top_sensor_id = s.id OR sg.bottom_sensor_id = s.id
-        WHERE sg.valid = 1 AND s.sensor_id IS NOT NULL
-    """)
-    gluing_sensor_ids = set(
-        rec["sensor_id"] for rec in db.session.execute(sg_sql).mappings().all()
-    )
-    gluing_total = len(sorted_data)
-    gluing_inused = sum(
-        1 for sensor in sorted_data if sensor in gluing_sensor_ids
-    )
-
+    # Stats row: count of entries currently recorded for each workflow step
+    sensor_total = len(sorted_data)
+    step_stats = {}
+    for step in workflow_steps:
+        step_stats[step] = sum(
+            1 for steps in sorted_data.values() if steps.get(step)
+        )
     return render_template(
         "sensor_pipeline.html",
         workflow_steps=workflow_steps,
@@ -4531,8 +4522,8 @@ def sensor_pipeline():
         dca_status_map=dca_status_map,
         dca_highlight_steps=dca_highlight_steps,
         damaged_sensors=list(damaged_sensors),
-        gluing_inused=gluing_inused,
-        gluing_total=gluing_total,
+        sensor_total=sensor_total,
+        step_stats=step_stats,
     )
 
 
