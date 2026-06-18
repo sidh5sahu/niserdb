@@ -131,7 +131,7 @@
             </th>
             {% for step in workflow_steps %}
               <th class="{% if step == 'Pull Test' %}col-pull col-compact{% elif step == 'WBEH' %}col-wbeh col-compact{% endif %}">
-                {% if step == 'Module Encapsulation' %}Module Encap{% else %}{{ step }}{% endif %}
+                {{ workflow_steps_title.get(step, step) }}
               </th>
             {% endfor %}
             <th class="col-latest">Latest Comment</th>

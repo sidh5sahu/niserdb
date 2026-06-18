@@ -4172,6 +4172,7 @@ def module_pipeline():
     return render_template(
         "module_pipeline.html",
         workflow_steps=workflow_steps,
+        workflow_steps_title=workflow_steps_title,
         data=sorted_data,
         module_display_map=module_display_map,
         module_prefix_display=module_prefix_display,
