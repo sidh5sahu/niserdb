@@ -3546,6 +3546,7 @@ def module_pipeline():
     workflow_steps = [
         "Module Type",
         "Module Carrier",
+        "SEH",
         "Sensor Gluing",
         "Needle Metrology",
         "Skeleton Preparation",
@@ -3564,6 +3565,7 @@ def module_pipeline():
     workflow_steps_title = {
         "Module Type": "Module Type",
         "Module Carrier": "Car-rier",
+        "SEH": "SEH",
         "Sensor Gluing": "Sensor Gluing",
         "Needle Metrology": "Needle Metro",
         "Skeleton Preparation": "Sk Prep",
