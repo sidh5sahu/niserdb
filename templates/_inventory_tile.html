@@ -1,0 +1,100 @@
+<div class="inv-tile">
+  <h5>{{ tile.name }}</h5>
+  <div class="inv-row">
+    <div class="inv-count-box box-total">
+      <div class="count-num">{{ tile.total }}</div>
+      <div class="count-label">Total</div>
+    </div>
+    <div class="inv-count-box box-used">
+      <div class="count-num">{{ tile.used }}</div>
+      <div class="count-label">Used</div>
+    </div>
+    <div class="inv-count-box box-free">
+      <div class="count-num">{{ tile.free }}</div>
+      <div class="count-label">Free</div>
+    </div>
+    {% if tile.status_breakdown %}
+    {% set sid = "status-" ~ tile.name|replace(" ", "-") %}
+    <button type="button" class="inv-toggle-btn" onclick="
+      var el = document.getElementById('{{ sid }}');
+      el.classList.toggle('show');
+    ">Status</button>
+    {% endif %}
+  </div>
+
+  {% if tile.status_breakdown %}
+  <div class="inv-status-panel" id="{{ sid }}">
+    <table class="inv-status-table">
+      <tr class="s-label-row">
+        {% for s in tile.status_breakdown %}
+        <td>{{ s.label }}</td>
+        {% endfor %}
+      </tr>
+      <tr class="s-total-row">
+        {% for s in tile.status_breakdown %}
+        <td>{{ s.count }}</td>
+        {% endfor %}
+      </tr>
+      {% if tile.free_status_breakdown %}
+      <tr class="s-free-row">
+        {% for s in tile.free_status_breakdown %}
+        <td>{{ s.count }}</td>
+        {% endfor %}
+      </tr>
+      {% endif %}
+    </table>
+  </div>
+  {% endif %}
+
+  {% if tile.type_breakdown %}
+  {% for ty in tile.type_breakdown %}
+  <div class="inv-type-section">
+    <div class="inv-type-name">{{ ty.label }}</div>
+    <div class="inv-row">
+      <div class="inv-count-box box-total">
+        <div class="count-num">{{ ty.total }}</div>
+        <div class="count-label">Total</div>
+      </div>
+      <div class="inv-count-box box-used">
+        <div class="count-num">{{ ty.used }}</div>
+        <div class="count-label">Used</div>
+      </div>
+      <div class="inv-count-box box-free">
+        <div class="count-num">{{ ty.free }}</div>
+        <div class="count-label">Free</div>
+      </div>
+      {% if ty.status_breakdown %}
+      {% set tsid = "type-status-" ~ tile.name|replace(" ", "-") ~ "-" ~ ty.label|replace(" ", "-") %}
+      <button type="button" class="inv-toggle-btn" onclick="
+        var el = document.getElementById('{{ tsid }}');
+        el.classList.toggle('show');
+      ">Status</button>
+      {% endif %}
+    </div>
+    {% if ty.status_breakdown %}
+    <div class="inv-status-panel" id="{{ tsid }}">
+      <table class="inv-status-table">
+        <tr class="s-label-row">
+          {% for s in ty.status_breakdown %}
+          <td>{{ s.label }}</td>
+          {% endfor %}
+        </tr>
+        <tr class="s-total-row">
+          {% for s in ty.status_breakdown %}
+          <td>{{ s.count }}</td>
+          {% endfor %}
+        </tr>
+        {% if ty.free_status_breakdown %}
+        <tr class="s-free-row">
+          {% for s in ty.free_status_breakdown %}
+          <td>{{ s.count }}</td>
+          {% endfor %}
+        </tr>
+        {% endif %}
+      </table>
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+  {% endif %}
+</div>

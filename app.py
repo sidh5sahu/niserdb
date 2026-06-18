@@ -3560,6 +3560,23 @@ def module_pipeline():
         "Module Final",
         "Burnin Test",
     ]
+    workflow_steps_title = {
+        "Module Type": "Module Type",
+        "Sensor Gluing": "Sensor Gluing",
+        "Needle Metrology": "Needle Metro",
+        "Skeleton Preparation": "Sk Prep",
+        "Skeleton Test": "Sk Test",
+        "Hybrid Gluing": "Hybrid Gluing",
+        "Pull Test": "Pull Test",
+        "Wire Bonding": "Wire Bond",
+        "Quick Test": "Quick Test",
+        "Ready 4Encap": "Ready 4Encap",
+        "Module Encapsulation": "Module Encap",
+        "WBEH": "WBEH",
+        "Full Test": "Full Test",
+        "Module Final": "Module Final",
+        "Burnin Test": "Burnin Test"
+    }
     data = {}
     module_vtrx_map = {}
     dca_status_map = {}
@@ -4165,6 +4182,166 @@ def module_pipeline():
         module_total=module_total,
     )
 
+
+
+@app.route("/inventory")
+@login_required
+def inventory():
+    def count(sql):
+        return db.session.execute(text(sql)).scalar() or 0
+    STATUS_ORDER = ["Good", "Under test", "Untested", "Needs retest", "Needs repair", "Not Usable", "Damaged", "Bad"]
+    def status_breakdown(table_name, extra_where="", free_only=False):
+        results = []
+        used_clause = "AND used=0" if free_only else ""
+        for status_value in STATUS_ORDER:
+            if status_value == "Good":
+                sql = f"""
+                    SELECT COUNT(*) FROM {table_name}
+                    WHERE valid=1 {used_clause} AND (status = 'Good' OR status IS NULL OR status = '') {extra_where}
+                """
+            else:
+                sql = f"""
+                    SELECT COUNT(*) FROM {table_name}
+                    WHERE valid=1 {used_clause} AND status = '{status_value}' {extra_where}
+                """
+            results.append({"label": status_value, "count": count(sql)})
+        return results
+    def type_breakdown(table_name, id_column, rules):
+        # rules: list of (label, sql_like_pattern) tuples checked via LIKE
+        results = []
+        for label, pattern in rules:
+            total_sql = f"""
+                SELECT COUNT(*) FROM {table_name}
+                WHERE valid=1 AND {id_column} LIKE '{pattern}'
+            """
+            used_sql = f"""
+                SELECT COUNT(*) FROM {table_name}
+                WHERE valid=1 AND used=1 AND {id_column} LIKE '{pattern}'
+            """
+            t_total = count(total_sql)
+            t_used = count(used_sql)
+            type_status = status_breakdown(table_name, extra_where=f"AND {id_column} LIKE '{pattern}'")
+            type_free_status = status_breakdown(table_name, extra_where=f"AND {id_column} LIKE '{pattern}'", free_only=True)
+            results.append({
+                "label": label,
+                "total": t_total,
+                "used": t_used,
+                "free": t_total - t_used,
+                "status_breakdown": type_status,
+                "free_status_breakdown": type_free_status,
+            })
+
+        return results
+
+    tiles = [
+        # Parts that correctly track used via used=1 flag
+        {
+            "name": "Sensor",
+            "column": "left",
+            "table": "SensorTable",
+            "total": count("SELECT COUNT(*) FROM SensorTable WHERE valid=1"),
+            "used":  count("SELECT COUNT(*) FROM SensorTable WHERE valid=1 AND used=1"),
+        },
+        {
+            "name": "FEH",
+            "column": "right",
+            "table": "FEHTable",
+            "type_rules": [("Left", "%L-%"), ("Right", "%R-%")],
+            "type_id_column": "feh_id",
+            "total": count("SELECT COUNT(*) FROM FEHTable WHERE valid=1"),
+            "used":  count("SELECT COUNT(*) FROM FEHTable WHERE valid=1 AND used=1"),
+        },
+        {
+            "name": "SEH",
+            "column": "left",
+            "table": "SEHTable",
+            "total": count("SELECT COUNT(*) FROM SEHTable WHERE valid=1"),
+            "used":  count("SELECT COUNT(*) FROM SEHTable WHERE valid=1 AND used=1"),
+        },
+        {
+            "name": "Module Carrier",
+            "column": "right",
+            "table": "ModuleCarrierTable",
+            "total": count("SELECT COUNT(*) FROM ModuleCarrierTable WHERE valid=1"),
+            "used":  count("SELECT COUNT(*) FROM ModuleCarrierTable WHERE valid=1 AND used=1"),
+        },
+        {
+            "name": "VTRX",
+            "column": "left",
+            "table": "VTRxTable",
+            "total": count("SELECT COUNT(*) FROM VTRxTable WHERE valid=1"),
+            "used":  count("SELECT COUNT(*) FROM VTRxTable WHERE valid=1 AND used=1"),
+        },
+        {
+            "name": "Ground Balancer",
+            "column": "right",
+            "table": "GroundBalancerTable",
+            "type_rules": [("5P", "5P%"), ("6P", "6P%")],
+            "type_id_column": "ground_balancer_id",
+            "total": count("SELECT COUNT(*) FROM GroundBalancerTable WHERE valid=1"),
+            "used":  count("SELECT COUNT(*) FROM GroundBalancerTable WHERE valid=1 AND used=1"),
+        },
+        {
+            "name": "Main Bridge",
+            "column": "left",
+            "table": "MainBridgeTable",
+            "total": count("SELECT COUNT(*) FROM MainBridgeTable WHERE valid=1"),
+            "used":  count("SELECT COUNT(*) FROM MainBridgeTable WHERE valid=1 AND used=1"),
+        },
+        {
+            "name": "Stump Bridge",
+            "column": "right",
+            "table": "StumpBridgeTable",
+            "total": count("SELECT COUNT(*) FROM StumpBridgeTable WHERE valid=1"),
+            "used":  count("SELECT COUNT(*) FROM StumpBridgeTable WHERE valid=1 AND used=1"),
+        },
+        # Consumables — tracked via workflow references, not used flag
+        {
+            "name": "Kapton Strip",
+            "column": "left",
+            "table": "KaptonStripsTable",
+            "total": count("SELECT COUNT(*) FROM KaptonStripsTable WHERE valid=1"),
+            "used":  count("SELECT COUNT(*) FROM KaptonStripsTable WHERE valid=1 AND used=1"),
+        },
+        {
+            "name": "Bond Wire",
+            "column": "right",
+            "table": "BondWireTable",
+            "total": count("SELECT COUNT(*) FROM BondWireTable WHERE valid=1"),
+            "used": count("SELECT COUNT(*) FROM BondWireTable WHERE valid=1 AND used=1"),
+        },
+        {
+            "name": "Wire Bonding Wedge Tool",
+            "column": "left",
+            "table": "WireBonderWedgeToolTable",
+            "total": count("SELECT COUNT(*) FROM WireBonderWedgeToolTable WHERE valid=1"),
+            "used": count("SELECT COUNT(*) FROM WireBonderWedgeToolTable WHERE valid=1 AND used=1"),
+        },
+        {
+            "name": "Jig",
+            "column": "right",
+            "table": "JigTable",
+            "total": count("SELECT COUNT(*) FROM JigTable WHERE valid=1"),
+            "used":  count("SELECT COUNT(*) FROM JigTable WHERE valid=1 AND used=1"),
+        },
+        {
+            "name": "Glue",
+            "column": "left",
+            "table": "GlueTable",
+            "total": count("SELECT COUNT(*) FROM GlueTable WHERE valid=1"),
+            "used":  count("SELECT COUNT(*) FROM GlueTable WHERE valid=1 AND used=1"),
+        },
+    ]
+
+    for t in tiles:
+        t["free"] = t["total"] - t["used"]
+        if t.get("table"):
+            t["status_breakdown"] = status_breakdown(t["table"])
+            t["free_status_breakdown"] = status_breakdown(t["table"], free_only=True)
+        if t.get("type_rules") and t.get("type_id_column"):
+            t["type_breakdown"] = type_breakdown(t["table"], t["type_id_column"], t["type_rules"])
+
+    return render_template("inventory.html", tiles=tiles)
 
 @app.route("/sensor_pipeline")
 @login_required
