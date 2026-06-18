@@ -3545,6 +3545,7 @@ def _fmt_date_no_year(dt):
 def module_pipeline():
     workflow_steps = [
         "Module Type",
+        "Module Carrier",
         "Sensor Gluing",
         "Needle Metrology",
         "Skeleton Preparation",
@@ -3562,6 +3563,7 @@ def module_pipeline():
     ]
     workflow_steps_title = {
         "Module Type": "Module Type",
+        "Module Carrier": "Car-rier",
         "Sensor Gluing": "Sensor Gluing",
         "Needle Metrology": "Needle Metro",
         "Skeleton Preparation": "Sk Prep",
