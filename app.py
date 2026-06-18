@@ -4275,7 +4275,7 @@ def inventory():
         },
         {
             "name": "Ground Balancer",
-            "column": "right",
+            "column": "left",
             "table": "GroundBalancerTable",
             "type_rules": [("5P", "5P%"), ("6P", "6P%")],
             "type_id_column": "ground_balancer_id",
@@ -4284,7 +4284,7 @@ def inventory():
         },
         {
             "name": "Main Bridge",
-            "column": "left",
+            "column": "right",
             "table": "MainBridgeTable",
             "total": count("SELECT COUNT(*) FROM MainBridgeTable WHERE valid=1"),
             "used":  count("SELECT COUNT(*) FROM MainBridgeTable WHERE valid=1 AND used=1"),
