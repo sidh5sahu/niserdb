@@ -4274,20 +4274,20 @@ def inventory():
             "used":  count("SELECT COUNT(*) FROM VTRxTable WHERE valid=1 AND used=1"),
         },
         {
-            "name": "Ground Balancer",
+            "name": "Main Bridge",
             "column": "right",
+            "table": "MainBridgeTable",
+            "total": count("SELECT COUNT(*) FROM MainBridgeTable WHERE valid=1"),
+            "used":  count("SELECT COUNT(*) FROM MainBridgeTable WHERE valid=1 AND used=1"),
+        },
+        {
+            "name": "Ground Balancer",
+            "column": "left",
             "table": "GroundBalancerTable",
             "type_rules": [("5P", "5P%"), ("6P", "6P%")],
             "type_id_column": "ground_balancer_id",
             "total": count("SELECT COUNT(*) FROM GroundBalancerTable WHERE valid=1"),
             "used":  count("SELECT COUNT(*) FROM GroundBalancerTable WHERE valid=1 AND used=1"),
-        },
-        {
-            "name": "Main Bridge",
-            "column": "left",
-            "table": "MainBridgeTable",
-            "total": count("SELECT COUNT(*) FROM MainBridgeTable WHERE valid=1"),
-            "used":  count("SELECT COUNT(*) FROM MainBridgeTable WHERE valid=1 AND used=1"),
         },
         {
             "name": "Stump Bridge",
