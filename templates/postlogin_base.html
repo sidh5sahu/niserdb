@@ -203,6 +203,9 @@
                     </li>
                     <!-- Sensor Summary (All Sensors) -->
                     <li class="nav-item dropdown">
+                        <a class="nav-link {% if request.endpoint == 'inventory' %}active{% endif %}" href="{{ url_for('inventory') }}">Inventory</a>
+                    </li>
+                    <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle {% if request.endpoint in ['sensor_summary_all', 'module_summary_all', 'module_pipeline', 'module_enotes', 'sensor_pipeline'] %}active{% endif %}"
 
                            id="summaryDropdown"
