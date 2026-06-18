@@ -44,6 +44,7 @@
               <p><strong>Test Type:</strong> {{ test.test_type }}</p>
               {% if test.test_path %}
               <p><strong>Test Path:</strong>
+                {{ test.test_path.split("/")[-1] }}
                 <span id="path-{{ test.test_id }}" style="display:none;">{{ test.test_path }}</span>
               <button onclick="
                 var txt=document.getElementById('path-{{ test.test_id }}').innerText;
