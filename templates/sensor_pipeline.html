@@ -79,23 +79,15 @@
         <span>Damaged sensor</span>
       </div>
     </div>
-
-    <div class="table-responsive mt-4">
-      <table class="table table-bordered text-center stats-bar-table">
-        <thead>
+    <div class="table-responsive" style="max-height: 700px; overflow-y: auto;">
+      <table class="table table-bordered table-striped text-center">
+        <thead class="table-light">
           <tr class="stats-row">
             <th>Stats ({{ sensor_total }})</th>
             {% for step in workflow_steps %}
               <th>{{ step_stats.get(step, 0) }}</th>
             {% endfor %}
           </tr>
-        </thead>
-      </table>
-    </div>
-    <div class="table-responsive" style="max-height: 700px; overflow-y: auto;">
-
-      <table class="table table-bordered table-striped text-center">
-        <thead class="table-light">
           <tr>
             <th>Sensor</th>
             {% for step in workflow_steps %}
