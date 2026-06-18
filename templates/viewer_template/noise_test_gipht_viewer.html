@@ -44,8 +44,7 @@
               <p><strong>Test Type:</strong> {{ test.test_type }}</p>
               {% if test.test_path %}
               <p><strong>Test Path:</strong>
-                <span id="path-{{ test.test_id }}" class="{% if not test.test_path %}text-light-gray{% endif %}">{{ test.test_path }}</span>
-                {% if test.test_path %}
+                <span id="path-{{ test.test_id }}" style="display:none;">{{ test.test_path }}</span>
               <button onclick="
                 var txt=document.getElementById('path-{{ test.test_id }}').innerText;
 
@@ -66,7 +65,6 @@
                 style="font-size:0.75rem; padding:1px 6px;">
                 Copy
               </button>
-                {% endif %}
               </p>
               {% endif %}
 
