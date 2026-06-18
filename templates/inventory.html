@@ -6,7 +6,6 @@
     justify-content: center;
     gap: 24px;
     padding: 24px 24px 60px;
-    margin: 0 auto;
     align-items: flex-start;
   }
   .inventory-grid {
@@ -22,6 +21,8 @@
     border-top: 5px solid #0d6efd;
     transition: box-shadow 0.2s;
     width: 650px;
+    box-sizing: border-box;
+    overflow-x: auto;
   }
   .inv-tile:hover {
     box-shadow: 0 6px 20px rgba(0,0,0,0.15);
@@ -86,6 +87,7 @@
   .inv-status-table {
     border-collapse: collapse;
     width: auto;
+    max-width: 100%;
     margin-bottom: 4px;
   }
   .inv-status-table .s-label-row td {
