@@ -4604,7 +4604,9 @@ def sensor_pipeline():
             steps = {k: v for k, v in steps.items() if k != "_kapton_raw"}
         sorted_data[sensor_name] = steps
     # Stats row: count of entries currently recorded for each workflow step
-    sensor_total = len(sorted_data)
+    sensor_total = len(fetch_array(
+            SensorTable, "sensor_id", filters={"valid": True}
+        ))
     step_stats = {}
     for step in workflow_steps:
         step_stats[step] = sum(

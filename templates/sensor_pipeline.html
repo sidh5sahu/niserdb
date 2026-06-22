@@ -83,7 +83,7 @@
       <table class="table table-bordered table-striped text-center">
         <thead class="table-light">
           <tr class="stats-row">
-            <th>Stats ({{ sensor_total }})</th>
+            <th>Stats: {{ sensor_total }}</th>
             {% for step in workflow_steps %}
               <th>{{ step_stats.get(step, 0) }}</th>
             {% endfor %}

@@ -139,7 +139,7 @@
       <table class="table table-bordered table-striped text-center">
         <thead class="table-light">
           <tr class="stats-row">
-            <th>Stats ({{ module_total }})</th>
+            <th>{{ module_total }}</th>
             {% for step in workflow_steps %}
               <th class="{% if step == 'Pull Test' %}col-pull col-compact{% elif step == 'WBEH' %}col-wbeh col-compact{% endif %}">{{ step_stats.get(step, 0) }}</th>
             {% endfor %}
