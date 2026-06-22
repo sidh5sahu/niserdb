@@ -358,6 +358,20 @@ login_manager.login_message_category = "info"
 def load_user(username):
     return db.get_or_404(UserTable, username)
 
+#added PotatoTable import function
+def run_potato_import():
+    # time this function
+    with app.app_context():
+        import_potato_data()
+
+
+with app.app_context():
+    db.create_all()
+    try:
+        run_potato_import()
+    except Exception:
+        logger.exception("Failed to run potato import during initialization")
+
 
 @app.context_processor
 def inject_port():
@@ -4354,7 +4368,7 @@ def refresh_potato_table():
     except Exception as e:
         logger.exception("Failed to refresh PotatoTable")
         flash(f"Failed to refresh PotatoTable: {e}", "danger")
-    return redirect(request.referrer or url_for("home"))
+    return redirect(url_for("home"))
 
 
 
