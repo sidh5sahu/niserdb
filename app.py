@@ -4171,6 +4171,13 @@ def module_pipeline():
         module_type = derive_module_type(module_name, module_vtrx_map.get(module_name))
         if module_type:
             module_steps["Module Type"] = {"value": module_type}
+        elif not module_steps.get("Hybrid Gluing"):
+            # No hybrid gluing yet — infer CP number from module name as fallback
+            import re as _re
+            _match = _re.search(r"_18_(\d+)_", module_name)
+            if _match:
+                _cp = _match.group(1)
+                module_steps["Module Type"] = {"value": f"{_cp}CP_xx"}
 
         prefix, suffix = split_module_name(module_name)
         module_display_map_raw[module_name] = {"prefix": prefix, "suffix": suffix}
