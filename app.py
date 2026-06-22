@@ -4340,24 +4340,13 @@ def get_port():
         return json_data[username]
     else:
         return default_port
+@app.route("/run_potato_import")
+@login_required
 def run_potato_import():
     with app.app_context():
         import_potato_data()
-
-
-@app.route("/refresh_potato_table")
-@login_required
-def refresh_potato_table():
-    try:
-        run_potato_import()
-        flash("PotatoTable refreshed successfully.", "success")
-    except Exception as e:
-        logger.exception("Failed to refresh PotatoTable")
-        flash(f"Failed to refresh PotatoTable: {e}", "danger")
     return redirect(request.referrer or url_for("home"))
-
-
-
+    
 
 if __name__ == "__main__":
     port = get_port()
