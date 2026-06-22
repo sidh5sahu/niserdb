@@ -1492,7 +1492,7 @@ def save_burnin_test_stop_data(data_dict):
 
 #PotatoTable functions
 
-DATA_DIRS  = ["/potatodata/Grader", "/potatodata/NotUploading/Grader"]
+DATA_DIRS  = ["/utilities/potatodata/Grader", "/utilities/potatodata/NotUploading/Grader"]
 def extract_data_from_file_name(filename: str):
     name = Path(filename).stem
     parts = name.split("_")
