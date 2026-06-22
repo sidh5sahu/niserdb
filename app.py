@@ -4455,10 +4455,11 @@ def sensor_pipeline():
         except ValueError:
             return None
 
-    # Damaged Sensors
+    # Damaged / Bad / Not Usable Sensors
     damaged_sql = text(
         """
-        SELECT sensor_id FROM SensorTable WHERE status = 'Damaged' AND valid = 1
+        SELECT sensor_id FROM SensorTable
+        WHERE status IN ('Damaged', 'Bad', 'Not Usable') AND valid = 1
     """
     )
     for rec in db.session.execute(damaged_sql).mappings().all():
