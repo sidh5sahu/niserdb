@@ -4,8 +4,13 @@
 <style>
   .col-pull,
   .col-encapsulation,
+  .col-compact {
+    max-width: 60px;
+    white-space: normal;
+    word-break: break-word;
+  }
   .col-wbeh {
-    min-width: 120px;
+    max-width: 60px;
     white-space: nowrap;
   }
   .col-latest {
@@ -118,10 +123,15 @@
       <table class="table table-bordered table-striped text-center">
         <thead class="table-light">
           <tr>
-            <th>Module{% if module_prefix_display %} ({{ module_prefix_display }}){% endif %}</th>
+            <th>Module
+              <br>
+              <small style="font-weight: bold; font-size: 1em; color: #000;">
+                {{ module_inused }} / {{ module_total }}
+              </small>
+            </th>
             {% for step in workflow_steps %}
-              <th class="{% if step == 'Pull Test' %}col-pull{% elif step == 'Module Encapsulation' %}{% elif step == 'WBEH' %}col-wbeh{% endif %}">
-                {{ step }}
+              <th class="{% if step == 'Pull Test' %}col-pull col-compact{% elif step == 'WBEH' %}col-wbeh col-compact{% endif %}">
+                {{ workflow_steps_title.get(step, step) }}
               </th>
             {% endfor %}
             <th class="col-latest">Latest Comment</th>

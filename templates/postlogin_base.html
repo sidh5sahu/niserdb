@@ -133,8 +133,8 @@
         }
 
         .main-content.container_fluid {
-            width: 128%;
-            margin-left: -14%;
+            width: 140%;
+            margin-left: -20%;
             padding: 12px 20px 24px;
             margin-top: -30px;
         }
@@ -202,6 +202,9 @@
                         <a class="nav-link {% if request.endpoint == 'show_database_table' %}active{% endif %}" href="{{ url_for('show_database_table') }}">Tables</a>
                     </li>
                     <!-- Sensor Summary (All Sensors) -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link {% if request.endpoint == 'inventory' %}active{% endif %}" href="{{ url_for('inventory') }}">Inventory</a>
+                    </li>
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle {% if request.endpoint in ['sensor_summary_all', 'module_summary_all', 'module_pipeline', 'module_enotes', 'sensor_pipeline'] %}active{% endif %}"
 

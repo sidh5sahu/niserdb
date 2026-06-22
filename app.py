@@ -224,7 +224,7 @@ workflow_model_map = {
     "Sensor IV Test": IVTable,
     "Sensor Gluing": SensorGluingTable,
     "Needle Metrology": NeedleMetrologyTable,
-    "Skeleton Preparation": SkeletonTable,
+    "Skeleton Prep": SkeletonTable,
     "Skeleton Test": SkeletonTestTable,
     "Hybrid Gluing": HybridGluingTable,
     "Pull Test": PullTestTable,
@@ -612,7 +612,8 @@ def material_receiver_category_route(category):
             "status_dca_logfiles_url": [
                 {
                     "label": os.path.basename(f.strip()),
-                    "url": "/download_status_dca_logs_file/" + os.path.basename(f.strip()),
+                    "url": "/download_status_dca_logs_file/"
+                    + os.path.basename(f.strip()),
                 }
                 for f in (getattr(entry, "status_dca_logfiles", None) or "").split(",")
                 if f.strip()
@@ -733,7 +734,6 @@ DCA_LOGS_NOISE_TEST = "DATABASE/UPLOADS/dca_logs/noise_test/"
 DCA_LOGS_DETACH = "DATABASE/UPLOADS/dca_logs/detach_part/"
 DCA_LOGS_STATUS = "DATABASE/UPLOADS/dca_logs/update_attribute/"
 DCA_LOGS_ATTRIBUTE = "DATABASE/UPLOADS/dca_logs/update_attribute/"
-
 
 
 @app.route("/get_image/<filename>")
@@ -1729,7 +1729,7 @@ def add_data():
             )
         elif form.view.data:
             return redirect(
-                url_for("workflow_viewer_route", workflow_name="Skeleton Preparation")
+                url_for("workflow_viewer_route", workflow_name="Skeleton Prepartion")
             )
 
     elif workflow_name == "Skeleton Test":
@@ -2009,7 +2009,7 @@ def add_data():
                 module_encapsulation_side,
             )
         ]
-        #print(module_encapsulation_grand_tuple_list)
+        # print(module_encapsulation_grand_tuple_list)
 
         module_encapsulation_wbe_completed_id = fetch_array(
             ModuleEncapsulationGlueHeightTestTable,
@@ -2028,17 +2028,32 @@ def add_data():
             "enht",
         )
         form.test_side.choices = ["Bottom"]
-        form.height_test.choices = ["", "Below 1000µm", "Below 1100µm", "Below 1200µm", "Below 1300µm", "Below 1400µm", "Above 1400µm"]
-        #form.test_passed.choices = [(0, "Fail"), (1, "Pass")]
+        form.height_test.choices = [
+            "",
+            "Below 1000µm",
+            "Below 1100µm",
+            "Below 1200µm",
+            "Below 1300µm",
+            "Below 1400µm",
+            "Above 1400µm",
+        ]
+        # form.test_passed.choices = [(0, "Fail"), (1, "Pass")]
         if form.validate_on_submit():
             module_encapsulation_glue_height_test_data_dict = (
                 get_module_encapsulation_glue_height_test_form_data(form)
             )
-            module_encapsulation_glue_height_test_record = save_module_encapsulation_glue_height_test_data(
-                module_encapsulation_glue_height_test_data_dict
+            module_encapsulation_glue_height_test_record = (
+                save_module_encapsulation_glue_height_test_data(
+                    module_encapsulation_glue_height_test_data_dict
+                )
             )
-            #def upload_module_encapsulation_glue_height_test(entry_id, module_id, height_test):
-            [module_id] = [y for x, y in form.module_encapsulation_id.choices if x == module_encapsulation_glue_height_test_record.module_encapsulation_id]
+            # def upload_module_encapsulation_glue_height_test(entry_id, module_id, height_test):
+            [module_id] = [
+                y
+                for x, y in form.module_encapsulation_id.choices
+                if x
+                == module_encapsulation_glue_height_test_record.module_encapsulation_id
+            ]
             upload_module_encapsulation_glue_height_test(
                 module_encapsulation_glue_height_test_record.id,
                 module_id,
@@ -2965,7 +2980,7 @@ def ready_for_encapsulation(hybrid_gluing_id, module_name):
 )
 @login_required
 def upload_module_encapsulation_glue_height_test(entry_id, module_id, height_test):
-#def attribute_dca_upload(table_name, entry_id, part_id, attribute_type, attribute_value, attribute_backend_prefix):
+    # def attribute_dca_upload(table_name, entry_id, part_id, attribute_type, attribute_value, attribute_backend_prefix):
     attribute_dca_upload(
         table_name=ModuleEncapsulationGlueHeightTestTable.__tablename__,
         entry_id=entry_id,
@@ -3293,9 +3308,19 @@ def detach_part(category, entry_id, part_id):
         url_for("material_receiver_category_route", category=category.lower())
     )
 
-@app.route("/attribute_dca_upload/<table_name>/<int:entry_id>/<part_id>/<attribute_type>/<attribute_value>/<attribute_backend_prefix>")
+
+@app.route(
+    "/attribute_dca_upload/<table_name>/<int:entry_id>/<part_id>/<attribute_type>/<attribute_value>/<attribute_backend_prefix>"
+)
 @login_required
-def attribute_dca_upload(table_name, entry_id, part_id, attribute_type, attribute_value, attribute_backend_prefix):
+def attribute_dca_upload(
+    table_name,
+    entry_id,
+    part_id,
+    attribute_type,
+    attribute_value,
+    attribute_backend_prefix,
+):
     from format_py4db.updateAttribute import updateAttribute
 
     table_model = TABLES.get(table_name, None)
@@ -3304,7 +3329,9 @@ def attribute_dca_upload(table_name, entry_id, part_id, attribute_type, attribut
         table_model = material_category_model_mapping.get(table_name.lower(), None)
 
     if table_model is None:
-        flash(f"Invalid table name: {table_name}, corresponding table not found", "danger")
+        flash(
+            f"Invalid table name: {table_name}, corresponding table not found", "danger"
+        )
         return redirect(url_for("home"))
 
     # 1. Dynamically construct column names
@@ -3315,8 +3342,14 @@ def attribute_dca_upload(table_name, entry_id, part_id, attribute_type, attribut
     logfile_col = f"{attribute_backend_prefix}dca_logfiles"
 
     # 2. Validate that columns actually exist in the model
-    if flag_col not in table_model.__table__.columns or logfile_col not in table_model.__table__.columns:
-        flash(f"Invalid attribute prefix: '{attribute_backend_prefix}'. Columns '{flag_col}' or '{logfile_col}' not found in '{table_name}'.", "danger")
+    if (
+        flag_col not in table_model.__table__.columns
+        or logfile_col not in table_model.__table__.columns
+    ):
+        flash(
+            f"Invalid attribute prefix: '{attribute_backend_prefix}'. Columns '{flag_col}' or '{logfile_col}' not found in '{table_name}'.",
+            "danger",
+        )
         return redirect(url_for("home"))
 
     # 3. Call external updateAttribute
@@ -3328,7 +3361,7 @@ def attribute_dca_upload(table_name, entry_id, part_id, attribute_type, attribut
         upload=True,
     )
 
-    upload_successful = (dca_dict.get("returncode") == 0)
+    upload_successful = dca_dict.get("returncode") == 0
 
     # 4. Log the action
     user_id = get_current_user_id()
@@ -3352,16 +3385,24 @@ def attribute_dca_upload(table_name, entry_id, part_id, attribute_type, attribut
 
     prior_logfiles = getattr(entry, logfile_col, None) or ""
     new_logfiles = (
-        prior_logfiles + "," + dca_dict.get("logFile", "").replace(f"{DCA_LOGS_ATTRIBUTE}/", "")
+        prior_logfiles
+        + ","
+        + dca_dict.get("logFile", "").replace(f"{DCA_LOGS_ATTRIBUTE}/", "")
     ).strip(",")
 
     update_record(table_model, entry_id, logfile_col, new_logfiles)
 
     # 7. Flash messages
     if upload_successful:
-        flash(f"DCA upload successful for <{table_model.__tablename__}|{entry_id}> ({attribute_type})", "success")
+        flash(
+            f"DCA upload successful for <{table_model.__tablename__}|{entry_id}> ({attribute_type})",
+            "success",
+        )
     else:
-        flash(f"DCA upload failed for <{table_model.__tablename__}|{entry_id}> ({attribute_type})", "danger")
+        flash(
+            f"DCA upload failed for <{table_model.__tablename__}|{entry_id}> ({attribute_type})",
+            "danger",
+        )
 
     if table_name.lower() in list(material_category_model_mapping.keys()):
         return redirect(
@@ -3371,7 +3412,9 @@ def attribute_dca_upload(table_name, entry_id, part_id, attribute_type, attribut
         return redirect(url_for("home"))
 
 
-@app.route("/status_update/<category>/<int:entry_id>/<part_id>", methods=["GET", "POST"])
+@app.route(
+    "/status_update/<category>/<int:entry_id>/<part_id>", methods=["GET", "POST"]
+)
 @login_required
 def status_update(category, entry_id, part_id):
     table_model = material_category_model_mapping.get(category.lower(), None)
@@ -3461,7 +3504,7 @@ def status_update(category, entry_id, part_id):
         "status_update_template.html",
         form=form,
         entry_id=entry_id,
-        workflow_name=table_model.__tablename__, # Ensure this is passed if not globally available
+        workflow_name=table_model.__tablename__,  # Ensure this is passed if not globally available
     )
 
 
@@ -3516,16 +3559,26 @@ def _fmt_date(dt):
         pass
 
 
+def _fmt_date_no_year(dt):
+    if not dt:
+        return ""
+    try:
+        parsed = datetime.datetime.fromisoformat(str(dt))
+        return parsed.strftime("%d/%m")
+    except Exception:
+        pass
+
+
 @app.route("/module_pipeline")
 @login_required
 def module_pipeline():
     workflow_steps = [
         "Module Type",
-        "Sensor Gluing",
         "Module Carrier",
+        "SEH",
+        "Sensor Gluing",
         "Needle Metrology",
         "Skeleton Preparation",
-        "SEH",
         "Skeleton Test",
         "Hybrid Gluing",
         "Pull Test",
@@ -3538,6 +3591,25 @@ def module_pipeline():
         "Module Final",
         "Burnin Test",
     ]
+    workflow_steps_title = {
+        "Module Type": "Module Type",
+        "Module Carrier": "Car-rier",
+        "SEH": "SEH",
+        "Sensor Gluing": "Sensor Gluing",
+        "Needle Metrology": "Needle Metro",
+        "Skeleton Preparation": "Sk Prep",
+        "Skeleton Test": "Sk Test",
+        "Hybrid Gluing": "Hybrid Gluing",
+        "Pull Test": "Pull Test",
+        "Wire Bonding": "Wire Bond",
+        "Quick Test": "Quick Test",
+        "Ready 4Encap": "Ready 4Encap",
+        "Module Encapsulation": "Module Encap",
+        "WBEH": "WBEH",
+        "Full Test": "Full Test",
+        "Module Final": "Module Final",
+        "Burnin Test": "Burnin Test",
+    }
     data = {}
     module_vtrx_map = {}
     dca_status_map = {}
@@ -3611,7 +3683,7 @@ def module_pipeline():
     for rec in db.session.execute(hg_sql).mappings().all():
         m = rec["module_id"]
         data.setdefault(m, {})["Hybrid Gluing"] = {
-            "date": _fmt_date(rec["working_datetime"]),
+            "date": _fmt_date_no_year(rec["working_datetime"]),
             "module_id": rec["module_id"],
             "dca_upload_flag": rec["dca_upload_flag"],
         }
@@ -3631,7 +3703,7 @@ def module_pipeline():
     for rec in db.session.execute(sp_sql).mappings().all():
         m = rec["module_id"]
         data.setdefault(m, {})["Skeleton Preparation"] = {
-            "date": _fmt_date(rec["working_datetime"]),
+            "date": _fmt_date_no_year(rec["working_datetime"]),
             "module_id": rec["module_id"],
         }
         if rec.get("vtrx_name"):
@@ -3650,7 +3722,7 @@ def module_pipeline():
     for rec in db.session.execute(st_sql).mappings().all():
         m = rec["module_id"]
         data.setdefault(m, {})["Skeleton Test"] = {
-            "date": _fmt_date(rec["working_datetime"]),
+            "date": _fmt_date_no_year(rec["working_datetime"]),
             "module_id": rec["module_id"],
         }
 
@@ -3680,7 +3752,7 @@ def module_pipeline():
             continue
 
         candidate = {
-            "date": _fmt_date(rec["working_datetime"]),
+            "date": _fmt_date_no_year(rec["working_datetime"]),
             "module_id": rec["module_id"],
             "dca_upload_flag": rec["dca_upload_flag"],
             "test_type": rec["test_type"],
@@ -3734,7 +3806,7 @@ def module_pipeline():
     for rec in db.session.execute(nm_sql).mappings().all():
         m = rec["module_id"]
         data.setdefault(m, {})["Needle Metrology"] = {
-            "date": _fmt_date(rec["working_datetime"]),
+            "date": _fmt_date_no_year(rec["working_datetime"]),
             "module_id": rec["module_id"],
             "dca_upload_flag": rec["dca_upload_flag"],
         }
@@ -3755,7 +3827,7 @@ def module_pipeline():
     for rec in db.session.execute(sg_sql).mappings().all():
         m = rec["module_id"]
         data.setdefault(m, {})["Sensor Gluing"] = {
-            "date": _fmt_date(rec["working_datetime"]),
+            "date": _fmt_date_no_year(rec["working_datetime"]),
             "module_id": rec["module_id"],
             "dca_upload_flag": rec["dca_upload_flag"],
         }
@@ -3792,7 +3864,7 @@ def module_pipeline():
                 "id": rec["id"],
                 "module_id": rec["module_id"],
                 "quadrant": short_quadrant,
-                "date": _fmt_date(rec["working_datetime"]),
+                "date": _fmt_date_no_year(rec["working_datetime"]),
                 "dca_upload_flag": rec["dca_upload_flag"],
             }
         )
@@ -3814,7 +3886,7 @@ def module_pipeline():
     for rec in db.session.execute(wb_sql).mappings().all():
         m = rec["module_id"]
         data.setdefault(m, {})["Wire Bonding"] = {
-            "date": _fmt_date(rec["working_datetime"]),
+            "date": _fmt_date_no_year(rec["working_datetime"]),
             "module_id": rec["module_id"],
         }
 
@@ -3831,7 +3903,7 @@ def module_pipeline():
     for rec in db.session.execute(rfe_sql).mappings().all():
         m = rec["module_id"]
         data.setdefault(m, {})["Ready 4Encap"] = {
-            "date": _fmt_date(rec["working_datetime"]),
+            "date": _fmt_date_no_year(rec["working_datetime"]),
             "module_id": rec["module_id"],
         }
 
@@ -3860,7 +3932,7 @@ def module_pipeline():
                 "id": rec["id"],
                 "module_id": rec["module_id"],
                 "side": side,
-                "date": _fmt_date(rec["working_datetime"]),
+                "date": _fmt_date_no_year(rec["working_datetime"]),
             }
         )
 
@@ -3898,12 +3970,14 @@ def module_pipeline():
                 "module_id": module_id,
                 "side": side,
                 "result": formatted_result,
-                "date": _fmt_date(rec["working_datetime"]),
+                "date": _fmt_date_no_year(rec["working_datetime"]),
                 "workflow_name": "Module Encapsulation Glue Height Test",
                 "dca_upload_flag": rec["dca_upload_flag"],
             }
         )
-        set_dca_status(module_id, "WBEH", rec["dca_upload_flag"], aggregate_with_and=True)
+        set_dca_status(
+            module_id, "WBEH", rec["dca_upload_flag"], aggregate_with_and=True
+        )
 
     # SEH Attached/Detached
     seh_sql = text(
@@ -3932,7 +4006,7 @@ def module_pipeline():
         data.setdefault(module_id, {})["SEH"] = {
             "seh_id": seh_id,
             "status": seh_status,
-            "date": _fmt_date(rec["working_datetime"]),
+            "date": _fmt_date_no_year(rec["working_datetime"]),
             "module_id": module_id,
         }
 
@@ -3961,7 +4035,7 @@ def module_pipeline():
         data.setdefault(module_id, {})["Module Carrier"] = {
             "module_carrier_id": mc_id,
             "status": mc_status,
-            "date": _fmt_date(rec["working_datetime"]),
+            "date": _fmt_date_no_year(rec["working_datetime"]),
             "module_id": module_id,
         }
 
@@ -4047,11 +4121,11 @@ def module_pipeline():
 
         if existing is None or candidate_sort_key >= existing_sort_key:
             data.setdefault(m, {})["Burnin Test"] = {
-                "date": _fmt_date(
+                "date": _fmt_date_no_year(
                     rec.get("run_stop_datetime") or rec.get("run_start_datetime")
                 ),
-                "start_date": _fmt_date(rec.get("run_start_datetime")),
-                "stop_date": _fmt_date(rec.get("run_stop_datetime")),
+                "start_date": _fmt_date_no_year(rec.get("run_start_datetime")),
+                "stop_date": _fmt_date_no_year(rec.get("run_stop_datetime")),
                 "run_start_datetime": rec.get("run_start_datetime"),
                 "run_stop_datetime": rec.get("run_stop_datetime"),
                 "dca_upload_flag": bool(rec.get("dca_uploaded")),
@@ -4124,16 +4198,223 @@ def module_pipeline():
         for module, info in latest_comment_map.items()
     }
 
+    # Count summary for Module Pipeline header
+    module_total = len(sorted_data)
+    module_inused = sum(
+        1 for steps in sorted_data.values() if steps.get("Hybrid Gluing")
+    )
+
     return render_template(
         "module_pipeline.html",
         workflow_steps=workflow_steps,
+        workflow_steps_title=workflow_steps_title,
         data=sorted_data,
         module_display_map=module_display_map,
         module_prefix_display=module_prefix_display,
         latest_comments=latest_comment_display,
         dca_status_map=dca_status_map,
         dca_highlight_steps=dca_highlight_steps,
+        module_inused=module_inused,
+        module_total=module_total,
     )
+
+
+@app.route("/inventory")
+@login_required
+def inventory():
+    def count(sql):
+        return db.session.execute(text(sql)).scalar() or 0
+
+    STATUS_ORDER = [
+        "Good",
+        "Under test",
+        "Untested",
+        "Needs retest",
+        "Needs repair",
+        "Not Usable",
+        "Damaged",
+        "Bad",
+    ]
+
+    def status_breakdown(table_name, extra_where="", free_only=False):
+        results = []
+        used_clause = "AND used=0" if free_only else ""
+        for status_value in STATUS_ORDER:
+            if status_value == "Good":
+                sql = f"""
+                    SELECT COUNT(*) FROM {table_name}
+                    WHERE valid=1 {used_clause} AND (status = 'Good' OR status IS NULL OR status = '') {extra_where}
+                """
+            else:
+                sql = f"""
+                    SELECT COUNT(*) FROM {table_name}
+                    WHERE valid=1 {used_clause} AND status = '{status_value}' {extra_where}
+                """
+            results.append({"label": status_value, "count": count(sql)})
+        return results
+
+    def type_breakdown(table_name, id_column, rules):
+        # rules: list of (label, sql_like_pattern) tuples checked via LIKE
+        results = []
+        for label, pattern in rules:
+            total_sql = f"""
+                SELECT COUNT(*) FROM {table_name}
+                WHERE valid=1 AND {id_column} LIKE '{pattern}'
+            """
+            used_sql = f"""
+                SELECT COUNT(*) FROM {table_name}
+                WHERE valid=1 AND used=1 AND {id_column} LIKE '{pattern}'
+            """
+            t_total = count(total_sql)
+            t_used = count(used_sql)
+            type_status = status_breakdown(
+                table_name, extra_where=f"AND {id_column} LIKE '{pattern}'"
+            )
+            type_free_status = status_breakdown(
+                table_name,
+                extra_where=f"AND {id_column} LIKE '{pattern}'",
+                free_only=True,
+            )
+            results.append(
+                {
+                    "label": label,
+                    "total": t_total,
+                    "used": t_used,
+                    "free": t_total - t_used,
+                    "status_breakdown": type_status,
+                    "free_status_breakdown": type_free_status,
+                }
+            )
+
+        return results
+
+    tiles = [
+        # Parts that correctly track used via used=1 flag
+        {
+            "name": "Sensor",
+            "column": "left",
+            "table": "SensorTable",
+            "total": count("SELECT COUNT(*) FROM SensorTable WHERE valid=1"),
+            "used": count("SELECT COUNT(*) FROM SensorTable WHERE valid=1 AND used=1"),
+        },
+        {
+            "name": "FEH",
+            "column": "right",
+            "table": "FEHTable",
+            "type_rules": [("Left", "%L-%"), ("Right", "%R-%")],
+            "type_id_column": "feh_id",
+            "total": count("SELECT COUNT(*) FROM FEHTable WHERE valid=1"),
+            "used": count("SELECT COUNT(*) FROM FEHTable WHERE valid=1 AND used=1"),
+        },
+        {
+            "name": "SEH",
+            "column": "left",
+            "table": "SEHTable",
+            "total": count("SELECT COUNT(*) FROM SEHTable WHERE valid=1"),
+            "used": count("SELECT COUNT(*) FROM SEHTable WHERE valid=1 AND used=1"),
+        },
+        {
+            "name": "Module Carrier",
+            "column": "right",
+            "table": "ModuleCarrierTable",
+            "total": count("SELECT COUNT(*) FROM ModuleCarrierTable WHERE valid=1"),
+            "used": count(
+                "SELECT COUNT(*) FROM ModuleCarrierTable WHERE valid=1 AND used=1"
+            ),
+        },
+        {
+            "name": "VTRX",
+            "column": "left",
+            "table": "VTRxTable",
+            "total": count("SELECT COUNT(*) FROM VTRxTable WHERE valid=1"),
+            "used": count("SELECT COUNT(*) FROM VTRxTable WHERE valid=1 AND used=1"),
+        },
+        {
+            "name": "Ground Balancer",
+            "column": "left",
+            "table": "GroundBalancerTable",
+            "type_rules": [("5P", "5P%"), ("6P", "6P%")],
+            "type_id_column": "ground_balancer_id",
+            "total": count("SELECT COUNT(*) FROM GroundBalancerTable WHERE valid=1"),
+            "used": count(
+                "SELECT COUNT(*) FROM GroundBalancerTable WHERE valid=1 AND used=1"
+            ),
+        },
+        {
+            "name": "Main Bridge",
+            "column": "right",
+            "table": "MainBridgeTable",
+            "total": count("SELECT COUNT(*) FROM MainBridgeTable WHERE valid=1"),
+            "used": count(
+                "SELECT COUNT(*) FROM MainBridgeTable WHERE valid=1 AND used=1"
+            ),
+        },
+        {
+            "name": "Stump Bridge",
+            "column": "right",
+            "table": "StumpBridgeTable",
+            "total": count("SELECT COUNT(*) FROM StumpBridgeTable WHERE valid=1"),
+            "used": count(
+                "SELECT COUNT(*) FROM StumpBridgeTable WHERE valid=1 AND used=1"
+            ),
+        },
+        # Consumables — tracked via workflow references, not used flag
+        {
+            "name": "Kapton Strip",
+            "column": "left",
+            "table": "KaptonStripsTable",
+            "total": count("SELECT COUNT(*) FROM KaptonStripsTable WHERE valid=1"),
+            "used": count(
+                "SELECT COUNT(*) FROM KaptonStripsTable WHERE valid=1 AND used=1"
+            ),
+        },
+        {
+            "name": "Bond Wire",
+            "column": "right",
+            "table": "BondWireTable",
+            "total": count("SELECT COUNT(*) FROM BondWireTable WHERE valid=1"),
+            "used": count(
+                "SELECT COUNT(*) FROM BondWireTable WHERE valid=1 AND used=1"
+            ),
+        },
+        {
+            "name": "Wire Bonding Wedge Tool",
+            "column": "left",
+            "table": "WireBonderWedgeToolTable",
+            "total": count(
+                "SELECT COUNT(*) FROM WireBonderWedgeToolTable WHERE valid=1"
+            ),
+            "used": count(
+                "SELECT COUNT(*) FROM WireBonderWedgeToolTable WHERE valid=1 AND used=1"
+            ),
+        },
+        {
+            "name": "Jig",
+            "column": "right",
+            "table": "JigTable",
+            "total": count("SELECT COUNT(*) FROM JigTable WHERE valid=1"),
+            "used": count("SELECT COUNT(*) FROM JigTable WHERE valid=1 AND used=1"),
+        },
+        {
+            "name": "Glue",
+            "column": "left",
+            "table": "GlueTable",
+            "total": count("SELECT COUNT(*) FROM GlueTable WHERE valid=1"),
+            "used": count("SELECT COUNT(*) FROM GlueTable WHERE valid=1 AND used=1"),
+        },
+    ]
+
+    for t in tiles:
+        t["free"] = t["total"] - t["used"]
+        if t.get("table"):
+            t["status_breakdown"] = status_breakdown(t["table"])
+            t["free_status_breakdown"] = status_breakdown(t["table"], free_only=True)
+        if t.get("type_rules") and t.get("type_id_column"):
+            t["type_breakdown"] = type_breakdown(
+                t["table"], t["type_id_column"], t["type_rules"]
+            )
+
+    return render_template("inventory.html", tiles=tiles)
 
 
 @app.route("/sensor_pipeline")
@@ -4149,6 +4430,7 @@ def sensor_pipeline():
     ]
     data = {}
     dca_status_map = {}
+    damaged_sensors = set()
     dca_highlight_steps = ["Sensor IV Test"]
 
     def set_dca_status(sensor_name: str, step_name: str, flag):
@@ -4166,6 +4448,15 @@ def sensor_pipeline():
         except ValueError:
             return None
 
+    # Damaged Sensors
+    damaged_sql = text(
+        """
+        SELECT sensor_id FROM SensorTable WHERE status = 'Damaged' AND valid = 1
+    """
+    )
+    for rec in db.session.execute(damaged_sql).mappings().all():
+        if rec["sensor_id"]:
+            damaged_sensors.add(rec["sensor_id"])
     # Kapton Gluing
     kg_sql = text(
         """
@@ -4262,6 +4553,25 @@ def sensor_pipeline():
             "sensor_id": rec["sensor_id"],
         }
 
+    # Sensor Gluing
+    sgl_sql = text(
+        """
+        SELECT s.sensor_id, d.working_datetime
+        FROM SensorGluingTable sg
+        LEFT JOIN DateTimeTable d ON sg.date_time_id = d.id
+        LEFT JOIN SensorTable s ON sg.top_sensor_id = s.id OR sg.bottom_sensor_id = s.id
+        WHERE sg.valid = 1 AND s.sensor_id IS NOT NULL
+    """
+    )
+    for rec in db.session.execute(sgl_sql).mappings().all():
+        m = rec["sensor_id"]
+        if not m:
+            continue
+        data.setdefault(m, {})["Sensor Gluing"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "sensor_id": rec["sensor_id"],
+        }
+
     sorted_data = {}
     for sensor_name, steps in sorted(
         data.items(),
@@ -4272,12 +4582,30 @@ def sensor_pipeline():
             steps = {k: v for k, v in steps.items() if k != "_kapton_raw"}
         sorted_data[sensor_name] = steps
 
+    # Count summary for Sensor Gluing header
+    sg_sql = text(
+        """
+        SELECT s.sensor_id
+        FROM SensorGluingTable sg
+        LEFT JOIN SensorTable s ON sg.top_sensor_id = s.id OR sg.bottom_sensor_id = s.id
+        WHERE sg.valid = 1 AND s.sensor_id IS NOT NULL
+    """
+    )
+    gluing_sensor_ids = set(
+        rec["sensor_id"] for rec in db.session.execute(sg_sql).mappings().all()
+    )
+    gluing_total = len(sorted_data)
+    gluing_inused = sum(1 for sensor in sorted_data if sensor in gluing_sensor_ids)
+
     return render_template(
         "sensor_pipeline.html",
         workflow_steps=workflow_steps,
         data=sorted_data,
         dca_status_map=dca_status_map,
         dca_highlight_steps=dca_highlight_steps,
+        damaged_sensors=list(damaged_sensors),
+        gluing_inused=gluing_inused,
+        gluing_total=gluing_total,
     )
 
 

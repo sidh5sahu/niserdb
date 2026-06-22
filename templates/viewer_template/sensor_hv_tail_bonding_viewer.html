@@ -28,7 +28,7 @@
               {% for bonding in sensor_hv_tail_bonding %}
               <div class="tile">
                   <div class="tile-content">
-                      <h4><strong>Sensor ID:</strong> <a href="{{ url_for('sensor_summary', sensor_name=bonding.sensor_name) }}" class="text-primary" ">{{ bonding.sensor_name }}  </a></h4>
+                      <h4>Sensor ID:<a href="{{ url_for('sensor_summary', sensor_name=bonding.sensor_name) }}" class="text-primary" ">{{ bonding.sensor_name }}  </a></h4>
                       <span class="{% if not bonding.module_id %}text-light-gray{% endif %}">
                      <p><strong>Module ID: {%if bonding.module_id %}<a href="{{ url_for('module_summary', module_id=bonding.module_id) }}" class="text-primary" >{{ bonding.module_id }}</a>{% else %}None{% endif %}</strong></p>
                       </p>
