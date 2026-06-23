@@ -4668,6 +4668,16 @@ def get_port():
         return json_data[username]
     else:
         return default_port
+
+@app.route("/potato_viewer")
+def potato_viewer():
+
+    potatoes = PotatoTable.query.all()
+
+    return render_template(
+        "potato_viewer.html", potatoes=potatoes
+    )
+
 @app.route("/run_potato_import")
 @login_required
 def run_potato_import():

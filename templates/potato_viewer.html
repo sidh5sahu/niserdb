@@ -1,0 +1,72 @@
+{% extends "postlogin_base.html" %}
+
+{% block content %}
+
+<div class="container">
+
+    <h2>Potato Viewer</h2>
+
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Module Name</th>
+                <th>Temperature</th>
+                <th>Test Type</th>
+                <th>Run Type</th>
+                <th>Grade</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for potato in potatoes %}
+            <tr>
+
+                <td>{{ potato.module_name }}</td>
+
+                <td>{{ potato.temperature }}</td>
+
+                <td>{{ potato.test_type }}</td>
+
+                <td>{{ potato.run_type }}</td>
+
+                <td>
+                    <span
+                        style="
+                            color:
+                            {% if potato.temperature > 20 %}
+                                red
+                            {% elif potato.temperature < -15 %}
+                                blue
+                            {% else %}
+                                black
+                            {% endif %};
+
+                            font-size:
+                            {% if potato.test_type == '2SfullTest' %}
+                                200%;
+                            {% else %}
+                                100%;
+                            {% endif %};
+
+                            font-weight: bold;
+                        "
+                    >
+  {% if potato.run_type[:4] == 'inc_' %}
+    {{ potato.grade }}
+{% else %}
+    <span style="text-decoration: overline;">
+        {{ potato.grade }}
+    </span>
+{% endif %}
+                    </span>
+                </td>
+
+            </tr>
+            {% endfor %}
+        </tbody>
+
+    </table>
+
+</div>
+
+{% endblock %}
