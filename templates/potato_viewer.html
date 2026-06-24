@@ -3,144 +3,153 @@
 {% block content %}
 
 <div class="container">
-
     <h2>Potato Viewer</h2>
 
-    <table class="table table-striped">
+    <table class="table table-striped" id="potato-table">
         <thead>
             <tr>
-                <th>Module Name</th>
+                <th>
+                    <button type="button"
+                            class="btn btn-link p-0 text-decoration-none"
+                            onclick="sortModules()"
+                            style="font-weight: bold;">
+                        Module Name <span id="sort-arrow">↓</span>
+                    </button>
+                </th>
                 <th>mod_bonded</th>
                 <th>mod_final</th>
                 <th>mod_burnin</th>
             </tr>
         </thead>
 
-        <tbody>
+        <tbody id="potato-table-body">
+            {% for module_group in potatoes|groupby('module_name') %}
+            <tr>
+                <td>{{ module_group.grouper }}</td>
 
-        {% for module_group in potatoes|groupby('module_name') %}
-        <tr>
-
-            <td>{{ module_group.grouper }}</td>
-
-            <!-- mod_bonded -->
-            <td>
-            {% for potato in module_group.list %}
-                {% if 'mod_bonded' in potato.run_type %}
-                    <span
-                        style="
-                            color:
-                            {% if potato.temperature > 15 %}
-                                red
-                            {% elif potato.temperature < -25 %}
-                                blue
-                            {% else %}
-                                grey
-                            {% endif %};
-
-                            font-size:
-                            {% if potato.test_type == '2SfullTest' %}
-                                140%;
-                            {% else %}
-                                100%;
-                            {% endif %};
-
-                            font-weight:bold;
-                        "
-                    >
-                        {% if potato.run_type[:4] == 'inc_' %}
-                            <span style="text-decoration: overline;">
-                                {{ potato.grade }}
+                <td>
+                    {% for potato in module_group.list %}
+                        {% if 'mod_bonded' in potato.run_type %}
+                            <span style="
+                                color:
+                                    {% if potato.temperature > 20 %}
+                                        red
+                                    {% elif potato.temperature < -15 %}
+                                        blue
+                                    {% else %}
+                                        black
+                                    {% endif %};
+                                font-size:
+                                    {% if potato.test_type == '2SfullTest' %}
+                                        140%;
+                                    {% else %}
+                                        100%;
+                                    {% endif %};
+                                font-weight: bold;
+                            ">
+                                {% if potato.run_type[:4] != 'inc_' %}
+                                    <span style="text-decoration: overline;">{{ potato.grade }}</span>
+                                {% else %}
+                                    {{ potato.grade }}
+                                {% endif %}
                             </span>
-                        {% else %}
-                            {{ potato.grade }}
                         {% endif %}
-                    </span>
-                {% endif %}
-            {% endfor %}
-            </td>
+                    {% endfor %}
+                </td>
 
-            <!-- mod_final -->
-            <td>
-            {% for potato in module_group.list %}
-                {% if 'mod_final' in potato.run_type %}
-                    <span
-                        style="
-                            color:
-                            {% if potato.temperature > 15 %}
-                                red
-                            {% elif potato.temperature < -25 %}
-                                blue
-                            {% else %}
-                                grey
-                            {% endif %};
-
-                            font-size:
-                            {% if potato.test_type == '2SfullTest' %}
-                                140%;
-                            {% else %}
-                                100%;
-                            {% endif %};
-
-                            font-weight:bold;
-                        "
-                    >
-                        {% if potato.run_type[:4] == 'inc_' %}
-                            <span style="text-decoration: overline;">
-                                {{ potato.grade }}
+                <td>
+                    {% for potato in module_group.list %}
+                        {% if 'mod_final' in potato.run_type %}
+                            <span style="
+                                color:
+                                    {% if potato.temperature > 20 %}
+                                        red
+                                    {% elif potato.temperature < -15 %}
+                                        blue
+                                    {% else %}
+                                        black
+                                    {% endif %};
+                                font-size:
+                                    {% if potato.test_type == '2SfullTest' %}
+                                        140%;
+                                    {% else %}
+                                        100%;
+                                    {% endif %};
+                                font-weight: bold;
+                            ">
+                                {% if potato.run_type[:4] != 'inc_' %}
+                                    <span style="text-decoration: overline;">{{ potato.grade }}</span>
+                                {% else %}
+                                    {{ potato.grade }}
+                                {% endif %}
                             </span>
-                        {% else %}
-                            {{ potato.grade }}
                         {% endif %}
-                    </span>
-                {% endif %}
-            {% endfor %}
-            </td>
+                    {% endfor %}
+                </td>
 
-            <!-- mod_burnin -->
-            <td>
-            {% for potato in module_group.list %}
-                {% if 'mod_burnin' in potato.run_type %}
-                    <span
-                        style="
-                            color:
-                            {% if potato.temperature >= 15 %}
-                                red
-                            {% elif potato.temperature < -25 %}
-                                blue
-                            {% else %}
-                                grey
-                            {% endif %};
-
-                            font-size:
-                            {% if potato.test_type == '2SfullTest' %}
-                                140%;
-                            {% else %}
-                                100%;
-                            {% endif %};
-
-                            font-weight:bold;
-                        "
-                    >
-                        {% if potato.run_type[:4] == 'inc_' %}
-                            <span style="text-decoration: overline;">
-                                {{ potato.grade }}
+                <td>
+                    {% for potato in module_group.list %}
+                        {% if 'mod_burnin' in potato.run_type %}
+                            <span style="
+                                color:
+                                    {% if potato.temperature > 20 %}
+                                        red
+                                    {% elif potato.temperature < -15 %}
+                                        blue
+                                    {% else %}
+                                        black
+                                    {% endif %};
+                                font-size:
+                                    {% if potato.test_type == '2SfullTest' %}
+                                        140%;
+                                    {% else %}
+                                        100%;
+                                    {% endif %};
+                                font-weight: bold;
+                            ">
+                                {% if potato.run_type[:4] != 'inc_' %}
+                                    <span style="text-decoration: overline;">{{ potato.grade }}</span>
+                                {% else %}
+                                    {{ potato.grade }}
+                                {% endif %}
                             </span>
-                        {% else %}
-                            {{ potato.grade }}
                         {% endif %}
-                    </span>
-                {% endif %}
+                    {% endfor %}
+                </td>
+            </tr>
             {% endfor %}
-            </td>
-
-        </tr>
-        {% endfor %}
-
         </tbody>
-
     </table>
-
 </div>
+
+<script>
+let ascending = true;
+
+function sortModules() {
+    const tbody = document.getElementById("potato-table-body");
+    const rows = Array.from(tbody.querySelectorAll("tr"));
+
+    rows.sort((a, b) => {
+        const moduleA = a.cells[0].textContent.trim();
+        const moduleB = b.cells[0].textContent.trim();
+
+        const tailA = moduleA.split("-").pop();
+        const tailB = moduleB.split("-").pop();
+
+        const numA = parseInt(tailA, 10);
+        const numB = parseInt(tailB, 10);
+
+        const keyA = Number.isNaN(numA) ? -1 : numA;
+        const keyB = Number.isNaN(numB) ? -1 : numB;
+
+        return ascending ? keyA - keyB : keyB - keyA;
+    });
+
+    rows.forEach(row => tbody.appendChild(row));
+
+    document.getElementById("sort-arrow").textContent = ascending ? "↑" : "↓";
+    ascending = !ascending;
+}
+</script>
 
 {% endblock %}

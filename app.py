@@ -4685,6 +4685,7 @@ def potato_viewer():
         "potato_viewer.html",
         potatoes=potatoes
     )
+
 @app.route("/run_potato_import")
 @login_required
 def run_potato_import():
