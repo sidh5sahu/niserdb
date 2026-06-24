@@ -4672,12 +4672,19 @@ def get_port():
 @app.route("/potato_viewer")
 def potato_viewer():
 
-    potatoes = PotatoTable.query.all()
-
-    return render_template(
-        "potato_viewer.html", potatoes=potatoes
+    potatoes = (
+        PotatoTable.query
+        .order_by(
+            PotatoTable.module_name,
+            PotatoTable.working_datetime
+        )
+        .all()
     )
 
+    return render_template(
+        "potato_viewer.html",
+        potatoes=potatoes
+    )
 @app.route("/run_potato_import")
 @login_required
 def run_potato_import():

@@ -10,59 +10,133 @@
         <thead>
             <tr>
                 <th>Module Name</th>
-                <th>Temperature</th>
-                <th>Test Type</th>
-                <th>Run Type</th>
-                <th>Grade</th>
+                <th>mod_bonded</th>
+                <th>mod_final</th>
+                <th>mod_burnin</th>
             </tr>
         </thead>
 
         <tbody>
-            {% for potato in potatoes %}
-            <tr>
 
-                <td>{{ potato.module_name }}</td>
+        {% for module_group in potatoes|groupby('module_name') %}
+        <tr>
 
-                <td>{{ potato.temperature }}</td>
+            <td>{{ module_group.grouper }}</td>
 
-                <td>{{ potato.test_type }}</td>
-
-                <td>{{ potato.run_type }}</td>
-
-                <td>
+            <!-- mod_bonded -->
+            <td>
+            {% for potato in module_group.list %}
+                {% if 'mod_bonded' in potato.run_type %}
                     <span
                         style="
                             color:
-                            {% if potato.temperature > 20 %}
+                            {% if potato.temperature > 15 %}
                                 red
-                            {% elif potato.temperature < -15 %}
+                            {% elif potato.temperature < -25 %}
                                 blue
                             {% else %}
-                                black
+                                grey
                             {% endif %};
 
                             font-size:
                             {% if potato.test_type == '2SfullTest' %}
-                                200%;
+                                140%;
                             {% else %}
                                 100%;
                             {% endif %};
 
-                            font-weight: bold;
+                            font-weight:bold;
                         "
                     >
-  {% if potato.run_type[:4] == 'inc_' %}
-    {{ potato.grade }}
-{% else %}
-    <span style="text-decoration: overline;">
-        {{ potato.grade }}
-    </span>
-{% endif %}
+                        {% if potato.run_type[:4] == 'inc_' %}
+                            <span style="text-decoration: overline;">
+                                {{ potato.grade }}
+                            </span>
+                        {% else %}
+                            {{ potato.grade }}
+                        {% endif %}
                     </span>
-                </td>
-
-            </tr>
+                {% endif %}
             {% endfor %}
+            </td>
+
+            <!-- mod_final -->
+            <td>
+            {% for potato in module_group.list %}
+                {% if 'mod_final' in potato.run_type %}
+                    <span
+                        style="
+                            color:
+                            {% if potato.temperature > 15 %}
+                                red
+                            {% elif potato.temperature < -25 %}
+                                blue
+                            {% else %}
+                                grey
+                            {% endif %};
+
+                            font-size:
+                            {% if potato.test_type == '2SfullTest' %}
+                                140%;
+                            {% else %}
+                                100%;
+                            {% endif %};
+
+                            font-weight:bold;
+                        "
+                    >
+                        {% if potato.run_type[:4] == 'inc_' %}
+                            <span style="text-decoration: overline;">
+                                {{ potato.grade }}
+                            </span>
+                        {% else %}
+                            {{ potato.grade }}
+                        {% endif %}
+                    </span>
+                {% endif %}
+            {% endfor %}
+            </td>
+
+            <!-- mod_burnin -->
+            <td>
+            {% for potato in module_group.list %}
+                {% if 'mod_burnin' in potato.run_type %}
+                    <span
+                        style="
+                            color:
+                            {% if potato.temperature >= 15 %}
+                                red
+                            {% elif potato.temperature < -25 %}
+                                blue
+                            {% else %}
+                                grey
+                            {% endif %};
+
+                            font-size:
+                            {% if potato.test_type == '2SfullTest' %}
+                                140%;
+                            {% else %}
+                                100%;
+                            {% endif %};
+
+                            font-weight:bold;
+                        "
+                    >
+                        {% if potato.run_type[:4] == 'inc_' %}
+                            <span style="text-decoration: overline;">
+                                {{ potato.grade }}
+                            </span>
+                        {% else %}
+                            {{ potato.grade }}
+                        {% endif %}
+                    </span>
+                {% endif %}
+            {% endfor %}
+            </td>
+
+        </tr>
+        {% endfor %}
+
         </tbody>
 
     </table>

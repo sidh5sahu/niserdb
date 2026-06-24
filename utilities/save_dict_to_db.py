@@ -1720,3 +1720,6 @@ def import_potato_data():
     end_time = time.time()
     potato_import_summary["time_taken"] = end_time - start_time
     return potato_import_summary
+
+def get_potato_data():
+    return PotatoTable.query.all()
