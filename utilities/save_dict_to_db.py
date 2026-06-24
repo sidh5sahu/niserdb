@@ -1508,7 +1508,7 @@ def extract_data_from_file_name(filename: str):
         "run_type": None,
         "analysis_version": parts[10],
         "valid": True,
-        "status": "Imported",
+        "status": "",
         "comment": None,
         "problem_type": None,
         "dca_upload_flag": False,
@@ -1630,6 +1630,7 @@ def extract_data_from_file(filename):
 def file_from_which_test(filename):
 
     parsed = extract_data_from_file(filename)
+    parsed["comment"]= str(f"imported at {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')}")
     j = PARSED_LOOKUP.get((parsed["module_name"], parsed["working_datetime"]))
 
     if j is None:
