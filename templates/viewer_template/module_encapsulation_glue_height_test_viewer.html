@@ -84,6 +84,10 @@
                         <i class="bi bi-cloud-upload"></i> DCA
                     </a>
                 {% endif %}
+                {% if test.dca_logfiles %}
+                  <strong>DCA logs</strong>
+                  {{ file_utils.render_files(test.dca_logfiles) }}
+                {% endif %}
 
                 </div>
               </div>

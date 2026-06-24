@@ -66,6 +66,7 @@
                             {{ test.module_id }}
                         </a>
                     </h4>
+                      <p><strong>ID:</strong> {{ test.test_id }}</p>
                       <p><strong>Top Sensor: <a href="{{ url_for('sensor_summary', sensor_name=test.top_sensor_name) }}" class="text-primary">
                         {{ test.top_sensor_name }}
                     </a></strong>, {{ test.top_sensor_orientation }}</p>
@@ -73,10 +74,34 @@
                             {{ test.bottom_sensor_name }}
                         </a></strong>, {{ test.bottom_sensor_orientation }}</p>
                       <p><strong>Module Spacing:</strong> {{ test.module_spacing }}</p>
-                      <p><strong>Main Bridge R ID:</strong> {{ test.main_bridge_R_id }}</p>
-                      <p><strong>Main Bridge L ID:</strong> {{ test.main_bridge_L_id }}</p>
-                      <p><strong>Stump Bridge SEH ID:</strong> {{ test.stump_bridge_seh_id }}</p>
-                      <p><strong>Stump Bridge GB ID:</strong> {{ test.stump_bridge_gb_id }}</p>
+                      <p><strong>Main Bridge R:</strong>
+                        {% if test.main_bridge_R_name %}
+                          {{ test.main_bridge_R_name }}
+                        {% else %}
+                          <span style="color:#9ca3af;">None</span>
+                        {% endif %}
+                      </p>
+                      <p><strong>Main Bridge L:</strong>
+                        {% if test.main_bridge_L_name %}
+                          {{ test.main_bridge_L_name }}
+                        {% else %}
+                          <span style="color:#9ca3af;">None</span>
+                        {% endif %}
+                      </p>
+                      <p><strong>Stump Bridge SEH:</strong>
+                        {% if test.stump_bridge_seh_name %}
+                          {{ test.stump_bridge_seh_name }}
+                        {% else %}
+                          <span style="color:#9ca3af;">None</span>
+                        {% endif %}
+                      </p>
+                      <p><strong>Stump Bridge GB:</strong>
+                        {% if test.stump_bridge_gb_name %}
+                          {{ test.stump_bridge_gb_name }}
+                        {% else %}
+                          <span style="color:#9ca3af;">None</span>
+                        {% endif %}
+                      </p>
                       <p><strong>Glue Prepared At:</strong> {{ test.glue_prepared_at }}</p>
                       <p><strong>Glue Part A Batch:</strong> {{ test.glue_part_A_batch }}</p>
                       <p><strong>Glue Part B Batch:</strong> {{ test.glue_part_B_batch }}</p>

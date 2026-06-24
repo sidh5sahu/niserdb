@@ -12,10 +12,22 @@
     z-index: 2;
     background-color: #f8f9fa;
   }
+  .stats-bar-table {
+    margin-bottom: 0;
+  }
+  .stats-row th {
+    background-color: #eef3ff;
+    color: #1a56db;
+    font-weight: 700;
+    border-bottom: 2px solid #1a56db;
+  }
   .table th,
   .table td {
     font-size: 0.85rem;
     padding: 4px 6px !important;
+  }
+  .damaged-row td {
+    background-color: #ffcccc !important;
   }
   .dca-flag-true {
     background-color: #d1f7c4 !important;
@@ -62,12 +74,20 @@
         <span class="dca-color-swatch dca-flag-false"></span>
         <span>DCA upload pending / not recorded</span>
       </div>
+      <div class="dca-legend-item">
+        <span class="dca-color-swatch" style="background-color: #ffcccc; border: 1px solid rgba(0,0,0,0.15);"></span>
+        <span>Not Usable / Bad / Damaged sensor</span>
+      </div>
     </div>
-
-    <div class="table-responsive mt-4" style="max-height: 700px; overflow-y: auto;">
-
+    <div class="table-responsive" style="max-height: 700px; overflow-y: auto;">
       <table class="table table-bordered table-striped text-center">
         <thead class="table-light">
+          <tr class="stats-row">
+            <th>Stats: {{ sensor_total }}</th>
+            {% for step in workflow_steps %}
+              <th>{{ step_stats.get(step, 0) }}</th>
+            {% endfor %}
+          </tr>
           <tr>
             <th>Sensor</th>
             {% for step in workflow_steps %}
@@ -79,7 +99,7 @@
         </thead>
         <tbody>
           {% for sensor, steps in data.items() %}
-            <tr>
+            <tr {% if damaged_sensors and sensor in damaged_sensors %}class="damaged-row"{% endif %}>
               <td class="col-module"><a href="{{ url_for('sensor_summary', sensor_name=sensor) }}" class="text-black text-decoration-underline">
                 <strong>{{ sensor }}</strong></a>
               </td>

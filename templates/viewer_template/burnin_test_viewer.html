@@ -76,7 +76,7 @@
         }
 
         .burnin-entry {
-          grid-template-columns: minmax(0, 1fr) 210px;
+          grid-template-columns: minmax(0, 1fr) 145px;
           grid-template-areas:
             "top actions"
           "bottom actions";
@@ -191,7 +191,7 @@
                        data-entry-id="{{ burnin.primary_id }}"
                        {% if not burnin_stopped or not bulk_slots_remaining %}disabled{% endif %}>
                 <label class="form-check-label" for="burnin-select-all-{{ burnin.primary_id }}">
-                  Select all for mark DCA upload
+                  Select all for Mark <i class="bi bi-cloud-upload"></i> DCA
                 </label>
               </div>
               <table class="burnin-slot-table">
@@ -508,7 +508,7 @@
                         form="burnin-bulk-form-{{ burnin.primary_id }}"
                         class="btn {% if burnin_any_dca_marked or not bulk_slots_remaining %}btn-secondary{% else %}btn-info{% endif %} w-100"
                         {% if not burnin_stopped or not bulk_slots_remaining %}disabled{% endif %}>
-                  Mark DCA Upload
+                  Mark <i class="bi bi-cloud-upload"></i> DCA
                 </button>
               </div>
             </div>

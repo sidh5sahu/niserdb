@@ -692,7 +692,11 @@ def get_sensor_gluing_data():
             COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
             COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
             COALESCE(gA.glue_batch_id, 'Unknown Glue Batch A') AS glue_part_A_batch,
-            COALESCE(gB.glue_batch_id, 'Unknown Glue Batch B') AS glue_part_B_batch
+            COALESCE(gB.glue_batch_id, 'Unknown Glue Batch B') AS glue_part_B_batch,
+            mbR.main_bridge_id AS main_bridge_R_name,
+            mbL.main_bridge_id AS main_bridge_L_name,
+            sbSEH.stump_bridge_id AS stump_bridge_seh_name,
+            sbGB.stump_bridge_id AS stump_bridge_gb_name
 
         FROM SensorGluingTable sg
         LEFT JOIN DateTimeTable d ON sg.date_time_id = d.id
@@ -705,6 +709,10 @@ def get_sensor_gluing_data():
         LEFT JOIN SensorTable s2 ON sg.bottom_sensor_id = s2.id
         LEFT JOIN JigTable j ON sg.jig_id = j.id
         LEFT JOIN TempHumiDewTable th ON sg.temp_humi_dew_id = th.id
+        LEFT JOIN MainBridgeTable mbR ON sg.main_bridge_R_id = mbR.id
+        LEFT JOIN MainBridgeTable mbL ON sg.main_bridge_L_id = mbL.id
+        LEFT JOIN StumpBridgeTable sbSEH ON sg.stump_bridge_seh_id = sbSEH.id
+        LEFT JOIN StumpBridgeTable sbGB ON sg.stump_bridge_gb_id = sbGB.id
         ORDER BY d.working_datetime DESC
     """
     )
@@ -1387,6 +1395,7 @@ def get_module_encapsulation_glue_height_tests():
                 ght.valid,
                 ght.module_encapsulation_id,
                 ght.dca_upload_flag,
+                ght.dca_logfiles,
                 COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
                 COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime,
                 COALESCE(u.username, 'Unknown User') AS username,
@@ -1420,6 +1429,10 @@ def get_module_encapsulation_glue_height_tests():
             data["all_files"] = process_uploaded_files(
                 data.get("test_files"),
                 base_url="/download_module_encapsulation_glue_height_file",
+            )
+            data["dca_logfiles"] = process_uploaded_logfiles(
+                data.get("dca_logfiles"),
+                base_url="/download_module_encapsulation_glue_height_dca_logs_file",
             )
             records.append(data)
 
@@ -2290,7 +2303,7 @@ MODULE_COMMENT_QUERIES = [
         "module_filter": "hg.module_id = ?",
     },
     {
-        "process": "Additional Comment",
+        "process": "Module Additional Comment",
         "sql": (
             "SELECT sg.module_id AS module_id, "
             "       mac.comment AS comment_text, "
