@@ -23,6 +23,15 @@
     z-index: 2;
     background-color: #f8f9fa;
   }
+  .stats-bar-table {
+    margin-bottom: 0;
+  }
+  .stats-row th {
+    background-color: #eef3ff;
+    color: #1a56db;
+    font-weight: 700;
+    border-bottom: 2px solid #1a56db;
+  }
   .table th,
   .table td {
     font-size: 0.85rem;
@@ -77,7 +86,7 @@
 </style>
 
 <main class="mb-4">
-  <div class="main-content container_fluid ">
+  <div class="main-content container_fluid" style="padding-left:60px; padding-right:60px;">
     <h2 class="text-center text-white bg-primary py-2 px-4 rounded shadow-sm mt-5">
       Module Pipeline
     </h2>
@@ -117,18 +126,27 @@
       <input type= "checkbox" class= "form-check-input me-2" id= "show-DCA-upload-pending-rows">
       DCA upload pending
     </label>
+    <label class="form-check-label">
+      <input type="checkbox" class="form-check-input me-2" id="filter-carrier-y" checked>
+      Carrier: Y
+    </label>
+    <label class="form-check-label">
+      <input type="checkbox" class="form-check-input me-2" id="filter-carrier-n" checked>
+      Carrier: N
+    </label>
     </div>
-    <div class="table-responsive mt-4" style="max-height: 900px; overflow-y: auto;">
-
+    <div class="table-responsive" style="max-height: 750px; overflow-y: auto;">
       <table class="table table-bordered table-striped text-center">
         <thead class="table-light">
+          <tr class="stats-row">
+            <th>{{ module_total }}</th>
+            {% for step in workflow_steps %}
+              <th class="{% if step == 'Pull Test' %}col-pull col-compact{% elif step == 'WBEH' %}col-wbeh col-compact{% endif %}">{{ step_stats.get(step, 0) }}</th>
+            {% endfor %}
+            <th class="col-latest"></th>
+          </tr>
           <tr>
-            <th>Module
-              <br>
-              <small style="font-weight: bold; font-size: 1em; color: #000;">
-                {{ module_inused }} / {{ module_total }}
-              </small>
-            </th>
+            <th>Module</th>
             {% for step in workflow_steps %}
               <th class="{% if step == 'Pull Test' %}col-pull col-compact{% elif step == 'WBEH' %}col-wbeh col-compact{% endif %}">
                 {{ workflow_steps_title.get(step, step) }}
@@ -284,6 +302,20 @@
                   {% else %}
                     <td class="{{ cell_classes }}">—</td>
                   {% endif %}
+                {% elif step == "Module Carrier" %}
+                  {% if cell and cell.module_carrier_id %}
+                    <td class="{{ cell_classes }}" data-carrier="Y">
+                      <a href="{{ url_for('material_receiver_category_route', category='module carrier') }}"
+                         class="text-success fw-bold text-decoration-none"
+                         target="_blank">Y</a>
+                    </td>
+                  {% else %}
+                    <td class="{{ cell_classes }}" data-carrier="N">
+                      <a href="{{ url_for('material_receiver_category_route', category='module carrier') }}"
+                         class="text-danger fw-bold text-decoration-none"
+                         target="_blank">N</a>
+                    </td>
+                  {% endif %}
                 {% else %}
                   {% if cell and cell.date %}
                     <td class="{{ cell_classes }}">
@@ -316,6 +348,25 @@
 </main>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
+
+    // Carrier Y/N filter
+    const carrierYCheck = document.getElementById("filter-carrier-y");
+    const carrierNCheck = document.getElementById("filter-carrier-n");
+    function applyCarrierFilter() {
+        const showY = carrierYCheck.checked;
+        const showN = carrierNCheck.checked;
+        document.querySelectorAll("tbody tr").forEach(function(row) {
+            const carrierCell = row.querySelector("td[data-carrier]");
+            if (!carrierCell) { row.style.display = ""; return; }
+            const val = carrierCell.getAttribute("data-carrier");
+            if (val === "Y" && !showY) { row.style.display = "none"; return; }
+            if (val === "N" && !showN) { row.style.display = "none"; return; }
+            row.style.display = "";
+        });
+    }
+    carrierYCheck.addEventListener("change", applyCarrierFilter);
+    carrierNCheck.addEventListener("change", applyCarrierFilter);
+
     const showWith =document.getElementById("show-module-final");
     const showWithout =document.getElementById("show-without-module-final");
     const rows =document.querySelectorAll("tbody tr[data-has-module-final]");

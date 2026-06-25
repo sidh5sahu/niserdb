@@ -20,6 +20,24 @@
       el.classList.toggle('show');
     ">Status</button>
     {% endif %}
+    <div style="margin-left:auto;">
+      {% if tile.bottleneck is not none %}
+      <div class="inv-count-box box-bottleneck">
+        <div class="count-num">{{ tile.bottleneck }}</div>
+        <div class="count-label">possible production</div>
+      </div>
+      {% elif tile.name in ["Kapton Strip", "Bond Wire", "Wire Bonding Wedge Tool", "Glue"] %}
+      <div class="inv-count-box box-na">
+        <div class="count-num">N/A</div>
+        <div class="count-label">possible production</div>
+      </div>
+      {% elif tile.name == "Jig" %}
+      <div class="inv-count-box box-na">
+        <div class="count-num">&#8734;</div>
+        <div class="count-label"> possible production</div>
+      </div>
+      {% endif %}
+    </div>
   </div>
 
   {% if tile.status_breakdown %}
@@ -69,6 +87,14 @@
         var el = document.getElementById('{{ tsid }}');
         el.classList.toggle('show');
       ">Status</button>
+      {% endif %}
+      {% if ty.bottleneck is defined and ty.bottleneck is not none %}
+      <div style="margin-left:auto;">
+        <div class="inv-count-box box-bottleneck">
+          <div class="count-num">{{ ty.bottleneck }}</div>
+          <div class="count-label"> possible production</div>
+        </div>
+      </div>
       {% endif %}
     </div>
     {% if ty.status_breakdown %}
