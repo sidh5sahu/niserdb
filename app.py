@@ -4488,6 +4488,10 @@ def inventory():
     )
 
 
+@app.route("/secret")
+def secret():
+    return render_template("secret.html")
+
 @app.route("/sensor_pipeline")
 @login_required
 def sensor_pipeline():
