@@ -136,7 +136,9 @@
 
 
 <script>
-let ascending = true;
+
+// Set default to false so the initial sort is descending (reverse)
+let ascending = false;
 
 function sortModules() {
     const tbody = document.getElementById("potato-table-body");
@@ -160,9 +162,17 @@ function sortModules() {
 
     rows.forEach(row => tbody.appendChild(row));
 
+    // Update arrow icon based on current state
     document.getElementById("sort-arrow").textContent = ascending ? "↑" : "↓";
+
+    // Toggle for next click
     ascending = !ascending;
 }
+
+// Trigger sortModules when the page finishes loading
+document.addEventListener("DOMContentLoaded", function() {
+    sortModules();
+});
 </script>
 
 {% endblock %}
