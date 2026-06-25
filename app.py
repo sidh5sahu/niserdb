@@ -359,21 +359,6 @@ def load_user(username):
     return db.get_or_404(UserTable, username)
 
 
-# added PotatoTable import function
-def run_potato_import():
-    # time this function
-    with app.app_context():
-        import_potato_data()
-
-
-with app.app_context():
-    db.create_all()
-    try:
-        run_potato_import()
-    except Exception:
-        logger.exception("Failed to run potato import during initialization")
-
-
 @app.context_processor
 def inject_port():
     return {"port": request.environ.get("SERVER_PORT")}
@@ -4524,10 +4509,11 @@ def sensor_pipeline():
         except ValueError:
             return None
 
-    # Damaged Sensors
+    # Damaged / Bad / Not Usable Sensors
     damaged_sql = text(
         """
-        SELECT sensor_id FROM SensorTable WHERE status = 'Damaged' AND valid = 1
+        SELECT sensor_id FROM SensorTable
+        WHERE status IN ('Damaged', 'Bad', 'Not Usable') AND valid = 1
     """
     )
     for rec in db.session.execute(damaged_sql).mappings().all():
@@ -4738,28 +4724,38 @@ def get_port():
     else:
         return default_port
 
+@app.route("/potato_viewer")
+def potato_viewer():
 
-def run_potato_import():
-    with app.app_context():
-        import_potato_data()
+    potatoes = (
+        PotatoTable.query
+        .order_by(
+            PotatoTable.module_name,
+            PotatoTable.working_datetime
+        )
+        .all()
+    )
 
+    return render_template(
+        "potato_viewer.html",
+        potatoes=potatoes
+    )
 
-@app.route("/refresh_potato_table")
+@app.route("/run_potato_import")
 @login_required
-def refresh_potato_table():
+def run_potato_import():
     try:
-        run_potato_import()
+        import_potato_data()
         flash("PotatoTable refreshed successfully.", "success")
     except Exception as e:
         logger.exception("Failed to refresh PotatoTable")
         flash(f"Failed to refresh PotatoTable: {e}", "danger")
-    return redirect(url_for("home"))
+
+    return redirect(request.referrer or url_for("home"))
 
 
 if __name__ == "__main__":
 
     port = get_port()
     print(f"\033[1mRunning the application on port: {port}\033[0m")
-    # app.run(host="0.0.0.0", port=port, debug=True)
-    app.run(host="0.0.0.0", port=8080, debug=True)
-
+    app.run(host="0.0.0.0", port=port, debug=True)
