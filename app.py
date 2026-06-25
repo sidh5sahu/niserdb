@@ -239,7 +239,6 @@ workflow_model_map = {
 }
 
 TABLES = {
-    "PotatoTable": PotatoTable,
     "ModuleFinalTable": ModuleFinalTable,
     "KaptonGluingTable": KaptonGluingTable,
     "SensorHVTailBondingTable": SensorHVTailBondingTable,
@@ -260,6 +259,7 @@ TABLES = {
     "NoiseTestGiphtTable": NoiseTestGiphtTable,
     "ModuleAdditionalCommentTable": ModuleAdditionalCommentTable,
     "BurninTestTable": BurninTestTable,
+    "PotatoTable": PotatoTable,
     "MaterialReceivingCommonTable": MaterialReceivingCommonTable,
     "SensorTable": SensorTable,
     "FEHTable": FEHTable,
