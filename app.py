@@ -4423,6 +4423,7 @@ def inventory():
     for t in tiles:
         t["free"] = t["total"] - t["used"]
         if t.get("table"):
+            t["usable"] = usable_free(t["table"])
             t["status_breakdown"] = status_breakdown(t["table"])
             t["free_status_breakdown"] = status_breakdown(t["table"], free_only=True)
         if t.get("type_rules") and t.get("type_id_column"):
@@ -4472,10 +4473,19 @@ def inventory():
                 if ty["label"] == "5P": ty["bottleneck"] = bn["Ground Balancer 5P"]
                 elif ty["label"] == "6P": ty["bottleneck"] = bn["Ground Balancer 6P"]
 
-    bottleneck_values = [v for v in bn.values() if v is not None]
-    overall_bottleneck = min(bottleneck_values) if bottleneck_values else 0
-
-    return render_template("inventory.html", tiles=tiles, overall_bottleneck=overall_bottleneck)
+    bottleneck_values = {k: v for k, v in bn.items() if v is not None}
+    if bottleneck_values:
+        overall_bottleneck = min(bottleneck_values.values())
+        limiting_part = min(bottleneck_values, key=bottleneck_values.get)
+    else:
+        overall_bottleneck = 0
+        limiting_part = None
+    return render_template(
+        "inventory.html",
+        tiles=tiles,
+        overall_bottleneck=overall_bottleneck,
+        limiting_part=limiting_part,
+    )
 
 
 @app.route("/sensor_pipeline")
