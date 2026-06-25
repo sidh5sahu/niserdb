@@ -2,13 +2,20 @@
 
 {% block content %}
 
-<div class="container">
-    <h2>Potato Viewer</h2>
+<div class="d-flex align-items-center mb-3">
+    <h2 class="mb-0">Potato Viewer</h2>
+
+    <a href="{{ url_for('run_potato_import') }}"
+       class="btn btn-primary btn-sm"
+       style="margin-left: 15px;">
+        Refresh PotatoTable 🥔
+    </a>
+</div>
 
     <table class="table table-striped" id="potato-table">
         <thead>
             <tr>
-                <th>
+                <th style="width: 300px;">
                     <button type="button"
                             class="btn btn-link p-0 text-decoration-none"
                             onclick="sortModules()"
@@ -25,7 +32,11 @@
         <tbody id="potato-table-body">
             {% for module_group in potatoes|groupby('module_name') %}
             <tr>
-                <td>{{ module_group.grouper }}</td>
+                <td class="module-column">
+                  <a href="{{ url_for('module_summary', module_id=module_group.grouper) }}">
+                  {{ module_group.grouper }}
+                  </a>
+                </td>
 
                 <td>
                     {% for potato in module_group.list %}
@@ -47,7 +58,7 @@
                                     {% endif %};
                                 font-weight: bold;
                             ">
-                                {% if potato.run_type[0] != 'inc_' %}
+                                {% if potato.run_type[0] != 'i' %}
                                     <span style="text-decoration: overline;">{{ potato.grade }}</span>
                                 {% else %}
                                     {{ potato.grade }}
@@ -77,7 +88,7 @@
                                     {% endif %};
                                 font-weight: bold;
                             ">
-                                {% if potato.run_type[0] != 'inc_' %}
+                                {% if potato.run_type[0] != 'i' %}
                                     <span style="text-decoration: overline;">{{ potato.grade }}</span>
                                 {% else %}
                                     {{ potato.grade }}
@@ -107,7 +118,7 @@
                                     {% endif %};
                                 font-weight: bold;
                             ">
-                                {% if potato.run_type[0] != 'inc_' %}
+                                {% if potato.run_type[0] != 'i' %}
                                     <span style="text-decoration: overline;">{{ potato.grade }}</span>
                                 {% else %}
                                     {{ potato.grade }}
@@ -120,7 +131,7 @@
             {% endfor %}
         </tbody>
     </table>
-</div>
+
 
 <script>
 let ascending = true;
