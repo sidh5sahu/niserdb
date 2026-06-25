@@ -5,11 +5,11 @@
 <div class="container">
 <div class="d-flex align-items-center mb-3">
     <h2 class="mb-0">Potato Viewer</h2>
-
+git 
     <a href="{{ url_for('run_potato_import') }}"
        class="btn btn-primary btn-sm"
        style="margin-left: 15px;">
-        Refresh PotatoTable
+        Refresh PotatoTable 🥔
     </a>
 </div>
 
@@ -59,7 +59,7 @@
                                     {% endif %};
                                 font-weight: bold;
                             ">
-                                {% if potato.run_type[0] != 'inc_' %}
+                                {% if potato.run_type[0] != 'i' %}
                                     <span style="text-decoration: overline;">{{ potato.grade }}</span>
                                 {% else %}
                                     {{ potato.grade }}
@@ -89,7 +89,7 @@
                                     {% endif %};
                                 font-weight: bold;
                             ">
-                                {% if potato.run_type[0] != 'inc_' %}
+                                {% if potato.run_type[0] != 'i' %}
                                     <span style="text-decoration: overline;">{{ potato.grade }}</span>
                                 {% else %}
                                     {{ potato.grade }}
@@ -119,7 +119,7 @@
                                     {% endif %};
                                 font-weight: bold;
                             ">
-                                {% if potato.run_type[0] != 'inc_' %}
+                                {% if potato.run_type[0] != 'i' %}
                                     <span style="text-decoration: overline;">{{ potato.grade }}</span>
                                 {% else %}
                                     {{ potato.grade }}
@@ -132,7 +132,7 @@
             {% endfor %}
         </tbody>
     </table>
-</div>
+
 
 <script>
 let ascending = true;

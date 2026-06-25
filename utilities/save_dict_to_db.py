@@ -1630,7 +1630,7 @@ def extract_data_from_file(filename):
 def file_from_which_test(filename):
 
     parsed = extract_data_from_file(filename)
-    parsed["comment"]= str(f"imported at {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')}")
+    parsed["comment"]= None #str(f"imported at {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')}")
     j = PARSED_LOOKUP.get((parsed["module_name"], parsed["working_datetime"]))
 
     if j is None:
@@ -1655,7 +1655,9 @@ def file_from_which_test(filename):
 
 
 def already_exists(parsed_data):
-    return (PotatoTable.query.filter_by(**parsed_data).first() is not None)
+    data = parsed_data.copy()
+    data.pop("comment", None)
+    return (PotatoTable.query.filter_by(**data).first() is not None)
 
 def save_potato_data(parsed_data):
     potato_record= PotatoTable(**parsed_data)
