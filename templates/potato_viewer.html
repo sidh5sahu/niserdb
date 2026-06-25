@@ -1,15 +1,16 @@
 {% extends "postlogin_base.html" %}
 
 {% block content %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
 <div class="container">
 <div class="d-flex align-items-center mb-3">
     <h2 class="mb-0">Potato Viewer</h2>
-git 
+
     <a href="{{ url_for('run_potato_import') }}"
        class="btn btn-primary btn-sm"
        style="margin-left: 15px;">
-        Refresh PotatoTable 🥔
+       <i class="fa fa-rotate-right"></i>
     </a>
 </div>
 
