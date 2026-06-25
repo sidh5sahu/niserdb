@@ -26,15 +26,15 @@
         <span class="elog-user">{{ log.username }}</span>
         <span class="elog-action">{{ log.action }}</span>
         <span class="elog-in">in</span>
-        <a href="{{ log.viewer_url }}" class="elog-link">{{ log.table_name }}, {{ log.table_rows }}, {{ log.module_name }}</a>
+        <a href="{{ log.viewer_url }}" class="elog-link">{{ log.table_name }}, {{ log.table_rows }}, {{ log.module_name }}</a><a href="{{ log.viewer_url }}" class="elog-files-link">
+          📎 {{ log.files_count }} file{% if log.files_count != 1 %}s{% endif %} attached
+        </a>
       </div>
       {% if log.comment %}
         <div class="elog-comment">{{ log.comment }}</div>
       {% endif %}
       {% if log.files_count and log.files_count > 0 %}
-        <a href="{{ log.viewer_url }}" class="elog-files-link">
-          📎 {{ log.files_count }} file{% if log.files_count != 1 %}s{% endif %} attached
-        </a>
+
       {% endif %}
     </div>
     {% endfor %}
