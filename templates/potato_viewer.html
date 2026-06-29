@@ -90,6 +90,7 @@
                                         {{ potato.grade }}
                                     {% endif %}
                                 </span>
+
                             {% endif %}
                         {% endfor %}
                     </td>
@@ -125,45 +126,72 @@
                                     {% else %}
                                         {{ potato.grade }}
                                     {% endif %}
+
+
                                 </span>
                             {% endif %}
                         {% endfor %}
                     </td>
 
                     <td>
+                        {% set ns = namespace(open_box=False) %}
+
                         {% for potato in version_group.list|sort(attribute='working_datetime') %}
-                            {% if 'mod_burnin' in potato.run_type %}
-                                <span style="
-                                    color:
-                                        {% if potato.temperature > 15 %}
-                                            red
-                                        {% elif potato.temperature < -25 %}
-                                            blue
-                                        {% else %}
-                                            black
-                                        {% endif %};
-                                    font-size:
-                                        {% if potato.test_type == '2SfullTest' %}
-                                            140%;
-                                        {% else %}
-                                            100%;
-                                        {% endif %};
-                                    font-weight: bold;
-                                    background-color:
-                                      {% if potato.dca_upload_flag == True %}
-                                         #90EE90
-                                      {% else %}
-                                        #87CEEB
-                                      {%endif%}
-                                ">
-                                    {% if potato.run_type.strip().startswith('i')%}
-                                        <span style="text-decoration: overline;">{{ potato.grade }}</span>
-                                    {% else %}
-                                        {{ potato.grade }}
-                                    {% endif %}
-                                </span>
+                        {% if 'mod_burnin' in potato.run_type %}
+
+                        {% if not ns.open_box %}
+                        <span style="
+                          display: inline-block;
+                          border: 2px solid black;
+                          padding: 2px 6px;
+                          margin: 2px;
+                          white-space: nowrap;
+                          vertical-align: middle;
+                        ">
+                        {% set ns.open_box = True %}
+                        {% endif %}
+
+                        <span style="
+                            color:
+                                {% if potato.temperature > 15 %}
+                                    red
+                                {% elif potato.temperature < -25 %}
+                                    blue
+                                {% else %}
+                                    black
+                                {% endif %};
+                            font-size:
+                                {% if potato.test_type == '2SfullTest' %}
+                                    140%;
+                                {% else %}
+                                    100%;
+                                {% endif %};
+                            font-weight: bold;
+                            background-color:
+                                {% if potato.dca_upload_flag == True %}
+                                    #90EE90
+                                {% else %}
+                                    #87CEEB
+                                {% endif %};
+                            display: inline-block;
+                        ">
+                            {% if potato.run_type.strip().startswith('i') %}
+                                <span style="text-decoration: overline;">{{ potato.grade }}</span>
+                            {% else %}
+                                {{ potato.grade }}
                             {% endif %}
+                        </span>
+
+                        {% if potato.test_type == '2SfullTest' %}
+                            </span>
+                            {% set ns.open_box = False %}
+                        {% endif %}
+                        {% endif %}
                         {% endfor %}
+
+                        {% if ns.open_box %}
+                            </span>
+                        {% endif %}
                     </td>
 
                 </tr>
