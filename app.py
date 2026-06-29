@@ -4737,7 +4737,12 @@ def potato_viewer():
         .order_by(
             PotatoTable.module_name,
             PotatoTable.working_datetime).all())
-    return render_template("potato_viewer.html",potatoes=potatoes)
+    matches= []
+    for potato in potatoes:
+        if potato.workflow_table == "BurninTestTable":
+            matches.append(potato)
+
+    return render_template("potato_viewer.html",potatoes=potatoes, matches= matches)
 
 @app.route("/run_potato_import")
 @login_required

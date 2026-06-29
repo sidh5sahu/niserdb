@@ -45,7 +45,8 @@
 
         <tbody id="potato-table-body">
             {% for module_group in potatoes|groupby('module_name') %}
-                {% for version_group in module_group.list|sort(attribute='working_datetime')|groupby('grader_version') %}
+            {% for match in matches| groupby('module_name') %}
+                {% for version_group in module_group.list|sort(attribute='working_datetime')|groupby('grader_version') | reverse%}
                 <tr data-module="{{ module_group.grouper }}">
 
                     {% if loop.first %}
@@ -137,8 +138,8 @@
                         {% set ns = namespace(open_box=False) %}
 
                         {% for potato in version_group.list|sort(attribute='working_datetime') %}
-                        {% if 'mod_burnin' in potato.run_type %}
-
+                        <!-- {% if 'mod_burnin' in potato.run_type %} -->
+                        {% if 'i' in match.workflow_row %}
                         {% if not ns.open_box %}
                         <span style="
                           display: inline-block;
@@ -187,6 +188,7 @@
                             {% set ns.open_box = False %}
                         {% endif %}
                         {% endif %}
+                        {% endif %}
                         {% endfor %}
 
                         {% if ns.open_box %}
@@ -197,6 +199,8 @@
                 </tr>
                 {% endfor %}
             {% endfor %}
+            {% endfor %}
+
         </tbody>
     </table>
 </div>
