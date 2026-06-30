@@ -45,8 +45,8 @@
 
         <tbody id="potato-table-body">
             {% for module_group in potatoes|groupby('module_name') %}
-                {% for version_group in module_group.list|sort(attribute='working_datetime')|groupby('grader_version') |reverse%}
-
+            {% for match in matches| groupby('module_name') %}
+                {% for version_group in module_group.list|sort(attribute='working_datetime')|groupby('grader_version') | reverse%}
                 <tr data-module="{{ module_group.grouper }}">
 
                     {% if loop.first %}
@@ -190,6 +190,8 @@
                 </tr>
                 {% endfor %}
             {% endfor %}
+            {% endfor %}
+
         </tbody>
     </table>
 </div>
