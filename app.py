@@ -239,7 +239,6 @@ workflow_model_map = {
 }
 
 TABLES = {
-    "PotatoTable": PotatoTable,
     "ModuleFinalTable": ModuleFinalTable,
     "KaptonGluingTable": KaptonGluingTable,
     "SensorHVTailBondingTable": SensorHVTailBondingTable,
@@ -260,6 +259,7 @@ TABLES = {
     "NoiseTestGiphtTable": NoiseTestGiphtTable,
     "ModuleAdditionalCommentTable": ModuleAdditionalCommentTable,
     "BurninTestTable": BurninTestTable,
+    "PotatoTable": PotatoTable,
     "MaterialReceivingCommonTable": MaterialReceivingCommonTable,
     "SensorTable": SensorTable,
     "FEHTable": FEHTable,
@@ -4159,6 +4159,7 @@ def module_pipeline():
         elif not module_steps.get("Hybrid Gluing"):
             # No hybrid gluing yet — infer CP number from module name as fallback
             import re as _re
+
             _match = _re.search(r"_18_(\d+)_", module_name)
             if _match:
                 _cp = _match.group(1)
@@ -4208,9 +4209,7 @@ def module_pipeline():
     module_total = len(sorted_data)
     step_stats = {}
     for step in workflow_steps:
-        step_stats[step] = sum(
-            1 for steps in sorted_data.values() if steps.get(step)
-        )
+        step_stats[step] = sum(1 for steps in sorted_data.values() if steps.get(step))
     return render_template(
         "module_pipeline.html",
         workflow_steps=workflow_steps,
@@ -4259,6 +4258,15 @@ def inventory():
                 """
             results.append({"label": status_value, "count": count(sql)})
         return results
+
+    def usable_free(table_name, extra_where=""):
+        sql = f"""
+            SELECT COUNT(*) FROM {table_name}
+            WHERE valid=1 AND used=0
+            AND (status NOT IN ('Bad', 'Damaged', 'Not Usable') OR status IS NULL OR status = '')
+            {extra_where}
+        """
+        return count(sql)
 
     def type_breakdown(table_name, id_column, rules):
         # rules: list of (label, sql_like_pattern) tuples checked via LIKE
@@ -4421,7 +4429,62 @@ def inventory():
                 t["table"], t["type_id_column"], t["type_rules"]
             )
 
-    return render_template("inventory.html", tiles=tiles)
+    uf_sensor = usable_free("SensorTable")
+    uf_seh = usable_free("SEHTable")
+    uf_vtrx = usable_free("VTRxTable")
+    uf_feh_left = usable_free("FEHTable", extra_where="AND feh_id LIKE '%L-%'")
+    uf_feh_right = usable_free("FEHTable", extra_where="AND feh_id LIKE '%R-%'")
+    uf_mc = usable_free("ModuleCarrierTable")
+    uf_gb_5p = usable_free(
+        "GroundBalancerTable", extra_where="AND ground_balancer_id LIKE '5P%'"
+    )
+    uf_gb_6p = usable_free(
+        "GroundBalancerTable", extra_where="AND ground_balancer_id LIKE '6P%'"
+    )
+    uf_main_bridge = usable_free("MainBridgeTable")
+    uf_stump = usable_free("StumpBridgeTable")
+
+    bn = {
+        "Sensor": uf_sensor // 2,
+        "SEH": uf_seh,
+        "VTRX": uf_vtrx,
+        "FEH Left": uf_feh_left,
+        "FEH Right": uf_feh_right,
+        "FEH": min(uf_feh_left, uf_feh_right),
+        "Module Carrier": uf_mc,
+        "Ground Balancer 5P": uf_gb_5p,
+        "Ground Balancer 6P": uf_gb_6p,
+        "Ground Balancer": uf_gb_5p + uf_gb_6p,
+        "Main Bridge": uf_main_bridge,
+        "Stump Bridge": uf_stump * 8,
+        "Kapton Strip": None,
+        "Bond Wire": None,
+        "Wire Bonding Wedge Tool": None,
+        "Jig": None,
+        "Glue": None,
+    }
+
+    for t in tiles:
+        t["bottleneck"] = bn.get(t["name"])
+        if t["name"] == "FEH" and t.get("type_breakdown"):
+            for ty in t["type_breakdown"]:
+                if ty["label"] == "Left":
+                    ty["bottleneck"] = bn["FEH Left"]
+                elif ty["label"] == "Right":
+                    ty["bottleneck"] = bn["FEH Right"]
+        if t["name"] == "Ground Balancer" and t.get("type_breakdown"):
+            for ty in t["type_breakdown"]:
+                if ty["label"] == "5P":
+                    ty["bottleneck"] = bn["Ground Balancer 5P"]
+                elif ty["label"] == "6P":
+                    ty["bottleneck"] = bn["Ground Balancer 6P"]
+
+    bottleneck_values = [v for v in bn.values() if v is not None]
+    overall_bottleneck = min(bottleneck_values) if bottleneck_values else 0
+
+    return render_template(
+        "inventory.html", tiles=tiles, overall_bottleneck=overall_bottleneck
+    )
 
 
 @app.route("/sensor_pipeline")
@@ -4590,14 +4653,10 @@ def sensor_pipeline():
             steps = {k: v for k, v in steps.items() if k != "_kapton_raw"}
         sorted_data[sensor_name] = steps
     # Stats row: count of entries currently recorded for each workflow step
-    sensor_total = len(fetch_array(
-            SensorTable, "sensor_id", filters={"valid": True}
-        ))
+    sensor_total = len(fetch_array(SensorTable, "sensor_id", filters={"valid": True}))
     step_stats = {}
     for step in workflow_steps:
-        step_stats[step] = sum(
-            1 for steps in sorted_data.values() if steps.get(step)
-        )
+        step_stats[step] = sum(1 for steps in sorted_data.values() if steps.get(step))
     return render_template(
         "sensor_pipeline.html",
         workflow_steps=workflow_steps,
@@ -4669,6 +4728,34 @@ def get_port():
         return json_data[username]
     else:
         return default_port
+
+
+@app.route("/potato_viewer")
+def potato_viewer():
+    potatoes = (
+        PotatoTable.query
+        .order_by(PotatoTable.module_name, PotatoTable.working_datetime)
+        .all()
+    )
+
+    burnin_groups = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+
+    for p in potatoes:
+        if p.workflow_table == "BurninTestTable":
+            burnin_groups[p.module_name][p.grader_version][p.workflow_row].append(p)
+
+    for module_name in burnin_groups:
+        for grader_version in burnin_groups[module_name]:
+            for workflow_row in burnin_groups[module_name][grader_version]:
+                burnin_groups[module_name][grader_version][workflow_row].sort(
+                    key=lambda p: p.working_datetime
+            )
+    return render_template(
+        "potato_viewer.html",
+        potatoes=potatoes,
+        burnin_groups=burnin_groups,
+    )
+
 @app.route("/run_potato_import")
 @login_required
 def run_potato_import():
@@ -4683,6 +4770,7 @@ def run_potato_import():
 
 
 if __name__ == "__main__":
+
     port = get_port()
     print(f"\033[1mRunning the application on port: {port}\033[0m")
     app.run(host="0.0.0.0", port=port, debug=True)

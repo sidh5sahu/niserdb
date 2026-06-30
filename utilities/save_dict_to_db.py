@@ -1508,7 +1508,7 @@ def extract_data_from_file_name(filename: str):
         "run_type": None,
         "analysis_version": parts[10],
         "valid": True,
-        "status": "Imported",
+        "status": "",
         "comment": None,
         "problem_type": None,
         "dca_upload_flag": False,
@@ -1630,6 +1630,7 @@ def extract_data_from_file(filename):
 def file_from_which_test(filename):
 
     parsed = extract_data_from_file(filename)
+    parsed["comment"]= None #str(f"imported at {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')}")
     j = PARSED_LOOKUP.get((parsed["module_name"], parsed["working_datetime"]))
 
     if j is None:
@@ -1654,7 +1655,9 @@ def file_from_which_test(filename):
 
 
 def already_exists(parsed_data):
-    return (PotatoTable.query.filter_by(**parsed_data).first() is not None)
+    data = parsed_data.copy()
+    data.pop("comment", None)
+    return (PotatoTable.query.filter_by(**data).first() is not None)
 
 def save_potato_data(parsed_data):
     potato_record= PotatoTable(**parsed_data)
@@ -1680,7 +1683,7 @@ def import_potato_data():
     for data_dir in DATA_DIRS:
         folder = Path(data_dir)
         files = list(folder.glob("*.xml"))
-        print(f"\n{data_dir}: found {len(files)} XML files")
+        print(f"{data_dir}: found {len(files)} XML files")
 
         total_files += len(files)
 
@@ -1699,8 +1702,8 @@ def import_potato_data():
 
             except Exception as e:
                 failed += 1
-                print(f"\nERROR processing: {file}")
-                print(f"Reason: {e}\n")
+                print(f"ERROR processing: {file}")
+                print(f"Reason: {e}")
                 potato_import_summary["failed_files"].append(str(file))
                 continue
 
@@ -1710,13 +1713,17 @@ def import_potato_data():
 
     potato_import_summary["no_of_total_files"] = len(potato_import_summary["existing_files"])+len(potato_import_summary["new_files"])+len(potato_import_summary["failed_files"])
 
+    end_time = time.time()
+    potato_import_summary["time_taken"] = end_time - start_time
 
-    print("\n========== IMPORT SUMMARY ==========")
+    print("========== IMPORT SUMMARY ==========")
     print(f"Total XML files found : {total_files}")
     print(f"Inserted             : {inserted}")
     print(f"Already existing     : {existing}")
     print(f"Failed               : {failed}")
+    print(f"Time taken           : {potato_import_summary['time_taken']:.1f} s")
     print("====================================")
-    end_time = time.time()
-    potato_import_summary["time_taken"] = end_time - start_time
     return potato_import_summary
+
+def get_potato_data():
+    return PotatoTable.query.all()
