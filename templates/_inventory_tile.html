@@ -1,5 +1,23 @@
 <div class="inv-tile">
-  <h5>{{ tile.name }}</h5>
+  <div class="inv-tile-header">
+    <h5>{{ tile.name }}</h5>
+    {% if tile.bottleneck is not none %}
+    <div class="inv-count-box box-bottleneck">
+      <div class="count-num">{{ tile.bottleneck }}</div>
+      <div class="count-label">possible production</div>
+    </div>
+    {% elif tile.name in ["Kapton Strip", "Bond Wire", "Wire Bonding Wedge Tool", "Glue"] %}
+    <div class="inv-count-box box-na">
+      <div class="count-num">N/A</div>
+      <div class="count-label">possible production</div>
+    </div>
+    {% elif tile.name == "Jig" %}
+    <div class="inv-count-box box-na">
+      <div class="count-num">&#8734;</div>
+      <div class="count-label">possible production</div>
+    </div>
+    {% endif %}
+  </div>
   <div class="inv-row">
     <div class="inv-count-box box-total">
       <div class="count-num">{{ tile.total }}</div>
@@ -13,6 +31,12 @@
       <div class="count-num">{{ tile.free }}</div>
       <div class="count-label">Free</div>
     </div>
+    {% if tile.usable is defined %}
+    <div class="inv-count-box box-usable">
+      <div class="count-num">{{ tile.usable }}</div>
+      <div class="count-label">Usable</div>
+    </div>
+    {% endif %}
     {% if tile.status_breakdown %}
     {% set sid = "status-" ~ tile.name|replace(" ", "-") %}
     <button type="button" class="inv-toggle-btn" onclick="
@@ -20,24 +44,6 @@
       el.classList.toggle('show');
     ">Status</button>
     {% endif %}
-    <div style="margin-left:auto;">
-      {% if tile.bottleneck is not none %}
-      <div class="inv-count-box box-bottleneck">
-        <div class="count-num">{{ tile.bottleneck }}</div>
-        <div class="count-label">possible production</div>
-      </div>
-      {% elif tile.name in ["Kapton Strip", "Bond Wire", "Wire Bonding Wedge Tool", "Glue"] %}
-      <div class="inv-count-box box-na">
-        <div class="count-num">N/A</div>
-        <div class="count-label">possible production</div>
-      </div>
-      {% elif tile.name == "Jig" %}
-      <div class="inv-count-box box-na">
-        <div class="count-num">&#8734;</div>
-        <div class="count-label"> possible production</div>
-      </div>
-      {% endif %}
-    </div>
   </div>
 
   {% if tile.status_breakdown %}
@@ -67,7 +73,15 @@
   {% if tile.type_breakdown %}
   {% for ty in tile.type_breakdown %}
   <div class="inv-type-section">
-    <div class="inv-type-name">{{ ty.label }}</div>
+    <div class="inv-tile-header">
+      <div class="inv-type-name">{{ ty.label }}</div>
+      {% if ty.bottleneck is defined and ty.bottleneck is not none %}
+      <div class="inv-count-box box-bottleneck">
+        <div class="count-num">{{ ty.bottleneck }}</div>
+        <div class="count-label">possible production</div>
+      </div>
+      {% endif %}
+    </div>
     <div class="inv-row">
       <div class="inv-count-box box-total">
         <div class="count-num">{{ ty.total }}</div>
@@ -81,20 +95,18 @@
         <div class="count-num">{{ ty.free }}</div>
         <div class="count-label">Free</div>
       </div>
+      {% if ty.usable is defined %}
+      <div class="inv-count-box box-usable">
+        <div class="count-num">{{ ty.usable }}</div>
+        <div class="count-label">Usable</div>
+      </div>
+      {% endif %}
       {% if ty.status_breakdown %}
       {% set tsid = "type-status-" ~ tile.name|replace(" ", "-") ~ "-" ~ ty.label|replace(" ", "-") %}
       <button type="button" class="inv-toggle-btn" onclick="
         var el = document.getElementById('{{ tsid }}');
         el.classList.toggle('show');
       ">Status</button>
-      {% endif %}
-      {% if ty.bottleneck is defined and ty.bottleneck is not none %}
-      <div style="margin-left:auto;">
-        <div class="inv-count-box box-bottleneck">
-          <div class="count-num">{{ ty.bottleneck }}</div>
-          <div class="count-label"> possible production</div>
-        </div>
-      </div>
       {% endif %}
     </div>
     {% if ty.status_breakdown %}
