@@ -45,7 +45,8 @@
 
         <tbody id="potato-table-body">
             {% for module_group in potatoes|groupby('module_name') %}
-                {% for version_group in module_group.list|sort(attribute='working_datetime')|groupby('grader_version') %}
+                {% for version_group in module_group.list|sort(attribute='working_datetime')|groupby('grader_version') |reverse%}
+
                 <tr data-module="{{ module_group.grouper }}">
 
                     {% if loop.first %}
@@ -132,68 +133,60 @@
                             {% endif %}
                         {% endfor %}
                     </td>
-
                     <td>
-                        {% set ns = namespace(open_box=False) %}
+                        {% set burnins = burnin_groups
+                            .get(module_group.grouper, {})
+                            .get(version_group.grouper, {}) %}
 
-                        {% for potato in version_group.list|sort(attribute='working_datetime') %}
-                        {% if 'mod_burnin' in potato.run_type %}
+                        {% for workflow_row, rows in burnins.items() %}
+                            <span style="
+                                display: inline-block;
+                                border: 2px solid black;
+                                padding: 2px 6px;
+                                margin: 2px;
+                                margin-bottom: 4px;
+                                white-space: nowrap;
+                                vertical-align: middle;
+                            ">
 
-                        {% if not ns.open_box %}
-                        <span style="
-                          display: inline-block;
-                          border: 2px solid black;
-                          padding: 2px 6px;
-                          margin: 2px;
-                          white-space: nowrap;
-                          vertical-align: middle;
-                        ">
-                        {% set ns.open_box = True %}
-                        {% endif %}
-
-                        <span style="
-                            color:
-                                {% if potato.temperature > 15 %}
-                                    red
-                                {% elif potato.temperature < -25 %}
-                                    blue
-                                {% else %}
-                                    black
-                                {% endif %};
-                            font-size:
-                                {% if potato.test_type == '2SfullTest' %}
-                                    140%;
-                                {% else %}
-                                    100%;
-                                {% endif %};
-                            font-weight: bold;
-                            background-color:
-                                {% if potato.dca_upload_flag == True %}
-                                    #90EE90
-                                {% else %}
-                                    #87CEEB
-                                {% endif %};
-                            display: inline-block;
-                        ">
-                            {% if potato.run_type.strip().startswith('i') %}
-                                <span style="text-decoration: overline;">{{ potato.grade }}</span>
-                            {% else %}
-                                {{ potato.grade }}
-                            {% endif %}
-                        </span>
-
-                        {% if potato.test_type == '2SfullTest' %}
+                                {% for potato in rows %}
+                                    <span style="
+                                        color:
+                                            {% if potato.temperature > 15 %}
+                                                red
+                                            {% elif potato.temperature < -25 %}
+                                                blue
+                                            {% else %}
+                                                black
+                                            {% endif %};
+                                        font-size:
+                                            {% if potato.test_type == '2SfullTest' %}
+                                                140%;
+                                            {% else %}
+                                                100%;
+                                            {% endif %};
+                                        font-weight: bold;
+                                        background-color:
+                                            {% if potato.dca_upload_flag %}
+                                                #90EE90
+                                            {% else %}
+                                                #87CEEB
+                                            {% endif %};
+                                        display: inline-block;
+                                    ">
+                                        {% if potato.run_type.strip().startswith('i') %}
+                                            <span style="text-decoration: overline;">
+                                                {{ potato.grade }}
+                                            </span>
+                                        {% else %}
+                                            {{ potato.grade }}
+                                        {% endif %}
+                                    </span>
+                                {% endfor %}
                             </span>
-                            {% set ns.open_box = False %}
-                        {% endif %}
-                        {% endif %}
+                            <br>
                         {% endfor %}
-
-                        {% if ns.open_box %}
-                            </span>
-                        {% endif %}
                     </td>
-
                 </tr>
                 {% endfor %}
             {% endfor %}
