@@ -4732,12 +4732,29 @@ def get_port():
 
 @app.route("/potato_viewer")
 def potato_viewer():
-    potatoes = PotatoTable.query.order_by(
-        PotatoTable.module_name, PotatoTable.working_datetime
-    ).all()
+    potatoes = (
+        PotatoTable.query
+        .order_by(PotatoTable.module_name, PotatoTable.working_datetime)
+        .all()
+    )
 
-    return render_template("potato_viewer.html", potatoes=potatoes)
+    burnin_groups = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
 
+    for p in potatoes:
+        if p.workflow_table == "BurninTestTable":
+            burnin_groups[p.module_name][p.grader_version][p.workflow_row].append(p)
+
+    for module_name in burnin_groups:
+        for grader_version in burnin_groups[module_name]:
+            for workflow_row in burnin_groups[module_name][grader_version]:
+                burnin_groups[module_name][grader_version][workflow_row].sort(
+                    key=lambda p: p.working_datetime
+            )
+    return render_template(
+        "potato_viewer.html",
+        potatoes=potatoes,
+        burnin_groups=burnin_groups,
+    )
 
 @app.route("/run_potato_import")
 @login_required
