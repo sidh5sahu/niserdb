@@ -1929,7 +1929,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       kg.files AS comment_files "
             "FROM KaptonGluingTable kg "
             "LEFT JOIN DateTimeTable d ON kg.date_time_id = d.id "
             "LEFT JOIN UserTable u ON kg.user_id = u.id "
@@ -1956,7 +1957,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       shb.files AS comment_files "
             "FROM SensorHVTailBondingTable shb "
             "LEFT JOIN DateTimeTable d ON shb.date_time_id = d.id "
             "LEFT JOIN UserTable u ON shb.user_id = u.id "
@@ -1983,7 +1985,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       she.files AS comment_files "
             "FROM SensorHVTailEncapsulationTable she "
             "LEFT JOIN DateTimeTable d ON she.date_time_id = d.id "
             "LEFT JOIN UserTable u ON she.user_id = u.id "
@@ -2010,7 +2013,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       hv.files AS comment_files "
             "FROM HVTable hv "
             "LEFT JOIN DateTimeTable d ON hv.date_time_id = d.id "
             "LEFT JOIN UserTable u ON hv.user_id = u.id "
@@ -2037,7 +2041,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       iv.files AS comment_files "
             "FROM IVTable iv "
             "LEFT JOIN DateTimeTable d ON iv.date_time_id = d.id "
             "LEFT JOIN UserTable u ON iv.user_id = u.id "
@@ -2064,7 +2069,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       sg.files AS comment_files "
             "FROM SensorGluingTable sg "
             "LEFT JOIN DateTimeTable d ON sg.date_time_id = d.id "
             "LEFT JOIN UserTable u ON sg.user_id = u.id "
@@ -2089,7 +2095,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       nm.files AS comment_files "
             "FROM NeedleMetrologyTable nm "
             "JOIN SensorGluingTable sg ON nm.sensor_gluing_id = sg.id "
             "LEFT JOIN DateTimeTable d ON nm.date_time_id = d.id "
@@ -2114,7 +2121,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       sk.files AS comment_files "
             "FROM SkeletonTable sk "
             "JOIN HybridGluingTable hg ON hg.skeleton_id = sk.id "
             "LEFT JOIN DateTimeTable d ON sk.date_time_id = d.id "
@@ -2139,7 +2147,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       st.files AS comment_files "
             "FROM SkeletonTestTable st "
             "JOIN HybridGluingTable hg ON st.skeleton_id = hg.skeleton_id "
             "LEFT JOIN DateTimeTable d ON st.date_time_id = d.id "
@@ -2164,7 +2173,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       hg.files AS comment_files "
             "FROM HybridGluingTable hg "
             "LEFT JOIN DateTimeTable d ON hg.date_time_id = d.id "
             "LEFT JOIN UserTable u ON hg.user_id = u.id "
@@ -2187,7 +2197,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       pt.quadrant AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       pt.files AS comment_files "
             "FROM PullTestTable pt "
             "JOIN HybridGluingTable hg ON pt.hybrid_gluing_id = hg.id "
             "LEFT JOIN DateTimeTable d ON pt.date_time_id = d.id "
@@ -2212,7 +2223,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       wb.files AS comment_files "
             "FROM WireBondingTable wb "
             "JOIN HybridGluingTable hg ON wb.hybrid_gluing_id = hg.id "
             "LEFT JOIN DateTimeTable d ON wb.date_time_id = d.id "
@@ -2237,7 +2249,8 @@ MODULE_COMMENT_QUERIES = [
             "       me.encapsulation_side AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       me.files AS comment_files "
             "FROM ModuleEncapsulationTable me "
             "JOIN HybridGluingTable hg ON me.hybrid_gluing_id = hg.id "
             "LEFT JOIN DateTimeTable d ON me.date_time_id = d.id "
@@ -2289,7 +2302,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       nt.files AS comment_files "
             "FROM NoiseTestGiphtTable nt "
             "JOIN HybridGluingTable hg ON nt.hybrid_gluing_id = hg.id "
             "LEFT JOIN DateTimeTable d ON nt.date_time_id = d.id "
@@ -2315,7 +2329,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       CASE WHEN mac.files IS NOT NULL AND TRIM(mac.files) <> '' THEN 'Files: ' || mac.files ELSE NULL END AS extra_info "
+            "       CASE WHEN mac.files IS NOT NULL AND TRIM(mac.files) <> '' THEN 'Files: ' || mac.files ELSE NULL END AS extra_info, "
+            "       mac.files AS comment_files "
             "FROM ModuleAdditionalCommentTable mac "
             "JOIN SensorGluingTable sg ON mac.sensor_gluing_id = sg.id "
             "LEFT JOIN DateTimeTable d ON mac.date_time_id = d.id "
@@ -2367,6 +2382,25 @@ def _parse_datetime_safe(value: str):
     return None
 
 
+COMMENT_FILES_BASE_URL_MAP = {
+    "Kapton Gluing": "kapton_gluing",
+    "Sensor HV Tail Bonding": "sensor_hv_tail_bonding",
+    "Sensor HV Tail Encapsulation": "sensor_hv_tail_encapsulation",
+    "Sensor-Kapton HV Isolation Test": "sensor_hv_isolation",
+    "Sensor IV Test": "sensor_iv",
+    "Sensor Gluing": "sensor_gluing",
+    "Needle Metrology": "needle_metrology",
+    "Skeleton Preparation": "skeleton",
+    "Skeleton Test": "skeleton_test",
+    "Hybrid Gluing": "hybrid_gluing",
+    "Pull Test": "pull_test",
+    "Wire Bonding": "wire_bonding",
+    "Module Encapsulation": "module_encapsulation",
+    "Noise Test GIPHT": "noise_test",
+    "Module Additional Comment": "module_additional_comment",
+}
+
+
 def get_module_comments(module_id=None):
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -2407,6 +2441,14 @@ def get_module_comments(module_id=None):
 
                 if key in seen_entries:
                     continue
+                files_folder = COMMENT_FILES_BASE_URL_MAP.get(query_info["process"])
+                comment_files_raw = row_dict.get("comment_files")
+                if files_folder and comment_files_raw:
+                    entry_files = process_uploaded_files(
+                        comment_files_raw, base_url=f"/download_{files_folder}_file"
+                    )
+                else:
+                    entry_files = []
                 seen_entries.add(key)
 
                 entry = {
@@ -2418,6 +2460,7 @@ def get_module_comments(module_id=None):
                     "sensor_name": row_dict.get("sensor_name") or "",
                     "top_sensor": row_dict.get("top_sensor") or "",
                     "bottom_sensor": row_dict.get("bottom_sensor") or "",
+                    "files": entry_files,
                     "side": row_dict.get("side") or "",
                     "quadrant": row_dict.get("quadrant") or "",
                     "status": row_dict.get("status") or "",

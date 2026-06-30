@@ -1395,20 +1395,61 @@ def workflow_viewer():
         elif sort_by == "insertion":
             elog_data = sort_by_insertion_datetime(elog_data, order)
 
-        return _render_paginated(
-            "viewer_template/elog_viewer.html",
-            "elog_entries",
-            elog_data,
+        # Paginate first, then enrich only the current page with comment/files
+        items, pagination = _paginate_list(list(elog_data), page, per_page)
+
+        for entry in items:
+            table_name = entry.get("table_name")
+            row_id = entry.get("table_rows")
+            entry["comment"] = ""
+            entry["files_count"] = 0
+            model_class = workflow_model_map.get(
+                model_to_workflow_name.get(table_name)
+            )
+            if model_class is None or not row_id:
+                continue
+            try:
+                row_id_int = int(row_id)
+            except (ValueError, TypeError):
+                continue
+            try:
+                row_obj = db.session.get(model_class, row_id_int)
+            except Exception:
+                row_obj = None
+            if row_obj is None:
+                continue
+            comment_val = getattr(row_obj, "comment", None)
+            if comment_val:
+                entry["comment"] = comment_val
+            files_val = getattr(row_obj, "files", None)
+            if files_val:
+                entry["files_count"] = len(
+                    [f for f in files_val.split(",") if f.strip()]
+                )
+
+        base_params = request.args.to_dict(flat=True)
+        base_params.pop("page", None)
+        base_params.pop("per_page", None)
+
+        def _build_url(target_page):
+            return url_for(request.endpoint, **base_params, page=target_page)
+
+        pagination.update(
             {
-                "workflow_name": workflow_name,
-                "sort_enabled": True,
-                "custom_sort_fields": [
-                    "username",
-                    "record_insertion_datetime",
-                ],
-            },
-            page,
-            per_page,
+                "first_url": _build_url(pagination["first_page"]),
+                "prev_url": _build_url(pagination["prev_page"]),
+                "next_url": _build_url(pagination["next_page"]),
+                "last_url": _build_url(pagination["last_page"]),
+            }
+        )
+
+        return render_template(
+            "viewer_template/elog_viewer.html",
+            elog_entries=items,
+            pagination=pagination,
+            workflow_name=workflow_name,
+            sort_enabled=True,
+            custom_sort_fields=["username", "record_insertion_datetime"],
         )
 
     return render_template(
