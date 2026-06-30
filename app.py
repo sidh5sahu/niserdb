@@ -4734,7 +4734,6 @@ def get_port():
 def potato_viewer():
     potatoes = (
         PotatoTable.query
-<<<<<<< HEAD
         .order_by(PotatoTable.module_name, PotatoTable.working_datetime)
         .all()
     )
@@ -4756,17 +4755,6 @@ def potato_viewer():
         potatoes=potatoes,
         burnin_groups=burnin_groups,
     )
-=======
-        .order_by(
-            PotatoTable.module_name,
-            PotatoTable.working_datetime).all())
-    matches= []
-    for potato in potatoes:
-        if potato.workflow_table == "BurninTestTable":
-            matches.append(potato)
-
-    return render_template("potato_viewer.html",potatoes=potatoes, matches= matches)
->>>>>>> feature/potatopage
 
 @app.route("/run_potato_import")
 @login_required
