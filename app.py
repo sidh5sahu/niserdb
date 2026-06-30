@@ -4749,7 +4749,7 @@ def potato_viewer():
             for workflow_row in burnin_groups[module_name][grader_version]:
                 burnin_groups[module_name][grader_version][workflow_row].sort(
                     key=lambda p: p.working_datetime
-                )
+            )
     return render_template(
         "potato_viewer.html",
         potatoes=potatoes,
