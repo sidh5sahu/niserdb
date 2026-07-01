@@ -6,40 +6,116 @@
 <style>
 #potato-table {
     border-collapse: collapse;
+    width: 100%;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    font-size: 0.92rem;
 }
 
-#potato-table th,
+#potato-table th {
+    background-color: #ffffff;
+    color: #000000;
+    font-weight: 700;
+    padding: 10px 14px;
+    border: 2px solid #c8c8c8;
+    text-align: center;
+    letter-spacing: 0.03em;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+}
+
 #potato-table td {
-    border: 2px solid black;
+    border: 1px solid #c8c8c8;
+    padding: 4px 6px;
+    vertical-align: middle;
+}
+
+/* Tight spacing for grade letter spans inside cells */
+#potato-table td span[style] {
+    margin: 0px 0.5px;
+    padding: 1px 2px;
+    display: inline-block;
+}
+
+/* 0.5px gap between consecutive grade spans */
+#potato-table td > span + span {
+    margin-left: 0.5px;
+}
+
+/* Group separator — thick top border between different modules */
+.module-group-start td {
+    border-top: 3px solid #87CEEB !important;
+}
+
+/* Alternating module group shading */
+.module-group-even .module-name-cell {
+    background-color: #f0f4f8;
+}
+.module-group-odd .module-name-cell {
+    background-color: #e8f5e9;
+}
+
+/* Module name cell styling */
+.module-name-cell {
+    font-weight: 650;
+    font-size: 0.88rem;
+    text-align: center;
+    vertical-align: middle !important;
+    border-right: 3px solid #87CEEB !important;
+}
+
+/* Version cell */
+.version-cell {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #444;
+    font-style: italic;
+    text-align: center;
+    background-color: #fafafa;
+}
+
+/* Sub-row separator within same module group */
+.module-subrow td {
+    border-top: 1px dashed #bbb !important;
 }
 </style>
 
-<div class="container">
-    <div class="d-flex align-items-center mb-3">
-        <h2 class="mb-0">Potato Viewer</h2>
-
+<div class="container-fluid px-3">
+    <div class="d-flex align-items-center mb-4 mt-3">
+        <h2 class="mb-0" style="font-weight:700; color:#000000; letter-spacing:0.02em;">
+            Potato Viewer
+        </h2>
       <a href="{{ url_for('run_potato_import') }}"
-        class="btn btn-primary btn-lg"
-        style="margin-left: 15px;">
-        <i class="fa fa-rotate-right"></i>
+        class="btn btn-sm"
+        style="margin-left: 10px; border:1px solid #ced4da; background:#fff; color:#495057; border-radius:6px; padding:3px 8px; transition: all 0.15s;"
+        title="Refresh data"
+        onmouseover="this.style.background='#0d6efd';this.style.color='#fff';this.style.borderColor='#0d6efd';"
+        onmouseout="this.style.background='#fff';this.style.color='#495057';this.style.borderColor='#ced4da';">
+        <i class="fa fa-rotate-right" style="font-size:0.85rem;"></i>
       </a>
     </div>
 
-    <table class="table table-striped table-bordered" id="potato-table">
+    </div>
+<div style="max-height: 92vh; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 6px; width: 100%;">
+<table class="table table-bordered" id="potato-table">
         <thead>
             <tr>
                 <th style="width: 300px;">
+                    <span style="font-weight:700;">Module Name</span>
                     <button type="button"
-                            class="btn btn-link p-0 text-decoration-none"
                             onclick="sortModules()"
-                            style="font-weight: bold;">
-                        Module Name <span id="sort-arrow">↓</span>
+                            style="margin-left:6px; border:1px solid #ced4da; background:#fff; color:#495057; border-radius:6px; padding:1px 7px; font-size:0.85rem; cursor:pointer; transition: all 0.15s;"
+                            onmouseover="this.style.background='#0d6efd';this.style.color='#fff';this.style.borderColor='#0d6efd';"
+                            onmouseout="this.style.background='#fff';this.style.color='#495057';this.style.borderColor='#ced4da';"
+                            title="Sort by module number">
+                        <span id="sort-arrow">↓</span>
                     </button>
                 </th>
                 <th>Grader Version</th>
-                <th>mod_bonded</th>
-                <th>mod_final</th>
-                <th>mod_burnin</th>
+                <th>Bonded</th>
+                <th>Final</th>
+                <th>Burnin</th>
             </tr>
         </thead>
 
@@ -47,17 +123,20 @@
             {% for module_group in potatoes|groupby('module_name') %}
                 {% for version_group in module_group.list|sort(attribute='working_datetime')|groupby('grader_version') |reverse%}
 
-                <tr data-module="{{ module_group.grouper }}">
+                <tr data-module="{{ module_group.grouper }}"
+                    class="{% if loop.first %}module-group-start {% endif %}{% if not loop.first %}module-subrow {% endif %}{% if loop.index is odd %}module-group-odd{% else %}module-group-even{% endif %}">
 
                     {% if loop.first %}
-                    <td rowspan="{{ module_group.list|groupby('grader_version')|length }}" class= "text-center align-middle">
-                        <a href="{{ url_for('module_summary', module_id=module_group.grouper) }}">
+                    <td rowspan="{{ module_group.list|groupby('grader_version')|length }}"
+                        class="module-name-cell {% if loop.index is odd %}module-group-odd{% else %}module-group-even{% endif %}">
+                        <a href="{{ url_for('module_summary', module_id=module_group.grouper) }}"
+                           style="color:#1a6496; text-decoration:none; font-weight:600;">
                             {{ module_group.grouper }}
                         </a>
                     </td>
                     {% endif %}
 
-                    <td>{{ version_group.grouper }}</td>
+                    <td class="version-cell">{{ version_group.grouper }}</td>
 
                     <td>
                         {% for potato in version_group.list|sort(attribute='working_datetime') %}
@@ -141,10 +220,10 @@
                         {% for workflow_row, rows in burnins.items() %}
                             <span style="
                                 display: inline-block;
-                                border: 2px solid black;
-                                padding: 2px 6px;
-                                margin: 2px;
-                                margin-bottom: 4px;
+                                border: 1px solid black;
+                                padding: 1px 2px;
+                                margin: 1px;
+                                margin-bottom: 2px;
                                 white-space: nowrap;
                                 vertical-align: middle;
                             ">
@@ -192,6 +271,7 @@
             {% endfor %}
         </tbody>
     </table>
+</div>
 </div>
 
 
