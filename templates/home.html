@@ -23,7 +23,13 @@
     </div>
 
     <!-- Right side content: Buttons -->
+     <!-- Compendium Button -->
     <div class="col-md-6 d-flex flex-column justify-content-center align-items-end">
+      <!-- Compendium Button -->
+      <div class="d-flex justify-content-end mb-4">
+        <a class="btn btn-secondary text-uppercase" href="{{ url_for('cp_summary') }}"> Module types →</a>
+      </div>
+    </div>
       <!-- WorkFlow Button -->
       <div class="d-flex justify-content-end mb-4">
         <a class="btn btn-primary text-uppercase" href="{{url_for('work_flow')}}">Workflow Editor→</a>
@@ -31,12 +37,8 @@
       <div class="d-flex justify-content-end mb-4">
         <a class="btn btn-primary text-uppercase" href="{{url_for('workflow_viewer_route')}}">Workflow Viewer→</a>
       </div>
-      <!-- Modules Button -->
-      <div class="d-flex justify-content-end mb-4">
-        <a class="btn btn-secondary text-uppercase" href="{{ url_for('workflow_viewer_route', workflow_name='Module Final') }}">Modules →</a>
-    </div>
 
-    </div>
+
   </div>
 </div>
 

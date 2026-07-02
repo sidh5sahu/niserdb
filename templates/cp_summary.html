@@ -1,0 +1,137 @@
+{% extends "postlogin_base.html" %}
+{% block content %}
+
+<style>
+  .cp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+  }
+  .cp-table th {
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    padding: 10px 14px;
+    font-weight: 700;
+    text-align: left;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  .cp-table td {
+    border: 1px solid #dee2e6;
+    padding: 8px 14px;
+    vertical-align: middle;
+  }
+  .cp-table tbody tr:hover {
+    background: #f1f3f5;
+  }
+  .cp-count-badge {
+    display: inline-block;
+    background: #e8f0fe;
+    color: #1a56db;
+    font-weight: 700;
+    border-radius: 20px;
+    padding: 2px 14px;
+    font-size: 1rem;
+  }
+  .btn-view {
+    border: 1px solid #ced4da;
+    background: #fff;
+    color: #495057;
+    border-radius: 6px;
+    padding: 3px 12px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-view:hover {
+    background: #0d6efd;
+    color: #fff;
+    border-color: #0d6efd;
+  }
+  .module-list-row {
+    display: none;
+    background: #f8f9fa;
+  }
+  .module-list-row.open {
+    display: table-row;
+  }
+  .module-list-inner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 4px;
+  }
+  .module-chip {
+    background: #fff;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    padding: 3px 10px;
+    font-size: 0.82rem;
+    color: #1a56db;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .module-chip:hover {
+    background: #e8f0fe;
+    border-color: #1a56db;
+  }
+</style>
+
+<main class="mb-4">
+  <div class="main-content container-fluid px-4">
+    <h2 class="text-center text-white bg-primary py-2 px-4 rounded shadow-sm mt-4">
+      Modules types
+    </h2>
+    <p class="text-center text-muted mt-1" style="font-size:0.85rem;">
+      {{ total_modules }} total modules across {{ cp_data|length }} CP types
+    </p>
+
+    <div class="table-responsive mt-3" style="max-height: 80vh; overflow-y: auto;">
+      <table class="cp-table">
+        <thead>
+          <tr>
+            <th style="width: 200px;">Module Type</th>
+            <th style="width: 150px;">Module Count</th>
+            <th>Modules</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cp_type, modules in cp_data.items() %}
+          <tr>
+            <td><strong>{{ cp_type }}</strong></td>
+            <td><span class="cp-count-badge">{{ modules|length }}</span></td>
+            <td>
+              <button class="btn-view" onclick="toggleList('list-{{ loop.index }}', this)">
+                View ▾
+              </button>
+            </td>
+          </tr>
+          <tr class="module-list-row" id="list-{{ loop.index }}">
+            <td colspan="3">
+              <div class="module-list-inner">
+                {% for module in modules|sort %}
+                  <a href="{{ url_for('module_summary', module_id=module) }}"
+                     class="module-chip">
+                    {{ module }}
+                  </a>
+                {% endfor %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<script>
+function toggleList(id, btn) {
+  var row = document.getElementById(id);
+  var isOpen = row.classList.toggle('open');
+  btn.textContent = isOpen ? 'Hide ▴' : 'View ▾';
+}
+</script>
+
+{% endblock %}
