@@ -4225,6 +4225,67 @@ def module_pipeline():
     )
 
 
+
+@app.route("/cp_summary")
+@login_required
+def cp_summary():
+    import re as _re
+    # Fetch all modules with their VTRx name — one row per module (most recent skeleton)
+    sql = text("""
+        SELECT hg.module_id, vtrx.vtrx_id AS vtrx_name
+        FROM HybridGluingTable hg
+        JOIN SkeletonTable sk ON hg.skeleton_id = sk.id
+        LEFT JOIN VTRxTable vtrx ON sk.vtrx_id = vtrx.id
+        WHERE hg.valid = 1 AND sk.valid = 1
+        GROUP BY hg.module_id
+        HAVING sk.id = MAX(sk.id)
+    """)
+    rows = db.session.execute(sql).mappings().all()
+
+    cp_data = {}
+    for rec in rows:
+        module_id = rec["module_id"]
+        vtrx_name = rec["vtrx_name"]
+
+        # Extract CP number from module name (e.g. 2S_18_5_NIS-10001 -> 5)
+        match = _re.search(r"_18_(\d+)", module_id or "")
+        if not match:
+            continue
+        cp_number = match.group(1)
+        module_prefix = f"{cp_number}CP"
+
+        # Extract CP length from VTRx name
+        cp_length = None
+        if vtrx_name and isinstance(vtrx_name, str):
+            parts = vtrx_name.split("_")
+            if len(parts) > 1 and parts[1]:
+                candidate = parts[1][:2]
+                if candidate.isdigit():
+                    cp_length = candidate
+
+        cp_type = f"{module_prefix}_{cp_length}" if cp_length else f"{module_prefix}_xx"
+
+        if module_id not in cp_data.setdefault(cp_type, []):
+            cp_data[cp_type].append(module_id)
+
+    # Sort CP types: known lengths first (numerically), then xx variants
+    def sort_key(k):
+        parts = k.split("_")
+        prefix = parts[0]  # e.g. "5CP"
+        suffix = parts[1] if len(parts) > 1 else "xx"
+        num = int(prefix.replace("CP", "")) if "CP" in prefix else 99
+        length = int(suffix) if suffix.isdigit() else 999
+        return (num, length)
+
+    # Ensure 6CP_xx always appears even with 0 modules
+    if "6CP_xx" not in cp_data:
+        cp_data["6CP_xx"] = []
+
+    cp_data = dict(sorted(cp_data.items(), key=lambda x: sort_key(x[0])))
+    total_modules = sum(len(v) for v in cp_data.values())
+
+    return render_template("cp_summary.html", cp_data=cp_data, total_modules=total_modules)
+
 @app.route("/inventory")
 @login_required
 def inventory():
