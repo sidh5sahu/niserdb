@@ -21,6 +21,7 @@ from utilities.viewer_tools import (
     get_burnin_test_data,
     get_elog_data,
     get_sensor_hv_tail_pull_test,
+    get_grade_from_potatotable,
 )
 from operator import itemgetter
 from datetime import datetime
@@ -1221,6 +1222,14 @@ def workflow_viewer():
             noise_test_gipht = sort_by_insertion_datetime(noise_test_gipht, order)
         if sort_by == "module_id":
             noise_test_gipht = sort_by_field(noise_test_gipht, "module_id", order)
+        
+        grades = get_grade_from_potatotable()
+
+        grade_map = {
+            str(g.get("workflow_row")): g
+            for g in grades
+        }
+
         return _render_paginated(
             "viewer_template/noise_test_gipht_viewer.html",
             "noise_test_gipht",
@@ -1229,6 +1238,8 @@ def workflow_viewer():
                 "workflow_name": workflow_name,
                 "sort_enabled": True,
                 "custom_sort_fields": ["module_id"],
+                "grades": grades,
+                "grade_map": grade_map,
             },
             page,
             per_page,

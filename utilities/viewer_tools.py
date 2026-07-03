@@ -2,7 +2,7 @@ import os
 import sqlite3
 import logging
 import re
-from flask import url_for, send_from_directory, jsonify
+from flask import url_for, send_from_directory, jsonify, render_template
 from pathlib import Path
 import mimetypes
 from datetime import datetime
@@ -3168,3 +3168,42 @@ def download_sensor_hv_tail_bonding_file(filename):
         )
     else:
         return "File Not Found", 404
+
+
+def get_grade_from_potatotable():
+    conn= sqlite3.connect(DB_PATH)
+    cursor= conn.cursor()
+
+    try:
+        cursor.execute("""
+
+        SELECT workflow_row,
+       grader_version,
+       grade,
+       temperature,
+       working_datetime,
+       test_type,
+       run_type
+       FROM (
+            SELECT *,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY module_name
+                       ORDER BY grader_version DESC
+                   ) AS rn
+            FROM PotatoTable
+            WHERE workflow_table = 'NoiseTestGIPHTTable'
+        )
+        WHERE rn = 1;""")
+
+        results = cursor.fetchall()
+        columns = [desc[0] for desc in cursor.description]
+        grades= [(dict(zip(columns, row))) for row in results]
+    except sqlite3.Error as e:
+        print(f"Database Error: {e}")
+        grades = []
+
+    finally:
+        cursor.close()
+        conn.close()
+    print(grades)
+    return grades
