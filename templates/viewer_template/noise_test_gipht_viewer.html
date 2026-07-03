@@ -34,55 +34,47 @@
             <!-- Left side Content -->
             <div class="tile-content">
 
-        <h4>
-            Module ID:
-            <a href="{{ url_for('module_summary', module_id=test.module_id) }}"
-            style="margin-right: 0.5rem;">
-            {{ test.module_id }}
-            </a>
-            {% set grade = none %}
-        {% if grade_map is defined %}
-            {% set grade = grade_map.get(test.test_id|string) %}
-        {% else %}
-            {% for g in grades %}
-                {% if test.test_id|string == g.workflow_row|string %}
-                    {% set grade = g %}
-                {% endif %}
-            {% endfor %}
-        {% endif %}
+<h4>
+    Module ID:
+    <a href="{{ url_for('module_summary', module_id=test.module_id) }}"
+       style="margin-right: 0.5rem;">
+        {{ test.module_id }}
+    </a>
 
-        {% if grade %}
-        <span style="margin-right: 10.5rem;
-            color:
-                {% if grade.temperature > 15 %}
-                    red
-                {% elif grade.temperature < -25 %}
-                    blue
-                {% else %}
-                    black
-                {% endif %};
-            font-size:
-                {% if grade.test_type == '2SfullTest' %}
-                    140%;
-                {% else %}
-                    100%;
-                {% endif %};
-            font-weight: bold;
-            background-color:
-                {% if grade.dca_upload_flag == True %}
-                    #90EE90
-                {% else %}
-                    #87CEEB
-                {% endif %}
-        ">
-            {% if grade.run_type.strip().startswith('i') %}
-                <span style="text-decoration: overline;">{{ grade.grade }}</span>
+    {% if test.potato_grade %}
+    <span style="
+        color:
+            {% if test.temperature > 15 %}
+                red
+            {% elif test.temperature < -25 %}
+                blue
             {% else %}
-                {{ grade.grade }}
-            {% endif %}
-        </span>
+                black
+            {% endif %};
+        font-size:
+            {% if test.test_type == '2SfullTest' %}
+                140%;
+            {% else %}
+                100%;
+            {% endif %};
+        font-weight: bold;
+        background-color:
+            {% if test.potato_dca_upload_flag %}
+                #90EE90
+            {% else %}
+                #87CEEB
+            {% endif %};
+    ">
+        {% if test.run_type and test.run_type.startswith('i') %}
+            <span style="text-decoration: overline;">
+                {{ test.potato_grade }}
+            </span>
+        {% else %}
+            {{ test.potato_grade }}
         {% endif %}
-        </h4>
+    </span>
+    {% endif %}
+</h4>
               <p><strong>ID: </strong>{{ test.test_id }}</p>
               <p><strong>GIPHT Version:</strong> {{ test.gipht_version }}</p>
               <p><strong>Run Type:</strong> {{ test.run_type }}</p>

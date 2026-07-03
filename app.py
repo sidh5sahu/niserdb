@@ -120,8 +120,7 @@ from utilities.viewer_tools import (
     get_module_comments,
     get_station_info_for_viewer,
     split_module_name,
-    title_case_to_snake_case,
-    get_noise_test_gipht_grade_from_potatotable
+    title_case_to_snake_case
     )
 from utilities.create_dict_using_forms import (
     get_add_station_form_data,

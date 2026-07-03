@@ -895,7 +895,7 @@ def get_skeleton_tests(fetch_only_skeleton=False):
                     s.comment AS skeleton_comment, s.user_id AS skeleton_user_id,
                     s.date_time_id AS skeleton_date_time_id, s.temp_humi_dew_id AS skeleton_temp_humi_dew_id,
                     s.vtrx_id, s.carrier_id, s.bending_tool_seh_id, s.bending_tool_gb_id,
-                    s.ground_balancer_id, s.feh_R_id, s.feh_L_id, s.seh_id, s.valid, s.used, s.parent_history,
+                    s.ground_balancer_id, s.feh_R_id, s.feh_L_id, s.seh_id,s.valid,
                     th.temperature, th.dew_point, th.humidity, hg.module_id,
 
                     COALESCE(fehL.feh_id, 'Unknown FEH Left') AS feh_left_name,
@@ -920,7 +920,7 @@ def get_skeleton_tests(fetch_only_skeleton=False):
                 LEFT JOIN VTRXTable vtrx ON s.vtrx_id = vtrx.id
                 LEFT JOIN GroundBalancerTable gb ON s.ground_balancer_id = gb.id
                 LEFT JOIN TempHumiDewTable th ON s.temp_humi_dew_id = th.id
-                LEFT JOIN HybridGluingTable hg ON s.id = hg.skeleton_id AND hg.valid = TRUE
+                LEFT JOIN HybridGluingTable hg ON s.id = hg.skeleton_id
                 LEFT JOIN JigTable carrier ON s.carrier_id = carrier.id
                 LEFT JOIN JigTable sehtool ON s.bending_tool_seh_id = sehtool.id
                 LEFT JOIN JigTable gbtool ON s.bending_tool_gb_id = gbtool.id
@@ -944,7 +944,7 @@ def get_skeleton_tests(fetch_only_skeleton=False):
                     s.status AS skeleton_status,
                     s.date_time_id AS skeleton_date_time_id, s.temp_humi_dew_id AS skeleton_temp_humi_dew_id,
                     s.vtrx_id, s.carrier_id, s.bending_tool_seh_id, s.bending_tool_gb_id,
-                    s.ground_balancer_id, s.feh_R_id, s.feh_L_id, s.seh_id, s.valid, s.used, s.parent_history,
+                    s.ground_balancer_id, s.feh_R_id, s.feh_L_id, s.seh_id,
                     th.temperature, th.dew_point, th.humidity, hg.module_id,
 
                     COALESCE(fehL.feh_id, 'Unknown FEH Left') AS feh_left_name,
@@ -973,7 +973,7 @@ def get_skeleton_tests(fetch_only_skeleton=False):
                 LEFT JOIN VTRXTable vtrx ON s.vtrx_id = vtrx.id
                 LEFT JOIN GroundBalancerTable gb ON s.ground_balancer_id = gb.id
                 LEFT JOIN TempHumiDewTable th ON st.temp_humi_dew_id = th.id
-                LEFT JOIN HybridGluingTable hg ON s.id = hg.skeleton_id AND hg.valid = TRUE
+                LEFT JOIN HybridGluingTable hg ON s.id = hg.skeleton_id
 
                 ORDER BY d1.working_datetime DESC
             """
@@ -1086,9 +1086,7 @@ def get_hybrid_gluing():
             LEFT JOIN GlueTable gA ON hg.glue_part_A_id = gA.id
             LEFT JOIN GlueTable gB ON hg.glue_part_B_id = gB.id
             LEFT JOIN TempHumiDewTable th ON hg.temp_humi_dew_id = th.id
-            WHERE hg.valid = 1
             ORDER BY d.working_datetime DESC
-
     """
     )
 
@@ -1214,7 +1212,6 @@ def download_pull_test_file(filename):
     """
     Route to download files from the Pull Test upload folder.
     """
-    file_path = os.path.join(PULL_TEST_UPLOAD_FOLDER, filename)
     if os.path.exists(file_path):
         return send_from_directory(
             PULL_TEST_UPLOAD_FOLDER, filename, as_attachment=True
@@ -1478,6 +1475,18 @@ def get_noise_test():
                 nt.test_type, nt.test_path,
                 st.station_name, u.username,th.temperature, th.dew_point, th.humidity, hg.module_id,
                 rfe.hybrid_gluing_id AS rfe_hybrid_gluing_id,
+
+                pt.grade AS potato_grade,
+                pt.status AS potato_status,
+                pt.grader_version AS potato_grader_version,
+                pt.analysis_version AS potato_analysis_version,
+                pt.problem_type AS potato_problem_type,
+                pt.comment AS potato_comment,
+                pt.dca_upload_flag AS potato_dca_upload_flag,
+                pt.temperature AS potato_temperature,
+                pt.test_type AS potato_test_type,
+                pt.run_type AS potato_run_type,
+
                 COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
                 COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
 
@@ -1488,6 +1497,20 @@ def get_noise_test():
             LEFT JOIN TempHumiDewTable th ON nt.temp_humi_dew_id = th.id
             LEFT JOIN HybridGluingTable hg ON nt.hybrid_gluing_id = hg.id
             LEFT JOIN ReadyForEncapsulationTable rfe ON nt.hybrid_gluing_id = rfe.hybrid_gluing_id
+            LEFT JOIN (
+                        SELECT *
+                        FROM (
+                            SELECT *,
+                                ROW_NUMBER() OVER (
+                                    PARTITION BY workflow_row
+                                    ORDER BY grader_version DESC
+                                ) AS rn
+                            FROM PotatoTable
+                            WHERE workflow_table = 'NoiseTestGIPHTTable'
+                        )
+                        WHERE rn = 1
+                    ) pt
+                    ON pt.workflow_row = nt.id
             ORDER BY d.working_datetime DESC
         """
         )
@@ -1706,7 +1729,6 @@ def get_burnin_test_data():
             LEFT JOIN HybridGluingTable hg3r ON b.module3R_id = hg3r.id
             LEFT JOIN HybridGluingTable hg4r ON b.module4R_id = hg4r.id
             LEFT JOIN HybridGluingTable hg5r ON b.module5R_id = hg5r.id
-            WHERE b.valid = 1
             ORDER BY ds.working_datetime DESC, b.id DESC
             """
         )
@@ -3168,78 +3190,3 @@ def download_sensor_hv_tail_bonding_file(filename):
         )
     else:
         return "File Not Found", 404
-
-
-def get_noise_test_gipht_grade_from_potatotable():
-    conn= sqlite3.connect(DB_PATH)
-    cursor= conn.cursor()
-
-    try:
-        cursor.execute("""
-
-        SELECT workflow_row,
-        grader_version,
-        grade,dca_upload_flag,
-        temperature,
-        working_datetime,
-        test_type,
-        run_type
-        FROM (
-            SELECT *,
-                   ROW_NUMBER() OVER (
-                       PARTITION BY module_name
-                       ORDER BY grader_version DESC
-                   ) AS rn
-            FROM PotatoTable
-            WHERE workflow_table = 'NoiseTestGIPHTTable'
-        )
-        WHERE rn = 1;""")
-
-        results = cursor.fetchall()
-        columns = [desc[0] for desc in cursor.description]
-        grades= [(dict(zip(columns, row))) for row in results]
-    except sqlite3.Error as e:
-        print(f"Database Error: {e}")
-        grades = []
-
-    finally:
-        cursor.close()
-        conn.close()
-    return grades
-
-def get_burnin_test_grade_from_potatotable():
-    conn= sqlite3.connect(DB_PATH)
-    cursor= conn.cursor()
-
-    try:
-        cursor.execute("""
-
-        SELECT workflow_row,
-        grader_version,
-        grade,dca_upload_flag,
-        temperature,
-        working_datetime,
-        test_type,
-        run_type
-        FROM (
-            SELECT *,
-                   ROW_NUMBER() OVER (
-                       PARTITION BY module_name
-                       ORDER BY grader_version DESC
-                   ) AS rn
-            FROM PotatoTable
-            WHERE workflow_table = 'BurninTestTable'
-        )
-        WHERE rn = 1;""")
-
-        results = cursor.fetchall()
-        columns = [desc[0] for desc in cursor.description]
-        bgrades= [(dict(zip(columns, row))) for row in results]
-    except sqlite3.Error as e:
-        print(f"Database Error: {e}")
-        bgrades = []
-
-    finally:
-        cursor.close()
-        conn.close()
-    return bgrades
