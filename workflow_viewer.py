@@ -785,6 +785,9 @@ def workflow_viewer():
         }
 
         for p in skeleton_preparation:
+            if not p.get("used", False):
+                p["module_id"] = None
+
             p["skeleton_test_invalidated"] = (
                 p["skeleton_skeleton_id"] not in still_valid_ids
             )

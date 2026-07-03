@@ -895,7 +895,7 @@ def get_skeleton_tests(fetch_only_skeleton=False):
                     s.comment AS skeleton_comment, s.user_id AS skeleton_user_id,
                     s.date_time_id AS skeleton_date_time_id, s.temp_humi_dew_id AS skeleton_temp_humi_dew_id,
                     s.vtrx_id, s.carrier_id, s.bending_tool_seh_id, s.bending_tool_gb_id,
-                    s.ground_balancer_id, s.feh_R_id, s.feh_L_id, s.seh_id,s.valid,
+                    s.ground_balancer_id, s.feh_R_id, s.feh_L_id, s.seh_id, s.valid, s.used, s.parent_history,
                     th.temperature, th.dew_point, th.humidity, hg.module_id,
 
                     COALESCE(fehL.feh_id, 'Unknown FEH Left') AS feh_left_name,
@@ -920,7 +920,7 @@ def get_skeleton_tests(fetch_only_skeleton=False):
                 LEFT JOIN VTRXTable vtrx ON s.vtrx_id = vtrx.id
                 LEFT JOIN GroundBalancerTable gb ON s.ground_balancer_id = gb.id
                 LEFT JOIN TempHumiDewTable th ON s.temp_humi_dew_id = th.id
-                LEFT JOIN HybridGluingTable hg ON s.id = hg.skeleton_id
+                LEFT JOIN HybridGluingTable hg ON s.id = hg.skeleton_id AND hg.valid = TRUE
                 LEFT JOIN JigTable carrier ON s.carrier_id = carrier.id
                 LEFT JOIN JigTable sehtool ON s.bending_tool_seh_id = sehtool.id
                 LEFT JOIN JigTable gbtool ON s.bending_tool_gb_id = gbtool.id
@@ -944,7 +944,7 @@ def get_skeleton_tests(fetch_only_skeleton=False):
                     s.status AS skeleton_status,
                     s.date_time_id AS skeleton_date_time_id, s.temp_humi_dew_id AS skeleton_temp_humi_dew_id,
                     s.vtrx_id, s.carrier_id, s.bending_tool_seh_id, s.bending_tool_gb_id,
-                    s.ground_balancer_id, s.feh_R_id, s.feh_L_id, s.seh_id,
+                    s.ground_balancer_id, s.feh_R_id, s.feh_L_id, s.seh_id, s.valid, s.used, s.parent_history,
                     th.temperature, th.dew_point, th.humidity, hg.module_id,
 
                     COALESCE(fehL.feh_id, 'Unknown FEH Left') AS feh_left_name,
@@ -973,7 +973,7 @@ def get_skeleton_tests(fetch_only_skeleton=False):
                 LEFT JOIN VTRXTable vtrx ON s.vtrx_id = vtrx.id
                 LEFT JOIN GroundBalancerTable gb ON s.ground_balancer_id = gb.id
                 LEFT JOIN TempHumiDewTable th ON st.temp_humi_dew_id = th.id
-                LEFT JOIN HybridGluingTable hg ON s.id = hg.skeleton_id
+                LEFT JOIN HybridGluingTable hg ON s.id = hg.skeleton_id AND hg.valid = TRUE
 
                 ORDER BY d1.working_datetime DESC
             """
@@ -1086,7 +1086,9 @@ def get_hybrid_gluing():
             LEFT JOIN GlueTable gA ON hg.glue_part_A_id = gA.id
             LEFT JOIN GlueTable gB ON hg.glue_part_B_id = gB.id
             LEFT JOIN TempHumiDewTable th ON hg.temp_humi_dew_id = th.id
+            WHERE hg.valid = 1
             ORDER BY d.working_datetime DESC
+
     """
     )
 
@@ -1704,6 +1706,7 @@ def get_burnin_test_data():
             LEFT JOIN HybridGluingTable hg3r ON b.module3R_id = hg3r.id
             LEFT JOIN HybridGluingTable hg4r ON b.module4R_id = hg4r.id
             LEFT JOIN HybridGluingTable hg5r ON b.module5R_id = hg5r.id
+            WHERE b.valid = 1
             ORDER BY ds.working_datetime DESC, b.id DESC
             """
         )
