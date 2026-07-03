@@ -36,8 +36,9 @@
 
         <h4>
             Module ID:
-            <a href="{{ url_for('module_summary', module_id=test.module_id) }}">
-                {{ test.module_id }}
+            <a href="{{ url_for('module_summary', module_id=test.module_id) }}"
+            style="margin-right: 0.5rem;">
+            {{ test.module_id }}
             </a>
             {% set grade = none %}
         {% if grade_map is defined %}
@@ -51,7 +52,7 @@
         {% endif %}
 
         {% if grade %}
-        <span style="
+        <span style="margin-right: 10.5rem;
             color:
                 {% if grade.temperature > 15 %}
                     red
@@ -82,7 +83,6 @@
         </span>
         {% endif %}
         </h4>
-
               <p><strong>ID: </strong>{{ test.test_id }}</p>
               <p><strong>GIPHT Version:</strong> {{ test.gipht_version }}</p>
               <p><strong>Run Type:</strong> {{ test.run_type }}</p>

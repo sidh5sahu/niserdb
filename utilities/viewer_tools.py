@@ -3170,7 +3170,7 @@ def download_sensor_hv_tail_bonding_file(filename):
         return "File Not Found", 404
 
 
-def get_grade_from_potatotable():
+def get_noise_test_gipht_grade_from_potatotable():
     conn= sqlite3.connect(DB_PATH)
     cursor= conn.cursor()
 
@@ -3178,13 +3178,13 @@ def get_grade_from_potatotable():
         cursor.execute("""
 
         SELECT workflow_row,
-       grader_version,
-       grade,
-       temperature,
-       working_datetime,
-       test_type,
-       run_type
-       FROM (
+        grader_version,
+        grade,dca_upload_flag,
+        temperature,
+        working_datetime,
+        test_type,
+        run_type
+        FROM (
             SELECT *,
                    ROW_NUMBER() OVER (
                        PARTITION BY module_name
@@ -3205,5 +3205,41 @@ def get_grade_from_potatotable():
     finally:
         cursor.close()
         conn.close()
-    print(grades)
     return grades
+
+def get_burnin_test_grade_from_potatotable():
+    conn= sqlite3.connect(DB_PATH)
+    cursor= conn.cursor()
+
+    try:
+        cursor.execute("""
+
+        SELECT workflow_row,
+        grader_version,
+        grade,dca_upload_flag,
+        temperature,
+        working_datetime,
+        test_type,
+        run_type
+        FROM (
+            SELECT *,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY module_name
+                       ORDER BY grader_version DESC
+                   ) AS rn
+            FROM PotatoTable
+            WHERE workflow_table = 'BurninTestTable'
+        )
+        WHERE rn = 1;""")
+
+        results = cursor.fetchall()
+        columns = [desc[0] for desc in cursor.description]
+        bgrades= [(dict(zip(columns, row))) for row in results]
+    except sqlite3.Error as e:
+        print(f"Database Error: {e}")
+        bgrades = []
+
+    finally:
+        cursor.close()
+        conn.close()
+    return bgrades
