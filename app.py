@@ -841,13 +841,10 @@ def module_enotes():
 
         top_sensor = entry.get("top_sensor")
         bottom_sensor = entry.get("bottom_sensor")
-        sensor_parts = []
         if top_sensor:
-            sensor_parts.append(f"Top: {top_sensor}")
+            pieces.append(f"Top: {top_sensor}")
         if bottom_sensor:
-            sensor_parts.append(f"Bottom: {bottom_sensor}")
-        if sensor_parts:
-            pieces.append(" / ".join(sensor_parts))
+            pieces.append(f"Bottom: {bottom_sensor}")
 
         side = entry.get("side")
         if side:
