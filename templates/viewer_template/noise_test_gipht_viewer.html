@@ -34,10 +34,47 @@
             <!-- Left side Content -->
             <div class="tile-content">
 
-              <h4>Module ID:
-                <a href="{{ url_for('module_summary', module_id=test.module_id) }}">
-                  {{ test.module_id }}
-                </a></h4>
+<h4>
+    Module ID:
+    <a href="{{ url_for('module_summary', module_id=test.module_id) }}"
+       style="margin-right: 0.5rem;">
+        {{ test.module_id }}
+    </a>
+
+    {% if test.potato_grade %}
+    <span style="
+        color:
+            {% if test.temperature > 15 %}
+                red
+            {% elif test.temperature < -25 %}
+                blue
+            {% else %}
+                black
+            {% endif %};
+        font-size:
+            {% if test.test_type == '2SfullTest' %}
+                140%;
+            {% else %}
+                100%;
+            {% endif %};
+        font-weight: bold;
+        background-color:
+            {% if test.potato_dca_upload_flag %}
+                #90EE90
+            {% else %}
+                #87CEEB
+            {% endif %};
+    ">
+        {% if test.run_type and test.run_type.startswith('i') %}
+            <span style="text-decoration: overline;">
+                {{ test.potato_grade }}
+            </span>
+        {% else %}
+            {{ test.potato_grade }}
+        {% endif %}
+    </span>
+    {% endif %}
+</h4>
               <p><strong>ID: </strong>{{ test.test_id }}</p>
               <p><strong>GIPHT Version:</strong> {{ test.gipht_version }}</p>
               <p><strong>Run Type:</strong> {{ test.run_type }}</p>

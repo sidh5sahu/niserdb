@@ -20,7 +20,7 @@ from utilities.viewer_tools import (
     get_module_encapsulation_glue_height_tests,
     get_burnin_test_data,
     get_elog_data,
-    get_sensor_hv_tail_pull_test,
+    get_sensor_hv_tail_pull_test
 )
 from operator import itemgetter
 from datetime import datetime
@@ -1221,6 +1221,8 @@ def workflow_viewer():
             noise_test_gipht = sort_by_insertion_datetime(noise_test_gipht, order)
         if sort_by == "module_id":
             noise_test_gipht = sort_by_field(noise_test_gipht, "module_id", order)
+
+
         return _render_paginated(
             "viewer_template/noise_test_gipht_viewer.html",
             "noise_test_gipht",
@@ -1305,7 +1307,7 @@ def workflow_viewer():
                 b for b in burnin_tests
                 if module_id_filter in [b.get(f) for f in module_slot_fields]
             ]
-
+        print(burnin_tests)
         # Optional filtering – the same pattern used by other viewers
         if raw_id:
             try:
@@ -1328,6 +1330,9 @@ def workflow_viewer():
         elif sort_by == "insertion":
             burnin_tests = sort_by_insertion_datetime(burnin_tests, order)
 
+        bgrades= get_burnin_test_grade_from_potatotable()
+        bgrade_map = {str(g.get("workflow_row")): g for g in bgrades}
+
         return _render_paginated(
             "viewer_template/burnin_test_viewer.html",
             "burnin_tests",
@@ -1336,6 +1341,8 @@ def workflow_viewer():
                 "workflow_name": workflow_name,
                 "sort_enabled": True,
                 "custom_sort_fields": ["run", "iteration_plan"],
+                "bgrades": bgrades,
+                "bgrade_map": bgrade_map,
             },
             page,
             per_page,

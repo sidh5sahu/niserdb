@@ -120,8 +120,8 @@ from utilities.viewer_tools import (
     get_module_comments,
     get_station_info_for_viewer,
     split_module_name,
-    title_case_to_snake_case,
-)
+    title_case_to_snake_case
+    )
 from utilities.create_dict_using_forms import (
     get_add_station_form_data,
     material_receiver_form_dict,
@@ -4880,6 +4880,7 @@ def potato_viewer():
         .all()
     )
 
+
     burnin_groups = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
 
     for p in potatoes:
@@ -4890,13 +4891,15 @@ def potato_viewer():
         for grader_version in burnin_groups[module_name]:
             for workflow_row in burnin_groups[module_name][grader_version]:
                 burnin_groups[module_name][grader_version][workflow_row].sort(
-                    key=lambda p: p.working_datetime
-            )
+                    key=lambda p: p.working_datetime)
+
     return render_template(
         "potato_viewer.html",
         potatoes=potatoes,
         burnin_groups=burnin_groups,
     )
+
+
 
 @app.route("/run_potato_import")
 @login_required
@@ -4912,7 +4915,6 @@ def run_potato_import():
 
 
 if __name__ == "__main__":
-
     port = get_port()
     print(f"\033[1mRunning the application on port: {port}\033[0m")
     app.run(host="0.0.0.0", port=port, debug=True)
