@@ -2332,7 +2332,7 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       CASE WHEN mac.files IS NOT NULL AND TRIM(mac.files) <> '' THEN 'Files: ' || mac.files ELSE NULL END AS extra_info, "
+            "       NULL AS extra_info, "
             "       mac.files AS comment_files "
             "FROM ModuleAdditionalCommentTable mac "
             "JOIN SensorGluingTable sg ON mac.sensor_gluing_id = sg.id "
