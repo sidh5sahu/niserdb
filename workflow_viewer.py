@@ -1330,9 +1330,6 @@ def workflow_viewer():
         elif sort_by == "insertion":
             burnin_tests = sort_by_insertion_datetime(burnin_tests, order)
 
-        bgrades= get_burnin_test_grade_from_potatotable()
-        bgrade_map = {str(g.get("workflow_row")): g for g in bgrades}
-
         return _render_paginated(
             "viewer_template/burnin_test_viewer.html",
             "burnin_tests",
@@ -1341,8 +1338,6 @@ def workflow_viewer():
                 "workflow_name": workflow_name,
                 "sort_enabled": True,
                 "custom_sort_fields": ["run", "iteration_plan"],
-                "bgrades": bgrades,
-                "bgrade_map": bgrade_map,
             },
             page,
             per_page,

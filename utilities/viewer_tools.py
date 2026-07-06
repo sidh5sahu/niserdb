@@ -1626,6 +1626,7 @@ def get_module_final_data():
                 COALESCE(strftime('%Y-%m-%d %H:%M', dt.record_insertion_datetime), 'N/A') AS module_final_record_insertion_datetime,
 
                 sg.module_id,
+
                 COALESCE(s_top.sensor_id, 'Unknown Top Sensor') AS top_sensor_name,
                 COALESCE(s_bottom.sensor_id, 'Unknown Bottom Sensor') AS bottom_sensor_name
 
@@ -1670,67 +1671,182 @@ def get_burnin_test_data():
     burnin = []
 
     try:
-        cur.execute(
-            """
-            SELECT
-                b.id                AS primary_id,
-                b.run,
-                b.iteration_plan,
-                b.run_status,
-                b.files             AS test_files,
-                b.comment,
-                b.module_placement,
-                b.burnin_box_root_file,
-                b.power_supply_root_file,
-                b.tracker_root_file,
-                b.tracker_monitor_root_file,
-                b.iteration_list,
-                b.cycle_count,
-                b.module1L_dca_upload_flag,
-                b.module2L_dca_upload_flag,
-                b.module3L_dca_upload_flag,
-                b.module4L_dca_upload_flag,
-                b.module5L_dca_upload_flag,
-                b.module1R_dca_upload_flag,
-                b.module2R_dca_upload_flag,
-                b.module3R_dca_upload_flag,
-                b.module4R_dca_upload_flag,
-                b.module5R_dca_upload_flag,
-                b.station_id,
-                b.run_start_user_id,
-                b.run_stop_user_id,
-                COALESCE(us.username, 'Unknown User')          AS run_start_user,
-                COALESCE(ue.username, 'Unknown User')          AS run_stop_user,
-                COALESCE(ds.working_datetime, 'N/A')          AS run_start_date_time,
-                COALESCE(ds.record_insertion_datetime, 'N/A') AS record_insertion_datetime,
-                COALESCE(de.working_datetime, '')             AS run_stop_date_time,
-                hg1l.module_id AS module1L_id,
-                hg2l.module_id AS module2L_id,
-                hg3l.module_id AS module3L_id,
-                hg4l.module_id AS module4L_id,
-                hg5l.module_id AS module5L_id,
-                hg1r.module_id AS module1R_id,
-                hg2r.module_id AS module2R_id,
-                hg3r.module_id AS module3R_id,
-                hg4r.module_id AS module4R_id,
-                hg5r.module_id AS module5R_id
-            FROM BurninTestTable b
-            LEFT JOIN DateTimeTable ds ON b.run_start_date_time_id = ds.id
-            LEFT JOIN DateTimeTable de ON b.run_stop_date_time_id = de.id
-            LEFT JOIN UserTable us ON b.run_start_user_id = us.id
-            LEFT JOIN UserTable ue ON b.run_stop_user_id = ue.id
-            LEFT JOIN HybridGluingTable hg1l ON b.module1L_id = hg1l.id
-            LEFT JOIN HybridGluingTable hg2l ON b.module2L_id = hg2l.id
-            LEFT JOIN HybridGluingTable hg3l ON b.module3L_id = hg3l.id
-            LEFT JOIN HybridGluingTable hg4l ON b.module4L_id = hg4l.id
-            LEFT JOIN HybridGluingTable hg5l ON b.module5L_id = hg5l.id
-            LEFT JOIN HybridGluingTable hg1r ON b.module1R_id = hg1r.id
-            LEFT JOIN HybridGluingTable hg2r ON b.module2R_id = hg2r.id
-            LEFT JOIN HybridGluingTable hg3r ON b.module3R_id = hg3r.id
-            LEFT JOIN HybridGluingTable hg4r ON b.module4R_id = hg4r.id
-            LEFT JOIN HybridGluingTable hg5r ON b.module5R_id = hg5r.id
-            ORDER BY ds.working_datetime DESC, b.id DESC
-            """
+        cur.execute("""
+        WITH latest_grades AS (
+            SELECT *
+            FROM (
+                SELECT
+                    p.*,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY p.workflow_table, p.workflow_row, p.module_name, p.temperature, p.run_type
+                        ORDER BY p.grader_version DESC
+                    ) AS rn
+                FROM POTATOTABLE p
+                WHERE p.workflow_table = 'BurninTestTable'
+            ) x
+            WHERE rn = 1
+        )
+        SELECT
+            b.id                AS primary_id,
+            b.run,
+            b.iteration_plan,
+            b.run_status,
+            b.files             AS test_files,
+            b.comment,
+            b.module_placement,
+            b.burnin_box_root_file,
+            b.power_supply_root_file,
+            b.tracker_root_file,
+            b.tracker_monitor_root_file,
+            b.iteration_list,
+            b.cycle_count,
+            b.module1L_dca_upload_flag,
+            b.module2L_dca_upload_flag,
+            b.module3L_dca_upload_flag,
+            b.module4L_dca_upload_flag,
+            b.module5L_dca_upload_flag,
+            b.module1R_dca_upload_flag,
+            b.module2R_dca_upload_flag,
+            b.module3R_dca_upload_flag,
+            b.module4R_dca_upload_flag,
+            b.module5R_dca_upload_flag,
+            b.station_id,
+            b.run_start_user_id,
+            b.run_stop_user_id,
+            COALESCE(us.username, 'Unknown User')          AS run_start_user,
+            COALESCE(ue.username, 'Unknown User')          AS run_stop_user,
+            COALESCE(ds.working_datetime, 'N/A')           AS run_start_date_time,
+            COALESCE(ds.record_insertion_datetime, 'N/A')  AS record_insertion_datetime,
+            COALESCE(de.working_datetime, '')              AS run_stop_date_time,
+
+            hg1l.module_id AS module1L_id,
+            hg2l.module_id AS module2L_id,
+            hg3l.module_id AS module3L_id,
+            hg4l.module_id AS module4L_id,
+            hg5l.module_id AS module5L_id,
+            hg1r.module_id AS module1R_id,
+            hg2r.module_id AS module2R_id,
+            hg3r.module_id AS module3R_id,
+            hg4r.module_id AS module4R_id,
+            hg5r.module_id AS module5R_id,
+
+            pt1l.grade           AS m1L_grade,
+            pt1l.test_type       AS m1L_test_type,
+            pt1l.dca_upload_flag AS m1L_potato_dca_upload_flag,
+            pt1l.run_type        AS m1L_run_type,
+            pt1l.temperature     AS m1L_temp,
+
+            pt2l.grade           AS m2L_grade,
+            pt2l.test_type       AS m2L_test_type,
+            pt2l.dca_upload_flag AS m2L_potato_dca_upload_flag,
+            pt2l.run_type        AS m2L_run_type,
+            pt2l.temperature     AS m2L_temp,
+
+            pt3l.grade           AS m3L_grade,
+            pt3l.test_type       AS m3L_test_type,
+            pt3l.dca_upload_flag AS m3L_potato_dca_upload_flag,
+            pt3l.run_type        AS m3L_run_type,
+            pt3l.temperature     AS m3L_temp,
+
+            pt4l.grade           AS m4L_grade,
+            pt4l.test_type       AS m4L_test_type,
+            pt4l.dca_upload_flag AS m4L_potato_dca_upload_flag,
+            pt4l.run_type        AS m4L_run_type,
+            pt4l.temperature     AS m4L_temp,
+
+            pt5l.grade           AS m5L_grade,
+            pt5l.test_type       AS m5L_test_type,
+            pt5l.dca_upload_flag AS m5L_potato_dca_upload_flag,
+            pt5l.run_type        AS m5L_run_type,
+            pt5l.temperature     AS m5L_temp,
+
+            pt1r.grade           AS m1R_grade,
+            pt1r.test_type       AS m1R_test_type,
+            pt1r.dca_upload_flag AS m1R_potato_dca_upload_flag,
+            pt1r.run_type        AS m1R_run_type,
+            pt1r.temperature     AS m1R_temp,
+
+            pt2r.grade           AS m2R_grade,
+            pt2r.test_type       AS m2R_test_type,
+            pt2r.dca_upload_flag AS m2R_potato_dca_upload_flag,
+            pt2r.run_type        AS m2R_run_type,
+            pt2r.temperature     AS m2R_temp,
+
+            pt3r.grade           AS m3R_grade,
+            pt3r.test_type       AS m3R_test_type,
+            pt3r.dca_upload_flag AS m3R_potato_dca_upload_flag,
+            pt3r.run_type        AS m3R_run_type,
+            pt3r.temperature     AS m3R_temp,
+
+            pt4r.grade           AS m4R_grade,
+            pt4r.test_type       AS m4R_test_type,
+            pt4r.dca_upload_flag AS m4R_potato_dca_upload_flag,
+            pt4r.run_type        AS m4R_run_type,
+            pt4r.temperature     AS m4R_temp,
+
+            pt5r.grade           AS m5R_grade,
+            pt5r.test_type       AS m5R_test_type,
+            pt5r.dca_upload_flag AS m5R_potato_dca_upload_flag,
+            pt5r.run_type        AS m5R_run_type,
+            pt5r.temperature     AS m5R_temp
+
+        FROM BurninTestTable b
+        LEFT JOIN DateTimeTable ds ON b.run_start_date_time_id = ds.id
+        LEFT JOIN DateTimeTable de ON b.run_stop_date_time_id = de.id
+        LEFT JOIN UserTable us ON b.run_start_user_id = us.id
+        LEFT JOIN UserTable ue ON b.run_stop_user_id = ue.id
+
+        LEFT JOIN HybridGluingTable hg1l ON b.module1L_id = hg1l.id
+        LEFT JOIN HybridGluingTable hg2l ON b.module2L_id = hg2l.id
+        LEFT JOIN HybridGluingTable hg3l ON b.module3L_id = hg3l.id
+        LEFT JOIN HybridGluingTable hg4l ON b.module4L_id = hg4l.id
+        LEFT JOIN HybridGluingTable hg5l ON b.module5L_id = hg5l.id
+        LEFT JOIN HybridGluingTable hg1r ON b.module1R_id = hg1r.id
+        LEFT JOIN HybridGluingTable hg2r ON b.module2R_id = hg2r.id
+        LEFT JOIN HybridGluingTable hg3r ON b.module3R_id = hg3r.id
+        LEFT JOIN HybridGluingTable hg4r ON b.module4R_id = hg4r.id
+        LEFT JOIN HybridGluingTable hg5r ON b.module5R_id = hg5r.id
+
+        LEFT JOIN latest_grades pt1l
+            ON pt1l.workflow_row = b.id
+           AND pt1l.module_name = hg1l.module_id
+
+        LEFT JOIN latest_grades pt2l
+            ON pt2l.workflow_row = b.id
+           AND pt2l.module_name = hg2l.module_id
+
+        LEFT JOIN latest_grades pt3l
+            ON pt3l.workflow_row = b.id
+           AND pt3l.module_name = hg3l.module_id
+
+        LEFT JOIN latest_grades pt4l
+            ON pt4l.workflow_row = b.id
+           AND pt4l.module_name = hg4l.module_id
+
+        LEFT JOIN latest_grades pt5l
+            ON pt5l.workflow_row = b.id
+           AND pt5l.module_name = hg5l.module_id
+
+        LEFT JOIN latest_grades pt1r
+            ON pt1r.workflow_row = b.id
+           AND pt1r.module_name = hg1r.module_id
+
+        LEFT JOIN latest_grades pt2r
+            ON pt2r.workflow_row = b.id
+           AND pt2r.module_name = hg2r.module_id
+
+        LEFT JOIN latest_grades pt3r
+            ON pt3r.workflow_row = b.id
+           AND pt3r.module_name = hg3r.module_id
+
+        LEFT JOIN latest_grades pt4r
+            ON pt4r.workflow_row = b.id
+           AND pt4r.module_name = hg4r.module_id
+
+        LEFT JOIN latest_grades pt5r
+            ON pt5r.workflow_row = b.id
+           AND pt5r.module_name = hg5r.module_id
+        ;"""
         )
         rows = cur.fetchall()
         for r in rows:
@@ -1762,8 +1878,7 @@ def get_burnin_test_data():
 
     finally:
         cur.close()
-        conn.close()
-
+        # conn.close()
     return burnin
 
 

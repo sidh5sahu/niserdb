@@ -220,10 +220,38 @@
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module1L_id }}
                         </a>
-                        {% else %}
-                        <span class="burnin-module-name empty">Empty slot</span>
+                        {% if burnin.m1L_grade %}
+
+                      <span style="
+                        color:
+                            {% if burnin.m1L_temp > 15 %}
+                                red
+                            {% elif burnin.m1L_temp < -25 %}
+                                blue
+                            {% else %}
+                                black
+                            {% endif %};
+                        font-size:
+                            {% if burnin.m1L_test_type == '2SfullTest' %}
+                                140%;
+                            {% else %}
+                                100%;
+                            {% endif %};
+                        font-weight: bold;
+                        background-color:
+                            {% if burnin.m1L_potato_dca_upload_flag %}
+                                #90EE90
+                            {% else %}
+                                #87CEEB
+                            {% endif %};
+                    ">
+        {% if burnin.m1L_run_type and burnin.m1L_run_type.startswith('i') %}
+            <span class="burnin-module-name grade">
+              {{ burnin.m1L_grade }}
+        </span>
+{% endif %}
                         {% endif %}
-                      </div>
+                    </div>
                     </td>
                     <td>
                       <div class="burnin-module-cell {% if not burnin.module1R_id %}empty{% endif %}">
@@ -240,8 +268,36 @@
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module1R_id }}
                         </a>
-                        {% else %}
-                        <span class="burnin-module-name empty">Empty slot</span>
+                        {% if burnin.m1R_grade %}
+
+                      <span style="
+                        color:
+                            {% if burnin.m1R_temp > 15 %}
+                                red
+                            {% elif burnin.m1R_temp < -25 %}
+                                blue
+                            {% else %}
+                                black
+                            {% endif %};
+                        font-size:
+                            {% if burnin.m1R_test_type == '2SfullTest' %}
+                                140%;
+                            {% else %}
+                                100%;
+                            {% endif %};
+                        font-weight: bold;
+                        background-color:
+                            {% if burnin.m1R_potato_dca_upload_flag %}
+                                #90EE90
+                            {% else %}
+                                #87CEEB
+                            {% endif %};
+                    ">
+        {% if burnin.m1R_run_type and burnin.m1R_run_type.startswith('i') %}
+            <span class="burnin-module-name grade">
+              {{ burnin.m1R_grade }}
+        </span>
+{% endif %}
                         {% endif %}
                       </div>
                     </td>
@@ -263,6 +319,36 @@
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module2L_id }}
                         </a>
+                        {% if burnin.m2L_grade %}
+
+                      <span style="
+                        color:
+                            {% if burnin.m2L_temp > 15 %}
+                                red
+                            {% elif burnin.m2L_temp < -25 %}
+                                blue
+                            {% else %}
+                                black
+                            {% endif %};
+                        font-size:
+                            {% if burnin.m2L_test_type == '2SfullTest' %}
+                                140%;
+                            {% else %}
+                                100%;
+                            {% endif %};
+                        font-weight: bold;
+                        background-color:
+                            {% if burnin.m2L_potato_dca_upload_flag %}
+                                #90EE90
+                            {% else %}
+                                #87CEEB
+                            {% endif %};
+                    ">
+        {% if burnin.m2L_run_type and burnin.m2L_run_type.startswith('i') %}
+            <span class="burnin-module-name grade">
+              {{ burnin.m2L_grade }}
+        </span>
+{% endif %}
                         {% else %}
                         <span class="burnin-module-name empty">Empty slot</span>
                         {% endif %}
@@ -283,6 +369,36 @@
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module2R_id }}
                         </a>
+                       {% if burnin.m1R_grade %}
+
+                      <span style="
+                        color:
+                            {% if burnin.m1R_temp > 15 %}
+                                red
+                            {% elif burnin.m1R_temp < -25 %}
+                                blue
+                            {% else %}
+                                black
+                            {% endif %};
+                        font-size:
+                            {% if burnin.m1R_test_type == '2SfullTest' %}
+                                140%;
+                            {% else %}
+                                100%;
+                            {% endif %};
+                        font-weight: bold;
+                        background-color:
+                            {% if burnin.m1R_potato_dca_upload_flag %}
+                                #90EE90
+                            {% else %}
+                                #87CEEB
+                            {% endif %};
+                    ">
+        {% if burnin.m1R_run_type and burnin.m1R_run_type.startswith('i') %}
+            <span class="burnin-module-name grade">
+              {{ burnin.m1R_grade }}
+        </span>
+{% endif %}
                         {% else %}
                         <span class="burnin-module-name empty">Empty slot</span>
                         {% endif %}
@@ -306,6 +422,36 @@
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module3L_id }}
                         </a>
+                        {% if burnin.m3L_grade %}
+
+                      <span style="
+                        color:
+                            {% if burnin.m1R_temp > 15 %}
+                                red
+                            {% elif burnin.m1R_temp < -25 %}
+                                blue
+                            {% else %}
+                                black
+                            {% endif %};
+                        font-size:
+                            {% if burnin.m1R_test_type == '2SfullTest' %}
+                                140%;
+                            {% else %}
+                                100%;
+                            {% endif %};
+                        font-weight: bold;
+                        background-color:
+                            {% if burnin.m1R_potato_dca_upload_flag %}
+                                #90EE90
+                            {% else %}
+                                #87CEEB
+                            {% endif %};
+                    ">
+        {% if burnin.m1R_run_type and burnin.m1R_run_type.startswith('i') %}
+            <span class="burnin-module-name grade">
+              {{ burnin.m1R_grade }}
+        </span>
+{% endif %}
                         {% else %}
                         <span class="burnin-module-name empty">Empty slot</span>
                         {% endif %}
@@ -326,8 +472,36 @@
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module3R_id }}
                         </a>
-                        {% else %}
-                        <span class="burnin-module-name empty">Empty slot</span>
+                       {% if burnin.m1R_grade %}
+
+                      <span style="
+                        color:
+                            {% if burnin.m1R_temp > 15 %}
+                                red
+                            {% elif burnin.m1R_temp < -25 %}
+                                blue
+                            {% else %}
+                                black
+                            {% endif %};
+                        font-size:
+                            {% if burnin.m1R_test_type == '2SfullTest' %}
+                                140%;
+                            {% else %}
+                                100%;
+                            {% endif %};
+                        font-weight: bold;
+                        background-color:
+                            {% if burnin.m1R_potato_dca_upload_flag %}
+                                #90EE90
+                            {% else %}
+                                #87CEEB
+                            {% endif %};
+                    ">
+        {% if burnin.m1R_run_type and burnin.m1R_run_type.startswith('i') %}
+            <span class="burnin-module-name grade">
+              {{ burnin.m1R_grade }}
+        </span>
+{% endif %}
                         {% endif %}
                       </div>
                     </td>
@@ -349,8 +523,11 @@
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module4L_id }}
                         </a>
-                        {% else %}
-                        <span class="burnin-module-name empty">Empty slot</span>
+                        {% if burnin.m4L_grade %}
+    <span class="burnin-module-name grade">
+        {{ burnin.m4L_grade }}
+    </span>
+{% endif %}
                         {% endif %}
                       </div>
                     </td>
@@ -369,8 +546,36 @@
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module4R_id }}
                         </a>
-                        {% else %}
-                        <span class="burnin-module-name empty">Empty slot</span>
+                        {% if burnin.m4R_grade %}
+
+                      <span style="
+                        color:
+                            {% if burnin.m4R_temp > 15 %}
+                                red
+                            {% elif burnin.m4R_temp < -25 %}
+                                blue
+                            {% else %}
+                                black
+                            {% endif %};
+                        font-size:
+                            {% if burnin.m4R_test_type == '2SfullTest' %}
+                                140%;
+                            {% else %}
+                                100%;
+                            {% endif %};
+                        font-weight: bold;
+                        background-color:
+                            {% if burnin.m4R_potato_dca_upload_flag %}
+                                #90EE90
+                            {% else %}
+                                #87CEEB
+                            {% endif %};
+                    ">
+        {% if burnin.m4R_run_type and burnin.m4R_run_type.startswith('i') %}
+            <span class="burnin-module-name grade">
+              {{ burnin.m4R_grade }}
+        </span>
+{% endif %}
                         {% endif %}
                       </div>
                     </td>
@@ -392,8 +597,36 @@
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module5L_id }}
                         </a>
-                        {% else %}
-                        <span class="burnin-module-name empty">Empty slot</span>
+                        {% if burnin.m5L_grade %}
+
+                      <span style="
+                        color:
+                            {% if burnin.m4R_temp > 15 %}
+                                red
+                            {% elif burnin.m5L_temp < -25 %}
+                                blue
+                            {% else %}
+                                black
+                            {% endif %};
+                        font-size:
+                            {% if burnin.m5L_test_type == '2SfullTest' %}
+                                140%;
+                            {% else %}
+                                100%;
+                            {% endif %};
+                        font-weight: bold;
+                        background-color:
+                            {% if burnin.m5L_potato_dca_upload_flag %}
+                                #90EE90
+                            {% else %}
+                                #87CEEB
+                            {% endif %};
+                    ">
+        {% if burnin.m5L_run_type and burnin.m5L_run_type.startswith('i') %}
+            <span class="burnin-module-name grade">
+              {{ burnin.m5L_grade }}
+        </span>
+{% endif %}
                         {% endif %}
                       </div>
                     </td>
@@ -412,8 +645,36 @@
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module5R_id }}
                         </a>
-                        {% else %}
-                        <span class="burnin-module-name empty">Empty slot</span>
+                        {% if burnin.m5R_grade %}
+
+                      <span style="
+                        color:
+                            {% if burnin.m5R_temp > 15 %}
+                                red
+                            {% elif burnin.m5R_temp < -25 %}
+                                blue
+                            {% else %}
+                                black
+                            {% endif %};
+                        font-size:
+                            {% if burnin.m5R_test_type == '2SfullTest' %}
+                                140%;
+                            {% else %}
+                                100%;
+                            {% endif %};
+                        font-weight: bold;
+                        background-color:
+                            {% if burnin.m5R_potato_dca_upload_flag %}
+                                #90EE90
+                            {% else %}
+                                #87CEEB
+                            {% endif %};
+                    ">
+        {% if burnin.m5R_run_type and burnin.m5R_run_type.startswith('i') %}
+            <span class="burnin-module-name grade">
+              {{ burnin.m5R_grade }}
+        </span>
+{% endif %}
                         {% endif %}
                       </div>
                     </td>
