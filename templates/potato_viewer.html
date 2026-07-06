@@ -163,7 +163,7 @@
                                       {% else %}
                                         #87CEEB
                                       {%endif%}
-                                "> <i class= "center-right"></i>
+                                " title="{{ potato.problem_type or 'None' }}"> <i class= "center-right"></i>
                                     {% if potato.run_type.strip().startswith('i') %}
                                         <span style="text-decoration: overline;">{{ potato.grade }}</span>
                                     {% else %}
@@ -200,7 +200,7 @@
                                       {% else %}
                                         #87CEEB
                                       {%endif%};
-                                ">
+                                " title="{{ potato.problem_type or 'None' }}">
                                     {% if potato.run_type.strip().startswith('i') %}
                                         <span style="text-decoration: overline;">{{ potato.grade }}</span>
                                     {% else %}
@@ -226,7 +226,7 @@
                                 margin-bottom: 2px;
                                 white-space: nowrap;
                                 vertical-align: middle;
-                            ">
+                                        ">
 
                                 {% for potato in rows %}
                                     <span style="
@@ -252,7 +252,7 @@
                                                 #87CEEB
                                             {% endif %};
                                         display: inline-block;
-                                    ">
+                                    " title="{{ potato.problem_type or 'None' }}">
                                         {% if potato.run_type.strip().startswith('i') %}
                                             <span style="text-decoration: overline;">
                                                 {{ potato.grade }}
