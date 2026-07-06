@@ -4352,6 +4352,7 @@ def inventory():
                     "total": t_total,
                     "used": t_used,
                     "free": t_total - t_used,
+                    "usable": usable_free(table_name, extra_where=f"AND {id_column} LIKE '{pattern}'"),
                     "status_breakdown": type_status,
                     "free_status_breakdown": type_free_status,
                 }
