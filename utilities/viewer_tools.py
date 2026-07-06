@@ -1486,6 +1486,7 @@ def get_noise_test():
                 pt.temperature AS potato_temperature,
                 pt.test_type AS potato_test_type,
                 pt.run_type AS potato_run_type,
+                pt.working_datetime AS potato_working_datetime,
 
                 COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
                 COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
