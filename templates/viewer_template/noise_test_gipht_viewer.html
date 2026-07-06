@@ -64,7 +64,7 @@
             {% else %}
                 #87CEEB
             {% endif %};
-    ">
+    " title="⌚ {{ test.working_datetime }}  |  ⚠️ {{ test.potato_problem_type or 'None' }}">
         {% if test.run_type and test.run_type.startswith('i') %}
             <span style="text-decoration: overline;">
                 {{ test.potato_grade }}
