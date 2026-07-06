@@ -196,6 +196,7 @@ import logging
 from logging.handlers import TimedRotatingFileHandler
 from utilities.nextcrontime import get_crontime_from_config
 from utilities.primary_part_map import primary_part_map
+from threading import Thread
 
 handler = TimedRotatingFileHandler("logs/app.log", when="midnight", backupCount=1000)
 
@@ -2138,10 +2139,12 @@ def add_data():
             data_dict = get_noise_test_Gipht_form_data(form)
             save_noise_Gipht_data(data_dict)
             print(data_dict)
+            Thread(target=import_potato_data, daemon=True).start()
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
             )
         elif form.view.data:
+            Thread(target=import_potato_data, daemon=True).start()
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
             )
