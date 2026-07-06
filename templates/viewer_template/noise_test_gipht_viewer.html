@@ -64,7 +64,7 @@
             {% else %}
                 #87CEEB
             {% endif %};
-    ">
+    " title="⌚ {{ test.working_datetime }}  |  ⚠️ {{ test.potato_problem_type or 'None' }}">
         {% if test.run_type and test.run_type.startswith('i') %}
             <span style="text-decoration: overline;">
                 {{ test.potato_grade }}
@@ -110,6 +110,13 @@
 
 
 
+              <p><strong>Problem:</strong>
+                {% if test.potato_problem_type %}
+                  <span style="white-space: pre-wrap;">{{ test.potato_problem_type }}</span>
+                {% else %}
+                  <span style="color: #aaa;">None</span>
+                {% endif %}
+              </p>
               <p><strong>User:</strong> {{ test.username }}</p>
               <p><strong>Comment:</strong>
                 <span class="{% if not test.test_comment %}text-light-gray{% endif %}" style="white-space: pre-wrap"
