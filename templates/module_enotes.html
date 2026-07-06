@@ -60,6 +60,7 @@
                       <th class="text-center" style="width: 160px;">Workflow</th>
                       <th class="text-start" style="width: 220px;">Details</th>
                       <th class="text-start">Comment</th>
+                      <th class="text-center" style="width: 80px;">Files</th>
                       <th class="text-nowrap" style="width: 140px;">Recorded</th>
                       <th class="text-nowrap" style="width: 140px;">User</th>
                     </tr>
@@ -80,6 +81,13 @@
                           {% endif %}
                         </td>
                         <td class="text-start" style="white-space: pre-wrap;">{{ entry.comment }}</td>
+                        <td class="text-center">
+                          {% if entry.files %}
+                            <span style="font-size:0.9rem;">📎 {{ entry.files|length }}</span>
+                          {% else %}
+                            <span class="text-muted">—</span>
+                          {% endif %}
+                        </td>
                         <td class="text-nowrap">{{ entry.recorded_at or '—' }}</td>
                         <td class="text-nowrap">{{ entry.username or '—' }}</td>
                       </tr>
