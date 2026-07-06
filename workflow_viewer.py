@@ -1330,7 +1330,7 @@ def workflow_viewer():
         elif sort_by == "insertion":
             burnin_tests = sort_by_insertion_datetime(burnin_tests, order)
 
-        bgrades= get_burnin_test_grade_from_potatotable()
+        bgrades= [] #get_burnin_test_grade_from_potatotable()
         bgrade_map = {str(g.get("workflow_row")): g for g in bgrades}
 
         return _render_paginated(
