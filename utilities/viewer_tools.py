@@ -2615,11 +2615,8 @@ def get_module_process_summary(module_id):
                 FROM SkeletonTestTable st
                 LEFT JOIN DateTimeTable d ON st.date_time_id = d.id
                 WHERE st.skeleton_id = (
-                    SELECT id FROM SkeletonTable
-                    WHERE id = (
-                        SELECT id FROM HybridGluingTable
-                        WHERE module_id = ? AND valid = 1
-                    )
+                    SELECT skeleton_id FROM HybridGluingTable
+                    WHERE module_id = ? AND valid = 1
                 )
             """,
             "Hybrid Gluing": """
@@ -2714,7 +2711,10 @@ def get_module_process_summary(module_id):
 
             rows = cursor.fetchall()
             for row in rows:
-                url = f"/workflow_viewer?workflow_name={process.replace(' ', '+')}&module_id={module_id}"
+                if process == "Skeleton Preparation":
+                    url = f"/workflow_viewer?workflow_name={process.replace(' ', '+')}&id={row[0]}&module_id={module_id}"
+                else:
+                    url = f"/workflow_viewer?workflow_name={process.replace(' ', '+')}&module_id={module_id}"
 
                 summary.append(
                     {
