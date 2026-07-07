@@ -369,8 +369,7 @@ def get_dict_needle_metrology(form):
 
 def get_skeleton_form_data(form):
     skeleton_id = (
-        "GB"
-        + dict(form.ground_balancer_id.choices)[int(form.ground_balancer_id.data)][-3:]
+        dict(form.ground_balancer_id.choices)[int(form.ground_balancer_id.data)]
         + "_FEHR"
         + dict(form.feh_R_id.choices)[int(form.feh_R_id.data)][-3:]
         + "_FEHL"

@@ -137,7 +137,7 @@
                 <!-- Right side content -->
                 <div class="tile-content">
                     <div class="button-column d-grid gap-2">
-                        <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=test.test_id) }}"
+                        <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=test.test_id, next=request.full_path) }}"
                            class="btn btn-primary w-100">
                             Update
                         </a>
@@ -164,7 +164,7 @@
                                bottom_sensor_name=test.bottom_sensor_name,
                                bottom_sensor_orientation=test.bottom_sensor_orientation,
                                carrier=(test.module_carrier_id if test.module_carrier_id else 'NONE')
-                               ) }}"
+                               ) }}?next={{ request.full_path | urlencode }}"
                             class="btn btn-info">
                             <i class="bi bi-cloud-upload"></i> DCA
                         </a>

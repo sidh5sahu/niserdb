@@ -67,7 +67,7 @@
                     <!-- Right side content -->
                     <div class="tile-content">
                         <div class="button-column d-grid gap-2">
-                            <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=iv.id) }}"
+                            <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=iv.id, next=request.full_path) }}"
                                class="btn btn-primary w-100">
                                 Update
                             </a>
@@ -89,7 +89,7 @@
                                date_time=iv.working_datetime,
                                sensor_name=iv.sensor_name,
                                temp=iv.temperature,
-                               rh=iv.humidity) }}"
+                               rh=iv.humidity) }}?next={{ request.full_path | urlencode }}"
                                class="btn btn-info">
                                 <i class="bi bi-cloud-upload"></i> DCA
                             </a>
