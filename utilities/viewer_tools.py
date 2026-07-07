@@ -1757,14 +1757,28 @@ def get_burnin_test_data():
                     dca_upload_flag,
                     working_datetime,
                     problem_type
-                FROM POTATOTABLE
-                WHERE workflow_table='BurninTestTable'
-                  AND workflow_row IN ({placeholders})
+                FROM (
+                    SELECT
+                        p.*,
+                        ROW_NUMBER() OVER (
+                            PARTITION BY
+                                p.workflow_row,
+                                p.module_name,
+                                p.temperature,
+                                p.run_type,
+                                p.test_type
+                            ORDER BY
+                                p.grader_version DESC
+                        ) AS rn
+                    FROM POTATOTABLE p
+                    WHERE p.workflow_table = 'BurninTestTable'
+                      AND p.workflow_row IN ({placeholders})
+                )
+                WHERE rn = 1
                 ORDER BY
                     workflow_row,
                     module_name,
-                    grader_version,
-                    working_datetime ASC;
+                    working_datetime DESC;
             """, burnin_ids)
 
             for p in cur.fetchall():

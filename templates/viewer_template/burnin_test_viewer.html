@@ -245,8 +245,8 @@
                                data-entry-id="{{ burnin.primary_id }}"
                                {% if burnin.module1L_dca_upload_flag %}checked{% endif %}
                                {% if not burnin_stopped or not burnin.module1L_id or burnin.module1L_dca_upload_flag %}disabled{% endif %}>
-                        {% if burnin.module1L_id %}
                         <div class= "module-header">
+                        {% if burnin.module1L_id %}
                         <a href="{{ url_for('module_summary', module_id=burnin.module1L_id) }}"
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module1L_id }}
