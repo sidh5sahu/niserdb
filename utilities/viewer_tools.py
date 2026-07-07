@@ -2,7 +2,7 @@ import os
 import sqlite3
 import logging
 import re
-from flask import url_for, send_from_directory, jsonify, render_template
+from flask import url_for, send_from_directory, jsonify, render_template, request
 from pathlib import Path
 import mimetypes
 from datetime import datetime
@@ -31,6 +31,15 @@ def process_uploaded_logfiles(file_string, base_url):
         }
         for fname in file_entries
     ]
+
+
+def serve_uploaded_file(directory, filename):
+    file_path = os.path.join(directory, filename)
+    if not os.path.exists(file_path):
+        return "File Not Found", 404
+
+    inline = request.args.get("inline") == "1"
+    return send_from_directory(directory, filename, as_attachment=not inline)
 
 
 MATERIAL_UPLOAD_FOLDER = "DATABASE/UPLOADS/material_receiver_resources/"
@@ -220,11 +229,7 @@ def download_material_receiver_file(filename):
     """
     Route to download files from the Material Receiver upload folder.
     """
-    file_path = os.path.join(MATERIAL_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(MATERIAL_UPLOAD_FOLDER, filename, as_attachment=True)
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(MATERIAL_UPLOAD_FOLDER, filename)
 
 
 def get_kapton_gluing_data():
@@ -304,13 +309,7 @@ def download_kapton_gluing_file(filename):
     """
     Route to download files from the Kapton Gluing upload folder.
     """
-    file_path = os.path.join(KAPTON_GLUING_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            KAPTON_GLUING_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(KAPTON_GLUING_UPLOAD_FOLDER, filename)
 
 def title_case_to_snake_case(s):
     """
@@ -399,14 +398,7 @@ def download_sensor_hv_tail_encapsulation_file(filename):
     """
     Route to download files from the Sensor HV Tail Encapsulation upload folder.
     """
-    file_path = os.path.join(SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER, filename)
 
 def get_sensor_hv_tail_pull_test():
     """
@@ -498,13 +490,7 @@ def download_sensor_hv_tail_pull_test_file(filename):
     """
     Route to download files from the Sensor HV Tail Pull Test upload folder.
     """
-    file_path = os.path.join(SENSOR_HV_TAIL_PULL_TEST_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            SENSOR_HV_TAIL_PULL_TEST_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(SENSOR_HV_TAIL_PULL_TEST_UPLOAD_FOLDER, filename)
 
 def get_sensor_hv_isolation_tests():
     import sqlite3
@@ -575,11 +561,7 @@ def download_sensor_hv_isolation_file(filename):
     """
     Route to download files from the IV test upload folder.
     """
-    file_path = os.path.join(HV_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(HV_UPLOAD_FOLDER, filename, as_attachment=True)
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(HV_UPLOAD_FOLDER, filename)
 
 
 def get_sensor_iv_tests():
@@ -651,11 +633,7 @@ def download_sensor_iv_file(filename):
     """
     Route to download files from the IV test upload folder.
     """
-    file_path = os.path.join(IV_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(IV_UPLOAD_FOLDER, filename, as_attachment=True)
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(IV_UPLOAD_FOLDER, filename)
 
 
 def download_sensor_iv_dca_logs(filename):
@@ -743,13 +721,7 @@ def download_sensor_gluing_file(filename):
     """
     Route to download files from the Sensor Gluing upload folder.
     """
-    file_path = os.path.join(SENSOR_GLUING_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            SENSOR_GLUING_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(SENSOR_GLUING_UPLOAD_FOLDER, filename)
 
 
 def download_sensor_gluing_dca_logs(filename):
@@ -857,13 +829,7 @@ def download_needle_metrology_file(filename):
     """
     Route to download files from the Needle Metrology upload folder.
     """
-    file_path = os.path.join(NEEDLE_METROLOGY_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            NEEDLE_METROLOGY_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(NEEDLE_METROLOGY_UPLOAD_FOLDER, filename)
 
 
 def download_module_metrology_dca_logs(filename):
@@ -1025,13 +991,7 @@ def get_skeleton_tests(fetch_only_skeleton=False):
 
 
 def download_skeleton_test_file(filename):
-    file_path = os.path.join(SKELETON_TEST_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            SKELETON_TEST_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(SKELETON_TEST_UPLOAD_FOLDER, filename)
 
 
 def get_hybrid_gluing():
@@ -1120,13 +1080,7 @@ def download_hybrid_gluing_file(filename):
     """
     Route to download files from the Hybrid Gluing upload folder.
     """
-    file_path = os.path.join(HYBRID_GLUING_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            HYBRID_GLUING_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(HYBRID_GLUING_UPLOAD_FOLDER, filename)
 
 
 def download_hybrid_gluing_dca_logs(filename):
@@ -1210,13 +1164,7 @@ def download_pull_test_file(filename):
     """
     Route to download files from the Pull Test upload folder.
     """
-    file_path = os.path.join(PULL_TEST_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            PULL_TEST_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(PULL_TEST_UPLOAD_FOLDER, filename)
 
 
 def get_wire_bonding_data():
@@ -1283,13 +1231,7 @@ def download_wire_bonding_file(filename):
     """
     Route to download files from the Wire Bonding upload folder.
     """
-    file_path = os.path.join(WIRE_BONDING_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            WIRE_BONDING_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(WIRE_BONDING_UPLOAD_FOLDER, filename)
 
 
 def download_pull_test_dca_logs(filename):
@@ -1366,13 +1308,7 @@ def download_module_encapsulation_file(filename):
     """
     Route to download files from the Module Encapsulation upload folder.
     """
-    file_path = os.path.join(MODULE_ENCAPSULATION_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            MODULE_ENCAPSULATION_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(MODULE_ENCAPSULATION_UPLOAD_FOLDER, filename)
 
 
 def get_module_encapsulation_glue_height_tests():
@@ -1442,13 +1378,7 @@ def get_module_encapsulation_glue_height_tests():
 
 
 def download_module_encapsulation_glue_height_file(filename):
-    file_path = os.path.join(MODULE_ENCAPSULATION_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            MODULE_ENCAPSULATION_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(MODULE_ENCAPSULATION_UPLOAD_FOLDER, filename)
 
 
 def get_noise_test():
@@ -1578,13 +1508,7 @@ def download_noise_test_file(filename):
     """
     Route to download files from the Noise Test GIPHT upload folder.
     """
-    file_path = os.path.join(NOISE_TEST_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            NOISE_TEST_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(NOISE_TEST_UPLOAD_FOLDER, filename)
 
 
 def download_noise_test_dca_logs_file(filename):
@@ -1772,13 +1696,7 @@ def download_burnin_file(filename):
     """
     Route to download files from the Burn‑in Test upload folder.
     """
-    file_path = os.path.join(BURNIN_TEST_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            BURNIN_TEST_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(BURNIN_TEST_UPLOAD_FOLDER, filename)
 
 
 def get_sensor_process_summary(sensor_name):
@@ -3037,11 +2955,7 @@ def download_elog_file(filename):
     """
     Route to download files from the ELOG upload folder.
     """
-    file_path = os.path.join(ELOG_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(ELOG_UPLOAD_FOLDER, filename, as_attachment=True)
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(ELOG_UPLOAD_FOLDER, filename)
 
 def get_module_additional_comment_data():
     """
@@ -3098,11 +3012,7 @@ def download_module_additional_comment_file(filename):
     Route to download files from the Module Additional Comment upload folder.
     """
     upload_folder = "DATABASE/UPLOADS/module_additional_comment_resources/"
-    file_path = os.path.join(upload_folder, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(upload_folder, filename, as_attachment=True)
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(upload_folder, filename)
 
 def get_sensor_hv_tail_bonding():
     """
@@ -3184,10 +3094,4 @@ def download_sensor_hv_tail_bonding_file(filename):
     """
     Route to download files from the Sensor HV Tail Bonding upload folder.
     """
-    file_path = os.path.join(SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER, filename)
