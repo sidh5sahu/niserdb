@@ -510,7 +510,7 @@ class ModuleFinalForm(FlaskForm):
 
 class ModuleAdditionalCommentForm(FlaskForm):
     sensor_gluing_id = SelectField("Module ID", validators=[DataRequired()])
-    comment = TextAreaField("Comments", validators=[Optional()])
+    comment = TextAreaField("Comments", validators=[DataRequired()])
     files = MultipleFileField("Upload File (Optional)")
     submit = SubmitField("Save")
     view = SubmitField("View")
