@@ -120,8 +120,8 @@ from utilities.viewer_tools import (
     get_module_comments,
     get_station_info_for_viewer,
     split_module_name,
-    title_case_to_snake_case
-    )
+    title_case_to_snake_case,
+)
 from utilities.create_dict_using_forms import (
     get_add_station_form_data,
     material_receiver_form_dict,
@@ -4224,12 +4224,15 @@ def module_pipeline():
         step_stats=step_stats,
     )
 
+
 @app.route("/cp_summary")
 @login_required
 def cp_summary():
     import re as _re
+
     # Fetch all modules with their VTRx name — one row per module (most recent skeleton)
-    sql = text("""
+    sql = text(
+        """
         SELECT hg.module_id, vtrx.vtrx_id AS vtrx_name
         FROM HybridGluingTable hg
         JOIN SkeletonTable sk ON hg.skeleton_id = sk.id
@@ -4237,7 +4240,8 @@ def cp_summary():
         WHERE hg.valid = 1 AND sk.valid = 1
         GROUP BY hg.module_id
         HAVING sk.id = MAX(sk.id)
-    """)
+    """
+    )
     rows = db.session.execute(sql).mappings().all()
 
     cp_data = {}
@@ -4282,7 +4286,10 @@ def cp_summary():
     cp_data = dict(sorted(cp_data.items(), key=lambda x: sort_key(x[0])))
     total_modules = sum(len(v) for v in cp_data.values())
 
-    return render_template("cp_summary.html", cp_data=cp_data, total_modules=total_modules)
+    return render_template(
+        "cp_summary.html", cp_data=cp_data, total_modules=total_modules
+    )
+
 
 @app.route("/inventory")
 @login_required
@@ -4355,7 +4362,9 @@ def inventory():
                     "total": t_total,
                     "used": t_used,
                     "free": t_total - t_used,
-                    "usable": usable_free(table_name, extra_where=f"AND {id_column} LIKE '{pattern}'"),
+                    "usable": usable_free(
+                        table_name, extra_where=f"AND {id_column} LIKE '{pattern}'"
+                    ),
                     "status_breakdown": type_status,
                     "free_status_breakdown": type_free_status,
                 }
@@ -4558,9 +4567,11 @@ def inventory():
         "inventory.html", tiles=tiles, overall_bottleneck=overall_bottleneck
     )
 
+
 @app.route("/secret")
 def secret():
     return render_template("secret.html")
+
 
 @app.route("/sensor_pipeline")
 @login_required
@@ -4794,7 +4805,8 @@ def skeleton_pipeline():
                 "status": skeleton_status,
                 "used": bool(rec.get("skeleton_used")),
                 "parent_history": rec.get("skeleton_parent_history"),
-                "is_flagged": skeleton_status in {
+                "is_flagged": skeleton_status
+                in {
                     "Damaged",
                     "Bad",
                     "Not Usable",
@@ -4890,12 +4902,9 @@ def get_port():
 
 @app.route("/potato_viewer")
 def potato_viewer():
-    potatoes = (
-        PotatoTable.query
-        .order_by(PotatoTable.module_name, PotatoTable.working_datetime)
-        .all()
-    )
-
+    potatoes = PotatoTable.query.order_by(
+        PotatoTable.module_name, PotatoTable.working_datetime
+    ).all()
 
     burnin_groups = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
 
@@ -4907,14 +4916,14 @@ def potato_viewer():
         for grader_version in burnin_groups[module_name]:
             for workflow_row in burnin_groups[module_name][grader_version]:
                 burnin_groups[module_name][grader_version][workflow_row].sort(
-                    key=lambda p: p.working_datetime)
+                    key=lambda p: p.working_datetime
+                )
 
     return render_template(
         "potato_viewer.html",
         potatoes=potatoes,
         burnin_groups=burnin_groups,
     )
-
 
 
 @app.route("/run_potato_import")
