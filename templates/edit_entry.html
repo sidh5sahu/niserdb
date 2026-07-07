@@ -5,6 +5,7 @@
 
     <form method="POST" enctype="multipart/form-data">
         {{ form.hidden_tag() }}
+        <input type="hidden" name="next" value="{{ next_url }}">
 
         <div class="mb-3">
             {{ form.comment.label(class="form-label") }}
@@ -24,7 +25,7 @@
 
         <div class="text-center">
             {{ form.submit(class="btn btn-primary") }}
-            <a href="{{ url_for('workflow_viewer_route', workflow_name=workflow_name) }}" class="btn btn-secondary ms-2">Cancel</a>
+            <a href="{{ next_url or url_for('workflow_viewer_route', workflow_name=workflow_name) }}" class="btn btn-secondary ms-2">Cancel</a>
         </div>
     </form>
 </div>
