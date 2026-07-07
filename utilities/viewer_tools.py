@@ -1179,7 +1179,6 @@ def get_pull_test_data():
     for row in results:
         data = dict(zip(columns, row))
         data["named_files"] = []
-        data["all_files"] = []
         if data["excel_file"]:
             data["named_files"].append(
                 {
@@ -1189,7 +1188,6 @@ def get_pull_test_data():
                     or "application/octet-stream",
                 }
             )
-            data["all_files"].append(data["excel_file"])
 
         data["all_files"] = process_uploaded_files(
             data.get("files"), base_url="/download_pull_test_file"
@@ -1212,6 +1210,7 @@ def download_pull_test_file(filename):
     """
     Route to download files from the Pull Test upload folder.
     """
+    file_path = os.path.join(PULL_TEST_UPLOAD_FOLDER, filename)
     if os.path.exists(file_path):
         return send_from_directory(
             PULL_TEST_UPLOAD_FOLDER, filename, as_attachment=True
