@@ -61,6 +61,7 @@
                         <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
                         <p><strong>Station Name:</strong> {{ test.station_name }}</p>
                         {{ file_utils.render_named_files(test.named_files) }}
+                        {{ file_utils.render_files(test.all_files) }}
 
 
                   </div>

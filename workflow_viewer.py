@@ -1307,7 +1307,6 @@ def workflow_viewer():
                 b for b in burnin_tests
                 if module_id_filter in [b.get(f) for f in module_slot_fields]
             ]
-        print(burnin_tests)
         # Optional filtering – the same pattern used by other viewers
         if raw_id:
             try:

@@ -120,8 +120,8 @@ from utilities.viewer_tools import (
     get_module_comments,
     get_station_info_for_viewer,
     split_module_name,
-    title_case_to_snake_case
-    )
+    title_case_to_snake_case,
+)
 from utilities.create_dict_using_forms import (
     get_add_station_form_data,
     material_receiver_form_dict,
@@ -196,6 +196,7 @@ import logging
 from logging.handlers import TimedRotatingFileHandler
 from utilities.nextcrontime import get_crontime_from_config
 from utilities.primary_part_map import primary_part_map
+from threading import Thread
 
 handler = TimedRotatingFileHandler("logs/app.log", when="midnight", backupCount=1000)
 
@@ -224,7 +225,7 @@ workflow_model_map = {
     "Sensor IV Test": IVTable,
     "Sensor Gluing": SensorGluingTable,
     "Needle Metrology": NeedleMetrologyTable,
-    "Skeleton Prep": SkeletonTable,
+    "Skeleton Preparation": SkeletonTable,
     "Skeleton Test": SkeletonTestTable,
     "Hybrid Gluing": HybridGluingTable,
     "Pull Test": PullTestTable,
@@ -841,13 +842,10 @@ def module_enotes():
 
         top_sensor = entry.get("top_sensor")
         bottom_sensor = entry.get("bottom_sensor")
-        sensor_parts = []
         if top_sensor:
-            sensor_parts.append(f"Top: {top_sensor}")
+            pieces.append(f"Top: {top_sensor}")
         if bottom_sensor:
-            sensor_parts.append(f"Bottom: {bottom_sensor}")
-        if sensor_parts:
-            pieces.append(" / ".join(sensor_parts))
+            pieces.append(f"Bottom: {bottom_sensor}")
 
         side = entry.get("side")
         if side:
@@ -1729,7 +1727,7 @@ def add_data():
             )
         elif form.view.data:
             return redirect(
-                url_for("workflow_viewer_route", workflow_name="Skeleton Prepartion")
+                url_for("workflow_viewer_route", workflow_name="Skeleton Preparation")
             )
 
     elif workflow_name == "Skeleton Test":
@@ -2141,10 +2139,12 @@ def add_data():
             data_dict = get_noise_test_Gipht_form_data(form)
             save_noise_Gipht_data(data_dict)
             print(data_dict)
+            Thread(target=import_potato_data, daemon=True).start()
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
             )
         elif form.view.data:
+            Thread(target=import_potato_data, daemon=True).start()
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
             )
@@ -4225,13 +4225,14 @@ def module_pipeline():
     )
 
 
-
 @app.route("/cp_summary")
 @login_required
 def cp_summary():
     import re as _re
+
     # Fetch all modules with their VTRx name — one row per module (most recent skeleton)
-    sql = text("""
+    sql = text(
+        """
         SELECT hg.module_id, vtrx.vtrx_id AS vtrx_name
         FROM HybridGluingTable hg
         JOIN SkeletonTable sk ON hg.skeleton_id = sk.id
@@ -4239,7 +4240,8 @@ def cp_summary():
         WHERE hg.valid = 1 AND sk.valid = 1
         GROUP BY hg.module_id
         HAVING sk.id = MAX(sk.id)
-    """)
+    """
+    )
     rows = db.session.execute(sql).mappings().all()
 
     cp_data = {}
@@ -4284,7 +4286,10 @@ def cp_summary():
     cp_data = dict(sorted(cp_data.items(), key=lambda x: sort_key(x[0])))
     total_modules = sum(len(v) for v in cp_data.values())
 
-    return render_template("cp_summary.html", cp_data=cp_data, total_modules=total_modules)
+    return render_template(
+        "cp_summary.html", cp_data=cp_data, total_modules=total_modules
+    )
+
 
 @app.route("/inventory")
 @login_required
@@ -4357,6 +4362,9 @@ def inventory():
                     "total": t_total,
                     "used": t_used,
                     "free": t_total - t_used,
+                    "usable": usable_free(
+                        table_name, extra_where=f"AND {id_column} LIKE '{pattern}'"
+                    ),
                     "status_breakdown": type_status,
                     "free_status_breakdown": type_free_status,
                 }
@@ -4483,6 +4491,7 @@ def inventory():
     for t in tiles:
         t["free"] = t["total"] - t["used"]
         if t.get("table"):
+            t["usable"] = usable_free(t["table"])
             t["status_breakdown"] = status_breakdown(t["table"])
             t["free_status_breakdown"] = status_breakdown(t["table"], free_only=True)
         if t.get("type_rules") and t.get("type_id_column"):
@@ -4540,12 +4549,28 @@ def inventory():
                 elif ty["label"] == "6P":
                     ty["bottleneck"] = bn["Ground Balancer 6P"]
 
-    bottleneck_values = [v for v in bn.values() if v is not None]
-    overall_bottleneck = min(bottleneck_values) if bottleneck_values else 0
+    bottleneck_values = {k: v for k, v in bn.items() if v is not None}
+    if bottleneck_values:
+        overall_bottleneck = min(bottleneck_values.values())
+        limiting_part = min(bottleneck_values, key=bottleneck_values.get)
+    else:
+        overall_bottleneck = 0
+        limiting_part = None
+    return render_template(
+        "inventory.html",
+        tiles=tiles,
+        overall_bottleneck=overall_bottleneck,
+        limiting_part=limiting_part,
+    )
 
     return render_template(
         "inventory.html", tiles=tiles, overall_bottleneck=overall_bottleneck
     )
+
+
+@app.route("/secret")
+def secret():
+    return render_template("secret.html")
 
 
 @app.route("/sensor_pipeline")
@@ -4730,50 +4755,134 @@ def sensor_pipeline():
     )
 
 
-@app.route("/workflow/sensor-hv-tail-pull")
-def sensor_hv_tail_pull_route():
-    # 1. Fetch data from your database for this specific test
-    # (Example placeholder queries)
-    page = request.args.get("page", 1, type=int)
+@app.route("/skeleton_pipeline")
+@login_required
+def skeleton_pipeline():
+    workflow_steps = [
+        "Skeleton Preparation",
+        "Skeleton Test",
+        "Hybrid Gluing",
+    ]
+    data = {}
 
-    # You'll replace this with your actual database queries
-    records = Database.query_sensor_hv_tail_pull(page=page, per_page=30)
-    pagination = Database.get_pagination_meta(page=page, per_page=30)
+    def _parse_datetime(value):
+        if isinstance(value, datetime.datetime):
+            return value
+        if not value:
+            return None
+        try:
+            return datetime.datetime.fromisoformat(str(value))
+        except ValueError:
+            return None
 
-    # 2. Render the new template and pass the data into it
-    return render_template(
-        "sensor_hv_tail_pull_test.html",
-        records=records,
-        pagination=pagination,
-        workflow_name="Sensor HV Tail Pull Test",
+    sp_sql = text(
+        """
+        SELECT sk.id AS skeleton_db_id,
+               sk.skeleton_id AS skeleton_name,
+               sk.status AS skeleton_status,
+               sk.used AS skeleton_used,
+               sk.parent_history AS skeleton_parent_history,
+               d.working_datetime
+        FROM SkeletonTable sk
+        LEFT JOIN DateTimeTable d ON sk.date_time_id = d.id
+        WHERE sk.valid = 1
+        ORDER BY d.working_datetime DESC, sk.id DESC
+    """
     )
+    for rec in db.session.execute(sp_sql).mappings().all():
+        skeleton_name = rec["skeleton_name"]
+        if not skeleton_name or skeleton_name in data:
+            continue
 
+        raw_dt = _parse_datetime(rec["working_datetime"])
+        skeleton_status = rec.get("skeleton_status")
+        data[skeleton_name] = {
+            "_prep_raw": raw_dt,
+            "Skeleton Preparation": {
+                "id": rec["skeleton_db_id"],
+                "date": _fmt_date(rec["working_datetime"]),
+                "skeleton_id": skeleton_name,
+                "status": skeleton_status,
+                "used": bool(rec.get("skeleton_used")),
+                "parent_history": rec.get("skeleton_parent_history"),
+                "is_flagged": skeleton_status
+                in {
+                    "Damaged",
+                    "Bad",
+                    "Not Usable",
+                    "Disassemble",
+                },
+            },
+        }
 
-@app.route("/workflow/module-additional-content")
-def module_additional_content_route():
-    page = request.args.get("page", 1, type=int)
-    records = Database.query_module_comments(page=page, per_page=30)
-    pagination = Database.get_pagination_meta(page=page, per_page=30)
-
-    return render_template(
-        "module_additional_content_viewer.html",
-        records=records,
-        pagination=pagination,
-        workflow_name="Module Additional Content",
+    st_sql = text(
+        """
+        SELECT sk.skeleton_id AS skeleton_name,
+               d.working_datetime
+        FROM SkeletonTestTable st
+        JOIN SkeletonTable sk ON st.skeleton_id = sk.id
+        LEFT JOIN DateTimeTable d ON st.date_time_id = d.id
+        WHERE st.valid = 1 AND sk.valid = 1
+    """
     )
+    for rec in db.session.execute(st_sql).mappings().all():
+        skeleton_name = rec["skeleton_name"]
+        if not skeleton_name:
+            continue
+        data.setdefault(skeleton_name, {})["Skeleton Test"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "skeleton_id": skeleton_name,
+        }
 
+    hg_sql = text(
+        """
+        SELECT sk.skeleton_id AS skeleton_name,
+               sk.used AS skeleton_used,
+               hg.module_id,
+               d.working_datetime
+        FROM HybridGluingTable hg
+        JOIN SkeletonTable sk ON hg.skeleton_id = sk.id
+        LEFT JOIN DateTimeTable d ON hg.date_time_id = d.id
+        WHERE hg.valid = 1 AND sk.valid = 1
+    """
+    )
+    for rec in db.session.execute(hg_sql).mappings().all():
+        skeleton_name = rec["skeleton_name"]
+        if not skeleton_name or not rec.get("skeleton_used"):
+            continue
+        data.setdefault(skeleton_name, {})["Hybrid Gluing"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "skeleton_id": skeleton_name,
+            "module_id": rec["module_id"],
+        }
 
-@app.route("/workflow/module-final")
-def module_final_route():
-    page = request.args.get("page", 1, type=int)
-    records = Database.query_module_final(page=page, per_page=30)
-    pagination = Database.get_pagination_meta(page=page, per_page=30)
+    sorted_data = {}
+    for skeleton_name, steps in sorted(
+        data.items(),
+        key=lambda item: item[1].get("_prep_raw") or datetime.datetime.min,
+        reverse=True,
+    ):
+        sorted_data[skeleton_name] = {
+            key: value for key, value in steps.items() if not key.startswith("_")
+        }
+
+    skeleton_total = len(sorted_data)
+    module_total = sum(
+        1
+        for steps in sorted_data.values()
+        if steps.get("Hybrid Gluing") and steps["Hybrid Gluing"].get("module_id")
+    )
+    step_stats = {}
+    for step in workflow_steps:
+        step_stats[step] = sum(1 for steps in sorted_data.values() if steps.get(step))
 
     return render_template(
-        "module_final.html",
-        records=records,
-        pagination=pagination,
-        workflow_name="Module Final",
+        "skeleton_pipeline.html",
+        workflow_steps=workflow_steps,
+        data=sorted_data,
+        skeleton_total=skeleton_total,
+        module_total=module_total,
+        step_stats=step_stats,
     )
 
 
@@ -4793,12 +4902,9 @@ def get_port():
 
 @app.route("/potato_viewer")
 def potato_viewer():
-    potatoes = (
-        PotatoTable.query
-        .order_by(PotatoTable.module_name, PotatoTable.working_datetime)
-        .all()
-    )
-
+    potatoes = PotatoTable.query.order_by(
+        PotatoTable.module_name, PotatoTable.working_datetime
+    ).all()
 
     burnin_groups = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
 
@@ -4810,14 +4916,14 @@ def potato_viewer():
         for grader_version in burnin_groups[module_name]:
             for workflow_row in burnin_groups[module_name][grader_version]:
                 burnin_groups[module_name][grader_version][workflow_row].sort(
-                    key=lambda p: p.working_datetime)
+                    key=lambda p: p.working_datetime
+                )
 
     return render_template(
         "potato_viewer.html",
         potatoes=potatoes,
         burnin_groups=burnin_groups,
     )
-
 
 
 @app.route("/run_potato_import")
@@ -4830,7 +4936,24 @@ def run_potato_import():
         logger.exception("Failed to refresh PotatoTable")
         flash(f"Failed to refresh PotatoTable: {e}", "danger")
 
-    return redirect(request.referrer or url_for("home"))
+    return redirect(request.referrer or url_for("potato_viewer"))
+
+
+@app.route("/full_reset_potato_table")
+@login_required
+def full_reset_potato_table():
+    try:
+        # Delete all PotatoTable rows
+        logger_add("Deleting all PotatoTable rows")
+        PotatoTable.query.delete()
+        db.session.commit()
+        import_potato_data()
+        flash("PotatoTable reset successfully.", "success")
+    except Exception as e:
+        logger.exception("Failed to reset PotatoTable")
+        flash(f"Failed to reset PotatoTable: {e}", "danger")
+
+    return redirect(request.referrer or url_for("potato_viewer"))
 
 
 if __name__ == "__main__":

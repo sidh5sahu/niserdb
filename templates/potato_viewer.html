@@ -94,6 +94,73 @@
         onmouseout="this.style.background='#fff';this.style.color='#495057';this.style.borderColor='#ced4da';">
         <i class="fa fa-rotate-right" style="font-size:0.85rem;"></i>
       </a>
+      <div class="ms-auto">
+        <a href="{{ url_for('full_reset_potato_table') }}"
+          class="btn btn-sm"
+          style="border:1px solid #ced4da; background:#fff; color:#495057; border-radius:6px; padding:3px 8px; transition: all 0.15s;"
+          title="Full Reset"
+          onmouseover="this.style.background='#0d6efd';this.style.color='#fff';this.style.borderColor='#0d6efd';"
+          onmouseout="this.style.background='#fff';this.style.color='#495057';this.style.borderColor='#ced4da';"
+          onclick="return confirm('Recreating this table may take several minutes, during this time, grades across NoiseTestGipht and Burnin, module pipeline may not be available. Starting the Full Resets in parallel and may lead to double counting. Proceed?');">
+          Full Reset
+        </a>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 10px;">
+      <div style="flex: 1;">
+        <div class="dca-legend">
+          <div class="dca-legend-item">
+            <span style="font-size: 100%; font-weight:bold;">A:</span>
+            <span>2SquickTest</span>
+          </div>
+          <div class="dca-legend-item">
+            <span style="font-size: 150%; font-weight:bold;">A:</span>
+            <span>2SfullTest</span>
+          </div>
+        </div>
+        <div class="dca-legend">
+          <div class="dca-legend-item">
+            <span style="color: blue; font-weight:bold;">A:</span>
+            <span>Temp &lt; -25 °C </span>
+          </div>
+          <div class="dca-legend-item">
+            <span style="color: black; font-weight:bold;">A:</span>
+            <span> -25 °C ≤ Temp ≤ 15 °C </span>
+          </div>
+          <div class="dca-legend-item">
+            <span style="color: red; font-weight:bold;">A:</span>
+            <span>Temp &gt; 15 °C </span>
+          </div>
+        </div>
+        <div class="dca-legend">
+          <div class="dca-legend-item">
+            <span style="text-decoration: overline; font-weight:bold;">A</span>
+            <span>Incomplete Module</span>
+          </div>
+          <div class="dca-legend-item">
+            <span style="font-weight:bold;">A</span>
+            <span>Complete Module</span>
+          </div>
+        </div>
+        <div class="dca-legend">
+          <div class="dca-legend-item">
+            <span class="dca-color-swatch dca-flag-true"></span>
+            <span>DCA uploaded</span>
+          </div>
+          <div class="dca-legend-item">
+            <span class="dca-color-swatch dca-flag-false"></span>
+            <span>DCA not upload</span>
+          </div>
+        </div>
+      </div>
+      <div style="flex: 1;">
+        <!-- Add bullets-->
+        <ul>
+          <li> Grades are listed chronologically, left to right.
+          <li> Tip: Hover on grades to see test time and problems, if any.
+        </ul>
+      </div>
     </div>
 
     </div>
@@ -152,7 +219,7 @@
                                         {% endif %};
                                     font-size:
                                         {% if potato.test_type == '2SfullTest' %}
-                                            140%;
+                                            150%;
                                         {% else %}
                                             100%;
                                         {% endif %};
@@ -163,7 +230,7 @@
                                       {% else %}
                                         #87CEEB
                                       {%endif%}
-                                "> <i class= "center-right"></i>
+                                " title="⌚ {{ potato.working_datetime }}  |  ⚠️ {{ potato.problem_type or 'None' }}"> <i class= "center-right"></i>
                                     {% if potato.run_type.strip().startswith('i') %}
                                         <span style="text-decoration: overline;">{{ potato.grade }}</span>
                                     {% else %}
@@ -189,7 +256,7 @@
                                         {% endif %};
                                     font-size:
                                         {% if potato.test_type == '2SfullTest' %}
-                                            140%;
+                                            150%;
                                         {% else %}
                                             100%;
                                         {% endif %};
@@ -200,7 +267,7 @@
                                       {% else %}
                                         #87CEEB
                                       {%endif%};
-                                ">
+                                " title="⌚ {{ potato.working_datetime }}  |  ⚠️ {{ potato.problem_type or 'None' }}">
                                     {% if potato.run_type.strip().startswith('i') %}
                                         <span style="text-decoration: overline;">{{ potato.grade }}</span>
                                     {% else %}
@@ -226,7 +293,7 @@
                                 margin-bottom: 2px;
                                 white-space: nowrap;
                                 vertical-align: middle;
-                            ">
+                                        ">
 
                                 {% for potato in rows %}
                                     <span style="
@@ -240,7 +307,7 @@
                                             {% endif %};
                                         font-size:
                                             {% if potato.test_type == '2SfullTest' %}
-                                                140%;
+                                                150%;
                                             {% else %}
                                                 100%;
                                             {% endif %};
@@ -252,7 +319,7 @@
                                                 #87CEEB
                                             {% endif %};
                                         display: inline-block;
-                                    ">
+                                    " title="⌚ {{ potato.working_datetime }}  |  ⚠️ {{ potato.problem_type or 'None' }}">
                                         {% if potato.run_type.strip().startswith('i') %}
                                             <span style="text-decoration: overline;">
                                                 {{ potato.grade }}

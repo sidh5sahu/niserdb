@@ -1486,6 +1486,7 @@ def get_noise_test():
                 pt.temperature AS potato_temperature,
                 pt.test_type AS potato_test_type,
                 pt.run_type AS potato_run_type,
+                pt.working_datetime AS potato_working_datetime,
 
                 COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
                 COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
@@ -1753,7 +1754,8 @@ def get_burnin_test_data():
                     run_type,
                     test_type,
                     dca_upload_flag,
-                    working_datetime
+                    working_datetime,
+                    problem_type
                 FROM POTATOTABLE
                 WHERE workflow_table='BurninTestTable'
                   AND workflow_row IN ({placeholders})
@@ -1775,6 +1777,8 @@ def get_burnin_test_data():
                     "run_type": p["run_type"],
                     "test_type": p["test_type"],
                     "dca_upload_flag": bool(p["dca_upload_flag"]),
+                    "working_datetime": p["working_datetime"],
+                    "problem_type": p["problem_type"],
                 })
 
         # ------------------------------------------------------------------
@@ -1815,11 +1819,9 @@ def get_burnin_test_data():
                 )
 
             burnin.append(row)
-            print(burnin)
     finally:
         cur.close()
         conn.close()
-
     return burnin
 
 def download_burnin_file(filename):
@@ -2409,7 +2411,7 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       CASE WHEN mac.files IS NOT NULL AND TRIM(mac.files) <> '' THEN 'Files: ' || mac.files ELSE NULL END AS extra_info, "
+            "       NULL AS extra_info, "
             "       mac.files AS comment_files "
             "FROM ModuleAdditionalCommentTable mac "
             "JOIN SensorGluingTable sg ON mac.sensor_gluing_id = sg.id "
