@@ -94,14 +94,16 @@
         onmouseout="this.style.background='#fff';this.style.color='#495057';this.style.borderColor='#ced4da';">
         <i class="fa fa-rotate-right" style="font-size:0.85rem;"></i>
       </a>
-      <a href="{{ url_for('full_reset_potato_table') }}"
-        class="btn btn-sm"
-        style="margin-left: 10px; border:1px solid #ced4da; background:#fff; color:#495057; border-radius:6px; padding:3px 8px; transition: all 0.15s;"
-        title="Refresh data"
-        onmouseover="this.style.background='#0d6efd';this.style.color='#fff';this.style.borderColor='#0d6efd';"
-        onmouseout="this.style.background='#fff';this.style.color='#495057';this.style.borderColor='#ced4da';">
-        Full Reset
-      </a>
+      <div class="ms-auto">
+        <a href="{{ url_for('full_reset_potato_table') }}"
+          class="btn btn-sm"
+          style="border:1px solid #ced4da; background:#fff; color:#495057; border-radius:6px; padding:3px 8px; transition: all 0.15s;"
+          title="Full Reset"
+          onmouseover="this.style.background='#0d6efd';this.style.color='#fff';this.style.borderColor='#0d6efd';"
+          onmouseout="this.style.background='#fff';this.style.color='#495057';this.style.borderColor='#ced4da';">
+          Full Reset
+        </a>
+      </div>
     </div>
 
     </div>
