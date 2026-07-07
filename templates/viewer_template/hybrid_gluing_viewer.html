@@ -92,7 +92,7 @@
             <!-- Right side content -->
             <div class="tile-content">
               <div class="button-column d-grid gap-2">
-                <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=test.test_id) }}"
+                <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=test.test_id, next=request.full_path) }}"
                    class="btn btn-primary w-100">
                   Update
                 </a>
@@ -116,7 +116,7 @@
                              feh_right=test.feh_right_name,
                              feh_left=test.feh_left_name,
                              seh=test.seh_name,
-                             vtrx=test.vtrx_name) }}"
+                             vtrx=test.vtrx_name) }}?next={{ request.full_path | urlencode }}"
                    class="btn btn-info">
                   <i class="bi bi-cloud-upload"></i> DCA
                 </a>

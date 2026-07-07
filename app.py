@@ -1905,9 +1905,9 @@ def add_data():
             pull_test_data_dict = get_pull_test_form_data(form)
             save_pull_test_data(pull_test_data_dict)
             print(pull_test_data_dict)
-            return redirect(url_for("workflow_viewer_route", workflow_name="Pull Test"))
+            return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Pull Test"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Pull Test"))
+            return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Pull Test"))
 
     elif workflow_name == "Module Encapsulation":
         from collections import Counter
@@ -2353,6 +2353,7 @@ def edit_entry(workflow_name, entry_id):
     form = EditEntryForm()
     user_id = get_current_user_id()
 
+    next_url = request.args.get("next") or request.form.get("next") or url_for("workflow_viewer_route", workflow_name=workflow_name)
     if request.method == "GET":
         form.comment.data = entry.comment
 
@@ -2385,11 +2386,14 @@ def edit_entry(workflow_name, entry_id):
         )
 
         flash(f"{workflow_name} entry updated successfully!", "success")
-        return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
+        next_url = request.form.get("next") or url_for("workflow_viewer_route", workflow_name=workflow_name)
+        return redirect(next_url)
 
     return render_template(
-        "edit_entry.html", form=form, entry_id=entry_id, workflow_name=workflow_name
+        "edit_entry.html", form=form, entry_id=entry_id, workflow_name=workflow_name,
+        next_url=next_url,
     )
+
 
 
 @app.route(
@@ -2486,7 +2490,7 @@ def confirm_sensor_iv_upload():
     else:
         flash(f"DCA upload failed for sensor {data['sensor_name']}", "danger")
 
-    return redirect(url_for("workflow_viewer_route", workflow_name="Sensor IV Test"))
+    return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Sensor IV Test"))
 
 
 @app.route(
@@ -2543,7 +2547,7 @@ def confirm_sensor_gluing_upload():
     data = session.pop("pending_upload_sensor_gluing", None)
     if not data:
         flash("No pending DCA upload found.")
-        return redirect(url_for("workflow_viewer_route", workflow_name="Sensor Gluing"))
+        return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Sensor Gluing"))
 
     from format_py4db.sensorGluing import sensorGluing
 
@@ -2588,7 +2592,7 @@ def confirm_sensor_gluing_upload():
         flash(f"DCA upload successful for module {data['module_id']}", "success")
     else:
         flash(f"DCA upload failed for module {data['module_id']}", "danger")
-    return redirect(url_for("workflow_viewer_route", workflow_name="Sensor Gluing"))
+    return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Sensor Gluing"))
 
 
 @app.route(
@@ -2691,7 +2695,7 @@ def confirm_needle_metrology_upload():
     else:
         flash(f"DCA upload failed for module {data['module_id']}", "danger")
 
-    return redirect(url_for("workflow_viewer_route", workflow_name="Needle Metrology"))
+    return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Needle Metrology"))
 
 
 @app.route(
@@ -2741,7 +2745,7 @@ def confirm_hybrid_gluing_upload():
     data = session.pop("pending_upload_hybrid_gluing", None)
     if not data:
         flash("No pending DCA upload found.")
-        return redirect(url_for("workflow_viewer_route", workflow_name="Hybrid Gluing"))
+        return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Hybrid Gluing"))
 
     from format_py4db.hybridGluing import hybridGluing
 
@@ -2787,7 +2791,7 @@ def confirm_hybrid_gluing_upload():
     else:
         flash(f"DCA upload failed for module {data['module_id']}", "danger")
 
-    return redirect(url_for("workflow_viewer_route", workflow_name="Hybrid Gluing"))
+    return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Hybrid Gluing"))
 
 
 @app.route(
@@ -2831,7 +2835,7 @@ def confirm_pull_test_upload():
     data = session.pop("pending_upload_pull_test", None)
     if not data:
         flash("No pending DCA upload found.")
-        return redirect(url_for("workflow_viewer_route", workflow_name="Pull Test"))
+        return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Pull Test"))
 
     from format_py4db.wireBondPulltestFormat import wireBondPulltestFormat
 
@@ -2877,7 +2881,7 @@ def confirm_pull_test_upload():
     else:
         flash(f"DCA upload failed for module {data['module_id']}", "danger")
 
-    return redirect(url_for("workflow_viewer_route", workflow_name="Pull Test"))
+    return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Pull Test"))
 
 
 @app.route(
@@ -2931,7 +2935,7 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, dat
 
     update_record(NoiseTestGiphtTable, entry_id, "dca_upload_flag", True)
     flash(f"Marked DCA upload for module {module_id}", "success")
-    return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+    return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
 
 
 @app.route(
@@ -2968,7 +2972,7 @@ def ready_for_encapsulation(hybrid_gluing_id, module_name):
         )
 
     flash(f"Marked {module_name} Ready for Encapsulation", "success")
-    return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+    return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
 
 
 @app.route(
