@@ -4927,7 +4927,24 @@ def run_potato_import():
         logger.exception("Failed to refresh PotatoTable")
         flash(f"Failed to refresh PotatoTable: {e}", "danger")
 
-    return redirect(request.referrer or url_for("home"))
+    return redirect(request.referrer or url_for("potato_viewer"))
+
+
+@app.route("/full_reset_potato_table")
+@login_required
+def full_reset_potato_table():
+    try:
+        # Delete all PotatoTable rows
+        logger_add("Deleting all PotatoTable rows")
+        PotatoTable.query.delete()
+        db.session.commit()
+        import_potato_data()
+        flash("PotatoTable reset successfully.", "success")
+    except Exception as e:
+        logger.exception("Failed to reset PotatoTable")
+        flash(f"Failed to reset PotatoTable: {e}", "danger")
+
+    return redirect(request.referrer or url_for("potato_viewer"))
 
 
 if __name__ == "__main__":
