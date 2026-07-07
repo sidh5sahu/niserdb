@@ -110,6 +110,19 @@
           color: #fff;
           opacity: 1;
         }
+          .burnin-grades {
+          display: flex;
+          flex-wrap: nowrap;
+          gap: 2px;
+          align-items: center;
+        }
+
+          .grade-badge {
+          display: inline-block;      /* or inline-flex */
+          padding: 0 4px;
+          line-height: 1.1;
+          white-space: nowrap;
+        }
 
         @media (max-width: 1100px) {
           .burnin-entry {
@@ -220,38 +233,50 @@
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module1L_id }}
                         </a>
-                        {% if burnin.m1L_grade %}
+                        <div class="burnin-grades">
 
-                      <span style="
-                        color:
-                            {% if burnin.m1L_temp > 15 %}
-                                red
-                            {% elif burnin.m1L_temp < -25 %}
-                                blue
-                            {% else %}
-                                black
-                            {% endif %};
-                        font-size:
-                            {% if burnin.m1L_test_type == '2SfullTest' %}
-                                140%;
-                            {% else %}
-                                100%;
-                            {% endif %};
-                        font-weight: bold;
-                        background-color:
-                            {% if burnin.m1L_potato_dca_upload_flag %}
-                                #90EE90
-                            {% else %}
-                                #87CEEB
-                            {% endif %};
-                    ">
-        {% if burnin.m1L_run_type and burnin.m1L_run_type.startswith('i') %}
-            <span class="burnin-module-name grade">
-              {{ burnin.m1L_grade }}
-        </span>
+{% for test in burnin.module1L %}
+<span style="
+color:
+{% if test.temperature > 15 %}
+red
+{% elif test.temperature < -25 %}
+blue
+{% else %}
+black
+{% endif %};
+
+font-size:
+{% if test.test_type == '2SfullTest' %}
+140%;
+{% else %}
+100%;
+{% endif %};
+
+font-weight: bold;
+
+background-color:
+{% if test.dca_upload_flag %}
+#90EE90
+{% else %}
+#87CEEB
+{% endif %};
+">
+
+{% if test.run_type and test.run_type.startswith('i') %}
+<span style="text-decoration: overline;">
+{{ test.grade }}
+</span>
+{% else %}
+{{ test.grade }}
 {% endif %}
+
+</span>
+{% endfor %}
+</div>                   {% else %}
+                        <span class="burnin-module-name empty">Empty slot</span>
                         {% endif %}
-                    </div>
+                      </div>
                     </td>
                     <td>
                       <div class="burnin-module-cell {% if not burnin.module1R_id %}empty{% endif %}">
@@ -267,37 +292,48 @@
                         <a href="{{ url_for('module_summary', module_id=burnin.module1R_id) }}"
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module1R_id }}
-                        </a>
-                        {% if burnin.m1R_grade %}
+                        </a> <div class="burnin-grades">
+{% for test in burnin.module1R %}
+<span style="
+color:
+{% if test.temperature > 15 %}
+red
+{% elif test.temperature < -25 %}
+blue
+{% else %}
+black
+{% endif %};
 
-                      <span style="
-                        color:
-                            {% if burnin.m1R_temp > 15 %}
-                                red
-                            {% elif burnin.m1R_temp < -25 %}
-                                blue
-                            {% else %}
-                                black
-                            {% endif %};
-                        font-size:
-                            {% if burnin.m1R_test_type == '2SfullTest' %}
-                                140%;
-                            {% else %}
-                                100%;
-                            {% endif %};
-                        font-weight: bold;
-                        background-color:
-                            {% if burnin.m1R_potato_dca_upload_flag %}
-                                #90EE90
-                            {% else %}
-                                #87CEEB
-                            {% endif %};
-                    ">
-        {% if burnin.m1R_run_type and burnin.m1R_run_type.startswith('i') %}
-            <span class="burnin-module-name grade">
-              {{ burnin.m1R_grade }}
-        </span>
+font-size:
+{% if test.test_type == '2SfullTest' %}
+140%;
+{% else %}
+100%;
+{% endif %};
+
+font-weight: bold;
+
+background-color:
+{% if test.dca_upload_flag %}
+#90EE90
+{% else %}
+#87CEEB
+{% endif %};
+">
+
+{% if test.run_type and test.run_type.startswith('i') %}
+<span style="text-decoration: overline;">
+{{ test.grade }}
+</span>
+{% else %}
+{{ test.grade }}
 {% endif %}
+
+</span>
+{% endfor %}
+</div>
+                        {% else %}
+                        <span class="burnin-module-name empty">Empty slot</span>
                         {% endif %}
                       </div>
                     </td>
@@ -318,38 +354,46 @@
                         <a href="{{ url_for('module_summary', module_id=burnin.module2L_id) }}"
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module2L_id }}
-                        </a>
-                        {% if burnin.m2L_grade %}
+                        </a><div class="burnin-grades">
+{% for test in burnin.module2L %}
+<span style="
+color:
+{% if test.temperature > 15 %}
+red
+{% elif test.temperature < -25 %}
+blue
+{% else %}
+black
+{% endif %};
 
-                      <span style="
-                        color:
-                            {% if burnin.m2L_temp > 15 %}
-                                red
-                            {% elif burnin.m2L_temp < -25 %}
-                                blue
-                            {% else %}
-                                black
-                            {% endif %};
-                        font-size:
-                            {% if burnin.m2L_test_type == '2SfullTest' %}
-                                140%;
-                            {% else %}
-                                100%;
-                            {% endif %};
-                        font-weight: bold;
-                        background-color:
-                            {% if burnin.m2L_potato_dca_upload_flag %}
-                                #90EE90
-                            {% else %}
-                                #87CEEB
-                            {% endif %};
-                    ">
-        {% if burnin.m2L_run_type and burnin.m2L_run_type.startswith('i') %}
-            <span class="burnin-module-name grade">
-              {{ burnin.m2L_grade }}
-        </span>
+font-size:
+{% if test.test_type == '2SfullTest' %}
+140%;
+{% else %}
+100%;
+{% endif %};
+
+font-weight: bold;
+
+background-color:
+{% if test.dca_upload_flag %}
+#90EE90
+{% else %}
+#87CEEB
+{% endif %};
+">
+
+{% if test.run_type and test.run_type.startswith('i') %}
+<span style="text-decoration: overline;">
+{{ test.grade }}
+</span>
+{% else %}
+{{ test.grade }}
 {% endif %}
-                        {% else %}
+
+</span>
+{% endfor %}
+</div>                       {% else %}
                         <span class="burnin-module-name empty">Empty slot</span>
                         {% endif %}
                       </div>
@@ -368,38 +412,46 @@
                         <a href="{{ url_for('module_summary', module_id=burnin.module2R_id) }}"
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module2R_id }}
-                        </a>
-                       {% if burnin.m1R_grade %}
+                        </a><div class="burnin-grades">
+{% for test in burnin.module2R %}
+<span style="
+color:
+{% if test.temperature > 15 %}
+red
+{% elif test.temperature < -25 %}
+blue
+{% else %}
+black
+{% endif %};
 
-                      <span style="
-                        color:
-                            {% if burnin.m1R_temp > 15 %}
-                                red
-                            {% elif burnin.m1R_temp < -25 %}
-                                blue
-                            {% else %}
-                                black
-                            {% endif %};
-                        font-size:
-                            {% if burnin.m1R_test_type == '2SfullTest' %}
-                                140%;
-                            {% else %}
-                                100%;
-                            {% endif %};
-                        font-weight: bold;
-                        background-color:
-                            {% if burnin.m1R_potato_dca_upload_flag %}
-                                #90EE90
-                            {% else %}
-                                #87CEEB
-                            {% endif %};
-                    ">
-        {% if burnin.m1R_run_type and burnin.m1R_run_type.startswith('i') %}
-            <span class="burnin-module-name grade">
-              {{ burnin.m1R_grade }}
-        </span>
+font-size:
+{% if test.test_type == '2SfullTest' %}
+140%;
+{% else %}
+100%;
+{% endif %};
+
+font-weight: bold;
+
+background-color:
+{% if test.dca_upload_flag %}
+#90EE90
+{% else %}
+#87CEEB
+{% endif %};
+">
+
+{% if test.run_type and test.run_type.startswith('i') %}
+<span style="text-decoration: overline;">
+{{ test.grade }}
+</span>
+{% else %}
+{{ test.grade }}
 {% endif %}
-                        {% else %}
+
+</span>
+{% endfor %}
+</div>                {% else %}
                         <span class="burnin-module-name empty">Empty slot</span>
                         {% endif %}
                       </div>
@@ -421,38 +473,47 @@
                         <a href="{{ url_for('module_summary', module_id=burnin.module3L_id) }}"
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module3L_id }}
-                        </a>
-                        {% if burnin.m3L_grade %}
+                        </a><div class="burnin-grades">
+{% for test in burnin.module3L %}
+<span style="
+color:
+{% if test.temperature > 15 %}
+red
+{% elif test.temperature < -25 %}
+blue
+{% else %}
+black
+{% endif %};
 
-                      <span style="
-                        color:
-                            {% if burnin.m1R_temp > 15 %}
-                                red
-                            {% elif burnin.m1R_temp < -25 %}
-                                blue
-                            {% else %}
-                                black
-                            {% endif %};
-                        font-size:
-                            {% if burnin.m1R_test_type == '2SfullTest' %}
-                                140%;
-                            {% else %}
-                                100%;
-                            {% endif %};
-                        font-weight: bold;
-                        background-color:
-                            {% if burnin.m1R_potato_dca_upload_flag %}
-                                #90EE90
-                            {% else %}
-                                #87CEEB
-                            {% endif %};
-                    ">
-        {% if burnin.m1R_run_type and burnin.m1R_run_type.startswith('i') %}
-            <span class="burnin-module-name grade">
-              {{ burnin.m1R_grade }}
-        </span>
+font-size:
+{% if test.test_type == '2SfullTest' %}
+140%;
+{% else %}
+100%;
+{% endif %};
+
+font-weight: bold;
+
+background-color:
+{% if test.dca_upload_flag %}
+#90EE90
+{% else %}
+#87CEEB
+{% endif %};
+">
+
+{% if test.run_type and test.run_type.startswith('i') %}
+<span style="text-decoration: overline;">
+{{ test.grade }}
+</span>
+{% else %}
+{{ test.grade }}
 {% endif %}
-                        {% else %}
+
+</span>
+{% endfor %}
+</div>
+                     {% else %}
                         <span class="burnin-module-name empty">Empty slot</span>
                         {% endif %}
                       </div>
@@ -471,37 +532,48 @@
                         <a href="{{ url_for('module_summary', module_id=burnin.module3R_id) }}"
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module3R_id }}
-                        </a>
-                       {% if burnin.m1R_grade %}
+                        </a><div class="burnin-grades">
+{% for test in burnin.module3R %}
+<span style="
+color:
+{% if test.temperature > 15 %}
+red
+{% elif test.temperature < -25 %}
+blue
+{% else %}
+black
+{% endif %};
 
-                      <span style="
-                        color:
-                            {% if burnin.m1R_temp > 15 %}
-                                red
-                            {% elif burnin.m1R_temp < -25 %}
-                                blue
-                            {% else %}
-                                black
-                            {% endif %};
-                        font-size:
-                            {% if burnin.m1R_test_type == '2SfullTest' %}
-                                140%;
-                            {% else %}
-                                100%;
-                            {% endif %};
-                        font-weight: bold;
-                        background-color:
-                            {% if burnin.m1R_potato_dca_upload_flag %}
-                                #90EE90
-                            {% else %}
-                                #87CEEB
-                            {% endif %};
-                    ">
-        {% if burnin.m1R_run_type and burnin.m1R_run_type.startswith('i') %}
-            <span class="burnin-module-name grade">
-              {{ burnin.m1R_grade }}
-        </span>
+font-size:
+{% if test.test_type == '2SfullTest' %}
+140%;
+{% else %}
+100%;
+{% endif %};
+
+font-weight: bold;
+
+background-color:
+{% if test.dca_upload_flag %}
+#90EE90
+{% else %}
+#87CEEB
+{% endif %};
+">
+
+{% if test.run_type and test.run_type.startswith('i') %}
+<span style="text-decoration: overline;">
+{{ test.grade }}
+</span>
+{% else %}
+{{ test.grade }}
 {% endif %}
+
+</span>
+{% endfor %}
+</div>
+                      {% else %}
+                        <span class="burnin-module-name empty">Empty slot</span>
                         {% endif %}
                       </div>
                     </td>
@@ -521,13 +593,50 @@
                         {% if burnin.module4L_id %}
                         <a href="{{ url_for('module_summary', module_id=burnin.module4L_id) }}"
                            class="burnin-module-name text-black text-decoration-underline">
-                          {{ burnin.module4L_id }}
-                        </a>
-                        {% if burnin.m4L_grade %}
-    <span class="burnin-module-name grade">
-        {{ burnin.m4L_grade }}
-    </span>
+                           {{ burnin.module4L_id }}
+                        </a><div class="burnin-grades">
+
+{% for test in burnin.module4L %}
+<span style="
+color:
+{% if test.temperature > 15 %}
+red
+{% elif test.temperature < -25 %}
+blue
+{% else %}
+black
+{% endif %};
+
+font-size:
+{% if test.test_type == '2SfullTest' %}
+140%;
+{% else %}
+100%;
+{% endif %};
+
+font-weight: bold;
+
+background-color:
+{% if test.dca_upload_flag %}
+#90EE90
+{% else %}
+#87CEEB
+{% endif %};
+">
+
+{% if test.run_type and test.run_type.startswith('i') %}
+<span style="text-decoration: overline;">
+{{ test.grade }}
+</span>
+{% else %}
+{{ test.grade }}
 {% endif %}
+
+</span>
+{% endfor %}
+</div>
+                      {% else %}
+                        <span class="burnin-module-name empty">Empty slot</span>
                         {% endif %}
                       </div>
                     </td>
@@ -545,37 +654,48 @@
                         <a href="{{ url_for('module_summary', module_id=burnin.module4R_id) }}"
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module4R_id }}
-                        </a>
-                        {% if burnin.m4R_grade %}
+                        </a><div class="burnin-grades">
+{% for test in burnin.module4R %}
+<span style="
+color:
+{% if test.temperature > 15 %}
+red
+{% elif test.temperature < -25 %}
+blue
+{% else %}
+black
+{% endif %};
 
-                      <span style="
-                        color:
-                            {% if burnin.m4R_temp > 15 %}
-                                red
-                            {% elif burnin.m4R_temp < -25 %}
-                                blue
-                            {% else %}
-                                black
-                            {% endif %};
-                        font-size:
-                            {% if burnin.m4R_test_type == '2SfullTest' %}
-                                140%;
-                            {% else %}
-                                100%;
-                            {% endif %};
-                        font-weight: bold;
-                        background-color:
-                            {% if burnin.m4R_potato_dca_upload_flag %}
-                                #90EE90
-                            {% else %}
-                                #87CEEB
-                            {% endif %};
-                    ">
-        {% if burnin.m4R_run_type and burnin.m4R_run_type.startswith('i') %}
-            <span class="burnin-module-name grade">
-              {{ burnin.m4R_grade }}
-        </span>
+font-size:
+{% if test.test_type == '2SfullTest' %}
+140%;
+{% else %}
+100%;
+{% endif %};
+
+font-weight: bold;
+
+background-color:
+{% if test.dca_upload_flag %}
+#90EE90
+{% else %}
+#87CEEB
+{% endif %};
+">
+
+{% if test.run_type and test.run_type.startswith('i') %}
+<span style="text-decoration: overline;">
+{{ test.grade }}
+</span>
+{% else %}
+{{ test.grade }}
 {% endif %}
+
+</span>
+{% endfor %}
+</div>
+                      {% else %}
+                        <span class="burnin-module-name empty">Empty slot</span>
                         {% endif %}
                       </div>
                     </td>
@@ -597,36 +717,48 @@
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module5L_id }}
                         </a>
-                        {% if burnin.m5L_grade %}
+                        <div class="burnin-grades">
+{% for test in burnin.module5L %}
+<span style="
+color:
+{% if test.temperature > 15 %}
+red
+{% elif test.temperature < -25 %}
+blue
+{% else %}
+black
+{% endif %};
 
-                      <span style="
-                        color:
-                            {% if burnin.m4R_temp > 15 %}
-                                red
-                            {% elif burnin.m5L_temp < -25 %}
-                                blue
-                            {% else %}
-                                black
-                            {% endif %};
-                        font-size:
-                            {% if burnin.m5L_test_type == '2SfullTest' %}
-                                140%;
-                            {% else %}
-                                100%;
-                            {% endif %};
-                        font-weight: bold;
-                        background-color:
-                            {% if burnin.m5L_potato_dca_upload_flag %}
-                                #90EE90
-                            {% else %}
-                                #87CEEB
-                            {% endif %};
-                    ">
-        {% if burnin.m5L_run_type and burnin.m5L_run_type.startswith('i') %}
-            <span class="burnin-module-name grade">
-              {{ burnin.m5L_grade }}
-        </span>
+font-size:
+{% if test.test_type == '2SfullTest' %}
+140%;
+{% else %}
+100%;
+{% endif %};
+
+font-weight: bold;
+
+background-color:
+{% if test.dca_upload_flag %}
+#90EE90
+{% else %}
+#87CEEB
+{% endif %};
+">
+
+{% if test.run_type and test.run_type.startswith('i') %}
+<span style="text-decoration: overline;">
+{{ test.grade }}
+</span>
+{% else %}
+{{ test.grade }}
 {% endif %}
+
+</span>
+{% endfor %}
+</div>
+                      {% else %}
+                        <span class="burnin-module-name empty">Empty slot</span>
                         {% endif %}
                       </div>
                     </td>
@@ -644,37 +776,48 @@
                         <a href="{{ url_for('module_summary', module_id=burnin.module5R_id) }}"
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module5R_id }}
-                        </a>
-                        {% if burnin.m5R_grade %}
+                        </a><div class="burnin-grades">
+                        {% for test in burnin.module5R %}
+<span style="
+color:
+{% if test.temperature > 15 %}
+red
+{% elif test.temperature < -25 %}
+blue
+{% else %}
+black
+{% endif %};
 
-                      <span style="
-                        color:
-                            {% if burnin.m5R_temp > 15 %}
-                                red
-                            {% elif burnin.m5R_temp < -25 %}
-                                blue
-                            {% else %}
-                                black
-                            {% endif %};
-                        font-size:
-                            {% if burnin.m5R_test_type == '2SfullTest' %}
-                                140%;
-                            {% else %}
-                                100%;
-                            {% endif %};
-                        font-weight: bold;
-                        background-color:
-                            {% if burnin.m5R_potato_dca_upload_flag %}
-                                #90EE90
-                            {% else %}
-                                #87CEEB
-                            {% endif %};
-                    ">
-        {% if burnin.m5R_run_type and burnin.m5R_run_type.startswith('i') %}
-            <span class="burnin-module-name grade">
-              {{ burnin.m5R_grade }}
-        </span>
+font-size:
+{% if test.test_type == '2SfullTest' %}
+140%;
+{% else %}
+100%;
+{% endif %};
+
+font-weight: bold;
+
+background-color:
+{% if test.dca_upload_flag %}
+#90EE90
+{% else %}
+#87CEEB
+{% endif %};
+">
+
+{% if test.run_type and test.run_type.startswith('i') %}
+<span style="text-decoration: overline;">
+{{ test.grade }}
+</span>
+{% else %}
+{{ test.grade }}
 {% endif %}
+
+</span>
+{% endfor %}
+</div>
+                        {% else %}
+                        <span class="burnin-module-name empty">Empty slot</span>
                         {% endif %}
                       </div>
                     </td>
