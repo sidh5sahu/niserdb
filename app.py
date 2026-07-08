@@ -4925,7 +4925,7 @@ def potato_viewer():
                 )
 
     return render_template(
-        "potato_viewer.html",
+        "./viewer_template/potato_viewer.html",
         potatoes=potatoes,
         burnin_groups=burnin_groups,
     )
