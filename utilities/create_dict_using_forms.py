@@ -1,6 +1,7 @@
 import re
 import sys
 import datetime
+import sqlite3
 from utilities.save_files import (
     save_single_file,
     save_multi_files,
@@ -9,6 +10,7 @@ from utilities.save_files import (
 )
 from utilities.calculate_dew_point import calculate_dew_point
 
+DB_PATH= "DATABASE/DB/nisers.db"
 
 def get_env_conditions_arduino_yml(yml_file):
     import yaml
@@ -27,7 +29,7 @@ def get_env_conditions_arduino_yml(yml_file):
 
 def get_add_station_form_data(form):
     return {
-        "station_name": form.station_name.data,
+        "station_name": form.station_id.data,
         "files": save_single_file(
             form.station_img.data, sub_directory="station_resources"
         ),  # Station Image upload
@@ -222,6 +224,7 @@ def get_dict_hv_form(form):
         form.hv_csv.data, sub_directory="hv_form_resources"
     )
     filenames_cs = save_multi_files(form.files.data, sub_directory="hv_form_resources")
+    
     data_dict = {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
@@ -234,7 +237,82 @@ def get_dict_hv_form(form):
         "comment": form.comment.data,
     }
     return data_dict
+def check_data_from_sensortable(module_id, station_name):
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
 
+    try:
+        cursor.execute(
+            """
+            SELECT id
+            FROM SensorTable
+            WHERE sensor_id = ?;
+            """,
+            (module_id,)
+        )
+
+        module = cursor.fetchall()
+        module_db_id = module[0][0] if module else None
+
+        cursor.execute(
+            """
+            SELECT id
+            FROM StationTable
+            WHERE station_name = ?;
+            """,
+            (station_name,)
+        )
+
+        station = cursor.fetchall()
+        station_db_id = station[0][0] if station else None
+        if len(module) == 0:
+            print(f"No module found for {module_id}")
+            raise ValueError(f"No module found for {module_id}")
+
+        elif len(module) > 1:
+            print(f"Multiple modules found for {module_id}")
+            raise ValueError(f"Multiple modules found for {module_id}")
+
+        if len(station) == 0:
+            print(f"No station found for {station_name}")
+            raise ValueError(f"No station found for {station_name}")
+
+        elif len(station) > 1:
+            print(f"Multiple stations found for {station_name}")
+            raise ValueError(f"Multiple stations found for {station_name}")
+    finally:
+        cursor.close()
+        conn.close()    
+
+    return module_db_id, station_db_id 
+
+
+
+def get_dict_hv_form_cli(form):
+    hv_csv_filename = save_single_file(
+        form.hv_csv.data, sub_directory="hv_form_resources"
+    )
+    filenames_cs = save_multi_files(form.files.data, sub_directory="hv_form_resources")
+    try:
+        module_db_id, station_db_id = check_data_from_sensortable(
+         form.module_id.data,
+            form.station_id.data,
+        )
+    except ValueError:
+        print(e)
+        raise
+    data_dict = {
+        "temp": form.temp.data,
+        "humidity": form.humidity.data,
+        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
+        "working_datetime": form.working_datetime.data.strftime("%Y-%m-%dT%H:%M"),
+        "sensor_id": module_db_id,
+        "station_id": station_db_id,
+        "hv_csv": hv_csv_filename,  # CSV file upload
+        "files": filenames_cs,  # Optional image upload
+        "comment": form.comment.data,
+    }
+    return data_dict
 
 def get_dict_iv_form(form):
     iv_csv_filename = save_single_file(

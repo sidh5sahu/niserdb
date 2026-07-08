@@ -45,8 +45,10 @@ from forms import (
     SensorHVTailBondingForm,
     SensorHVTailPullTestForm,
     SensorKaptonHVIsolationTest,
+    SensorKaptonHVIsolationTestCLI,
     SensorHVTailEncapsulationForm,
     SensorIVTest,
+    SensorIVTestCLI,
     SensorGluing,
     NeedleMetrologyForm,
     SkeletonForm,
@@ -1096,6 +1098,41 @@ def show_form():
         return redirect(url_for("stations"))
     return render_template("add_station_form.html", form=form)
 
+@app.route("/CLI_HV_form", methods=["GET", "POST"])
+@login_required
+def CLI_HV_form():
+    form = SensorKaptonHVIsolationTestCLI()
+    breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
+    if form.validate_on_submit():
+        form_data_dict = get_add_station_form_data(form)
+        save_station_to_db(form_data_dict)
+        return redirect(url_for("stations"))
+    return render_template(
+        "visual_inspection.html",
+        form=form,
+        process_name="SensorKaptonHVIsolationTestCLI",
+        breadcrumbs=breadcrumbs,
+        select2_fields=[],
+        getattr=getattr,
+    )
+
+@app.route("/CLI_IV_form", methods=["GET", "POST"])
+@login_required
+def CLI_IV_form():
+    form = SensorIVTestCLI()
+    breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
+    if form.validate_on_submit():
+        form_data_dict = get_add_station_form_data(form)
+        save_station_to_db(form_data_dict)
+        return redirect(url_for("stations"))
+    return render_template(
+        "visual_inspection.html",
+        form=form,
+        process_name="CLI_IV_form",
+        breadcrumbs=breadcrumbs,
+        select2_fields=[],
+        getattr=getattr,
+    ) 
 
 """
 Here the main thing comes , in the workflow page when you select a process , the num gets it's value which is defined in the workflow.html have a look , that number will tell(see the logic below)  which form to show and after we have to save the data entered in the form to the database once the form is validated
@@ -2259,7 +2296,8 @@ def add_data():
     select2_fields = [
         name for name, field in form._fields.items() if field.type == "SelectField"
     ]
-
+    print(f"Select2 fields: {select2_fields}")
+    
     return render_template(
         "visual_inspection.html",
         form=form,
