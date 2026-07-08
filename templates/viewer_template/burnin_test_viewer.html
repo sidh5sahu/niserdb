@@ -110,6 +110,35 @@
           color: #fff;
           opacity: 1;
         }
+          .burnin-grades {
+          display: flex;
+          flex-wrap: nowrap;
+          gap: 2px;
+          align-items: center;
+        }
+
+          .grade-badge {
+          display: inline-block;      /* or inline-flex */
+          padding: 0 4px;
+          line-height: 1.1;
+          white-space: nowrap;
+        }
+         .module-header {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          flex-wrap: nowrap;
+        }
+
+          .module-header .burnin-module-name {
+          white-space: nowrap;
+        }
+
+          .module-header .burnin-grades {
+          display: flex;
+          flex-wrap: nowrap;
+          gap: 2px;
+        }
 
         @media (max-width: 1100px) {
           .burnin-entry {
@@ -127,6 +156,7 @@
           .burnin-actions {
             padding-top: 0;
           }
+
         }
     </style>
   </head>
@@ -215,12 +245,53 @@
                                data-entry-id="{{ burnin.primary_id }}"
                                {% if burnin.module1L_dca_upload_flag %}checked{% endif %}
                                {% if not burnin_stopped or not burnin.module1L_id or burnin.module1L_dca_upload_flag %}disabled{% endif %}>
+                        <div class= "module-header">
                         {% if burnin.module1L_id %}
                         <a href="{{ url_for('module_summary', module_id=burnin.module1L_id) }}"
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module1L_id }}
                         </a>
-                        {% else %}
+                        <div class="burnin-grades">
+
+                            {% for test in burnin.module1L %}
+                            <span style="
+                            color:
+                            {% if test.temperature > 15 %}
+                            red
+                            {% elif test.temperature < -25 %}
+                            blue
+                            {% else %}
+                            black
+                            {% endif %};
+
+                            font-size:
+                            {% if test.test_type == '2SfullTest' %}
+                            150%;
+                            {% else %}
+                            100%;
+                            {% endif %};
+
+                            font-weight: bold;
+
+                            background-color:
+                            {% if test.dca_upload_flag %}
+                            #90EE90
+                            {% else %}
+                            #87CEEB
+                            {% endif %};
+                            "title="⌚ {{ test.working_datetime }}  |  ⚠️ {{ test.problem_type or 'None' }}">
+
+                            {% if test.run_type and test.run_type.startswith('i') %}
+                            <span style="text-decoration: overline;">
+                            {{ test.grade }}
+                            </span>
+                            {% else %}
+                            {{ test.grade }}
+                            {% endif %}
+                            </span>
+                            {% endfor %}
+                            </div>
+                      {% else %}
                         <span class="burnin-module-name empty">Empty slot</span>
                         {% endif %}
                       </div>
@@ -235,12 +306,53 @@
                                data-entry-id="{{ burnin.primary_id }}"
                                {% if burnin.module1R_dca_upload_flag %}checked{% endif %}
                                {% if not burnin_stopped or not burnin.module1R_id or burnin.module1R_dca_upload_flag %}disabled{% endif %}>
+                        <div class= "module-header">
                         {% if burnin.module1R_id %}
                         <a href="{{ url_for('module_summary', module_id=burnin.module1R_id) }}"
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module1R_id }}
                         </a>
-                        {% else %}
+                        <div class="burnin-grades">
+                          {% for test in burnin.module1R %}
+                          <span style="
+                          color:
+                          {% if test.temperature > 15 %}
+                          red
+                          {% elif test.temperature < -25 %}
+                          blue
+                          {% else %}
+                          black
+                          {% endif %};
+
+                          font-size:
+                          {% if test.test_type == '2SfullTest' %}
+                          150%;
+                          {% else %}
+                          100%;
+                          {% endif %};
+
+                          font-weight: bold;
+
+                          background-color:
+                          {% if test.dca_upload_flag %}
+                          #90EE90
+                          {% else %}
+                          #87CEEB
+                          {% endif %};
+                          "title="⌚ {{ test.working_datetime }}  |  ⚠️ {{ test.problem_type or 'None' }}">
+
+                          {% if test.run_type and test.run_type.startswith('i') %}
+                          <span style="text-decoration: overline;">
+                          {{ test.grade }}
+                          </span>
+                          {% else %}
+                          {{ test.grade }}
+                          {% endif %}
+
+                          </span>
+                          {% endfor %}
+                          </div>
+                     {% else %}
                         <span class="burnin-module-name empty">Empty slot</span>
                         {% endif %}
                       </div>
@@ -259,11 +371,53 @@
                                {% if burnin.module2L_dca_upload_flag %}checked{% endif %}
                                {% if not burnin_stopped or not burnin.module2L_id or burnin.module2L_dca_upload_flag %}disabled{% endif %}>
                         {% if burnin.module2L_id %}
+                        <div class= "module-header">
                         <a href="{{ url_for('module_summary', module_id=burnin.module2L_id) }}"
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module2L_id }}
-                        </a>
-                        {% else %}
+                        </a><div class="burnin-grades">
+
+                          {% for test in burnin.module2L %}
+                          <span style="
+                          color:
+                          {% if test.temperature > 15 %}
+                          red
+                          {% elif test.temperature < -25 %}
+                          blue
+                          {% else %}
+                          black
+                          {% endif %};
+
+                          font-size:
+                          {% if test.test_type == '2SfullTest' %}
+                          150%;
+                          {% else %}
+                          100%;
+                          {% endif %};
+
+                          font-weight: bold;
+
+                          background-color:
+                          {% if test.dca_upload_flag %}
+                          #90EE90
+                          {% else %}
+                          #87CEEB
+                          {% endif %};
+                          "title="⌚ {{ test.working_datetime }}  |  ⚠️ {{ test.problem_type or 'None' }}">
+
+                          {% if test.run_type and test.run_type.startswith('i') %}
+                          <span style="text-decoration: overline;">
+                          {{ test.grade }}
+                          </span>
+                          {% else %}
+                          {{ test.grade }}
+                          {% endif %}
+
+                          </span>
+                          {% endfor %}
+                          </div>
+                          </div>
+                     {% else %}
                         <span class="burnin-module-name empty">Empty slot</span>
                         {% endif %}
                       </div>
@@ -279,11 +433,53 @@
                                {% if burnin.module2R_dca_upload_flag %}checked{% endif %}
                                {% if not burnin_stopped or not burnin.module2R_id or burnin.module2R_dca_upload_flag %}disabled{% endif %}>
                         {% if burnin.module2R_id %}
+                        <div class= "module-header">
                         <a href="{{ url_for('module_summary', module_id=burnin.module2R_id) }}"
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module2R_id }}
                         </a>
-                        {% else %}
+                        <div class="burnin-grades">
+                          {% for test in burnin.module2R %}
+                          <span style="
+                          color:
+                          {% if test.temperature > 15 %}
+                          red
+                          {% elif test.temperature < -25 %}
+                          blue
+                          {% else %}
+                          black
+                          {% endif %};
+
+                          font-size:
+                          {% if test.test_type == '2SfullTest' %}
+                          150%;
+                          {% else %}
+                          100%;
+                          {% endif %};
+
+                          font-weight: bold;
+
+                          background-color:
+                          {% if test.dca_upload_flag %}
+                          #90EE90
+                          {% else %}
+                          #87CEEB
+                          {% endif %};
+                          "title="⌚ {{ test.working_datetime }}  |  ⚠️ {{ test.problem_type or 'None' }}">
+
+                          {% if test.run_type and test.run_type.startswith('i') %}
+                          <span style="text-decoration: overline;">
+                          {{ test.grade }}
+                          </span>
+                          {% else %}
+                          {{ test.grade }}
+                          {% endif %}
+
+                          </span>
+                          {% endfor %}
+                          </div>
+                          </div>
+                  {% else %}
                         <span class="burnin-module-name empty">Empty slot</span>
                         {% endif %}
                       </div>
@@ -302,11 +498,52 @@
                                {% if burnin.module3L_dca_upload_flag %}checked{% endif %}
                                {% if not burnin_stopped or not burnin.module3L_id or burnin.module3L_dca_upload_flag %}disabled{% endif %}>
                         {% if burnin.module3L_id %}
+                        <div class= "module-header">
                         <a href="{{ url_for('module_summary', module_id=burnin.module3L_id) }}"
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module3L_id }}
-                        </a>
-                        {% else %}
+                        </a><div class="burnin-grades">
+                          {% for test in burnin.module3L %}
+                          <span style="
+                          color:
+                          {% if test.temperature > 15 %}
+                          red
+                          {% elif test.temperature < -25 %}
+                          blue
+                          {% else %}
+                          black
+                          {% endif %};
+
+                          font-size:
+                          {% if test.test_type == '2SfullTest' %}
+                          150%;
+                          {% else %}
+                          100%;
+                          {% endif %};
+
+                          font-weight: bold;
+
+                          background-color:
+                          {% if test.dca_upload_flag %}
+                          #90EE90
+                          {% else %}
+                          #87CEEB
+                          {% endif %};
+                          "title="⌚ {{ test.working_datetime }}  |  ⚠️ {{ test.problem_type or 'None' }}">
+
+                          {% if test.run_type and test.run_type.startswith('i') %}
+                          <span style="text-decoration: overline;">
+                          {{ test.grade }}
+                          </span>
+                          {% else %}
+                          {{ test.grade }}
+                          {% endif %}
+
+                          </span>
+                          {% endfor %}
+                          </div>
+                          </div>
+                     {% else %}
                         <span class="burnin-module-name empty">Empty slot</span>
                         {% endif %}
                       </div>
@@ -322,11 +559,53 @@
                                {% if burnin.module3R_dca_upload_flag %}checked{% endif %}
                                {% if not burnin_stopped or not burnin.module3R_id or burnin.module3R_dca_upload_flag %}disabled{% endif %}>
                         {% if burnin.module3R_id %}
+                        <div class= "module-header">
                         <a href="{{ url_for('module_summary', module_id=burnin.module3R_id) }}"
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module3R_id }}
                         </a>
-                        {% else %}
+                        <div class="burnin-grades">
+                          {% for test in burnin.module3R %}
+                          <span style="
+                          color:
+                          {% if test.temperature > 15 %}
+                          red
+                          {% elif test.temperature < -25 %}
+                          blue
+                          {% else %}
+                          black
+                          {% endif %};
+
+                          font-size:
+                          {% if test.test_type == '2SfullTest' %}
+                          150%;
+                          {% else %}
+                          100%;
+                          {% endif %};
+
+                          font-weight: bold;
+
+                          background-color:
+                          {% if test.dca_upload_flag %}
+                          #90EE90
+                          {% else %}
+                          #87CEEB
+                          {% endif %};
+                          "title="⌚ {{ test.working_datetime }}  |  ⚠️ {{ test.problem_type or 'None' }}">
+
+                          {% if test.run_type and test.run_type.startswith('i') %}
+                          <span style="text-decoration: overline;">
+                          {{ test.grade }}
+                          </span>
+                          {% else %}
+                          {{ test.grade }}
+                          {% endif %}
+
+                          </span>
+                          {% endfor %}
+                          </div>
+                          </div>
+                      {% else %}
                         <span class="burnin-module-name empty">Empty slot</span>
                         {% endif %}
                       </div>
@@ -345,11 +624,53 @@
                                {% if burnin.module4L_dca_upload_flag %}checked{% endif %}
                                {% if not burnin_stopped or not burnin.module4L_id or burnin.module4L_dca_upload_flag %}disabled{% endif %}>
                         {% if burnin.module4L_id %}
+                        <div class= "module-header">
                         <a href="{{ url_for('module_summary', module_id=burnin.module4L_id) }}"
                            class="burnin-module-name text-black text-decoration-underline">
-                          {{ burnin.module4L_id }}
+                           {{ burnin.module4L_id }}
                         </a>
-                        {% else %}
+                        <div class="burnin-grades">
+                          {% for test in burnin.module4L %}
+                          <span style="
+                          color:
+                          {% if test.temperature > 15 %}
+                          red
+                          {% elif test.temperature < -25 %}
+                          blue
+                          {% else %}
+                          black
+                          {% endif %};
+
+                          font-size:
+                          {% if test.test_type == '2SfullTest' %}
+                          150%;
+                          {% else %}
+                          100%;
+                          {% endif %};
+
+                          font-weight: bold;
+
+                          background-color:
+                          {% if test.dca_upload_flag %}
+                          #90EE90
+                          {% else %}
+                          #87CEEB
+                          {% endif %};
+                          "title="⌚ {{ test.working_datetime }}  |  ⚠️ {{ test.problem_type or 'None' }}">
+
+                          {% if test.run_type and test.run_type.startswith('i') %}
+                          <span style="text-decoration: overline;">
+                          {{ test.grade }}
+                          </span>
+                          {% else %}
+                          {{ test.grade }}
+                          {% endif %}
+
+                          </span>
+                          {% endfor %}
+                          </div>
+                          </div>
+                      {% else %}
                         <span class="burnin-module-name empty">Empty slot</span>
                         {% endif %}
                       </div>
@@ -365,11 +686,53 @@
                                {% if burnin.module4R_dca_upload_flag %}checked{% endif %}
                                {% if not burnin_stopped or not burnin.module4R_id or burnin.module4R_dca_upload_flag %}disabled{% endif %}>
                         {% if burnin.module4R_id %}
+                        <div class= "module-header">
                         <a href="{{ url_for('module_summary', module_id=burnin.module4R_id) }}"
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module4R_id }}
                         </a>
-                        {% else %}
+                        <div class="burnin-grades">
+                            {% for test in burnin.module4R %}
+                            <span style="
+                            color:
+                            {% if test.temperature > 15 %}
+                            red
+                            {% elif test.temperature < -25 %}
+                            blue
+                            {% else %}
+                            black
+                            {% endif %};
+
+                            font-size:
+                            {% if test.test_type == '2SfullTest' %}
+                            150%;
+                            {% else %}
+                            100%;
+                            {% endif %};
+
+                            font-weight: bold;
+
+                            background-color:
+                            {% if test.dca_upload_flag %}
+                            #90EE90
+                            {% else %}
+                            #87CEEB
+                            {% endif %};
+                            "title="⌚ {{ test.working_datetime }}  |  ⚠️ {{ test.problem_type or 'None' }}">
+
+                            {% if test.run_type and test.run_type.startswith('i') %}
+                            <span style="text-decoration: overline;">
+                            {{ test.grade }}
+                            </span>
+                            {% else %}
+                            {{ test.grade }}
+                            {% endif %}
+
+                            </span>
+                            {% endfor %}
+                            </div>
+                            </div>
+                    {% else %}
                         <span class="burnin-module-name empty">Empty slot</span>
                         {% endif %}
                       </div>
@@ -388,11 +751,53 @@
                                {% if burnin.module5L_dca_upload_flag %}checked{% endif %}
                                {% if not burnin_stopped or not burnin.module5L_id or burnin.module5L_dca_upload_flag %}disabled{% endif %}>
                         {% if burnin.module5L_id %}
+                        <div class= "module-header">
                         <a href="{{ url_for('module_summary', module_id=burnin.module5L_id) }}"
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module5L_id }}
                         </a>
-                        {% else %}
+                        <div class="burnin-grades">
+                          {% for test in burnin.module5L %}
+                          <span style="
+                          color:
+                          {% if test.temperature > 15 %}
+                          red
+                          {% elif test.temperature < -25 %}
+                          blue
+                          {% else %}
+                          black
+                          {% endif %};
+
+                          font-size:
+                          {% if test.test_type == '2SfullTest' %}
+                          150%;
+                          {% else %}
+                          100%;
+                          {% endif %};
+
+                          font-weight: bold;
+
+                          background-color:
+                          {% if test.dca_upload_flag %}
+                          #90EE90
+                          {% else %}
+                          #87CEEB
+                          {% endif %};
+                          " title="⌚ {{ test.working_datetime }}  |  ⚠️ {{ test.problem_type or 'None' }}">
+
+                          {% if test.run_type and test.run_type.startswith('i') %}
+                          <span style="text-decoration: overline;">
+                          {{ test.grade }}
+                          </span>
+                          {% else %}
+                          {{ test.grade }}
+                          {% endif %}
+
+                          </span>
+                          {% endfor %}
+                          </div>
+                          </div>
+                      {% else %}
                         <span class="burnin-module-name empty">Empty slot</span>
                         {% endif %}
                       </div>
@@ -408,10 +813,51 @@
                                {% if burnin.module5R_dca_upload_flag %}checked{% endif %}
                                {% if not burnin_stopped or not burnin.module5R_id or burnin.module5R_dca_upload_flag %}disabled{% endif %}>
                         {% if burnin.module5R_id %}
+                        <div class= "module-header">
                         <a href="{{ url_for('module_summary', module_id=burnin.module5R_id) }}"
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module5R_id }}
-                        </a>
+                        </a><div class="burnin-grades">
+                        {% for test in burnin.module5R %}
+                          <span style="
+                          color:
+                          {% if test.temperature > 15 %}
+                          red
+                          {% elif test.temperature < -25 %}
+                          blue
+                          {% else %}
+                          black
+                          {% endif %};
+
+                          font-size:
+                          {% if test.test_type == '2SfullTest' %}
+                          150%;
+                          {% else %}
+                          100%;
+                          {% endif %};
+
+                          font-weight: bold;
+
+                          background-color:
+                          {% if test.dca_upload_flag %}
+                          #90EE90
+                          {% else %}
+                          #87CEEB
+                          {% endif %};
+                          "title="⌚ {{ test.working_datetime }}  |  ⚠️ {{ test.problem_type or 'None' }}">
+
+                          {% if test.run_type and test.run_type.startswith('i') %}
+                          <span style="text-decoration: overline;">
+                          {{ test.grade }}
+                          </span>
+                          {% else %}
+                          {{ test.grade }}
+                          {% endif %}
+
+                          </span>
+                          {% endfor %}
+                          </div>
+                          </div>
                         {% else %}
                         <span class="burnin-module-name empty">Empty slot</span>
                         {% endif %}

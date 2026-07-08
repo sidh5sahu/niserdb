@@ -6,7 +6,7 @@ from flask import url_for, send_from_directory, jsonify, render_template, reques
 from pathlib import Path
 import mimetypes
 from datetime import datetime
-
+from collections import defaultdict
 
 def process_uploaded_files(file_string, base_url):
     file_entries = [f.strip() for f in (file_string or "").split(",") if f.strip()]
@@ -1550,6 +1550,7 @@ def get_module_final_data():
                 COALESCE(strftime('%Y-%m-%d %H:%M', dt.record_insertion_datetime), 'N/A') AS module_final_record_insertion_datetime,
 
                 sg.module_id,
+
                 COALESCE(s_top.sensor_id, 'Unknown Top Sensor') AS top_sensor_name,
                 COALESCE(s_bottom.sensor_id, 'Unknown Bottom Sensor') AS bottom_sensor_name
 
@@ -1657,10 +1658,76 @@ def get_burnin_test_data():
             ORDER BY ds.working_datetime DESC, b.id DESC
             """
         )
-        rows = cur.fetchall()
-        for r in rows:
-            row = dict(r)
+        rows = [dict(r) for r in cur.fetchall()]
 
+        # ------------------------------------------------------------------
+        # Query 2 (NEW)
+        # ------------------------------------------------------------------
+        potato_lookup = defaultdict(list)
+
+        if rows:
+            burnin_ids = [r["primary_id"] for r in rows]
+            placeholders = ",".join("?" * len(burnin_ids))
+
+            cur.execute(f"""
+                SELECT
+                    workflow_row,
+                    module_name,
+                    grade,
+                    temperature,
+                    run_type,
+                    test_type,
+                    dca_upload_flag,
+                    working_datetime,
+                    problem_type
+                FROM (
+                    SELECT
+                        p.*,
+                        RANK() OVER (
+                            PARTITION BY
+                                p.workflow_row,
+                                p.module_name,
+                                p.temperature,
+                                p.run_type,
+                                p.test_type
+                            ORDER BY
+                                p.grader_version DESC
+                        ) AS rnk
+                    FROM POTATOTABLE p
+                    WHERE p.workflow_table = 'BurninTestTable'
+                      AND p.workflow_row IN ({placeholders})
+                )
+                WHERE rnk = 1
+                ORDER BY
+                    workflow_row,
+                    module_name,
+                    working_datetime ASC;
+            """, burnin_ids)
+
+            for p in cur.fetchall():
+                p = dict(p)
+
+                potato_lookup[
+                    (p["workflow_row"], p["module_name"])
+                ].append({
+                    "grade": p["grade"],
+                    "temperature": p["temperature"],
+                    "run_type": p["run_type"],
+                    "test_type": p["test_type"],
+                    "dca_upload_flag": bool(p["dca_upload_flag"]),
+                    "working_datetime": p["working_datetime"],
+                    "problem_type": p["problem_type"],
+                })
+
+        # ------------------------------------------------------------------
+        # Build output
+        # ------------------------------------------------------------------
+        slots = (
+            "1L", "2L", "3L", "4L", "5L",
+            "1R", "2R", "3R", "4R", "5R",
+        )
+
+        for row in rows:
             for key in (
                 "module1L_dca_upload_flag",
                 "module2L_dca_upload_flag",
@@ -1673,24 +1740,27 @@ def get_burnin_test_data():
                 "module4R_dca_upload_flag",
                 "module5R_dca_upload_flag",
             ):
-                row[key] = bool(row.get(key))
+                row[key] = bool(row[key])
 
-            # Turn the comma‑separated file string into a list of dicts
             row["all_files"] = process_uploaded_files(
-                row.get("test_files"), base_url="/download_burnin_file"
+                row.get("test_files"),
+                base_url="/download_burnin_file",
             )
 
-            # Keep the root‑files as simple strings – the template already knows
-            # how to render them (it uses `burnin.tracker_monitor_root_file`,
-            # `tracker_root_file`, etc.).
-            burnin.append(row)
+            # Attach all POTATOTABLE entries for each module
+            for slot in slots:
+                module_id = row[f"module{slot}_id"]
 
+                row[f"module{slot}"] = potato_lookup.get(
+                    (row["primary_id"], module_id),
+                    []
+                )
+
+            burnin.append(row)
     finally:
         cur.close()
         conn.close()
-
     return burnin
-
 
 def download_burnin_file(filename):
     """
