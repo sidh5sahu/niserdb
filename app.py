@@ -698,8 +698,9 @@ def download_file(folder_name, filename):
     if not os.path.exists(file_path):
         return f"File not found: {file_path}", 404
 
-    # Serve the file from the corresponding folder
-    return send_from_directory(folder_path, filename, as_attachment=True)
+   
+    inline = request.args.get("inline") == "1"
+    return send_from_directory(folder_path, filename, as_attachment=not inline)
 
 
 MATERIAL_UPLOAD_FOLDER = "DATABASE/UPLOADS/material_receiver_resources/"
