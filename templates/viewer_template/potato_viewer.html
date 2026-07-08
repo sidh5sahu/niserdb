@@ -1,0 +1,392 @@
+{% extends "postlogin_base.html" %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<style>
+#potato-table {
+    border-collapse: collapse;
+    width: 100%;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    font-size: 0.92rem;
+}
+
+#potato-table th {
+    background-color: #ffffff;
+    color: #000000;
+    font-weight: 700;
+    padding: 10px 14px;
+    border: 2px solid #c8c8c8;
+    text-align: center;
+    letter-spacing: 0.03em;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+}
+
+#potato-table td {
+    border: 1px solid #c8c8c8;
+    padding: 4px 6px;
+    vertical-align: middle;
+}
+
+/* Tight spacing for grade letter spans inside cells */
+#potato-table td span[style] {
+    margin: 0px 0.5px;
+    padding: 1px 2px;
+    display: inline-block;
+}
+
+/* 0.5px gap between consecutive grade spans */
+#potato-table td > span + span {
+    margin-left: 0.5px;
+}
+
+/* Group separator — thick top border between different modules */
+.module-group-start td {
+    border-top: 3px solid #87CEEB !important;
+}
+
+/* Alternating module group shading */
+.module-group-even .module-name-cell {
+    background-color: #f0f4f8;
+}
+.module-group-odd .module-name-cell {
+    background-color: #e8f5e9;
+}
+
+/* Module name cell styling */
+.module-name-cell {
+    font-weight: 650;
+    font-size: 0.88rem;
+    text-align: center;
+    vertical-align: middle !important;
+    border-right: 3px solid #87CEEB !important;
+}
+
+/* Version cell */
+.version-cell {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #444;
+    font-style: italic;
+    text-align: center;
+    background-color: #fafafa;
+}
+
+/* Sub-row separator within same module group */
+.module-subrow td {
+    border-top: 1px dashed #bbb !important;
+}
+</style>
+
+<div class="container-fluid px-3">
+    <div class="d-flex align-items-center mb-4 mt-3">
+        <h2 class="mb-0" style="font-weight:700; color:#000000; letter-spacing:0.02em;">
+            Potato Viewer
+        </h2>
+      <a href="{{ url_for('run_potato_import') }}"
+        class="btn btn-sm"
+        style="margin-left: 10px; border:1px solid #ced4da; background:#fff; color:#495057; border-radius:6px; padding:3px 8px; transition: all 0.15s;"
+        title="Refresh data"
+        onmouseover="this.style.background='#0d6efd';this.style.color='#fff';this.style.borderColor='#0d6efd';"
+        onmouseout="this.style.background='#fff';this.style.color='#495057';this.style.borderColor='#ced4da';">
+        <i class="fa fa-rotate-right" style="font-size:0.85rem;"></i>
+      </a>
+      <div class="ms-auto">
+        <a href="{{ url_for('full_reset_potato_table') }}"
+          class="btn btn-sm"
+          style="border:1px solid #ced4da; background:#fff; color:#495057; border-radius:6px; padding:3px 8px; transition: all 0.15s;"
+          title="Full Reset"
+          onmouseover="this.style.background='#0d6efd';this.style.color='#fff';this.style.borderColor='#0d6efd';"
+          onmouseout="this.style.background='#fff';this.style.color='#495057';this.style.borderColor='#ced4da';"
+          onclick="return confirm('Recreating this table may take several minutes, during this time, grades across NoiseTestGipht and Burnin, module pipeline may not be available. Starting the Full Resets in parallel and may lead to double counting. Proceed?');">
+          Full Reset
+        </a>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 10px;">
+      <div style="flex: 1;">
+        <div class="dca-legend">
+          <div class="dca-legend-item">
+            <span style="font-size: 100%; font-weight:bold;">A:</span>
+            <span>2SquickTest</span>
+          </div>
+          <div class="dca-legend-item">
+            <span style="font-size: 150%; font-weight:bold;">A:</span>
+            <span>2SfullTest</span>
+          </div>
+        </div>
+        <div class="dca-legend">
+          <div class="dca-legend-item">
+            <span style="color: blue; font-weight:bold;">A:</span>
+            <span>Temp &lt; -25 °C </span>
+          </div>
+          <div class="dca-legend-item">
+            <span style="color: black; font-weight:bold;">A:</span>
+            <span> -25 °C ≤ Temp ≤ 15 °C </span>
+          </div>
+          <div class="dca-legend-item">
+            <span style="color: red; font-weight:bold;">A:</span>
+            <span>Temp &gt; 15 °C </span>
+          </div>
+        </div>
+        <div class="dca-legend">
+          <div class="dca-legend-item">
+            <span style="text-decoration: overline; font-weight:bold;">A</span>
+            <span>Incomplete Module</span>
+          </div>
+          <div class="dca-legend-item">
+            <span style="font-weight:bold;">A</span>
+            <span>Complete Module</span>
+          </div>
+        </div>
+        <div class="dca-legend">
+          <div class="dca-legend-item">
+            <span class="dca-color-swatch dca-flag-true"></span>
+            <span>DCA uploaded</span>
+          </div>
+          <div class="dca-legend-item">
+            <span class="dca-color-swatch dca-flag-false"></span>
+            <span>DCA not upload</span>
+          </div>
+        </div>
+      </div>
+      <div style="flex: 1;">
+        <!-- Add bullets-->
+        <ul>
+          <li> Grades are listed chronologically, left to right
+          <li> Module IDs are clickable, will redirect to corresponding module summary
+          <li> Tip: Hover on grades to see test time and problems
+        </ul>
+      </div>
+    </div>
+
+    </div>
+<div style="max-height: 92vh; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 6px; width: 100%;">
+<table class="table table-bordered" id="potato-table">
+        <thead>
+            <tr>
+                <th style="width: 300px;">
+                    <span style="font-weight:700;">Module Name</span>
+                    <button type="button"
+                            onclick="sortModules()"
+                            style="margin-left:6px; border:1px solid #ced4da; background:#fff; color:#495057; border-radius:6px; padding:1px 7px; font-size:0.85rem; cursor:pointer; transition: all 0.15s;"
+                            onmouseover="this.style.background='#0d6efd';this.style.color='#fff';this.style.borderColor='#0d6efd';"
+                            onmouseout="this.style.background='#fff';this.style.color='#495057';this.style.borderColor='#ced4da';"
+                            title="Sort by module number">
+                        <span id="sort-arrow">↓</span>
+                    </button>
+                </th>
+                <th>Grader Version</th>
+                <th>Bonded</th>
+                <th>Final</th>
+                <th>Burnin</th>
+            </tr>
+        </thead>
+
+        <tbody id="potato-table-body">
+            {% for module_group in potatoes|groupby('module_name') %}
+                {% for version_group in module_group.list|sort(attribute='working_datetime')|groupby('grader_version') |reverse%}
+
+                <tr data-module="{{ module_group.grouper }}"
+                    class="{% if loop.first %}module-group-start {% endif %}{% if not loop.first %}module-subrow {% endif %}{% if loop.index is odd %}module-group-odd{% else %}module-group-even{% endif %}">
+
+                    {% if loop.first %}
+                    <td rowspan="{{ module_group.list|groupby('grader_version')|length }}"
+                        class="module-name-cell {% if loop.index is odd %}module-group-odd{% else %}module-group-even{% endif %}">
+                        <a href="{{ url_for('module_summary', module_id=module_group.grouper) }}"
+                           style="color:#1a6496; text-decoration:none; font-weight:600;">
+                            {{ module_group.grouper }}
+                        </a>
+                    </td>
+                    {% endif %}
+
+                    <td class="version-cell">{{ version_group.grouper }}</td>
+
+                    <td>
+                        {% for potato in version_group.list|sort(attribute='working_datetime') %}
+                            {% if 'mod_bonded' in potato.run_type %}
+                                <span style="
+                                    color:
+                                        {% if potato.temperature > 15 %}
+                                            red
+                                        {% elif potato.temperature < -25 %}
+                                            blue
+                                        {% else %}
+                                            black
+                                        {% endif %};
+                                    font-size:
+                                        {% if potato.test_type == '2SfullTest' %}
+                                            150%;
+                                        {% else %}
+                                            100%;
+                                        {% endif %};
+                                    font-weight: bold;
+                                    background-color:
+                                      {% if potato.dca_upload_flag == True %}
+                                         #90EE90
+                                      {% else %}
+                                        #87CEEB
+                                      {%endif%}
+                                " title="⌚ {{ potato.working_datetime }}  |  ⚠️ {{ potato.problem_type or 'None' }}"> <i class= "center-right"></i>
+                                    {% if potato.run_type.strip().startswith('i') %}
+                                        <span style="text-decoration: overline;">{{ potato.grade }}</span>
+                                    {% else %}
+                                        {{ potato.grade }}
+                                    {% endif %}
+                                </span>
+
+                            {% endif %}
+                        {% endfor %}
+                    </td>
+
+                    <td>
+                        {% for potato in version_group.list|sort(attribute='working_datetime') %}
+                            {% if 'mod_final' in potato.run_type %}
+                                <span style="
+                                    color:
+                                        {% if potato.temperature > 15 %}
+                                            red
+                                        {% elif potato.temperature < -25 %}
+                                            blue
+                                        {% else %}
+                                            black
+                                        {% endif %};
+                                    font-size:
+                                        {% if potato.test_type == '2SfullTest' %}
+                                            150%;
+                                        {% else %}
+                                            100%;
+                                        {% endif %};
+                                    font-weight: bold;
+                                    background-color:
+                                      {% if potato.dca_upload_flag == True %}
+                                         #90EE90
+                                      {% else %}
+                                        #87CEEB
+                                      {%endif%};
+                                " title="⌚ {{ potato.working_datetime }}  |  ⚠️ {{ potato.problem_type or 'None' }}">
+                                    {% if potato.run_type.strip().startswith('i') %}
+                                        <span style="text-decoration: overline;">{{ potato.grade }}</span>
+                                    {% else %}
+                                        {{ potato.grade }}
+                                    {% endif %}
+
+
+                                </span>
+                            {% endif %}
+                        {% endfor %}
+                    </td>
+                    <td>
+                        {% set burnins = burnin_groups
+                            .get(module_group.grouper, {})
+                            .get(version_group.grouper, {}) %}
+
+                        {% for workflow_row, rows in burnins.items() %}
+                            <span style="
+                                display: inline-block;
+                                border: 1px solid black;
+                                padding: 1px 2px;
+                                margin: 1px;
+                                margin-bottom: 2px;
+                                white-space: nowrap;
+                                vertical-align: middle;
+                                        ">
+
+                                {% for potato in rows %}
+                                    <span style="
+                                        color:
+                                            {% if potato.temperature > 15 %}
+                                                red
+                                            {% elif potato.temperature < -25 %}
+                                                blue
+                                            {% else %}
+                                                black
+                                            {% endif %};
+                                        font-size:
+                                            {% if potato.test_type == '2SfullTest' %}
+                                                150%;
+                                            {% else %}
+                                                100%;
+                                            {% endif %};
+                                        font-weight: bold;
+                                        background-color:
+                                            {% if potato.dca_upload_flag %}
+                                                #90EE90
+                                            {% else %}
+                                                #87CEEB
+                                            {% endif %};
+                                        display: inline-block;
+                                    " title="⌚ {{ potato.working_datetime }}  |  ⚠️ {{ potato.problem_type or 'None' }}">
+                                        {% if potato.run_type.strip().startswith('i') %}
+                                            <span style="text-decoration: overline;">
+                                                {{ potato.grade }}
+                                            </span>
+                                        {% else %}
+                                            {{ potato.grade }}
+                                        {% endif %}
+                                    </span>
+                                {% endfor %}
+                            </span>
+                            <br>
+                        {% endfor %}
+                    </td>
+                </tr>
+                {% endfor %}
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+</div>
+
+
+<script>
+let ascending = false;
+
+function sortModules() {
+    const tbody = document.getElementById("potato-table-body");
+    const rows = Array.from(tbody.querySelectorAll("tr"));
+
+    const grouped = new Map();
+
+    rows.forEach((row) => {
+        const moduleName = row.dataset.module;
+        if (!grouped.has(moduleName)) {
+            grouped.set(moduleName, []);
+        }
+        grouped.get(moduleName).push(row);
+    });
+
+    const moduleNames = Array.from(grouped.keys());
+
+    moduleNames.sort((a, b) => {
+        const tailA = a.split("-").pop();
+        const tailB = b.split("-").pop();
+
+        const numA = parseInt(tailA, 10);
+        const numB = parseInt(tailB, 10);
+
+        const keyA = Number.isNaN(numA) ? -1 : numA;
+        const keyB = Number.isNaN(numB) ? -1 : numB;
+
+        return ascending ? keyA - keyB : keyB - keyA;
+    });
+
+    tbody.innerHTML = "";
+
+    moduleNames.forEach((moduleName) => {
+        grouped.get(moduleName).forEach((row) => tbody.appendChild(row));
+    });
+
+    document.getElementById("sort-arrow").textContent = ascending ? "↑" : "↓";
+    ascending = !ascending;
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+    sortModules();
+});
+</script>
+{% endblock %}

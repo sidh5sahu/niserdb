@@ -601,6 +601,11 @@
                 <a href="{{ file.url }}" class="icon-button" style="font-size: 1.1rem;">⬇</a>
 
             </div>
+          {% elif ext == 'pdf' or mime == 'application/pdf' %}
+            <div class="mb-2">
+              <a onclick="openPdfModal('{{ file.url }}', '{{ file.name }}')" class="icon-button" style="font-size: 1.1rem;">📄</a>
+              <a href="{{ file.url }}" class="icon-button" style="font-size: 1.1rem;">⬇</a>
+            </div>
           {% elif ext == 'root' %}
             <div class="mb-2">
               <strong>{{ file.name }}</strong>
@@ -634,6 +639,19 @@
 
         <span class="close" onclick="closeTextModal()">&times;</span>
         <pre id="textFileContent">Loading...</pre>
+    </div>
+</div>
+
+<div id="pdfModal" class="modal" onclick="closePdfModal(event)">
+    <div class="modal-overlay"></div>
+    <div class="modal-content" onclick="event.stopPropagation();" style="width: 90vw; height: 90vh; max-width: 1200px; padding: 1rem;">
+        <span class="close" onclick="closePdfModal()">&times;</span>
+        <div id="pdfModalTitle" style="margin-bottom: 0.75rem; font-weight: 600;"></div>
+        <iframe
+            id="pdfFrame"
+            src=""
+            style="width: 100%; height: calc(100% - 2rem); border: 0; background: white;"
+            title="PDF preview"></iframe>
     </div>
 </div>
 
@@ -753,6 +771,40 @@ function closeTextModal(event) {
     var modal = document.getElementById("textModal");
     if (event.target === modal || event.target.classList.contains("close")) {
         modal.style.display = "none";
+    }
+}
+
+function openPdfModal(fileUrl, fileName) {
+    const modal = document.getElementById("pdfModal");
+    const frame = document.getElementById("pdfFrame");
+    const title = document.getElementById("pdfModalTitle");
+
+    if (!modal || !frame) {
+        return;
+    }
+
+    const previewUrl = fileUrl.includes("?")
+        ? `${fileUrl}&inline=1`
+        : `${fileUrl}?inline=1`;
+
+    frame.src = previewUrl;
+    if (title) {
+        title.textContent = fileName || "PDF Preview";
+    }
+    modal.style.display = "flex";
+}
+
+function closePdfModal(event) {
+    const modal = document.getElementById("pdfModal");
+    const frame = document.getElementById("pdfFrame");
+
+    if (!modal || (event && event.target !== modal && !event.target.classList.contains("close"))) {
+        return;
+    }
+
+    modal.style.display = "none";
+    if (frame) {
+        frame.src = "";
     }
 }
 

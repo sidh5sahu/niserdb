@@ -34,10 +34,47 @@
             <!-- Left side Content -->
             <div class="tile-content">
 
-              <h4>Module ID:
-                <a href="{{ url_for('module_summary', module_id=test.module_id) }}">
-                  {{ test.module_id }}
-                </a></h4>
+<h4>
+    Module ID:
+    <a href="{{ url_for('module_summary', module_id=test.module_id) }}"
+       style="margin-right: 0.5rem;">
+        {{ test.module_id }}
+    </a>
+
+    {% if test.potato_grade %}
+    <span style="
+        color:
+            {% if test.temperature > 15 %}
+                red
+            {% elif test.temperature < -25 %}
+                blue
+            {% else %}
+                black
+            {% endif %};
+        font-size:
+            {% if test.test_type == '2SfullTest' %}
+                150%;
+            {% else %}
+                100%;
+            {% endif %};
+        font-weight: bold;
+        background-color:
+            {% if test.potato_dca_upload_flag %}
+                #90EE90
+            {% else %}
+                #87CEEB
+            {% endif %};
+    " title="⌚ {{ test.working_datetime }}  |  ⚠️ {{ test.potato_problem_type or 'None' }}">
+        {% if test.run_type and test.run_type.startswith('i') %}
+            <span style="text-decoration: overline;">
+                {{ test.potato_grade }}
+            </span>
+        {% else %}
+            {{ test.potato_grade }}
+        {% endif %}
+    </span>
+    {% endif %}
+</h4>
               <p><strong>ID: </strong>{{ test.test_id }}</p>
               <p><strong>GIPHT Version:</strong> {{ test.gipht_version }}</p>
               <p><strong>Run Type:</strong> {{ test.run_type }}</p>
@@ -73,6 +110,13 @@
 
 
 
+              <p><strong>Grade Problem:</strong>
+                {% if test.potato_problem_type %}
+                  <span style="white-space: pre-wrap;">{{ test.potato_problem_type }}</span>
+                {% else %}
+                  <span style="color: #aaa;">None</span>
+                {% endif %}
+              </p>
               <p><strong>User:</strong> {{ test.username }}</p>
               <p><strong>Comment:</strong>
                 <span class="{% if not test.test_comment %}text-light-gray{% endif %}" style="white-space: pre-wrap"
@@ -93,7 +137,7 @@
             <!-- Right side content -->
             <div class="tile-content">
               <div class="button-column d-grid gap-2">
-                <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=test.test_id) }}"
+                <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=test.test_id, next=request.full_path) }}"
                    class="btn btn-primary w-100">
                   Update
                 </a>
@@ -117,7 +161,7 @@
                                            module_id=test.module_id,
                                            run_type=test.run_type,
                                            test_type=test.test_type,
-                                           date_time=test.working_datetime) }}"
+                                           date_time=test.working_datetime) }}?next={{ request.full_path | urlencode }}"
                      class="btn btn-info">
                     Mark <i class="bi bi-cloud-upload"></i> DCA
                   </a>

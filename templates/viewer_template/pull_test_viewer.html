@@ -61,6 +61,7 @@
                         <p><strong>Temperature/Humidity/Dew Point:</strong> {{ test.temperature }} °C / {{ test.humidity }} % / {{ test.dew_point }} °C</p>
                         <p><strong>Station Name:</strong> {{ test.station_name }}</p>
                         {{ file_utils.render_named_files(test.named_files) }}
+                        {{ file_utils.render_files(test.all_files) }}
 
 
                   </div>
@@ -68,7 +69,7 @@
                 <!-- Right side content -->
                 <div class="tile-content">
                     <div class="button-column d-grid gap-2">
-                        <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=test.test_id) }}"
+                        <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=test.test_id, next=request.full_path) }}"
                            class="btn btn-primary w-100">
                             Update
                         </a>
@@ -90,7 +91,7 @@
                         <a href="{{ url_for('preview_pull_test',
                            entry_id=test.test_id,
                            module_id=test.module_id,
-                           date_time=test.working_datetime) }}"
+                           date_time=test.working_datetime) }}?next={{ request.full_path | urlencode }}"
                            class="btn btn-info">
                             <i class="bi bi-cloud-upload"></i> DCA
                         </a>
@@ -110,25 +111,6 @@
           <p>⚠️ No pull test records found.</p>
       {% endif %}
   </div>
-
-  <!-- Modal for Image Popup -->
-  <div id="imageModal" class="modal" onclick="closeModal()">
-      <span class="close">&times;</span>
-      <img class="modal-content" id="fullImage">
-  </div>
-
-  <script>
-      function openModal(imageSrc) {
-          var modal = document.getElementById("imageModal");
-          var fullImage = document.getElementById("fullImage");
-          fullImage.src = imageSrc;
-          modal.style.display = "flex";
-      }
-
-      function closeModal() {
-          document.getElementById("imageModal").style.display = "none";
-      }
-  </script>
 
 </body>
 </html>

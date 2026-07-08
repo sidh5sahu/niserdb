@@ -37,35 +37,6 @@
     font-size: 0.85rem;
     padding: 4px 6px !important;
   }
-  .dca-flag-true {
-    background-color: #d1f7c4 !important;
-    color: #0b421a !important;
-  }
-  .dca-flag-false {
-    background-color: #cfe2ff !important;
-    color: #084298 !important;
-  }
-  .dca-legend {
-    display: flex;
-    gap: 16px;
-    align-items: center;
-    font-size: 0.85rem;
-    color: #212529;
-    margin-top: 0.75rem;
-    margin-bottom: 0.5rem;
-  }
-  .dca-legend-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .dca-color-swatch {
-    width: 18px;
-    height: 18px;
-    border-radius: 4px;
-    border: 1px solid rgba(0, 0, 0, 0.15);
-    display: inline-block;
-  }
   .pull-test-entry {
     display: inline-flex;
     align-items: center;
@@ -159,9 +130,21 @@
           {% set highlight_steps = dca_highlight_steps or [] %}
           {% set status_map = dca_status_map or {} %}
           {% for module, steps in data.items() %}
-		    {% set module_final = steps.get("Module Final") %}
+            {% set module_final = steps.get("Module Final") %}
+            {% set ready_4encap = steps.get("Ready 4Encap") %}
+            {% set module_encapsulation = steps.get("Module Encapsulation") %}
+            {% set burnin_test = steps.get("Burnin Test") %}
+            {% set has_module_final = module_final and (module_final.date or module_final.status) %}
+            {% set has_ready_4encap = ready_4encap and (ready_4encap.date or ready_4encap.module_id) %}
+            {% set encap_count = module_encapsulation|length if module_encapsulation else 0 %}
+            {% set burnin_complete = burnin_test and burnin_test.start_date and burnin_test.stop_date %}
 
-            <tr data-has-module-final="{% if module_final and module_final.date %}true{% else %}false{% endif %}">
+            <tr
+              data-has-module-final="{% if has_module_final %}true{% else %}false{% endif %}"
+              data-ready-4encap="{% if has_ready_4encap %}true{% else %}false{% endif %}"
+              data-encap-count="{{ encap_count }}"
+              data-encap-ongoing="{% if not has_module_final and encap_count < 2 and (has_ready_4encap or encap_count > 0) %}true{% else %}false{% endif %}"
+              data-burnin-complete="{% if burnin_complete %}true{% else %}false{% endif %}">
                 {% set display = module_display_map.get(module, {'prefix': '', 'suffix': module}) %}
                 {% set module_suffix = display['suffix'] if display['suffix'] else module %}
                 <td class="col-module">
@@ -306,7 +289,7 @@
                   {% if cell and cell.module_carrier_id %}
                     <td class="{{ cell_classes }}" data-carrier="Y">
                       <a href="{{ url_for('material_receiver_category_route', category='module carrier') }}"
-                         class="text-success fw-bold text-decoration-none"
+                         class="text-black text-decoration-none"
                          target="_blank">Y</a>
                     </td>
                   {% else %}
@@ -348,117 +331,80 @@
 </main>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-
-    // Carrier Y/N filter
+    const showWithModuleFinal = document.getElementById("show-module-final");
+    const showWithoutModuleFinal = document.getElementById("show-without-module-final");
+    const showWithEncapOngoing = document.getElementById("show-module-encap-ongoing");
+    const showWithBurninCompleted = document.getElementById("show-burnin-complete");
+    const showWithBurninPending = document.getElementById("show-burnin-pending");
+    const showWithDcaUploadPending = document.getElementById("show-DCA-upload-pending-rows");
     const carrierYCheck = document.getElementById("filter-carrier-y");
     const carrierNCheck = document.getElementById("filter-carrier-n");
-    function applyCarrierFilter() {
-        const showY = carrierYCheck.checked;
-        const showN = carrierNCheck.checked;
-        document.querySelectorAll("tbody tr").forEach(function(row) {
-            const carrierCell = row.querySelector("td[data-carrier]");
-            if (!carrierCell) { row.style.display = ""; return; }
-            const val = carrierCell.getAttribute("data-carrier");
-            if (val === "Y" && !showY) { row.style.display = "none"; return; }
-            if (val === "N" && !showN) { row.style.display = "none"; return; }
-            row.style.display = "";
-        });
-    }
-    carrierYCheck.addEventListener("change", applyCarrierFilter);
-    carrierNCheck.addEventListener("change", applyCarrierFilter);
-
-    const showWith =document.getElementById("show-module-final");
-    const showWithout =document.getElementById("show-without-module-final");
-    const rows =document.querySelectorAll("tbody tr[data-has-module-final]");
-
-    function applyFilter() {rows.forEach(function (row) {
-            const hasFinal =row.dataset.hasModuleFinal === "true";
-            const visible =(hasFinal && showWith.checked)||(!hasFinal && showWithout.checked);
-            row.style.display =visible ? "" : "none";
-        });
-    }
-    showWith.addEventListener("change",applyFilter);
-    showWithout.addEventListener("change",applyFilter);
-    applyFilter();
-});
-</script>
-
-
-
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-
-    const showWithModuleFinal =document.getElementById("show-module-final");
-
-    const showWithoutModuleFinal =document.getElementById("show-without-module-final");
-
-    const showWithEncapOngoing =document.getElementById("show-module-encap-ongoing");
-
-    const showWithBurninCompleted =document.getElementById("show-burnin-complete");
-
-    const showWithBurninPending =document.getElementById("show-burnin-pending");
-
-    const showWithDcaUploadPending= document.getElementById("show-DCA-upload-pending-rows");
-
+    const rows = document.querySelectorAll("tbody tr");
 
     showWithBurninCompleted.checked = true;
     showWithBurninPending.checked = true;
 
-    const rows =document.querySelectorAll("tbody tr");
-
-
-    function applyFilter() {
-
-        rows.forEach(function (row) {
-
-            const hasFinal =row.children[14].textContent.trim() !== "—";
-
-            const readyDone =row.children[10].textContent.trim() !== "—";
-
-            const encapLines =row.children[11]
-                    .innerHTML
-                    .split("<br>")
-                    .filter(function (line) {return line.trim() !== "";}).length;
-
-            const moduleVisible = (hasFinal && showWithModuleFinal.checked) ||(!hasFinal && showWithoutModuleFinal.checked);
-
-            const encapVisible =showWithEncapOngoing.checked ? (readyDone &&encapLines <= 1): true;
-
-            const burninCell =row.children[15].textContent.trim();
-
-            const hasStart =burninCell.includes("▶️");
-
-            const hasStop =burninCell.includes("⏹️") && !burninCell.includes("⏹️  —");
-
-            const burninDone =hasStart && hasStop;
-
-            const burninPending =!burninDone;
-
-            const burninVisible =(burninDone && showWithBurninCompleted.checked) ||(burninPending && showWithBurninPending.checked);
-
-            const blueBoxesWithEntry= Array.from(row.querySelectorAll("td.dca-flag-false")).filter(function (cell) {
-                                                                                                        const value= cell.textContent.trim();
-                                                                                                        return value !== "—" && value !== "";
-                                                                                                        }).length;
-
-            const dcaPendingVisible= !showWithDcaUploadPending.checked || blueBoxesWithEntry  > 0;
-
-            row.style.display =(moduleVisible &&encapVisible && burninVisible && dcaPendingVisible)? "": "none";});
+    function hasPendingDcaUpload(row) {
+        return Array.from(row.querySelectorAll("td.dca-flag-false")).some(function (cell) {
+            const value = cell.textContent.trim();
+            return value !== "—" && value !== "";
+        });
     }
 
-    showWithModuleFinal.addEventListener("change",applyFilter);
+    function applyFilters() {
+        rows.forEach(function (row) {
+            const hasFinal = row.dataset.hasModuleFinal === "true";
+            const readyForEncap = row.dataset.ready4encap === "true";
+            const encapCount = Number.parseInt(row.dataset.encapCount || "0", 10);
+            const encapOngoing = row.dataset.encapOngoing === "true";
+            const burninComplete = row.dataset.burninComplete === "true";
+            const carrierCell = row.querySelector("td[data-carrier]");
+            const carrierValue = carrierCell ? carrierCell.getAttribute("data-carrier") : null;
 
-    showWithoutModuleFinal.addEventListener("change",applyFilter);
+            const moduleVisible =
+                (hasFinal && showWithModuleFinal.checked) ||
+                (!hasFinal && showWithoutModuleFinal.checked);
 
-    showWithEncapOngoing.addEventListener("change",applyFilter);
+            const encapVisible =
+                !showWithEncapOngoing.checked || encapOngoing;
 
-    showWithBurninCompleted.addEventListener("change",applyFilter);
+            const burninPending = !burninComplete;
+            const burninFilterDisabled =
+                !showWithBurninCompleted.checked && !showWithBurninPending.checked;
+            const burninVisible =
+                burninFilterDisabled ||
+                (burninComplete && showWithBurninCompleted.checked) ||
+                (burninPending && showWithBurninPending.checked);
 
-    showWithBurninPending.addEventListener("change",applyFilter);
+            const dcaPendingVisible =
+                !showWithDcaUploadPending.checked || hasPendingDcaUpload(row);
 
-    showWithDcaUploadPending.addEventListener("change", applyFilter);
+            const carrierVisible =
+                !carrierValue ||
+                (carrierValue === "Y" && carrierYCheck.checked) ||
+                (carrierValue === "N" && carrierNCheck.checked);
 
-    applyFilter();
+            row.style.display =
+                moduleVisible && encapVisible && burninVisible && dcaPendingVisible && carrierVisible
+                    ? ""
+                    : "none";
+        });
+    }
+
+    [
+        showWithModuleFinal,
+        showWithoutModuleFinal,
+        showWithEncapOngoing,
+        showWithBurninCompleted,
+        showWithBurninPending,
+        showWithDcaUploadPending,
+        carrierYCheck,
+        carrierNCheck
+    ].forEach(function (checkbox) {
+        checkbox.addEventListener("change", applyFilters);
+    });
+
+    applyFilters();
 });
 </script>
 

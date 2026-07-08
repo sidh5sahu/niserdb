@@ -2,11 +2,11 @@ import os
 import sqlite3
 import logging
 import re
-from flask import url_for, send_from_directory, jsonify
+from flask import url_for, send_from_directory, jsonify, render_template, request
 from pathlib import Path
 import mimetypes
 from datetime import datetime
-
+from collections import defaultdict
 
 def process_uploaded_files(file_string, base_url):
     file_entries = [f.strip() for f in (file_string or "").split(",") if f.strip()]
@@ -31,6 +31,15 @@ def process_uploaded_logfiles(file_string, base_url):
         }
         for fname in file_entries
     ]
+
+
+def serve_uploaded_file(directory, filename):
+    file_path = os.path.join(directory, filename)
+    if not os.path.exists(file_path):
+        return "File Not Found", 404
+
+    inline = request.args.get("inline") == "1"
+    return send_from_directory(directory, filename, as_attachment=not inline)
 
 
 MATERIAL_UPLOAD_FOLDER = "DATABASE/UPLOADS/material_receiver_resources/"
@@ -220,11 +229,7 @@ def download_material_receiver_file(filename):
     """
     Route to download files from the Material Receiver upload folder.
     """
-    file_path = os.path.join(MATERIAL_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(MATERIAL_UPLOAD_FOLDER, filename, as_attachment=True)
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(MATERIAL_UPLOAD_FOLDER, filename)
 
 
 def get_kapton_gluing_data():
@@ -304,13 +309,7 @@ def download_kapton_gluing_file(filename):
     """
     Route to download files from the Kapton Gluing upload folder.
     """
-    file_path = os.path.join(KAPTON_GLUING_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            KAPTON_GLUING_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(KAPTON_GLUING_UPLOAD_FOLDER, filename)
 
 def title_case_to_snake_case(s):
     """
@@ -399,14 +398,7 @@ def download_sensor_hv_tail_encapsulation_file(filename):
     """
     Route to download files from the Sensor HV Tail Encapsulation upload folder.
     """
-    file_path = os.path.join(SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(SENSOR_HV_TAIL_ENCAPSULATION_UPLOAD_FOLDER, filename)
 
 def get_sensor_hv_tail_pull_test():
     """
@@ -498,13 +490,7 @@ def download_sensor_hv_tail_pull_test_file(filename):
     """
     Route to download files from the Sensor HV Tail Pull Test upload folder.
     """
-    file_path = os.path.join(SENSOR_HV_TAIL_PULL_TEST_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            SENSOR_HV_TAIL_PULL_TEST_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(SENSOR_HV_TAIL_PULL_TEST_UPLOAD_FOLDER, filename)
 
 def get_sensor_hv_isolation_tests():
     import sqlite3
@@ -575,11 +561,7 @@ def download_sensor_hv_isolation_file(filename):
     """
     Route to download files from the IV test upload folder.
     """
-    file_path = os.path.join(HV_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(HV_UPLOAD_FOLDER, filename, as_attachment=True)
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(HV_UPLOAD_FOLDER, filename)
 
 
 def get_sensor_iv_tests():
@@ -651,11 +633,7 @@ def download_sensor_iv_file(filename):
     """
     Route to download files from the IV test upload folder.
     """
-    file_path = os.path.join(IV_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(IV_UPLOAD_FOLDER, filename, as_attachment=True)
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(IV_UPLOAD_FOLDER, filename)
 
 
 def download_sensor_iv_dca_logs(filename):
@@ -743,13 +721,7 @@ def download_sensor_gluing_file(filename):
     """
     Route to download files from the Sensor Gluing upload folder.
     """
-    file_path = os.path.join(SENSOR_GLUING_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            SENSOR_GLUING_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(SENSOR_GLUING_UPLOAD_FOLDER, filename)
 
 
 def download_sensor_gluing_dca_logs(filename):
@@ -857,13 +829,7 @@ def download_needle_metrology_file(filename):
     """
     Route to download files from the Needle Metrology upload folder.
     """
-    file_path = os.path.join(NEEDLE_METROLOGY_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            NEEDLE_METROLOGY_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(NEEDLE_METROLOGY_UPLOAD_FOLDER, filename)
 
 
 def download_module_metrology_dca_logs(filename):
@@ -1025,13 +991,7 @@ def get_skeleton_tests(fetch_only_skeleton=False):
 
 
 def download_skeleton_test_file(filename):
-    file_path = os.path.join(SKELETON_TEST_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            SKELETON_TEST_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(SKELETON_TEST_UPLOAD_FOLDER, filename)
 
 
 def get_hybrid_gluing():
@@ -1120,13 +1080,7 @@ def download_hybrid_gluing_file(filename):
     """
     Route to download files from the Hybrid Gluing upload folder.
     """
-    file_path = os.path.join(HYBRID_GLUING_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            HYBRID_GLUING_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(HYBRID_GLUING_UPLOAD_FOLDER, filename)
 
 
 def download_hybrid_gluing_dca_logs(filename):
@@ -1179,7 +1133,6 @@ def get_pull_test_data():
     for row in results:
         data = dict(zip(columns, row))
         data["named_files"] = []
-        data["all_files"] = []
         if data["excel_file"]:
             data["named_files"].append(
                 {
@@ -1189,7 +1142,6 @@ def get_pull_test_data():
                     or "application/octet-stream",
                 }
             )
-            data["all_files"].append(data["excel_file"])
 
         data["all_files"] = process_uploaded_files(
             data.get("files"), base_url="/download_pull_test_file"
@@ -1212,13 +1164,7 @@ def download_pull_test_file(filename):
     """
     Route to download files from the Pull Test upload folder.
     """
-    file_path = os.path.join(PULL_TEST_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            PULL_TEST_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(PULL_TEST_UPLOAD_FOLDER, filename)
 
 
 def get_wire_bonding_data():
@@ -1285,13 +1231,7 @@ def download_wire_bonding_file(filename):
     """
     Route to download files from the Wire Bonding upload folder.
     """
-    file_path = os.path.join(WIRE_BONDING_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            WIRE_BONDING_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(WIRE_BONDING_UPLOAD_FOLDER, filename)
 
 
 def download_pull_test_dca_logs(filename):
@@ -1368,13 +1308,7 @@ def download_module_encapsulation_file(filename):
     """
     Route to download files from the Module Encapsulation upload folder.
     """
-    file_path = os.path.join(MODULE_ENCAPSULATION_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            MODULE_ENCAPSULATION_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(MODULE_ENCAPSULATION_UPLOAD_FOLDER, filename)
 
 
 def get_module_encapsulation_glue_height_tests():
@@ -1444,13 +1378,7 @@ def get_module_encapsulation_glue_height_tests():
 
 
 def download_module_encapsulation_glue_height_file(filename):
-    file_path = os.path.join(MODULE_ENCAPSULATION_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            MODULE_ENCAPSULATION_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(MODULE_ENCAPSULATION_UPLOAD_FOLDER, filename)
 
 
 def get_noise_test():
@@ -1476,6 +1404,19 @@ def get_noise_test():
                 nt.test_type, nt.test_path,
                 st.station_name, u.username,th.temperature, th.dew_point, th.humidity, hg.module_id,
                 rfe.hybrid_gluing_id AS rfe_hybrid_gluing_id,
+
+                pt.grade AS potato_grade,
+                pt.status AS potato_status,
+                pt.grader_version AS potato_grader_version,
+                pt.analysis_version AS potato_analysis_version,
+                pt.problem_type AS potato_problem_type,
+                pt.comment AS potato_comment,
+                pt.dca_upload_flag AS potato_dca_upload_flag,
+                pt.temperature AS potato_temperature,
+                pt.test_type AS potato_test_type,
+                pt.run_type AS potato_run_type,
+                pt.working_datetime AS potato_working_datetime,
+
                 COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
                 COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
 
@@ -1486,6 +1427,20 @@ def get_noise_test():
             LEFT JOIN TempHumiDewTable th ON nt.temp_humi_dew_id = th.id
             LEFT JOIN HybridGluingTable hg ON nt.hybrid_gluing_id = hg.id
             LEFT JOIN ReadyForEncapsulationTable rfe ON nt.hybrid_gluing_id = rfe.hybrid_gluing_id
+            LEFT JOIN (
+                        SELECT *
+                        FROM (
+                            SELECT *,
+                                ROW_NUMBER() OVER (
+                                    PARTITION BY workflow_row
+                                    ORDER BY grader_version DESC
+                                ) AS rn
+                            FROM PotatoTable
+                            WHERE workflow_table = 'NoiseTestGIPHTTable'
+                        )
+                        WHERE rn = 1
+                    ) pt
+                    ON pt.workflow_row = nt.id
             ORDER BY d.working_datetime DESC
         """
         )
@@ -1553,13 +1508,7 @@ def download_noise_test_file(filename):
     """
     Route to download files from the Noise Test GIPHT upload folder.
     """
-    file_path = os.path.join(NOISE_TEST_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            NOISE_TEST_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(NOISE_TEST_UPLOAD_FOLDER, filename)
 
 
 def download_noise_test_dca_logs_file(filename):
@@ -1601,6 +1550,7 @@ def get_module_final_data():
                 COALESCE(strftime('%Y-%m-%d %H:%M', dt.record_insertion_datetime), 'N/A') AS module_final_record_insertion_datetime,
 
                 sg.module_id,
+
                 COALESCE(s_top.sensor_id, 'Unknown Top Sensor') AS top_sensor_name,
                 COALESCE(s_bottom.sensor_id, 'Unknown Bottom Sensor') AS bottom_sensor_name
 
@@ -1708,10 +1658,76 @@ def get_burnin_test_data():
             ORDER BY ds.working_datetime DESC, b.id DESC
             """
         )
-        rows = cur.fetchall()
-        for r in rows:
-            row = dict(r)
+        rows = [dict(r) for r in cur.fetchall()]
 
+        # ------------------------------------------------------------------
+        # Query 2 (NEW)
+        # ------------------------------------------------------------------
+        potato_lookup = defaultdict(list)
+
+        if rows:
+            burnin_ids = [r["primary_id"] for r in rows]
+            placeholders = ",".join("?" * len(burnin_ids))
+
+            cur.execute(f"""
+                SELECT
+                    workflow_row,
+                    module_name,
+                    grade,
+                    temperature,
+                    run_type,
+                    test_type,
+                    dca_upload_flag,
+                    working_datetime,
+                    problem_type
+                FROM (
+                    SELECT
+                        p.*,
+                        RANK() OVER (
+                            PARTITION BY
+                                p.workflow_row,
+                                p.module_name,
+                                p.temperature,
+                                p.run_type,
+                                p.test_type
+                            ORDER BY
+                                p.grader_version DESC
+                        ) AS rnk
+                    FROM POTATOTABLE p
+                    WHERE p.workflow_table = 'BurninTestTable'
+                      AND p.workflow_row IN ({placeholders})
+                )
+                WHERE rnk = 1
+                ORDER BY
+                    workflow_row,
+                    module_name,
+                    working_datetime ASC;
+            """, burnin_ids)
+
+            for p in cur.fetchall():
+                p = dict(p)
+
+                potato_lookup[
+                    (p["workflow_row"], p["module_name"])
+                ].append({
+                    "grade": p["grade"],
+                    "temperature": p["temperature"],
+                    "run_type": p["run_type"],
+                    "test_type": p["test_type"],
+                    "dca_upload_flag": bool(p["dca_upload_flag"]),
+                    "working_datetime": p["working_datetime"],
+                    "problem_type": p["problem_type"],
+                })
+
+        # ------------------------------------------------------------------
+        # Build output
+        # ------------------------------------------------------------------
+        slots = (
+            "1L", "2L", "3L", "4L", "5L",
+            "1R", "2R", "3R", "4R", "5R",
+        )
+
+        for row in rows:
             for key in (
                 "module1L_dca_upload_flag",
                 "module2L_dca_upload_flag",
@@ -1724,36 +1740,33 @@ def get_burnin_test_data():
                 "module4R_dca_upload_flag",
                 "module5R_dca_upload_flag",
             ):
-                row[key] = bool(row.get(key))
+                row[key] = bool(row[key])
 
-            # Turn the comma‑separated file string into a list of dicts
             row["all_files"] = process_uploaded_files(
-                row.get("test_files"), base_url="/download_burnin_file"
+                row.get("test_files"),
+                base_url="/download_burnin_file",
             )
 
-            # Keep the root‑files as simple strings – the template already knows
-            # how to render them (it uses `burnin.tracker_monitor_root_file`,
-            # `tracker_root_file`, etc.).
-            burnin.append(row)
+            # Attach all POTATOTABLE entries for each module
+            for slot in slots:
+                module_id = row[f"module{slot}_id"]
 
+                row[f"module{slot}"] = potato_lookup.get(
+                    (row["primary_id"], module_id),
+                    []
+                )
+
+            burnin.append(row)
     finally:
         cur.close()
         conn.close()
-
     return burnin
-
 
 def download_burnin_file(filename):
     """
     Route to download files from the Burn‑in Test upload folder.
     """
-    file_path = os.path.join(BURNIN_TEST_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            BURNIN_TEST_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(BURNIN_TEST_UPLOAD_FOLDER, filename)
 
 
 def get_sensor_process_summary(sensor_name):
@@ -1930,7 +1943,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       kg.files AS comment_files "
             "FROM KaptonGluingTable kg "
             "LEFT JOIN DateTimeTable d ON kg.date_time_id = d.id "
             "LEFT JOIN UserTable u ON kg.user_id = u.id "
@@ -1957,7 +1971,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       shb.files AS comment_files "
             "FROM SensorHVTailBondingTable shb "
             "LEFT JOIN DateTimeTable d ON shb.date_time_id = d.id "
             "LEFT JOIN UserTable u ON shb.user_id = u.id "
@@ -1984,7 +1999,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       she.files AS comment_files "
             "FROM SensorHVTailEncapsulationTable she "
             "LEFT JOIN DateTimeTable d ON she.date_time_id = d.id "
             "LEFT JOIN UserTable u ON she.user_id = u.id "
@@ -2011,7 +2027,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       hv.files AS comment_files "
             "FROM HVTable hv "
             "LEFT JOIN DateTimeTable d ON hv.date_time_id = d.id "
             "LEFT JOIN UserTable u ON hv.user_id = u.id "
@@ -2038,7 +2055,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       iv.files AS comment_files "
             "FROM IVTable iv "
             "LEFT JOIN DateTimeTable d ON iv.date_time_id = d.id "
             "LEFT JOIN UserTable u ON iv.user_id = u.id "
@@ -2065,7 +2083,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       sg.files AS comment_files "
             "FROM SensorGluingTable sg "
             "LEFT JOIN DateTimeTable d ON sg.date_time_id = d.id "
             "LEFT JOIN UserTable u ON sg.user_id = u.id "
@@ -2090,7 +2109,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       nm.files AS comment_files "
             "FROM NeedleMetrologyTable nm "
             "JOIN SensorGluingTable sg ON nm.sensor_gluing_id = sg.id "
             "LEFT JOIN DateTimeTable d ON nm.date_time_id = d.id "
@@ -2115,7 +2135,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       sk.files AS comment_files "
             "FROM SkeletonTable sk "
             "JOIN HybridGluingTable hg ON hg.skeleton_id = sk.id "
             "LEFT JOIN DateTimeTable d ON sk.date_time_id = d.id "
@@ -2140,7 +2161,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       st.files AS comment_files "
             "FROM SkeletonTestTable st "
             "JOIN HybridGluingTable hg ON st.skeleton_id = hg.skeleton_id "
             "LEFT JOIN DateTimeTable d ON st.date_time_id = d.id "
@@ -2165,7 +2187,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       hg.files AS comment_files "
             "FROM HybridGluingTable hg "
             "LEFT JOIN DateTimeTable d ON hg.date_time_id = d.id "
             "LEFT JOIN UserTable u ON hg.user_id = u.id "
@@ -2188,7 +2211,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       pt.quadrant AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       pt.files AS comment_files "
             "FROM PullTestTable pt "
             "JOIN HybridGluingTable hg ON pt.hybrid_gluing_id = hg.id "
             "LEFT JOIN DateTimeTable d ON pt.date_time_id = d.id "
@@ -2213,7 +2237,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       wb.files AS comment_files "
             "FROM WireBondingTable wb "
             "JOIN HybridGluingTable hg ON wb.hybrid_gluing_id = hg.id "
             "LEFT JOIN DateTimeTable d ON wb.date_time_id = d.id "
@@ -2238,7 +2263,8 @@ MODULE_COMMENT_QUERIES = [
             "       me.encapsulation_side AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       me.files AS comment_files "
             "FROM ModuleEncapsulationTable me "
             "JOIN HybridGluingTable hg ON me.hybrid_gluing_id = hg.id "
             "LEFT JOIN DateTimeTable d ON me.date_time_id = d.id "
@@ -2290,7 +2316,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       NULL AS extra_info "
+            "       NULL AS extra_info, "
+            "       nt.files AS comment_files "
             "FROM NoiseTestGiphtTable nt "
             "JOIN HybridGluingTable hg ON nt.hybrid_gluing_id = hg.id "
             "LEFT JOIN DateTimeTable d ON nt.date_time_id = d.id "
@@ -2316,7 +2343,8 @@ MODULE_COMMENT_QUERIES = [
             "       NULL AS side, "
             "       NULL AS quadrant, "
             "       NULL AS status, "
-            "       CASE WHEN mac.files IS NOT NULL AND TRIM(mac.files) <> '' THEN 'Files: ' || mac.files ELSE NULL END AS extra_info "
+            "       NULL AS extra_info, "
+            "       mac.files AS comment_files "
             "FROM ModuleAdditionalCommentTable mac "
             "JOIN SensorGluingTable sg ON mac.sensor_gluing_id = sg.id "
             "LEFT JOIN DateTimeTable d ON mac.date_time_id = d.id "
@@ -2368,6 +2396,25 @@ def _parse_datetime_safe(value: str):
     return None
 
 
+COMMENT_FILES_BASE_URL_MAP = {
+    "Kapton Gluing": "kapton_gluing",
+    "Sensor HV Tail Bonding": "sensor_hv_tail_bonding",
+    "Sensor HV Tail Encapsulation": "sensor_hv_tail_encapsulation",
+    "Sensor-Kapton HV Isolation Test": "sensor_hv_isolation",
+    "Sensor IV Test": "sensor_iv",
+    "Sensor Gluing": "sensor_gluing",
+    "Needle Metrology": "needle_metrology",
+    "Skeleton Preparation": "skeleton",
+    "Skeleton Test": "skeleton_test",
+    "Hybrid Gluing": "hybrid_gluing",
+    "Pull Test": "pull_test",
+    "Wire Bonding": "wire_bonding",
+    "Module Encapsulation": "module_encapsulation",
+    "Noise Test GIPHT": "noise_test",
+    "Module Additional Comment": "module_additional_comment",
+}
+
+
 def get_module_comments(module_id=None):
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -2408,6 +2455,14 @@ def get_module_comments(module_id=None):
 
                 if key in seen_entries:
                     continue
+                files_folder = COMMENT_FILES_BASE_URL_MAP.get(query_info["process"])
+                comment_files_raw = row_dict.get("comment_files")
+                if files_folder and comment_files_raw:
+                    entry_files = process_uploaded_files(
+                        comment_files_raw, base_url=f"/download_{files_folder}_file"
+                    )
+                else:
+                    entry_files = []
                 seen_entries.add(key)
 
                 entry = {
@@ -2419,6 +2474,7 @@ def get_module_comments(module_id=None):
                     "sensor_name": row_dict.get("sensor_name") or "",
                     "top_sensor": row_dict.get("top_sensor") or "",
                     "bottom_sensor": row_dict.get("bottom_sensor") or "",
+                    "files": entry_files,
                     "side": row_dict.get("side") or "",
                     "quadrant": row_dict.get("quadrant") or "",
                     "status": row_dict.get("status") or "",
@@ -2547,11 +2603,8 @@ def get_module_process_summary(module_id):
                 FROM SkeletonTestTable st
                 LEFT JOIN DateTimeTable d ON st.date_time_id = d.id
                 WHERE st.skeleton_id = (
-                    SELECT id FROM SkeletonTable
-                    WHERE id = (
-                        SELECT id FROM HybridGluingTable
-                        WHERE module_id = ? AND valid = 1
-                    )
+                    SELECT skeleton_id FROM HybridGluingTable
+                    WHERE module_id = ? AND valid = 1
                 )
             """,
             "Hybrid Gluing": """
@@ -2646,7 +2699,10 @@ def get_module_process_summary(module_id):
 
             rows = cursor.fetchall()
             for row in rows:
-                url = f"/workflow_viewer?workflow_name={process.replace(' ', '+')}&module_id={module_id}"
+                if process == "Skeleton Preparation":
+                    url = f"/workflow_viewer?workflow_name={process.replace(' ', '+')}&id={row[0]}&module_id={module_id}"
+                else:
+                    url = f"/workflow_viewer?workflow_name={process.replace(' ', '+')}&module_id={module_id}"
 
                 summary.append(
                     {
@@ -2969,11 +3025,7 @@ def download_elog_file(filename):
     """
     Route to download files from the ELOG upload folder.
     """
-    file_path = os.path.join(ELOG_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(ELOG_UPLOAD_FOLDER, filename, as_attachment=True)
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(ELOG_UPLOAD_FOLDER, filename)
 
 def get_module_additional_comment_data():
     """
@@ -3030,11 +3082,7 @@ def download_module_additional_comment_file(filename):
     Route to download files from the Module Additional Comment upload folder.
     """
     upload_folder = "DATABASE/UPLOADS/module_additional_comment_resources/"
-    file_path = os.path.join(upload_folder, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(upload_folder, filename, as_attachment=True)
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(upload_folder, filename)
 
 def get_sensor_hv_tail_bonding():
     """
@@ -3116,10 +3164,4 @@ def download_sensor_hv_tail_bonding_file(filename):
     """
     Route to download files from the Sensor HV Tail Bonding upload folder.
     """
-    file_path = os.path.join(SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER, filename)
-    if os.path.exists(file_path):
-        return send_from_directory(
-            SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER, filename, as_attachment=True
-        )
-    else:
-        return "File Not Found", 404
+    return serve_uploaded_file(SENSOR_HV_TAIL_BONDING_UPLOAD_FOLDER, filename)

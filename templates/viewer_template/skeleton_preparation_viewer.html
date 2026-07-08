@@ -82,6 +82,10 @@ window.skeletonToModuleMap = {
                       <p><strong>Skeleton Carrier ID:</strong> {{ skeleton.carrier_name }}</p>
                       <p><strong>Bending Tool SEH:</strong> {{ skeleton.bending_tool_seh_name }}</p>
                       <p><strong>Bending Tool GB:</strong> {{ skeleton.bending_tool_gb_name }}</p>
+                      <p><strong>Parent History:</strong>
+                        <span class="{% if not skeleton.parent_history %}text-light-gray{% endif %}" style="white-space: pre-wrap"
+                            >{{ skeleton.parent_history.strip() if skeleton.parent_history else "No Parent History" }}</span>
+                      </p>
 
 
                       <!-- if status is empty then dont show status -->
@@ -92,7 +96,7 @@ window.skeletonToModuleMap = {
                 <!-- Right side content -->
                 <div class="tile-content">
                     <div class="button-column d-grid gap-2">
-                        <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=skeleton.skeleton_id) }}"
+                        <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=skeleton.skeleton_id, next=request.full_path) }}"
                            class="btn btn-primary w-100">
                             Update
                         </a>

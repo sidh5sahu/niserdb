@@ -1,4 +1,4 @@
-{% extends "postlogin_base.html" %}
+ {% extends "postlogin_base.html" %}
 
 {% block content %}
 <!DOCTYPE html>
@@ -59,7 +59,7 @@
 
                     <div class="tile-content">
                         <div class="button-column d-grid gap-2">
-                            <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=entry.test_id) }}"
+                            <a href="{{ url_for('edit_entry', workflow_name=workflow_name, entry_id=entry.test_id, next=request.full_path) }}"
                                class="btn btn-primary w-100">
                                 Update
                             </a>

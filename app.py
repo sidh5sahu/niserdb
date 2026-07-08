@@ -196,6 +196,7 @@ import logging
 from logging.handlers import TimedRotatingFileHandler
 from utilities.nextcrontime import get_crontime_from_config
 from utilities.primary_part_map import primary_part_map
+from threading import Thread
 
 handler = TimedRotatingFileHandler("logs/app.log", when="midnight", backupCount=1000)
 
@@ -224,7 +225,7 @@ workflow_model_map = {
     "Sensor IV Test": IVTable,
     "Sensor Gluing": SensorGluingTable,
     "Needle Metrology": NeedleMetrologyTable,
-    "Skeleton Prep": SkeletonTable,
+    "Skeleton Preparation": SkeletonTable,
     "Skeleton Test": SkeletonTestTable,
     "Hybrid Gluing": HybridGluingTable,
     "Pull Test": PullTestTable,
@@ -239,7 +240,6 @@ workflow_model_map = {
 }
 
 TABLES = {
-    "PotatoTable": PotatoTable,
     "ModuleFinalTable": ModuleFinalTable,
     "KaptonGluingTable": KaptonGluingTable,
     "SensorHVTailBondingTable": SensorHVTailBondingTable,
@@ -260,6 +260,7 @@ TABLES = {
     "NoiseTestGiphtTable": NoiseTestGiphtTable,
     "ModuleAdditionalCommentTable": ModuleAdditionalCommentTable,
     "BurninTestTable": BurninTestTable,
+    "PotatoTable": PotatoTable,
     "MaterialReceivingCommonTable": MaterialReceivingCommonTable,
     "SensorTable": SensorTable,
     "FEHTable": FEHTable,
@@ -697,8 +698,9 @@ def download_file(folder_name, filename):
     if not os.path.exists(file_path):
         return f"File not found: {file_path}", 404
 
-    # Serve the file from the corresponding folder
-    return send_from_directory(folder_path, filename, as_attachment=True)
+   
+    inline = request.args.get("inline") == "1"
+    return send_from_directory(folder_path, filename, as_attachment=not inline)
 
 
 MATERIAL_UPLOAD_FOLDER = "DATABASE/UPLOADS/material_receiver_resources/"
@@ -841,13 +843,10 @@ def module_enotes():
 
         top_sensor = entry.get("top_sensor")
         bottom_sensor = entry.get("bottom_sensor")
-        sensor_parts = []
         if top_sensor:
-            sensor_parts.append(f"Top: {top_sensor}")
+            pieces.append(f"Top: {top_sensor}")
         if bottom_sensor:
-            sensor_parts.append(f"Bottom: {bottom_sensor}")
-        if sensor_parts:
-            pieces.append(" / ".join(sensor_parts))
+            pieces.append(f"Bottom: {bottom_sensor}")
 
         side = entry.get("side")
         if side:
@@ -1729,7 +1728,7 @@ def add_data():
             )
         elif form.view.data:
             return redirect(
-                url_for("workflow_viewer_route", workflow_name="Skeleton Prepartion")
+                url_for("workflow_viewer_route", workflow_name="Skeleton Preparation")
             )
 
     elif workflow_name == "Skeleton Test":
@@ -1908,9 +1907,9 @@ def add_data():
             pull_test_data_dict = get_pull_test_form_data(form)
             save_pull_test_data(pull_test_data_dict)
             print(pull_test_data_dict)
-            return redirect(url_for("workflow_viewer_route", workflow_name="Pull Test"))
+            return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Pull Test"))
         elif form.view.data:
-            return redirect(url_for("workflow_viewer_route", workflow_name="Pull Test"))
+            return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Pull Test"))
 
     elif workflow_name == "Module Encapsulation":
         from collections import Counter
@@ -2141,10 +2140,12 @@ def add_data():
             data_dict = get_noise_test_Gipht_form_data(form)
             save_noise_Gipht_data(data_dict)
             print(data_dict)
+            Thread(target=import_potato_data, daemon=True).start()
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
             )
         elif form.view.data:
+            Thread(target=import_potato_data, daemon=True).start()
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
             )
@@ -2356,6 +2357,7 @@ def edit_entry(workflow_name, entry_id):
     form = EditEntryForm()
     user_id = get_current_user_id()
 
+    next_url = request.args.get("next") or request.form.get("next") or url_for("workflow_viewer_route", workflow_name=workflow_name)
     if request.method == "GET":
         form.comment.data = entry.comment
 
@@ -2388,11 +2390,14 @@ def edit_entry(workflow_name, entry_id):
         )
 
         flash(f"{workflow_name} entry updated successfully!", "success")
-        return redirect(url_for("workflow_viewer_route", workflow_name=workflow_name))
+        next_url = request.form.get("next") or url_for("workflow_viewer_route", workflow_name=workflow_name)
+        return redirect(next_url)
 
     return render_template(
-        "edit_entry.html", form=form, entry_id=entry_id, workflow_name=workflow_name
+        "edit_entry.html", form=form, entry_id=entry_id, workflow_name=workflow_name,
+        next_url=next_url,
     )
+
 
 
 @app.route(
@@ -2489,7 +2494,7 @@ def confirm_sensor_iv_upload():
     else:
         flash(f"DCA upload failed for sensor {data['sensor_name']}", "danger")
 
-    return redirect(url_for("workflow_viewer_route", workflow_name="Sensor IV Test"))
+    return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Sensor IV Test"))
 
 
 @app.route(
@@ -2546,7 +2551,7 @@ def confirm_sensor_gluing_upload():
     data = session.pop("pending_upload_sensor_gluing", None)
     if not data:
         flash("No pending DCA upload found.")
-        return redirect(url_for("workflow_viewer_route", workflow_name="Sensor Gluing"))
+        return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Sensor Gluing"))
 
     from format_py4db.sensorGluing import sensorGluing
 
@@ -2591,7 +2596,7 @@ def confirm_sensor_gluing_upload():
         flash(f"DCA upload successful for module {data['module_id']}", "success")
     else:
         flash(f"DCA upload failed for module {data['module_id']}", "danger")
-    return redirect(url_for("workflow_viewer_route", workflow_name="Sensor Gluing"))
+    return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Sensor Gluing"))
 
 
 @app.route(
@@ -2694,7 +2699,7 @@ def confirm_needle_metrology_upload():
     else:
         flash(f"DCA upload failed for module {data['module_id']}", "danger")
 
-    return redirect(url_for("workflow_viewer_route", workflow_name="Needle Metrology"))
+    return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Needle Metrology"))
 
 
 @app.route(
@@ -2744,7 +2749,7 @@ def confirm_hybrid_gluing_upload():
     data = session.pop("pending_upload_hybrid_gluing", None)
     if not data:
         flash("No pending DCA upload found.")
-        return redirect(url_for("workflow_viewer_route", workflow_name="Hybrid Gluing"))
+        return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Hybrid Gluing"))
 
     from format_py4db.hybridGluing import hybridGluing
 
@@ -2790,7 +2795,7 @@ def confirm_hybrid_gluing_upload():
     else:
         flash(f"DCA upload failed for module {data['module_id']}", "danger")
 
-    return redirect(url_for("workflow_viewer_route", workflow_name="Hybrid Gluing"))
+    return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Hybrid Gluing"))
 
 
 @app.route(
@@ -2834,7 +2839,7 @@ def confirm_pull_test_upload():
     data = session.pop("pending_upload_pull_test", None)
     if not data:
         flash("No pending DCA upload found.")
-        return redirect(url_for("workflow_viewer_route", workflow_name="Pull Test"))
+        return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Pull Test"))
 
     from format_py4db.wireBondPulltestFormat import wireBondPulltestFormat
 
@@ -2880,7 +2885,7 @@ def confirm_pull_test_upload():
     else:
         flash(f"DCA upload failed for module {data['module_id']}", "danger")
 
-    return redirect(url_for("workflow_viewer_route", workflow_name="Pull Test"))
+    return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Pull Test"))
 
 
 @app.route(
@@ -2934,7 +2939,7 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, dat
 
     update_record(NoiseTestGiphtTable, entry_id, "dca_upload_flag", True)
     flash(f"Marked DCA upload for module {module_id}", "success")
-    return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+    return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
 
 
 @app.route(
@@ -2971,7 +2976,7 @@ def ready_for_encapsulation(hybrid_gluing_id, module_name):
         )
 
     flash(f"Marked {module_name} Ready for Encapsulation", "success")
-    return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+    return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
 
 
 @app.route(
@@ -4159,6 +4164,7 @@ def module_pipeline():
         elif not module_steps.get("Hybrid Gluing"):
             # No hybrid gluing yet — infer CP number from module name as fallback
             import re as _re
+
             _match = _re.search(r"_18_(\d+)_", module_name)
             if _match:
                 _cp = _match.group(1)
@@ -4208,9 +4214,7 @@ def module_pipeline():
     module_total = len(sorted_data)
     step_stats = {}
     for step in workflow_steps:
-        step_stats[step] = sum(
-            1 for steps in sorted_data.values() if steps.get(step)
-        )
+        step_stats[step] = sum(1 for steps in sorted_data.values() if steps.get(step))
     return render_template(
         "module_pipeline.html",
         workflow_steps=workflow_steps,
@@ -4223,6 +4227,72 @@ def module_pipeline():
         dca_highlight_steps=dca_highlight_steps,
         module_total=module_total,
         step_stats=step_stats,
+    )
+
+
+@app.route("/cp_summary")
+@login_required
+def cp_summary():
+    import re as _re
+
+    # Fetch all modules with their VTRx name — one row per module (most recent skeleton)
+    sql = text(
+        """
+        SELECT hg.module_id, vtrx.vtrx_id AS vtrx_name
+        FROM HybridGluingTable hg
+        JOIN SkeletonTable sk ON hg.skeleton_id = sk.id
+        LEFT JOIN VTRxTable vtrx ON sk.vtrx_id = vtrx.id
+        WHERE hg.valid = 1 AND sk.valid = 1
+        GROUP BY hg.module_id
+        HAVING sk.id = MAX(sk.id)
+    """
+    )
+    rows = db.session.execute(sql).mappings().all()
+
+    cp_data = {}
+    for rec in rows:
+        module_id = rec["module_id"]
+        vtrx_name = rec["vtrx_name"]
+
+        # Extract CP number from module name (e.g. 2S_18_5_NIS-10001 -> 5)
+        match = _re.search(r"_18_(\d+)", module_id or "")
+        if not match:
+            continue
+        cp_number = match.group(1)
+        module_prefix = f"{cp_number}CP"
+
+        # Extract CP length from VTRx name
+        cp_length = None
+        if vtrx_name and isinstance(vtrx_name, str):
+            parts = vtrx_name.split("_")
+            if len(parts) > 1 and parts[1]:
+                candidate = parts[1][:2]
+                if candidate.isdigit():
+                    cp_length = candidate
+
+        cp_type = f"{module_prefix}_{cp_length}" if cp_length else f"{module_prefix}_xx"
+
+        if module_id not in cp_data.setdefault(cp_type, []):
+            cp_data[cp_type].append(module_id)
+
+    # Sort CP types: known lengths first (numerically), then xx variants
+    def sort_key(k):
+        parts = k.split("_")
+        prefix = parts[0]  # e.g. "5CP"
+        suffix = parts[1] if len(parts) > 1 else "xx"
+        num = int(prefix.replace("CP", "")) if "CP" in prefix else 99
+        length = int(suffix) if suffix.isdigit() else 999
+        return (num, length)
+
+    # Ensure 6CP_xx always appears even with 0 modules
+    if "6CP_xx" not in cp_data:
+        cp_data["6CP_xx"] = []
+
+    cp_data = dict(sorted(cp_data.items(), key=lambda x: sort_key(x[0])))
+    total_modules = sum(len(v) for v in cp_data.values())
+
+    return render_template(
+        "cp_summary.html", cp_data=cp_data, total_modules=total_modules
     )
 
 
@@ -4260,6 +4330,15 @@ def inventory():
             results.append({"label": status_value, "count": count(sql)})
         return results
 
+    def usable_free(table_name, extra_where=""):
+        sql = f"""
+            SELECT COUNT(*) FROM {table_name}
+            WHERE valid=1 AND used=0
+            AND (status NOT IN ('Bad', 'Damaged', 'Not Usable') OR status IS NULL OR status = '')
+            {extra_where}
+        """
+        return count(sql)
+
     def type_breakdown(table_name, id_column, rules):
         # rules: list of (label, sql_like_pattern) tuples checked via LIKE
         results = []
@@ -4288,6 +4367,9 @@ def inventory():
                     "total": t_total,
                     "used": t_used,
                     "free": t_total - t_used,
+                    "usable": usable_free(
+                        table_name, extra_where=f"AND {id_column} LIKE '{pattern}'"
+                    ),
                     "status_breakdown": type_status,
                     "free_status_breakdown": type_free_status,
                 }
@@ -4414,6 +4496,7 @@ def inventory():
     for t in tiles:
         t["free"] = t["total"] - t["used"]
         if t.get("table"):
+            t["usable"] = usable_free(t["table"])
             t["status_breakdown"] = status_breakdown(t["table"])
             t["free_status_breakdown"] = status_breakdown(t["table"], free_only=True)
         if t.get("type_rules") and t.get("type_id_column"):
@@ -4421,7 +4504,78 @@ def inventory():
                 t["table"], t["type_id_column"], t["type_rules"]
             )
 
-    return render_template("inventory.html", tiles=tiles)
+    uf_sensor = usable_free("SensorTable")
+    uf_seh = usable_free("SEHTable")
+    uf_vtrx = usable_free("VTRxTable")
+    uf_feh_left = usable_free("FEHTable", extra_where="AND feh_id LIKE '%L-%'")
+    uf_feh_right = usable_free("FEHTable", extra_where="AND feh_id LIKE '%R-%'")
+    uf_mc = usable_free("ModuleCarrierTable")
+    uf_gb_5p = usable_free(
+        "GroundBalancerTable", extra_where="AND ground_balancer_id LIKE '5P%'"
+    )
+    uf_gb_6p = usable_free(
+        "GroundBalancerTable", extra_where="AND ground_balancer_id LIKE '6P%'"
+    )
+    uf_main_bridge = usable_free("MainBridgeTable")
+    uf_stump = usable_free("StumpBridgeTable")
+
+    bn = {
+        "Sensor": uf_sensor // 2,
+        "SEH": uf_seh,
+        "VTRX": uf_vtrx,
+        "FEH Left": uf_feh_left,
+        "FEH Right": uf_feh_right,
+        "FEH": min(uf_feh_left, uf_feh_right),
+        "Module Carrier": uf_mc,
+        "Ground Balancer 5P": uf_gb_5p,
+        "Ground Balancer 6P": uf_gb_6p,
+        "Ground Balancer": uf_gb_5p + uf_gb_6p,
+        "Main Bridge": uf_main_bridge,
+        "Stump Bridge": uf_stump * 8,
+        "Kapton Strip": None,
+        "Bond Wire": None,
+        "Wire Bonding Wedge Tool": None,
+        "Jig": None,
+        "Glue": None,
+    }
+
+    for t in tiles:
+        t["bottleneck"] = bn.get(t["name"])
+        if t["name"] == "FEH" and t.get("type_breakdown"):
+            for ty in t["type_breakdown"]:
+                if ty["label"] == "Left":
+                    ty["bottleneck"] = bn["FEH Left"]
+                elif ty["label"] == "Right":
+                    ty["bottleneck"] = bn["FEH Right"]
+        if t["name"] == "Ground Balancer" and t.get("type_breakdown"):
+            for ty in t["type_breakdown"]:
+                if ty["label"] == "5P":
+                    ty["bottleneck"] = bn["Ground Balancer 5P"]
+                elif ty["label"] == "6P":
+                    ty["bottleneck"] = bn["Ground Balancer 6P"]
+
+    bottleneck_values = {k: v for k, v in bn.items() if v is not None}
+    if bottleneck_values:
+        overall_bottleneck = min(bottleneck_values.values())
+        limiting_part = min(bottleneck_values, key=bottleneck_values.get)
+    else:
+        overall_bottleneck = 0
+        limiting_part = None
+    return render_template(
+        "inventory.html",
+        tiles=tiles,
+        overall_bottleneck=overall_bottleneck,
+        limiting_part=limiting_part,
+    )
+
+    return render_template(
+        "inventory.html", tiles=tiles, overall_bottleneck=overall_bottleneck
+    )
+
+
+@app.route("/secret")
+def secret():
+    return render_template("secret.html")
 
 
 @app.route("/sensor_pipeline")
@@ -4590,14 +4744,10 @@ def sensor_pipeline():
             steps = {k: v for k, v in steps.items() if k != "_kapton_raw"}
         sorted_data[sensor_name] = steps
     # Stats row: count of entries currently recorded for each workflow step
-    sensor_total = len(fetch_array(
-            SensorTable, "sensor_id", filters={"valid": True}
-        ))
+    sensor_total = len(fetch_array(SensorTable, "sensor_id", filters={"valid": True}))
     step_stats = {}
     for step in workflow_steps:
-        step_stats[step] = sum(
-            1 for steps in sorted_data.values() if steps.get(step)
-        )
+        step_stats[step] = sum(1 for steps in sorted_data.values() if steps.get(step))
     return render_template(
         "sensor_pipeline.html",
         workflow_steps=workflow_steps,
@@ -4610,50 +4760,134 @@ def sensor_pipeline():
     )
 
 
-@app.route("/workflow/sensor-hv-tail-pull")
-def sensor_hv_tail_pull_route():
-    # 1. Fetch data from your database for this specific test
-    # (Example placeholder queries)
-    page = request.args.get("page", 1, type=int)
+@app.route("/skeleton_pipeline")
+@login_required
+def skeleton_pipeline():
+    workflow_steps = [
+        "Skeleton Preparation",
+        "Skeleton Test",
+        "Hybrid Gluing",
+    ]
+    data = {}
 
-    # You'll replace this with your actual database queries
-    records = Database.query_sensor_hv_tail_pull(page=page, per_page=30)
-    pagination = Database.get_pagination_meta(page=page, per_page=30)
+    def _parse_datetime(value):
+        if isinstance(value, datetime.datetime):
+            return value
+        if not value:
+            return None
+        try:
+            return datetime.datetime.fromisoformat(str(value))
+        except ValueError:
+            return None
 
-    # 2. Render the new template and pass the data into it
-    return render_template(
-        "sensor_hv_tail_pull_test.html",
-        records=records,
-        pagination=pagination,
-        workflow_name="Sensor HV Tail Pull Test",
+    sp_sql = text(
+        """
+        SELECT sk.id AS skeleton_db_id,
+               sk.skeleton_id AS skeleton_name,
+               sk.status AS skeleton_status,
+               sk.used AS skeleton_used,
+               sk.parent_history AS skeleton_parent_history,
+               d.working_datetime
+        FROM SkeletonTable sk
+        LEFT JOIN DateTimeTable d ON sk.date_time_id = d.id
+        WHERE sk.valid = 1
+        ORDER BY d.working_datetime DESC, sk.id DESC
+    """
     )
+    for rec in db.session.execute(sp_sql).mappings().all():
+        skeleton_name = rec["skeleton_name"]
+        if not skeleton_name or skeleton_name in data:
+            continue
 
+        raw_dt = _parse_datetime(rec["working_datetime"])
+        skeleton_status = rec.get("skeleton_status")
+        data[skeleton_name] = {
+            "_prep_raw": raw_dt,
+            "Skeleton Preparation": {
+                "id": rec["skeleton_db_id"],
+                "date": _fmt_date(rec["working_datetime"]),
+                "skeleton_id": skeleton_name,
+                "status": skeleton_status,
+                "used": bool(rec.get("skeleton_used")),
+                "parent_history": rec.get("skeleton_parent_history"),
+                "is_flagged": skeleton_status
+                in {
+                    "Damaged",
+                    "Bad",
+                    "Not Usable",
+                    "Disassemble",
+                },
+            },
+        }
 
-@app.route("/workflow/module-additional-content")
-def module_additional_content_route():
-    page = request.args.get("page", 1, type=int)
-    records = Database.query_module_comments(page=page, per_page=30)
-    pagination = Database.get_pagination_meta(page=page, per_page=30)
-
-    return render_template(
-        "module_additional_content_viewer.html",
-        records=records,
-        pagination=pagination,
-        workflow_name="Module Additional Content",
+    st_sql = text(
+        """
+        SELECT sk.skeleton_id AS skeleton_name,
+               d.working_datetime
+        FROM SkeletonTestTable st
+        JOIN SkeletonTable sk ON st.skeleton_id = sk.id
+        LEFT JOIN DateTimeTable d ON st.date_time_id = d.id
+        WHERE st.valid = 1 AND sk.valid = 1
+    """
     )
+    for rec in db.session.execute(st_sql).mappings().all():
+        skeleton_name = rec["skeleton_name"]
+        if not skeleton_name:
+            continue
+        data.setdefault(skeleton_name, {})["Skeleton Test"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "skeleton_id": skeleton_name,
+        }
 
+    hg_sql = text(
+        """
+        SELECT sk.skeleton_id AS skeleton_name,
+               sk.used AS skeleton_used,
+               hg.module_id,
+               d.working_datetime
+        FROM HybridGluingTable hg
+        JOIN SkeletonTable sk ON hg.skeleton_id = sk.id
+        LEFT JOIN DateTimeTable d ON hg.date_time_id = d.id
+        WHERE hg.valid = 1 AND sk.valid = 1
+    """
+    )
+    for rec in db.session.execute(hg_sql).mappings().all():
+        skeleton_name = rec["skeleton_name"]
+        if not skeleton_name or not rec.get("skeleton_used"):
+            continue
+        data.setdefault(skeleton_name, {})["Hybrid Gluing"] = {
+            "date": _fmt_date(rec["working_datetime"]),
+            "skeleton_id": skeleton_name,
+            "module_id": rec["module_id"],
+        }
 
-@app.route("/workflow/module-final")
-def module_final_route():
-    page = request.args.get("page", 1, type=int)
-    records = Database.query_module_final(page=page, per_page=30)
-    pagination = Database.get_pagination_meta(page=page, per_page=30)
+    sorted_data = {}
+    for skeleton_name, steps in sorted(
+        data.items(),
+        key=lambda item: item[1].get("_prep_raw") or datetime.datetime.min,
+        reverse=True,
+    ):
+        sorted_data[skeleton_name] = {
+            key: value for key, value in steps.items() if not key.startswith("_")
+        }
+
+    skeleton_total = len(sorted_data)
+    module_total = sum(
+        1
+        for steps in sorted_data.values()
+        if steps.get("Hybrid Gluing") and steps["Hybrid Gluing"].get("module_id")
+    )
+    step_stats = {}
+    for step in workflow_steps:
+        step_stats[step] = sum(1 for steps in sorted_data.values() if steps.get(step))
 
     return render_template(
-        "module_final.html",
-        records=records,
-        pagination=pagination,
-        workflow_name="Module Final",
+        "skeleton_pipeline.html",
+        workflow_steps=workflow_steps,
+        data=sorted_data,
+        skeleton_total=skeleton_total,
+        module_total=module_total,
+        step_stats=step_stats,
     )
 
 
@@ -4669,6 +4903,34 @@ def get_port():
         return json_data[username]
     else:
         return default_port
+
+
+@app.route("/potato_viewer")
+def potato_viewer():
+    potatoes = PotatoTable.query.order_by(
+        PotatoTable.module_name, PotatoTable.working_datetime
+    ).all()
+
+    burnin_groups = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+
+    for p in potatoes:
+        if p.workflow_table == "BurninTestTable":
+            burnin_groups[p.module_name][p.grader_version][p.workflow_row].append(p)
+
+    for module_name in burnin_groups:
+        for grader_version in burnin_groups[module_name]:
+            for workflow_row in burnin_groups[module_name][grader_version]:
+                burnin_groups[module_name][grader_version][workflow_row].sort(
+                    key=lambda p: p.working_datetime
+                )
+
+    return render_template(
+        "./viewer_template/potato_viewer.html",
+        potatoes=potatoes,
+        burnin_groups=burnin_groups,
+    )
+
+
 @app.route("/run_potato_import")
 @login_required
 def run_potato_import():
@@ -4679,7 +4941,24 @@ def run_potato_import():
         logger.exception("Failed to refresh PotatoTable")
         flash(f"Failed to refresh PotatoTable: {e}", "danger")
 
-    return redirect(request.referrer or url_for("home"))
+    return redirect(request.referrer or url_for("potato_viewer"))
+
+
+@app.route("/full_reset_potato_table")
+@login_required
+def full_reset_potato_table():
+    try:
+        # Delete all PotatoTable rows
+        logger_add("Deleting all PotatoTable rows")
+        PotatoTable.query.delete()
+        db.session.commit()
+        import_potato_data()
+        flash("PotatoTable reset successfully.", "success")
+    except Exception as e:
+        logger.exception("Failed to reset PotatoTable")
+        flash(f"Failed to reset PotatoTable: {e}", "danger")
+
+    return redirect(request.referrer or url_for("potato_viewer"))
 
 
 if __name__ == "__main__":
