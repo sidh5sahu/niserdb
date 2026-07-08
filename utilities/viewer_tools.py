@@ -1760,7 +1760,7 @@ def get_burnin_test_data():
                 FROM (
                     SELECT
                         p.*,
-                        ROW_NUMBER() OVER (
+                        RANK() OVER (
                             PARTITION BY
                                 p.workflow_row,
                                 p.module_name,
@@ -1769,16 +1769,16 @@ def get_burnin_test_data():
                                 p.test_type
                             ORDER BY
                                 p.grader_version DESC
-                        ) AS rn
+                        ) AS rnk
                     FROM POTATOTABLE p
                     WHERE p.workflow_table = 'BurninTestTable'
                       AND p.workflow_row IN ({placeholders})
                 )
-                WHERE rn = 1
+                WHERE rnk = 1
                 ORDER BY
                     workflow_row,
                     module_name,
-                    working_datetime DESC;
+                    working_datetime ASC;
             """, burnin_ids)
 
             for p in cur.fetchall():
