@@ -288,10 +288,8 @@
                             {% else %}
                             {{ test.grade }}
                             {% endif %}
-
                             </span>
                             {% endfor %}
-                            </div>
                             </div>
                       {% else %}
                         <span class="burnin-module-name empty">Empty slot</span>
@@ -308,13 +306,13 @@
                                data-entry-id="{{ burnin.primary_id }}"
                                {% if burnin.module1R_dca_upload_flag %}checked{% endif %}
                                {% if not burnin_stopped or not burnin.module1R_id or burnin.module1R_dca_upload_flag %}disabled{% endif %}>
+                        <div class= "module-header">
                         {% if burnin.module1R_id %}
-                        <div class="burnin-grades">
                         <a href="{{ url_for('module_summary', module_id=burnin.module1R_id) }}"
                            class="burnin-module-name text-black text-decoration-underline">
                           {{ burnin.module1R_id }}
-                          <div class="module-header">
                         </a>
+                        <div class="burnin-grades">
                           {% for test in burnin.module1R %}
                           <span style="
                           color:
@@ -353,7 +351,6 @@
 
                           </span>
                           {% endfor %}
-                          </div>
                           </div>
                      {% else %}
                         <span class="burnin-module-name empty">Empty slot</span>
