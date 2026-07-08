@@ -252,8 +252,46 @@ class SensorKaptonHVIsolationTest(FlaskForm):
     submit = SubmitField("Save")
     view = SubmitField("View")
 
+class SensorKaptonHVIsolationTestCLI(FlaskForm):
+    temp = FloatField(
+        "Temperature (°C) Inside Probe Station", validators=[DataRequired()]
+    )
+    humidity = FloatField(
+        "Humidity (%) Inside Probe Station", validators=[DataRequired()]
+    )
+    working_datetime = DateTimeLocalField(
+        "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
+    )
+    sensor_id = StringField("Sensor ID", validators=[DataRequired()])
+    station_id = StringField("Station ID", validators=[DataRequired()])
+    hv_csv = FileField("HV CSV", validators=[DataRequired()])
+    files = MultipleFileField("Upload Files (Optional)")
+    comment = TextAreaField("Comments", validators=[Optional()])
+    submit = SubmitField("Save")
+    view = SubmitField("View")
+
 
 class SensorIVTest(FlaskForm):
+    temp = FloatField(
+        "Temperature (°C) Inside Probe Station", validators=[DataRequired()]
+    )
+    humidity = FloatField(
+        "Humidity (%) Inside Probe Station", validators=[DataRequired()]
+    )
+    working_datetime = DateTimeLocalField(
+        "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
+    )
+    sensor_id = StringField("Sensor ID", validators=[DataRequired()])
+    station = StringField("Station", validators=[DataRequired()])
+    iv_csv = FileField("IV CSV", validators=[DataRequired()])
+    # upload csv
+
+    files = MultipleFileField("Upload Files (Optional)")
+    comment = TextAreaField("Comments", validators=[Optional()])
+    submit = SubmitField("Save")
+    view = SubmitField("View")
+
+class SensorIVTestCLI(FlaskForm):
     temp = FloatField(
         "Temperature (°C) Inside Probe Station", validators=[DataRequired()]
     )
