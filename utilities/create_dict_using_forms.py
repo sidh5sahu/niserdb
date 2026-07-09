@@ -29,7 +29,7 @@ def get_env_conditions_arduino_yml(yml_file):
 
 def get_add_station_form_data(form):
     return {
-        "station_name": form.station_name.data,
+        "station_name": form.station_id.data,
         "files": save_single_file(
             form.station_img.data, sub_directory="station_resources"
         ),  # Station Image upload
@@ -237,7 +237,7 @@ def get_dict_hv_form(form):
         "comment": form.comment.data,
     }
     return data_dict
-def check_data_from_sensortable(module_id, station_name):
+def check_data_from_sensortable(module_id, station_id):
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
 
@@ -260,7 +260,7 @@ def check_data_from_sensortable(module_id, station_name):
             FROM StationTable
             WHERE station_name = ?;
             """,
-            (station_name,)
+            (station_id,)
         )
 
         station = cursor.fetchall()
@@ -295,7 +295,7 @@ def get_dict_hv_form_cli(form):
     filenames_cs = save_multi_files(form.files.data, sub_directory="hv_form_resources")
     try:
         module_db_id, station_db_id = check_data_from_sensortable(
-         form.module_id.data,
+         form.sensor_id.data,
             form.station_id.data,
         )
     except ValueError as e:
@@ -332,6 +332,31 @@ def get_dict_iv_form(form):
     }
     return data_dict
 
+def get_dict_iv_form_cli(form):
+    iv_csv_filename = save_single_file(
+        form.iv_csv.data, sub_directory="iv_form_resources"
+    )
+    filenames_cs = save_multi_files(form.files.data, sub_directory="iv_form_resources")
+    try:
+        module_db_id, station_db_id = check_data_from_sensortable(
+         form.sensor_id.data,
+            form.station_id.data,
+        )
+    except ValueError as e:
+        print(e)
+        raise
+    data_dict = {
+        "temp": form.temp.data,
+        "humidity": form.humidity.data,
+        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
+        "working_datetime": form.working_datetime.data.strftime("%Y-%m-%dT%H:%M"),
+        "sensor_id": module_db_id,
+        "station_id": station_db_id,
+        "iv_csv": iv_csv_filename,  # CSV file upload
+        "files": filenames_cs,  # Optional image upload
+        "comment": form.comment.data,
+    }
+    return data_dict
 
 def get_dict_sensor_gluing_form(form, exsiting_modules=[]):
     module_id = form.module_id.data

@@ -301,8 +301,8 @@ class SensorIVTestCLI(FlaskForm):
     working_datetime = DateTimeLocalField(
         "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
-    sensor_id = SelectField("Sensor ID", validators=[DataRequired()])
-    station = SelectField("Station", validators=[DataRequired()])
+    sensor_id = StringField("Sensor ID", validators=[DataRequired()])
+    station_id = StringField("Station", validators=[DataRequired()])
     iv_csv = FileField("IV CSV", validators=[DataRequired()])
     # upload csv
 
@@ -310,7 +310,6 @@ class SensorIVTestCLI(FlaskForm):
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
     view = SubmitField("View")
-
 
 # ---------------------  HVIV form End------------------------------------------------>
 
