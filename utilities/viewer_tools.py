@@ -1661,7 +1661,7 @@ def get_burnin_test_data():
         rows = [dict(r) for r in cur.fetchall()]
 
         # ------------------------------------------------------------------
-        # Query 2 (NEW)
+        # Query 2 
         # ------------------------------------------------------------------
         potato_lookup = defaultdict(list)
 

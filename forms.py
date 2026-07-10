@@ -252,6 +252,24 @@ class SensorKaptonHVIsolationTest(FlaskForm):
     submit = SubmitField("Save")
     view = SubmitField("View")
 
+class SensorKaptonHVIsolationTestCLI(FlaskForm):
+    temp = FloatField(
+        "Temperature (°C) Inside Probe Station", validators=[DataRequired()]
+    )
+    humidity = FloatField(
+        "Humidity (%) Inside Probe Station", validators=[DataRequired()]
+    )
+    working_datetime = DateTimeLocalField(
+        "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
+    )
+    sensor_id = StringField("Sensor ID", validators=[DataRequired()])
+    station_id = StringField("Station ID", validators=[DataRequired()])
+    hv_csv = FileField("HV CSV", validators=[DataRequired()])
+    files = MultipleFileField("Upload Files (Optional)")
+    comment = TextAreaField("Comments", validators=[Optional()])
+    submit = SubmitField("Save")
+    view = SubmitField("View")
+
 
 class SensorIVTest(FlaskForm):
     temp = FloatField(
@@ -263,8 +281,8 @@ class SensorIVTest(FlaskForm):
     working_datetime = DateTimeLocalField(
         "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
-    sensor_id = SelectField("Sensor ID", validators=[DataRequired()])
-    station = SelectField("Station", validators=[DataRequired()])
+    sensor_id = StringField("Sensor ID", validators=[DataRequired()])
+    station = StringField("Station", validators=[DataRequired()])
     iv_csv = FileField("IV CSV", validators=[DataRequired()])
     # upload csv
 
@@ -273,6 +291,25 @@ class SensorIVTest(FlaskForm):
     submit = SubmitField("Save")
     view = SubmitField("View")
 
+class SensorIVTestCLI(FlaskForm):
+    temp = FloatField(
+        "Temperature (°C) Inside Probe Station", validators=[DataRequired()]
+    )
+    humidity = FloatField(
+        "Humidity (%) Inside Probe Station", validators=[DataRequired()]
+    )
+    working_datetime = DateTimeLocalField(
+        "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
+    )
+    sensor_id = StringField("Sensor ID", validators=[DataRequired()])
+    station_id = StringField("Station", validators=[DataRequired()])
+    iv_csv = FileField("IV CSV", validators=[DataRequired()])
+    # upload csv
+
+    files = MultipleFileField("Upload Files (Optional)")
+    comment = TextAreaField("Comments", validators=[Optional()])
+    submit = SubmitField("Save")
+    view = SubmitField("View")
 
 # ---------------------  HVIV form End------------------------------------------------>
 
@@ -371,6 +408,18 @@ class SkeletonForm(FlaskForm):
 class SkeletonTestForm(FlaskForm):
     skeleton_id = SelectField("Skeleton ID", validators=[DataRequired()])
     station_id = SelectField("Station ID", validators=[DataRequired()])
+    gipht_version = FloatField("Gipht Version", validators=[DataRequired()])
+    arduino_yml_file = FileField("Upload Arduino YML File", validators=[DataRequired()])
+    lv_yml_file = FileField("Upload LV YML File", validators=[DataRequired()])
+    root_file = FileField("Upload Root File", validators=[DataRequired()])
+    files = MultipleFileField("Upload File (Optional)")
+    comment = TextAreaField("Comments", validators=[Optional()])
+    submit = SubmitField("Save")
+    view = SubmitField("View")
+
+class SkeletonTestFormCLI(FlaskForm):
+    skeleton_id = StringField("Skeleton ID", validators=[DataRequired()])
+    station_id = StringField("Station ID", validators=[DataRequired()])
     gipht_version = FloatField("Gipht Version", validators=[DataRequired()])
     arduino_yml_file = FileField("Upload Arduino YML File", validators=[DataRequired()])
     lv_yml_file = FileField("Upload LV YML File", validators=[DataRequired()])
@@ -495,6 +544,22 @@ class NoiseTestGiphtForm(FlaskForm):
     submit = SubmitField("Save")
     view = SubmitField("View")
 
+class NoiseTestGiphtFormCLI(FlaskForm):
+    hybrid_gluing_id = StringField("Module ID", validators=[DataRequired()])
+    station_id = StringField("Station ID", validators=[DataRequired()])
+    gipht_version = FloatField("Gipht Version", validators=[DataRequired()])
+    run_type = StringField("Run Type", validators=[DataRequired()])
+    test_type = StringField("Test Type", validators=[DataRequired()])
+    test_path = StringField("Test Path at Station PC", validators=[DataRequired()])
+    arduino_yml_file = FileField("Upload Arduino YML File", validators=[DataRequired()])
+    lv_yml_file = FileField("Upload LV YML File", validators=[DataRequired()])
+    hv_yml_file = FileField("Upload HV YML File", validators=[DataRequired()])
+    iv_yml_file = FileField("Upload IV YML File (Optional)")
+    root_file = FileField("Upload Root File (Optional)")
+    files = MultipleFileField("Upload File (Optional)")
+    comment = TextAreaField("Comments", validators=[Optional()])
+    submit = SubmitField("Save")
+    view = SubmitField("View")
 
 class ModuleFinalForm(FlaskForm):
     working_datetime = DateTimeLocalField(
