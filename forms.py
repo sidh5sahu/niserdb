@@ -417,6 +417,18 @@ class SkeletonTestForm(FlaskForm):
     submit = SubmitField("Save")
     view = SubmitField("View")
 
+class SkeletonTestFormCLI(FlaskForm):
+    skeleton_id = StringField("Skeleton ID", validators=[DataRequired()])
+    station_id = StringField("Station ID", validators=[DataRequired()])
+    gipht_version = FloatField("Gipht Version", validators=[DataRequired()])
+    arduino_yml_file = FileField("Upload Arduino YML File", validators=[DataRequired()])
+    lv_yml_file = FileField("Upload LV YML File", validators=[DataRequired()])
+    root_file = FileField("Upload Root File", validators=[DataRequired()])
+    files = MultipleFileField("Upload File (Optional)")
+    comment = TextAreaField("Comments", validators=[Optional()])
+    submit = SubmitField("Save")
+    view = SubmitField("View")
+
 
 class HybridGluingForm(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])

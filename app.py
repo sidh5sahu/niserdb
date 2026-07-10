@@ -65,6 +65,7 @@ from forms import (
     StatusUpdateForm,
     BurninTestStartForm,
     BurninTestStopForm,
+    SkeletonTestFormCLI,
 )
 from database_tables import (
     db,
@@ -148,7 +149,8 @@ from utilities.create_dict_using_forms import (
     burnin_test_start_form_dict,
     burnin_test_stop_form_dict,
     get_dict_hv_form_cli,
-    get_dict_iv_form_cli
+    get_dict_iv_form_cli,
+    get_skeleton_test_form_data_cli,
 )
 from utilities.save_dict_to_db import (
     update_record,
@@ -702,7 +704,7 @@ def download_file(folder_name, filename):
     if not os.path.exists(file_path):
         return f"File not found: {file_path}", 404
 
-   
+
     inline = request.args.get("inline") == "1"
     return send_from_directory(folder_path, filename, as_attachment=not inline)
 
@@ -1137,7 +1139,26 @@ def CLI_IV_form():
         breadcrumbs=breadcrumbs,
         select2_fields=[],
         getattr=getattr,
-    ) 
+    )
+
+@app.route("/CLI_skeleton_test_form", methods=["GET", "POST"])
+@login_required
+def CLI_Skeleton_test_form():
+    form = SkeletonTestFormCLI()
+    breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
+    if form.validate_on_submit():
+        form_data_dict = get_skeleton_test_form_data_cli(form)
+        print(form_data_dict)
+        #save_skeleton_data(form_data_dict)
+        return redirect(url_for("workflow_viewer_route", workflow_name="Skeleton Test"))
+    return render_template(
+        "visual_inspection.html",
+        form=form,
+        process_name="CLI_Skeleton_test_form",
+        breadcrumbs=breadcrumbs,
+        select2_fields=[],
+        getattr=getattr,
+    )
 
 """
 Here the main thing comes , in the workflow page when you select a process , the num gets it's value which is defined in the workflow.html have a look , that number will tell(see the logic below)  which form to show and after we have to save the data entered in the form to the database once the form is validated
@@ -2348,7 +2369,7 @@ def add_data():
         name for name, field in form._fields.items() if field.type == "SelectField"
     ]
     print(f"Select2 fields: {select2_fields}")
-    
+
     return render_template(
         "visual_inspection.html",
         form=form,
