@@ -541,7 +541,50 @@ def get_skeleton_id(skeleton_id):
         return skeleton[0][0]
     finally:
         cursor.close()
-        conn.close()   
+        conn.close()
+
+def get_other_data_from_skeleton_id(skeleton_id):
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+
+    try:
+        cursor.execute(
+            """
+            SELECT
+                feh_L_id,
+                feh_R_id,
+                ground_balancer_id,
+                seh_id,
+                vtrx_id,
+                carrier_id,
+                bending_tool_seh_id,
+                bending_tool_gb_id
+            FROM SkeletonTable
+            WHERE skeleton_id = ?
+              AND valid = True;
+            """,
+            (skeleton_id,),
+        )
+
+        row = cursor.fetchone()
+
+        if row is None:
+            return None
+
+        return {
+            "feh_L_id": row[0],
+            "feh_R_id": row[1],
+            "ground_balancer_id": row[2],
+            "seh_id": row[3],
+            "vtrx_id": row[4],
+            "carrier_id": row[5],
+            "bending_tool_seh_id": row[6],
+            "bending_tool_gb_id": row[7],
+        }
+
+    finally:
+        cursor.close()
+        conn.close()
 
 def get_skeleton_test_form_data_cli(form):
     arduino_yml_file_path = save_single_file(
@@ -552,6 +595,7 @@ def get_skeleton_test_form_data_cli(form):
     )
     skeleton_id = get_skeleton_id(form.skeleton_id.data)
     station_id= get_station_id(form.station_id.data)
+    
     return {
         "temp": temperature,
         "humidity": humidity,
@@ -721,7 +765,37 @@ def get_sensor_hv_tail_pull_test_form_data(form):
         "files": filenames_cs,
         "comment": form.comment.data,
     }
-
+'''
+def get_sensor_hv_tail_pull_test_form_data_cli(form):
+    filenames_cs = save_multi_files(
+        form.multi_file.data, sub_directory="sensor_hv_tail_pull_test_resources"
+    )
+    excel_file = save_single_file(
+        form.excel_file.data, sub_directory="sensor_hv_tail_pull_test_resources"
+    )
+    try:
+        module_db_id = get_sensor_id(form.sensor_id.data)
+        station_db_id= get_station_id(form.station_id.data)
+    except ValueError as e:
+        print(e)
+        raise
+    return {
+        "temp": form.temp.data,
+        "humidity": form.humidity.data,
+        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
+        "working_datetime": (
+            form.working_datetime.data.strftime("%Y-%m-%dT%H:%M")
+            if form.working_datetime.data
+            else None
+        ),
+        "sensor_id": module_db_id,
+        "station_id": station_db_id,
+        "jig_id": form.jig_id.data,
+        "excel_file": excel_file,
+        "files": filenames_cs,
+        "comment": form.comment.data,
+    }
+'''
 
 def get_noise_test_Gipht_form_data(form):
     arduino_yml_file_path = save_single_file(
