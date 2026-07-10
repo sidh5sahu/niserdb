@@ -493,7 +493,6 @@ def get_skeleton_form_data(form):
         + "_FEHL"
         + dict(form.feh_L_id.choices)[int(form.feh_L_id.data)][-3:]
     )
-    print(skeleton_id)
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
