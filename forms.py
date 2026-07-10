@@ -544,6 +544,22 @@ class NoiseTestGiphtForm(FlaskForm):
     submit = SubmitField("Save")
     view = SubmitField("View")
 
+class NoiseTestGiphtFormCLI(FlaskForm):
+    hybrid_gluing_id = StringField("Module ID", validators=[DataRequired()])
+    station_id = StringField("Station ID", validators=[DataRequired()])
+    gipht_version = FloatField("Gipht Version", validators=[DataRequired()])
+    run_type = StringField("Run Type", validators=[DataRequired()])
+    test_type = StringField("Test Type", validators=[DataRequired()])
+    test_path = StringField("Test Path at Station PC", validators=[DataRequired()])
+    arduino_yml_file = FileField("Upload Arduino YML File", validators=[DataRequired()])
+    lv_yml_file = FileField("Upload LV YML File", validators=[DataRequired()])
+    hv_yml_file = FileField("Upload HV YML File", validators=[DataRequired()])
+    iv_yml_file = FileField("Upload IV YML File (Optional)")
+    root_file = FileField("Upload Root File (Optional)")
+    files = MultipleFileField("Upload File (Optional)")
+    comment = TextAreaField("Comments", validators=[Optional()])
+    submit = SubmitField("Save")
+    view = SubmitField("View")
 
 class ModuleFinalForm(FlaskForm):
     working_datetime = DateTimeLocalField(

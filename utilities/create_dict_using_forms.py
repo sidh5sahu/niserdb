@@ -224,7 +224,7 @@ def get_dict_hv_form(form):
         form.hv_csv.data, sub_directory="hv_form_resources"
     )
     filenames_cs = save_multi_files(form.files.data, sub_directory="hv_form_resources")
-    
+
     data_dict = {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
@@ -267,7 +267,7 @@ def get_sensor_id(module_id):
 
     finally:
         cursor.close()
-        conn.close()    
+        conn.close()
 
     return module_db_id
 
@@ -301,7 +301,7 @@ def get_station_id(station_id):
 
     finally:
         cursor.close()
-        conn.close()    
+        conn.close()
 
     return station_db_id
 
@@ -595,7 +595,7 @@ def get_skeleton_test_form_data_cli(form):
     )
     skeleton_id = get_skeleton_id(form.skeleton_id.data)
     station_id= get_station_id(form.station_id.data)
-    
+
     return {
         "temp": temperature,
         "humidity": humidity,
@@ -765,37 +765,7 @@ def get_sensor_hv_tail_pull_test_form_data(form):
         "files": filenames_cs,
         "comment": form.comment.data,
     }
-'''
-def get_sensor_hv_tail_pull_test_form_data_cli(form):
-    filenames_cs = save_multi_files(
-        form.multi_file.data, sub_directory="sensor_hv_tail_pull_test_resources"
-    )
-    excel_file = save_single_file(
-        form.excel_file.data, sub_directory="sensor_hv_tail_pull_test_resources"
-    )
-    try:
-        module_db_id = get_sensor_id(form.sensor_id.data)
-        station_db_id= get_station_id(form.station_id.data)
-    except ValueError as e:
-        print(e)
-        raise
-    return {
-        "temp": form.temp.data,
-        "humidity": form.humidity.data,
-        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
-        "working_datetime": (
-            form.working_datetime.data.strftime("%Y-%m-%dT%H:%M")
-            if form.working_datetime.data
-            else None
-        ),
-        "sensor_id": module_db_id,
-        "station_id": station_db_id,
-        "jig_id": form.jig_id.data,
-        "excel_file": excel_file,
-        "files": filenames_cs,
-        "comment": form.comment.data,
-    }
-'''
+
 
 def get_noise_test_Gipht_form_data(form):
     arduino_yml_file_path = save_single_file(
@@ -833,7 +803,71 @@ def get_noise_test_Gipht_form_data(form):
         ),
         "comment": form.comment.data,
     }
+def get_module_id_noise_test_Gipht(module_id):
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    try:
+        cursor.execute(
+            """
+            SELECT id from HybridGluingTable
+            where module_id= ?
+            and valid= True;
+            """,
+            (module_id,),
+        )
 
+        row = cursor.fetchone()
+
+        if row is None:
+            return None
+
+        return row[0]
+    finally:
+        cursor.close()
+        conn.close()
+
+def get_noise_test_Gipht_form_data_cli(form):
+    arduino_yml_file_path = save_single_file(
+        form.arduino_yml_file.data, sub_directory="noise_test_resources"
+    )
+    working_datetime, temperature, humidity, dew_point = get_env_conditions_arduino_yml(
+        f"{SAVE_DIR}/noise_test_resources/{arduino_yml_file_path}"
+    )
+    try:
+        hybrid_gluing_db_id = get_module_id_noise_test_Gipht(form.hybrid_gluing_id.data)
+        station_db_id= get_station_id(form.station_id.data)
+    except ValueError as e:
+        print(e)
+        raise
+    return {
+        "temp": temperature,
+        "humidity": humidity,
+        "dew_point": dew_point,
+        "working_datetime": working_datetime,
+        "hybrid_gluing_id": hybrid_gluing_db_id,
+        "station_id": station_db_id,
+        "gipht_version": form.gipht_version.data,
+        "run_type": form.run_type.data,
+        "test_type": form.test_type.data,
+        "test_path": form.test_path.data,
+        "arduino_yml_file": arduino_yml_file_path,
+        "lv_yml_file": save_single_file(
+            form.lv_yml_file.data, sub_directory="noise_test_resources"
+        ),
+        "hv_yml_file": save_single_file(
+            form.hv_yml_file.data, sub_directory="noise_test_resources"
+        ),
+        "iv_yml_file": save_single_file(
+            form.iv_yml_file.data, sub_directory="noise_test_resources"
+        ),
+        "root_file": save_single_file(
+            form.root_file.data, sub_directory="noise_test_resources"
+        ),
+        "files": save_multi_files(
+            form.files.data, sub_directory="noise_test_resources"
+        ),
+        "comment": form.comment.data,
+    }
 
 def get_module_final_form_data(form):
     module_name = dict(form.sensor_gluing_id.choices)[int(form.sensor_gluing_id.data)]

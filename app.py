@@ -66,6 +66,7 @@ from forms import (
     BurninTestStartForm,
     BurninTestStopForm,
     SkeletonTestFormCLI,
+    NoiseTestGiphtFormCLI
 )
 from database_tables import (
     db,
@@ -151,7 +152,8 @@ from utilities.create_dict_using_forms import (
     get_dict_hv_form_cli,
     get_dict_iv_form_cli,
     get_skeleton_test_form_data_cli,
-    get_other_data_from_skeleton_id
+    get_other_data_from_skeleton_id,
+    get_noise_test_Gipht_form_data_cli
 )
 from utilities.save_dict_to_db import (
     update_record,
@@ -1162,27 +1164,25 @@ def CLI_Skeleton_test_form():
         getattr=getattr,
     )
 
-'''
+
 @app.route("/CLI_Noise_test_form", methods=["GET", "POST"])
 @login_required
 def CLI_Noise_test_form():
-    form = NoiseTestFormCLI()
+    form = NoiseTestGiphtFormCLI()
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
     if form.validate_on_submit():
-        form_data_dict1 = get_noise_test_form_data_cli(form)
-        dict_2 = get_other_data_from_skeleton_id(form.skeleton_id.data)
-        form_data_dict= form_data_dict1 | dict_2
-        save_skeleton_test_data(form_data_dict)
-        return redirect(url_for("workflow_viewer_route", workflow_name="Skeleton Test"))
+        form_data_dict = get_noise_test_Gipht_form_data_cli(form)
+        save_noise_Gipht_data(form_data_dict)
+        return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
     return render_template(
         "visual_inspection.html",
         form=form,
-        process_name="CLI_Noise_test_form",
+        process_name="CLI_Noise_test_Gipht_form",
         breadcrumbs=breadcrumbs,
         select2_fields=[],
         getattr=getattr,
     )
-'''
+
 """
 Here the main thing comes , in the workflow page when you select a process , the num gets it's value which is defined in the workflow.html have a look , that number will tell(see the logic below)  which form to show and after we have to save the data entered in the form to the database once the form is validated
 Also the visual_inspection.html renders the form
@@ -1596,7 +1596,7 @@ def add_data():
                     workflow_name="Sensor-Kapton HV Isolation Test",
                 )
             )
-#################################
+
 
     elif workflow_name == "Sensor-Kapton HV Isolation Test CLI":
         form = SensorKaptonHVIsolationTestCLI()
@@ -1641,7 +1641,6 @@ def add_data():
                     workflow_name="Sensor-Kapton HV Isolation Test",
                 )
             )
-#######################################
 
     elif workflow_name == "Sensor IV Test":
         form = SensorIVTest()
