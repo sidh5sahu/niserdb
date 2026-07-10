@@ -543,49 +543,6 @@ def get_skeleton_id(skeleton_id):
         cursor.close()
         conn.close()
 
-def get_other_data_from_skeleton_id(skeleton_id):
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-
-    try:
-        cursor.execute(
-            """
-            SELECT
-                feh_L_id,
-                feh_R_id,
-                ground_balancer_id,
-                seh_id,
-                vtrx_id,
-                carrier_id,
-                bending_tool_seh_id,
-                bending_tool_gb_id
-            FROM SkeletonTable
-            WHERE skeleton_id = ?
-              AND valid = True;
-            """,
-            (skeleton_id,),
-        )
-
-        row = cursor.fetchone()
-
-        if row is None:
-            return None
-
-        return {
-            "feh_L_id": row[0],
-            "feh_R_id": row[1],
-            "ground_balancer_id": row[2],
-            "seh_id": row[3],
-            "vtrx_id": row[4],
-            "carrier_id": row[5],
-            "bending_tool_seh_id": row[6],
-            "bending_tool_gb_id": row[7],
-        }
-
-    finally:
-        cursor.close()
-        conn.close()
-
 def get_skeleton_test_form_data_cli(form):
     arduino_yml_file_path = save_single_file(
         form.arduino_yml_file.data, sub_directory="skeleton_test_resources"

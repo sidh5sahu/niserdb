@@ -152,7 +152,6 @@ from utilities.create_dict_using_forms import (
     get_dict_hv_form_cli,
     get_dict_iv_form_cli,
     get_skeleton_test_form_data_cli,
-    get_other_data_from_skeleton_id,
     get_noise_test_Gipht_form_data_cli
 )
 from utilities.save_dict_to_db import (
@@ -1150,9 +1149,7 @@ def CLI_Skeleton_test_form():
     form = SkeletonTestFormCLI()
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
     if form.validate_on_submit():
-        form_data_dict1 = get_skeleton_test_form_data_cli(form)
-        dict_2 = get_other_data_from_skeleton_id(form.skeleton_id.data)
-        form_data_dict= form_data_dict1 | dict_2
+        form_data_dict= get_skeleton_test_form_data_cli(form)
         save_skeleton_test_data(form_data_dict)
         return redirect(url_for("workflow_viewer_route", workflow_name="Skeleton Test"))
     return render_template(
