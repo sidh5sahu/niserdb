@@ -168,7 +168,7 @@ class KaptonGluing(FlaskForm):
         "Kapton Short Strips", validators=[DataRequired()]
     )
     jig_id = SelectField("Select Jig No.", validators=[DataRequired()])
-    station = SelectField("Station", validators=[DataRequired()])
+    station = SelectField("Station ID", validators=[DataRequired()])
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
@@ -302,7 +302,7 @@ class SensorIVTestCLI(FlaskForm):
         "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
     sensor_id = StringField("Sensor ID", validators=[DataRequired()])
-    station_id = StringField("Station", validators=[DataRequired()])
+    station_id = StringField("Station ID", validators=[DataRequired()])
     iv_csv = FileField("IV CSV", validators=[DataRequired()])
     # upload csv
 
