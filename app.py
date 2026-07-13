@@ -3346,6 +3346,8 @@ def mark_uploaded_burnin_all_modules(entry_id):
     if next_url:
         return redirect(next_url)
 
+    full_reset_potato_table()
+
     return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
 
 

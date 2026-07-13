@@ -64,7 +64,7 @@
             {% else %}
                 #87CEEB
             {% endif %};
-    " title="⌚ {{ test.working_datetime }}  |  ⚠️ {{ test.potato_problem_type or 'None' }}">
+    " title="⌚ {{ test.working_datetime[8:10] }}-{{ test.working_datetime[5:7] }}-{{ test.working_datetime[0:4] }} {{ test.working_datetime[11:19] }}  |  ⚠️ {{ test.potato_problem_type or 'None' }}"> <!-- test.working_datetime is just a string..... So additional acrobatics! !-->
         {% if test.run_type and test.run_type.startswith('i') %}
             <span style="text-decoration: overline;">
                 {{ test.potato_grade }}
