@@ -1110,12 +1110,14 @@ def CLI_HV_form():
     form = SensorKaptonHVIsolationTestCLI()
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
     if form.validate_on_submit():
-        print(save_hv_data)
-        print(save_hv_data.__name__)
-        form_data_dict = get_dict_hv_form_cli(form)
-        save_hv_data(form_data_dict)
-        return redirect(url_for("workflow_viewer_route",workflow_name="Sensor-Kapton HV Isolation Test",)
-)
+        
+        try:
+            form_data_dict = get_dict_hv_form_cli(form)
+            save_hv_data(form_data_dict)
+            return redirect(url_for("workflow_viewer_route",workflow_name="Sensor-Kapton HV Isolation Test"))
+        except Exception:
+            tb = traceback.format_exc()
+            flash(f"<pre>{tb}</pre>", "danger")
     return render_template(
         "visual_inspection.html",
         form=form,
@@ -1125,15 +1127,26 @@ def CLI_HV_form():
         getattr=getattr,
     )
 
+import traceback
+
 @app.route("/CLI_IV_form", methods=["GET", "POST"])
 @login_required
 def CLI_IV_form():
     form = SensorIVTestCLI()
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
+
     if form.validate_on_submit():
-        form_data_dict = get_dict_iv_form_cli(form)
-        save_iv_data(form_data_dict)
-        return redirect(url_for("workflow_viewer_route", workflow_name="Sensor IV Test"))
+        try:
+            form_data_dict = get_dict_iv_form_cli(form)
+            save_iv_data(form_data_dict)
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Sensor IV Test")
+            )
+
+        except Exception:
+            tb = traceback.format_exc()
+            flash(f"<pre>{tb}</pre>", "danger")
+
     return render_template(
         "visual_inspection.html",
         form=form,
@@ -1149,9 +1162,13 @@ def CLI_Skeleton_test_form():
     form = SkeletonTestFormCLI()
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
     if form.validate_on_submit():
-        form_data_dict= get_skeleton_test_form_data_cli(form)
-        save_skeleton_test_data(form_data_dict)
-        return redirect(url_for("workflow_viewer_route", workflow_name="Skeleton Test"))
+        try:
+            form_data_dict= get_skeleton_test_form_data_cli(form)
+            save_skeleton_test_data(form_data_dict)
+            return redirect(url_for("workflow_viewer_route", workflow_name="Skeleton Test"))
+        except Exception:
+            tb = traceback.format_exc()
+            flash(f"<pre>{tb}</pre>", "danger")
     return render_template(
         "visual_inspection.html",
         form=form,
@@ -1168,9 +1185,13 @@ def CLI_Noise_test_form():
     form = NoiseTestGiphtFormCLI()
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
     if form.validate_on_submit():
-        form_data_dict = get_noise_test_Gipht_form_data_cli(form)
-        save_noise_Gipht_data(form_data_dict)
-        return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+        try:
+            form_data_dict = get_noise_test_Gipht_form_data_cli(form)
+            save_noise_Gipht_data(form_data_dict)
+            return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+        except Exception:
+            tb = traceback.format_exc()
+            flash(f"<pre>{tb}</pre>", "danger")
     return render_template(
         "visual_inspection.html",
         form=form,
