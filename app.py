@@ -1110,7 +1110,7 @@ def CLI_HV_form():
     form = SensorKaptonHVIsolationTestCLI()
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
     if form.validate_on_submit():
-        
+
         try:
             form_data_dict = get_dict_hv_form_cli(form)
             save_hv_data(form_data_dict)
@@ -3312,12 +3312,11 @@ def mark_uploaded_burnin_all_modules(entry_id):
         f"DCA marked uploaded for {slot_count} burn-in slot(s) in entry {entry_id}.",
         "success",
     )
+    Thread(target=import_potato_data, daemon=True).start()
 
     next_url = request.form.get("next")
     if next_url:
         return redirect(next_url)
-
-    full_reset_potato_table()
 
     return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
 
