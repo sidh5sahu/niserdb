@@ -224,6 +224,43 @@ def get_material_receiver_data():
 
     return material_receivers
 
+def get_part_history_table(table):
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    final_list = []
+    x= "module_carrier_id" if str(table)== 'SensorGluingTable' else "skeleton_id"
+    try:
+        cursor.execute(f"""
+            SELECT parent_history, {x}
+            FROM {table}
+            WHERE parent_history IS NOT NULL
+        """)
+
+        results = cursor.fetchall()
+
+
+        final_list = [
+            (
+                module_carrier_id,
+                [
+                    found_module_id.strip()
+                    for found_module_id in re.findall(
+                        r'>\s*(.*?)\s+at',
+                        parent_history
+                    )
+                ]
+            )
+            for parent_history, module_carrier_id in results
+        ]
+        print(final_list)
+    except sqlite3.Error as e:
+        print(f"Database Error: {e}")
+
+    finally:
+        cursor.close()
+        conn.close()
+
+    return final_list
 
 def download_material_receiver_file(filename):
     """
@@ -1661,7 +1698,7 @@ def get_burnin_test_data():
         rows = [dict(r) for r in cur.fetchall()]
 
         # ------------------------------------------------------------------
-        # Query 2 
+        # Query 2
         # ------------------------------------------------------------------
         potato_lookup = defaultdict(list)
 

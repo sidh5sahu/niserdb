@@ -125,6 +125,7 @@ from utilities.viewer_tools import (
     get_station_info_for_viewer,
     split_module_name,
     title_case_to_snake_case,
+    get_part_history_table
 )
 from utilities.create_dict_using_forms import (
     get_add_station_form_data,
@@ -2537,7 +2538,7 @@ def preview_sensor_iv(entry_id, date_time, sensor_name, temp, rh):
         csv_data=csv_data,
         confirm_endpoint="confirm_sensor_iv_upload",
     )
-
+œ= get_part_history_table("SensorGluingTable")
 
 @app.route("/confirm_sensor_iv_upload", methods=["POST"])
 @login_required
