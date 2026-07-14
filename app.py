@@ -1115,9 +1115,8 @@ def CLI_HV_form():
             form_data_dict = get_dict_hv_form_cli(form)
             save_hv_data(form_data_dict)
             return redirect(url_for("workflow_viewer_route",workflow_name="Sensor-Kapton HV Isolation Test"))
-        except Exception:
-            tb = traceback.format_exc()
-            flash(f"<pre>{tb}</pre>", "danger")
+        except Exception as e:
+            flash(f"{type(e).__name__}: {e}", "danger")
     return render_template(
         "visual_inspection.html",
         form=form,
@@ -1142,10 +1141,8 @@ def CLI_IV_form():
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Sensor IV Test")
             )
-
-        except Exception:
-            tb = traceback.format_exc()
-            flash(f"<pre>{tb}</pre>", "danger")
+        except Exception as e:
+            flash(f"{type(e).__name__}: {e}", "danger")
 
     return render_template(
         "visual_inspection.html",
@@ -1166,9 +1163,8 @@ def CLI_Skeleton_test_form():
             form_data_dict= get_skeleton_test_form_data_cli(form)
             save_skeleton_test_data(form_data_dict)
             return redirect(url_for("workflow_viewer_route", workflow_name="Skeleton Test"))
-        except Exception:
-            tb = traceback.format_exc()
-            flash(f"<pre>{tb}</pre>", "danger")
+        except Exception as e:
+            flash(f"{type(e).__name__}: {e}", "danger")
     return render_template(
         "visual_inspection.html",
         form=form,
@@ -1189,9 +1185,8 @@ def CLI_Noise_test_form():
             form_data_dict = get_noise_test_Gipht_form_data_cli(form)
             save_noise_Gipht_data(form_data_dict)
             return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
-        except Exception:
-            tb = traceback.format_exc()
-            flash(f"<pre>{tb}</pre>", "danger")
+        except Exception as e:
+            flash(f"{type(e).__name__}: {e}", "danger")
     return render_template(
         "visual_inspection.html",
         form=form,
@@ -1607,51 +1602,6 @@ def add_data():
                     workflow_name="Sensor-Kapton HV Isolation Test",
                 )
             )
-        elif form.view.data:
-            return redirect(
-                url_for(
-                    "workflow_viewer_route",
-                    workflow_name="Sensor-Kapton HV Isolation Test",
-                )
-            )
-
-
-    elif workflow_name == "Sensor-Kapton HV Isolation Test CLI":
-        form = SensorKaptonHVIsolationTestCLI()
-        tail_encapsulated_sensor_pks = fetch_array(
-            SensorHVTailEncapsulationTable, "sensor_id", filters={"valid": True}
-        )
-        module_final_pks = fetch_array(
-            ModuleFinalTable, "module_name", filters={"valid": True}
-        )
-        top_sensor_id = fetch_array(
-            SensorGluingTable,
-            "top_sensor_id",
-            filters={"valid": True, "module_id__in": module_final_pks},
-        )
-        bottom_sensor_id = fetch_array(
-            SensorGluingTable,
-            "bottom_sensor_id",
-            filters={"valid": True, "module_id__in": module_final_pks},
-        )
-        sensor_pks_selected = list(
-            set(tail_encapsulated_sensor_pks)
-            - set(top_sensor_id)
-            - set(bottom_sensor_id)
-        )
-
-        # form.sensor_id.choices = [(sensor.sensor_id, sensor.sensor_id) for sensor in sensor_ids]
-        if form.validate_on_submit():
-            dict_hv_data = get_dict_hv_form_cli(form)
-            if dict_hv_data is None:
-                # Handle the lookup failure however you want
-                return redirect(
-                    url_for(
-                        "workflow_viewer_route",
-                        workflow_name="Sensor-Kapton HV Isolation Test",
-                    )
-                )
-            save_hv_data(dict_hv_data)
         elif form.view.data:
             return redirect(
                 url_for(
