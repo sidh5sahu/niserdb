@@ -543,7 +543,7 @@ def get_skeleton_id(skeleton_id):
             print(f"Multiple skeletons found for {skeleton_id}")
             raise ValueError(f"Multiple skeletons found for {skeleton_id}")
 
-        return skeleton[0]
+        return skeleton[0][0]
     finally:
         cursor.close()
         conn.close()
@@ -779,7 +779,7 @@ def get_hybrid_gluing_module_id(module_id):
             (module_id,),
         )
 
-        row = cursor.fetchone()
+        row = cursor.fetchall()
 
         if row is None:
             return None
@@ -792,7 +792,7 @@ def get_hybrid_gluing_module_id(module_id):
             print(f"Multiple modules found for {module_id}")
             raise ValueError(f"Multiple modules found for {module_id}")
 
-        return row[0]
+        return row[0][0]
     finally:
         cursor.close()
         conn.close()
