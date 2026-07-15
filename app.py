@@ -45,8 +45,10 @@ from forms import (
     SensorHVTailBondingForm,
     SensorHVTailPullTestForm,
     SensorKaptonHVIsolationTest,
+    SensorKaptonHVIsolationTestCLI,
     SensorHVTailEncapsulationForm,
     SensorIVTest,
+    SensorIVTestCLI,
     SensorGluing,
     NeedleMetrologyForm,
     SkeletonForm,
@@ -63,6 +65,8 @@ from forms import (
     StatusUpdateForm,
     BurninTestStartForm,
     BurninTestStopForm,
+    SkeletonTestFormCLI,
+    NoiseTestGiphtFormCLI
 )
 from database_tables import (
     db,
@@ -145,6 +149,10 @@ from utilities.create_dict_using_forms import (
     get_module_additional_comment_form_data,
     burnin_test_start_form_dict,
     burnin_test_stop_form_dict,
+    get_dict_hv_form_cli,
+    get_dict_iv_form_cli,
+    get_skeleton_test_form_data_cli,
+    get_noise_test_Gipht_form_data_cli
 )
 from utilities.save_dict_to_db import (
     update_record,
@@ -197,6 +205,7 @@ from logging.handlers import TimedRotatingFileHandler
 from utilities.nextcrontime import get_crontime_from_config
 from utilities.primary_part_map import primary_part_map
 from threading import Thread
+import traceback
 
 handler = TimedRotatingFileHandler("logs/app.log", when="midnight", backupCount=1000)
 
@@ -698,7 +707,7 @@ def download_file(folder_name, filename):
     if not os.path.exists(file_path):
         return f"File not found: {file_path}", 404
 
-   
+
     inline = request.args.get("inline") == "1"
     return send_from_directory(folder_path, filename, as_attachment=not inline)
 
@@ -1096,6 +1105,95 @@ def show_form():
         return redirect(url_for("stations"))
     return render_template("add_station_form.html", form=form)
 
+@app.route("/CLI_HV_form", methods=["GET", "POST"])
+@login_required
+def CLI_HV_form():
+    form = SensorKaptonHVIsolationTestCLI()
+    breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
+    if form.validate_on_submit():
+
+        try:
+            form_data_dict = get_dict_hv_form_cli(form)
+            save_hv_data(form_data_dict)
+            return redirect(url_for("workflow_viewer_route",workflow_name="Sensor-Kapton HV Isolation Test"))
+        except Exception as e:
+            flash(f"{type(e).__name__}: {e}", "danger")
+    return render_template(
+        "visual_inspection.html",
+        form=form,
+        process_name="SensorKaptonHVIsolationTestCLI",
+        breadcrumbs=breadcrumbs,
+        select2_fields=[],
+        getattr=getattr,
+    )
+
+@app.route("/CLI_IV_form", methods=["GET", "POST"])
+@login_required
+def CLI_IV_form():
+    form = SensorIVTestCLI()
+    breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
+
+    if form.validate_on_submit():
+        try:
+            form_data_dict = get_dict_iv_form_cli(form)
+            save_iv_data(form_data_dict)
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Sensor IV Test")
+            )
+        except Exception as e:
+            flash(f"{type(e).__name__}: {e}", "danger")
+
+    return render_template(
+        "visual_inspection.html",
+        form=form,
+        process_name="CLI_IV_form",
+        breadcrumbs=breadcrumbs,
+        select2_fields=[],
+        getattr=getattr,
+    )
+
+@app.route("/CLI_skeleton_test_form", methods=["GET", "POST"])
+@login_required
+def CLI_Skeleton_test_form():
+    form = SkeletonTestFormCLI()
+    breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
+    if form.validate_on_submit():
+        try:
+            form_data_dict= get_skeleton_test_form_data_cli(form)
+            save_skeleton_test_data(form_data_dict)
+            return redirect(url_for("workflow_viewer_route", workflow_name="Skeleton Test"))
+        except Exception as e:
+            flash(f"{type(e).__name__}: {e}", "danger")
+    return render_template(
+        "visual_inspection.html",
+        form=form,
+        process_name="CLI_Skeleton_test_form",
+        breadcrumbs=breadcrumbs,
+        select2_fields=[],
+        getattr=getattr,
+    )
+
+
+@app.route("/CLI_noise_test_form", methods=["GET", "POST"])
+@login_required
+def CLI_noise_test_form():
+    form = NoiseTestGiphtFormCLI()
+    breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
+    if form.validate_on_submit():
+        try:
+            form_data_dict = get_noise_test_Gipht_form_data_cli(form)
+            save_noise_Gipht_data(form_data_dict)
+            return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+        except Exception as e:
+            flash(f"{type(e).__name__}: {e}", "danger")
+    return render_template(
+        "visual_inspection.html",
+        form=form,
+        process_name="CLI_Noise_test_Gipht_form",
+        breadcrumbs=breadcrumbs,
+        select2_fields=[],
+        getattr=getattr,
+    )
 
 """
 Here the main thing comes , in the workflow page when you select a process , the num gets it's value which is defined in the workflow.html have a look , that number will tell(see the logic below)  which form to show and after we have to save the data entered in the form to the database once the form is validated
@@ -1495,7 +1593,7 @@ def add_data():
         # form.sensor_id.choices = [(sensor.sensor_id, sensor.sensor_id) for sensor in sensor_ids]
         if form.validate_on_submit():
             dict_hv_data = get_dict_hv_form(form)
-            print(dict_hv_data)
+
             save_hv_data(dict_hv_data)
             return redirect(
                 url_for(
@@ -1550,7 +1648,7 @@ def add_data():
         if form.validate_on_submit():
             dict_iv_data = get_dict_iv_form(form)
             save_iv_data(dict_iv_data)
-            print("iv test data ", dict_iv_data)
+            #print("iv test data ", dict_iv_data)
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Sensor IV Test")
             )
@@ -2259,6 +2357,7 @@ def add_data():
     select2_fields = [
         name for name, field in form._fields.items() if field.type == "SelectField"
     ]
+    print(f"Select2 fields: {select2_fields}")
 
     return render_template(
         "visual_inspection.html",
@@ -3212,6 +3311,7 @@ def mark_uploaded_burnin_all_modules(entry_id):
         f"DCA marked uploaded for {slot_count} burn-in slot(s) in entry {entry_id}.",
         "success",
     )
+    Thread(target=import_potato_data, daemon=True).start()
 
     next_url = request.form.get("next")
     if next_url:

@@ -1,6 +1,7 @@
 import re
 import sys
 import datetime
+import sqlite3
 from utilities.save_files import (
     save_single_file,
     save_multi_files,
@@ -9,6 +10,7 @@ from utilities.save_files import (
 )
 from utilities.calculate_dew_point import calculate_dew_point
 
+DB_PATH= "DATABASE/DB/nisers.db"
 
 def get_env_conditions_arduino_yml(yml_file):
     import yaml
@@ -27,7 +29,7 @@ def get_env_conditions_arduino_yml(yml_file):
 
 def get_add_station_form_data(form):
     return {
-        "station_name": form.station_name.data,
+        "station_name": form.station_id.data,
         "files": save_single_file(
             form.station_img.data, sub_directory="station_resources"
         ),  # Station Image upload
@@ -222,6 +224,7 @@ def get_dict_hv_form(form):
         form.hv_csv.data, sub_directory="hv_form_resources"
     )
     filenames_cs = save_multi_files(form.files.data, sub_directory="hv_form_resources")
+
     data_dict = {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
@@ -235,6 +238,97 @@ def get_dict_hv_form(form):
     }
     return data_dict
 
+def get_sensor_id(sensor_id):
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+
+    try:
+        cursor.execute(
+            """
+            SELECT id
+            FROM SensorTable
+            WHERE sensor_id = ?
+            and valid= True;
+            """,
+            (sensor_id,)
+        )
+
+        sensor = cursor.fetchall()
+        sensor_db_id = sensor[0][0] if sensor else None
+
+
+        if len(sensor) == 0:
+            print(f"No sensor found for {sensor_id}")
+            raise ValueError(f"No sensor found for {sensor_id}")
+
+        elif len(sensor) > 1:
+            print(f"Multiple sensors found for {sensor_id}")
+            raise ValueError(f"Multiple sensors found for {sensor_id}")
+
+
+    finally:
+        cursor.close()
+        conn.close()
+
+    return sensor_db_id
+
+def get_station_id(station_id):
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+
+    try:
+        cursor.execute(
+            """
+            SELECT id
+            FROM StationTable
+            WHERE station_name = ?
+            and valid= True;
+            """,
+            (station_id,)
+        )
+
+        station = cursor.fetchall()
+        station_db_id = station[0][0] if station else None
+
+
+        if len(station) == 0:
+            print(f"No station found for {station_id}")
+            raise ValueError(f"No station found for {station_id}")
+
+        elif len(station) > 1:
+            print(f"Multiple stations found for {station_id}")
+            raise ValueError(f"Multiple stations found for {station_id}")
+
+
+    finally:
+        cursor.close()
+        conn.close()
+
+    return station_db_id
+
+def get_dict_hv_form_cli(form):
+    hv_csv_filename = save_single_file(
+        form.hv_csv.data, sub_directory="hv_form_resources"
+    )
+    filenames_cs = save_multi_files(form.files.data, sub_directory="hv_form_resources")
+    try:
+        module_db_id = get_sensor_id(form.sensor_id.data)
+        station_db_id= get_station_id(form.station_id.data)
+    except ValueError as e:
+        print(e)
+        raise
+    data_dict = {
+        "temp": form.temp.data,
+        "humidity": form.humidity.data,
+        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
+        "working_datetime": form.working_datetime.data.strftime("%Y-%m-%dT%H:%M"),
+        "sensor_id": module_db_id,
+        "station_id": station_db_id,
+        "hv_csv": hv_csv_filename,  # CSV file upload
+        "files": filenames_cs,  # Optional image upload
+        "comment": form.comment.data,
+    }
+    return data_dict
 
 def get_dict_iv_form(form):
     iv_csv_filename = save_single_file(
@@ -253,6 +347,31 @@ def get_dict_iv_form(form):
         "comment": form.comment.data,
     }
     return data_dict
+
+def get_dict_iv_form_cli(form):
+    iv_csv_filename = save_single_file(
+        form.iv_csv.data, sub_directory="iv_form_resources"
+    )
+    filenames_cs = save_multi_files(form.files.data, sub_directory="iv_form_resources")
+    try:
+        module_db_id = get_sensor_id(form.sensor_id.data)
+        station_db_id= get_station_id(form.station_id.data)
+    except ValueError as e:
+        print(e)
+        raise
+    data_dict = {
+        "temp": form.temp.data,
+        "humidity": form.humidity.data,
+        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
+        "working_datetime": form.working_datetime.data.strftime("%Y-%m-%dT%H:%M"),
+        "sensor_id": module_db_id,
+        "station_id": station_db_id,
+        "iv_csv": iv_csv_filename,  # CSV file upload
+        "files": filenames_cs,  # Optional image upload
+        "comment": form.comment.data,
+    }
+    return data_dict
+
 
 
 def get_dict_sensor_gluing_form(form, exsiting_modules=[]):
@@ -375,7 +494,6 @@ def get_skeleton_form_data(form):
         + "_FEHL"
         + dict(form.feh_L_id.choices)[int(form.feh_L_id.data)][-3:]
     )
-    # print(skeleton_id)
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
@@ -400,6 +518,66 @@ def get_skeleton_form_data(form):
         "comment": form.comment.data,
     }
 
+
+def get_skeleton_id(skeleton_id):
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+
+    try:
+        cursor.execute(
+            """
+            SELECT id
+            FROM SkeletonTable
+            WHERE skeleton_id = ?
+              AND valid = True;
+            """,
+            (skeleton_id,),
+        )
+        skeleton = cursor.fetchall()
+
+        if len(skeleton) == 0:
+            print(f"No skeleton found for {skeleton_id}")
+            raise ValueError(f"No skeleton found for {skeleton_id}")
+
+        elif len(skeleton) > 1:
+            print(f"Multiple skeletons found for {skeleton_id}")
+            raise ValueError(f"Multiple skeletons found for {skeleton_id}")
+
+        return skeleton[0][0]
+    finally:
+        cursor.close()
+        conn.close()
+
+def get_skeleton_test_form_data_cli(form):
+    arduino_yml_file_path = save_single_file(
+        form.arduino_yml_file.data, sub_directory="skeleton_test_resources"
+    )
+    working_datetime, temperature, humidity, dew_point = get_env_conditions_arduino_yml(
+        f"{SAVE_DIR}/skeleton_test_resources/{arduino_yml_file_path}"
+    )
+    skeleton_id = get_skeleton_id(form.skeleton_id.data)
+    station_id= get_station_id(form.station_id.data)
+
+    return {
+        "temp": temperature,
+        "humidity": humidity,
+        "dew_point": dew_point,
+        "working_datetime": working_datetime,
+        "skeleton_id": skeleton_id,
+        "station_id": station_id,
+        "gipht_version": form.gipht_version.data,
+        "arduino_yml_file": arduino_yml_file_path,
+        "lv_yml_file": save_single_file(
+            form.lv_yml_file.data, sub_directory="skeleton_test_resources"
+        ),
+        "root_file": save_single_file(
+            form.root_file.data, sub_directory="skeleton_test_resources"
+        ),
+        "files": save_multi_files(
+            form.files.data, sub_directory="skeleton_test_resources"
+        ),
+        "comment": form.comment.data,
+    }
 
 def get_skeleton_test_form_data(form):
     arduino_yml_file_path = save_single_file(
@@ -588,6 +766,79 @@ def get_noise_test_Gipht_form_data(form):
         "comment": form.comment.data,
     }
 
+def get_hybrid_gluing_module_id(module_id):
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    try:
+        cursor.execute(
+            """
+            SELECT id from HybridGluingTable
+            where module_id= ?
+            and valid= True;
+            """,
+            (module_id,),
+        )
+
+        row = cursor.fetchall()
+
+        if row is None:
+            return None
+
+        if len(row) == 0:
+            print(f"No module found for {module_id}")
+            raise ValueError(f"No module found for {module_id}")
+
+        elif len(row) > 1:
+            print(f"Multiple modules found for {module_id}")
+            raise ValueError(f"Multiple modules found for {module_id}")
+
+        return row[0][0]
+    finally:
+        cursor.close()
+        conn.close()
+
+def get_noise_test_Gipht_form_data_cli(form):
+    arduino_yml_file_path = save_single_file(
+        form.arduino_yml_file.data, sub_directory="noise_test_resources"
+    )
+    working_datetime, temperature, humidity, dew_point = get_env_conditions_arduino_yml(
+        f"{SAVE_DIR}/noise_test_resources/{arduino_yml_file_path}"
+    )
+    try:
+        hybrid_gluing_db_id = get_hybrid_gluing_module_id(form.hybrid_gluing_id.data)
+        station_db_id= get_station_id(form.station_id.data)
+    except ValueError as e:
+        print(e)
+        raise
+    return {
+        "temp": temperature,
+        "humidity": humidity,
+        "dew_point": dew_point,
+        "working_datetime": working_datetime,
+        "hybrid_gluing_id": hybrid_gluing_db_id,
+        "station_id": station_db_id,
+        "gipht_version": form.gipht_version.data,
+        "run_type": form.run_type.data,
+        "test_type": form.test_type.data,
+        "test_path": form.test_path.data,
+        "arduino_yml_file": arduino_yml_file_path,
+        "lv_yml_file": save_single_file(
+            form.lv_yml_file.data, sub_directory="noise_test_resources"
+        ),
+        "hv_yml_file": save_single_file(
+            form.hv_yml_file.data, sub_directory="noise_test_resources"
+        ),
+        "iv_yml_file": save_single_file(
+            form.iv_yml_file.data, sub_directory="noise_test_resources"
+        ),
+        "root_file": save_single_file(
+            form.root_file.data, sub_directory="noise_test_resources"
+        ),
+        "files": save_multi_files(
+            form.files.data, sub_directory="noise_test_resources"
+        ),
+        "comment": form.comment.data,
+    }
 
 def get_module_final_form_data(form):
     module_name = dict(form.sensor_gluing_id.choices)[int(form.sensor_gluing_id.data)]
