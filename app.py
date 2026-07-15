@@ -1174,9 +1174,9 @@ def CLI_Skeleton_test_form():
     )
 
 
-@app.route("/CLI_Noise_test_form", methods=["GET", "POST"])
+@app.route("/CLI_noise_test_form", methods=["GET", "POST"])
 @login_required
-def CLI_Noise_test_form():
+def CLI_noise_test_form():
     form = NoiseTestGiphtFormCLI()
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
     if form.validate_on_submit():
