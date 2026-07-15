@@ -578,6 +578,9 @@ def material_receiver_category_route(category):
         .all()
     )
 
+    table_name = model.__tablename__
+    part_history_data = get_part_history_table(table_name)
+
     material_data = []
     category_id_fields = {
         "glue": "glue_batch_id",
@@ -636,14 +639,14 @@ def material_receiver_category_route(category):
                 row_data[extra_field] = getattr(entry, extra_field)
 
         material_data.append(row_data)
-
+    print(row_data)
     return render_template(
         "viewer_template/category_material_viewer.html",
         material_data=material_data,
+        part_history_data=part_history_data,
         category_selected=category_display_name,
         workflow_name="Material Receiver",
     )
-
 
 @app.route("/jsroot/<folder>/<path:filename>")
 @login_required
@@ -2538,7 +2541,22 @@ def preview_sensor_iv(entry_id, date_time, sensor_name, temp, rh):
         csv_data=csv_data,
         confirm_endpoint="confirm_sensor_iv_upload",
     )
-œ= get_part_history_table("SensorGluingTable")
+@app.route("/part-history/<category>")
+def part_history(category):
+    breadcrumbs = [
+        ("Home", url_for("home")),
+        ("Workflow Viewer", url_for("workflow_viewer_route")),
+    ]
+    model = material_category_model_mapping[category.lower()]
+    table_name = model.__tablename__
+    final_list = get_part_history_table(table_name)
+
+    return render_template(
+        "part-history.html",
+        final_list=final_list,
+        breadcrumbs=breadcrumbs,
+        getattr=getattr,
+    )
 
 @app.route("/confirm_sensor_iv_upload", methods=["POST"])
 @login_required

@@ -91,6 +91,16 @@
                 Status <i class="bi bi-cloud-upload"></i> DCA
             </a>
           {% endif %}
+          {% if row.parent_history and (row.detach_dca_upload_flag == 0 or row.detach_dca_upload_flag == 1) %}
+          <a href="{{ url_for(
+                  'part_history',
+                  category=category_selected
+              ) }}"
+             class="btn btn-danger w-100"
+             style="font-size: 0.75rem">
+              Parent History
+          </a>
+          {% endif %}
 
           {% if row.detach_dca_upload_flag == 0 or row.detach_dca_upload_flag == 1 %}
             {% if row.detach_dca_upload_flag == 0 and row.used == 1 %}
@@ -110,6 +120,7 @@
                class="btn btn-primary w-100" style="font-size: 0.65rem">
                 Detach <i class="bi bi-cloud-upload"></i> DCA
             </a>
+
             {% endif %}
           {% elif category_selected.lower() in ['glue', 'kapton strips', 'bond wire', 'wire bonder wedge tool', 'jig', 'stump bridge'] %}
             <!-- toogle used button -->
