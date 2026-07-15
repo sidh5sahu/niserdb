@@ -224,6 +224,53 @@ def get_material_receiver_data():
 
     return material_receivers
 
+def compress_consecutive(lst):
+    if not lst:
+        return []
+
+    result = []
+    prev = object()
+    count = 0
+
+    for item in lst:
+        if item == prev:
+            count += 1
+        else:
+            prev = item
+            count = 1
+
+        if count % 2 == 1:
+            result.append(item)
+
+    return result
+
+
+def get_part_history_table(table):    #table is just a string, specifically "«name of the table»"
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    final_list = []
+    print(table)
+    x= "id" 
+    breadcrumbs = [("Home", url_for("home")),("Workflow Viewer", url_for("workflow_viewer_route"))]
+    try:
+        cursor.execute(f"""
+            SELECT parent_history, {x}
+            FROM {table}
+            WHERE parent_history IS NOT NULL
+        """)
+
+        results = cursor.fetchall()
+        #print(results)
+        trial_list = [(x, [found_x.strip() for found_x in re.findall(r'>\s*(.*?)\s+at', parent_history)]) for parent_history, x in results]
+        final_list= [(x, compress_consecutive(final)) for (x, final) in trial_list]
+    except sqlite3.Error as e:
+        print(f"Database Error: {e}")
+
+    finally:
+        cursor.close()
+        conn.close()
+
+    return final_list
 
 def download_material_receiver_file(filename):
     """
@@ -1661,7 +1708,7 @@ def get_burnin_test_data():
         rows = [dict(r) for r in cur.fetchall()]
 
         # ------------------------------------------------------------------
-        # Query 2 
+        # Query 2
         # ------------------------------------------------------------------
         potato_lookup = defaultdict(list)
 

@@ -1,0 +1,44 @@
+{% extends "postlogin_base.html" %}
+{% block content %}
+
+<div class="container mt-4">
+
+    <h2>Parent History</h2>
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Current</th>
+                <th>Previous ones</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for id, modules in final_list %}
+            <tr>
+                <td>{{ id }}</td>
+                <td>
+                    {% if modules %}
+                        {{ modules[-1] }}
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+                <td>
+                    {% if modules == [] %}
+                        -
+                    {% else %}
+                        {% for module in modules[:-1] %}
+                            {{ module }}<br>
+                        {% endfor %}
+                    {% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+
+
+</div>
+
+{% endblock %}
