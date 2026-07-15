@@ -237,7 +237,8 @@ def get_dict_hv_form(form):
         "comment": form.comment.data,
     }
     return data_dict
-def get_sensor_id(module_id):
+
+def get_sensor_id(sensor_id):
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
 
@@ -249,27 +250,27 @@ def get_sensor_id(module_id):
             WHERE sensor_id = ?
             and valid= True;
             """,
-            (module_id,)
+            (sensor_id,)
         )
 
-        module = cursor.fetchall()
-        module_db_id = module[0][0] if module else None
+        sensor = cursor.fetchall()
+        sensor_db_id = sensor[0][0] if sensor else None
 
 
-        if len(module) == 0:
-            print(f"No module found for {module_id}")
-            raise ValueError(f"No module found for {module_id}")
+        if len(sensor) == 0:
+            print(f"No sensor found for {sensor_id}")
+            raise ValueError(f"No sensor found for {sensor_id}")
 
-        elif len(module) > 1:
-            print(f"Multiple modules found for {module_id}")
-            raise ValueError(f"Multiple modules found for {module_id}")
+        elif len(sensor) > 1:
+            print(f"Multiple sensors found for {sensor_id}")
+            raise ValueError(f"Multiple sensors found for {sensor_id}")
 
 
     finally:
         cursor.close()
         conn.close()
 
-    return module_db_id
+    return sensor_db_id
 
 def get_station_id(station_id):
     conn = sqlite3.connect(DB_PATH)
@@ -534,10 +535,15 @@ def get_skeleton_id(skeleton_id):
         )
         skeleton = cursor.fetchall()
 
-        if len(skeleton) != 1:
-            raise ValueError(f"Skeleton '{skeleton_id}' not found or not unique.")
+        if len(skeleton) == 0:
+            print(f"No skeleton found for {skeleton_id}")
+            raise ValueError(f"No skeleton found for {skeleton_id}")
 
-        return skeleton[0][0]
+        elif len(skeleton) > 1:
+            print(f"Multiple skeletons found for {skeleton_id}")
+            raise ValueError(f"Multiple skeletons found for {skeleton_id}")
+
+        return skeleton[0]
     finally:
         cursor.close()
         conn.close()
@@ -759,7 +765,8 @@ def get_noise_test_Gipht_form_data(form):
         ),
         "comment": form.comment.data,
     }
-def get_module_id_noise_test_Gipht(module_id):
+
+def get_hybrid_gluing_module_id(module_id):
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     try:
@@ -777,6 +784,14 @@ def get_module_id_noise_test_Gipht(module_id):
         if row is None:
             return None
 
+        if len(row) == 0:
+            print(f"No module found for {module_id}")
+            raise ValueError(f"No module found for {module_id}")
+
+        elif len(row) > 1:
+            print(f"Multiple modules found for {module_id}")
+            raise ValueError(f"Multiple modules found for {module_id}")
+
         return row[0]
     finally:
         cursor.close()
@@ -790,7 +805,7 @@ def get_noise_test_Gipht_form_data_cli(form):
         f"{SAVE_DIR}/noise_test_resources/{arduino_yml_file_path}"
     )
     try:
-        hybrid_gluing_db_id = get_module_id_noise_test_Gipht(form.hybrid_gluing_id.data)
+        hybrid_gluing_db_id = get_hybrid_gluing_module_id(form.hybrid_gluing_id.data)
         station_db_id= get_station_id(form.station_id.data)
     except ValueError as e:
         print(e)
