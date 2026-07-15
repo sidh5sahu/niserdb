@@ -205,6 +205,7 @@ from logging.handlers import TimedRotatingFileHandler
 from utilities.nextcrontime import get_crontime_from_config
 from utilities.primary_part_map import primary_part_map
 from threading import Thread
+import traceback
 
 handler = TimedRotatingFileHandler("logs/app.log", when="midnight", backupCount=1000)
 
@@ -1125,8 +1126,6 @@ def CLI_HV_form():
         select2_fields=[],
         getattr=getattr,
     )
-
-import traceback
 
 @app.route("/CLI_IV_form", methods=["GET", "POST"])
 @login_required
