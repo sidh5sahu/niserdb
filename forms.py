@@ -281,8 +281,8 @@ class SensorIVTest(FlaskForm):
     working_datetime = DateTimeLocalField(
         "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
-    sensor_id = StringField("Sensor ID", validators=[DataRequired()])
-    station = StringField("Station", validators=[DataRequired()])
+    sensor_id = SelectField("Sensor ID", validators=[DataRequired()])
+    station = SelectField("Station", validators=[DataRequired()])
     iv_csv = FileField("IV CSV", validators=[DataRequired()])
     # upload csv
 
