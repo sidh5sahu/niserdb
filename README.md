@@ -69,3 +69,6 @@ width="50" alt="dpandey" title="dpandey">](https://gitlab.cern.ch/dpandey/)
 [<img src=
 "https://gitlab.cern.ch/uploads/-/system/user/avatar/23451/avatar.png"
 width="50" alt="kpal" title="kpal">](https://gitlab.cern.ch/kpal/)
+[<img src=
+"https://avatars.githubusercontent.com/u/286225897"
+width="50" alt="Ttes3646" title="ttes3646">](https://github.com/tanishqnandurdikar-coder)
