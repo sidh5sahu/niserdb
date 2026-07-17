@@ -1,44 +1,126 @@
 {% extends "postlogin_base.html" %}
 {% block content %}
 
-<div class="container mt-4">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
-    <h2>Parent History</h2>
-    <table class="table table-bordered table-striped">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Current</th>
-                <th>Previous ones</th>
-            </tr>
-        </thead>
+<style>
+#potato-table {
+    border-collapse: collapse;
+    width: 100%;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    font-size: 0.92rem;
+}
 
-        <tbody>
-            {% for id, modules in final_list %}
-            <tr>
-                <td>{{ id }}</td>
-                <td>
-                    {% if modules %}
-                        {{ modules[-1] }}
-                    {% else %}
-                        -
-                    {% endif %}
-                </td>
-                <td>
-                    {% if modules == [] %}
-                        -
-                    {% else %}
-                        {% for module in modules[:-1] %}
-                            {{ module }}<br>
-                        {% endfor %}
-                    {% endif %}
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+#potato-table th {
+    background-color: #ffffff;
+    color: #000000;
+    font-weight: 700;
+    padding: 10px 14px;
+    border: 2px solid #c8c8c8;
+    text-align: center;
+    letter-spacing: 0.03em;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+}
+
+#potato-table td {
+    border: 1px solid #c8c8c8;
+    padding: 6px 10px;
+    vertical-align: middle;
+    text-align: center;
+}
+
+/* ID column reads like a version/meta cell */
+#potato-table .id-cell {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #444;
+    font-style: italic;
+    background-color: #fafafa;
+}
+
+/* Name column reads like the module-name anchor cell */
+#potato-table .name-cell {
+    font-weight: 650;
+    font-size: 0.88rem;
+    border-right: 3px solid #87CEEB !important;
+}
+
+/* Alternating row shading, same palette as the module groups */
+#potato-table tbody tr:nth-child(odd) {
+    background-color: #e8f5e9;
+}
+#potato-table tbody tr:nth-child(even) {
+    background-color: #f0f4f8;
+}
+#potato-table tbody tr:hover {
+    background-color: #fff3cd;
+}
+
+/* Previous-ones cell can get tall — keep entries left-aligned and readable */
+#potato-table .history-cell {
+    text-align: left;
+}
+</style>
 
 
+<div class="container-fluid px-3">
+    <div class="d-flex align-items-center mb-4 mt-3">
+        <h2 class="mb-0" style="font-weight:700; color:#000000; letter-spacing:0.02em;">
+            Parent History
+        </h2>
+    </div>
+      <div style="flex: 1;">
+        <!-- Add bullets-->
+        <strong>Note</strong>
+        <ul>
+          <li> The order of the modules is reverse chronological as you go down in the previous module column.
+        </ul>
+      </div>
 
+    <div style="max-height: 92vh; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 6px; width: 100%;">
+        <table class="table table-bordered" id="potato-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Current</th>
+                    <th>Previous ones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for id, modules, Name in final_list %}
+                <tr>
+                    <td class="id-cell">{{ id }}</td>
+                    <td class="name-cell">{{ Name }}</td>
+                    <td>
+                        {% if modules %}
+                            {{ modules[-1] }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+                    <td class="history-cell">
+                        {% if modules == [] %}
+                            -
+                        {% else %}
+                            {% for module in modules[:-1] %}
+                                {{ module }}<br>
+                            {% endfor %}
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" class="text-center text-muted">No parent history records found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 </div>
 
 {% endblock %}
