@@ -206,6 +206,7 @@ from logging.handlers import TimedRotatingFileHandler
 from utilities.nextcrontime import get_crontime_from_config
 from utilities.primary_part_map import primary_part_map
 from threading import Thread
+import traceback
 
 handler = TimedRotatingFileHandler("logs/app.log", when="midnight", backupCount=1000)
 
@@ -1114,7 +1115,7 @@ def CLI_HV_form():
     form = SensorKaptonHVIsolationTestCLI()
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
     if form.validate_on_submit():
-        
+
         try:
             form_data_dict = get_dict_hv_form_cli(form)
             save_hv_data(form_data_dict)
@@ -1129,8 +1130,6 @@ def CLI_HV_form():
         select2_fields=[],
         getattr=getattr,
     )
-
-import traceback
 
 @app.route("/CLI_IV_form", methods=["GET", "POST"])
 @login_required
@@ -1179,9 +1178,9 @@ def CLI_Skeleton_test_form():
     )
 
 
-@app.route("/CLI_Noise_test_form", methods=["GET", "POST"])
+@app.route("/CLI_noise_test_form", methods=["GET", "POST"])
 @login_required
-def CLI_Noise_test_form():
+def CLI_noise_test_form():
     form = NoiseTestGiphtFormCLI()
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
     if form.validate_on_submit():
@@ -3331,12 +3330,11 @@ def mark_uploaded_burnin_all_modules(entry_id):
         f"DCA marked uploaded for {slot_count} burn-in slot(s) in entry {entry_id}.",
         "success",
     )
+    Thread(target=import_potato_data, daemon=True).start()
 
     next_url = request.form.get("next")
     if next_url:
         return redirect(next_url)
-
-    full_reset_potato_table()
 
     return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
 
