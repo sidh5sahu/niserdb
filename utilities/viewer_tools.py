@@ -312,7 +312,6 @@ def get_part_history_table(table):    #table is just a string, specifically "«n
     finally:
         cursor.close()
         conn.close()
-    print(final_list)
     return final_list
 
 def download_material_receiver_file(filename):
