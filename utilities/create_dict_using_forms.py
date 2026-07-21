@@ -559,9 +559,7 @@ def get_dict_needle_metrology_cli(form):
     bottom_csv_file =save_single_file(form.bottom_csv_file.data, sub_directory="needle_metrology_resources"),
     files=  save_multi_files(form.files.data, sub_directory="needle_metrology_resources")
     try:
-        print("after get module id")
         module_db_id = get_module_id(form.module_id.data)
-        print("after get module id")
         station_db_id= get_station_id(form.station_id.data)
         jig_db_id= get_jig_id(form.jig_id.data)
     except ValueError as e:
