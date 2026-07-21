@@ -92,25 +92,37 @@
             </thead>
 
             <tbody>
-                {% for id, modules, Name in final_list %}
+              {% if final_list[0]|length < 4 %}
+                {% for u in final_list %}
                 <tr>
-                    <td class="id-cell">{{ id }}</td>
-                    <td class="name-cell">{{ Name }}</td>
-                    <td>
-                        {% if modules %}
-                            {{ modules[-1] }}
+                    <td class="id-cell">{{ u[0] }}</td>
+                    <td class="name-cell">{{ u[2] }}</td>
+                    <td>{{ u[1][-1] if u[1] else '-' }}</td>
+                    <td class="history-cell">
+                        {% if u[1]|length <= 1 %}-
                         {% else %}
-                            -
+                            {% for module in u[1][:-1] %}{{ module }}<br>{% endfor %}
                         {% endif %}
                     </td>
+                </tr>
+                {% endfor %}
+              {% else %}
+                {% for u in final_list %}
+                <tr>
+                    <td class="id-cell">{{ u[0]}}</td>
+                    <td class="name-cell">{{ u[2] }}</td>
+                    <td>
+                    {% if u[1] %}
+                        {{ u[3][-1] }} --> {{ u[1][-1][1] }}
+                    {% else %}
+                        -
+                    {% endif %}
+                    </td>
+
                     <td class="history-cell">
-                        {% if modules == [] %}
-                            -
-                        {% else %}
-                            {% for module in modules[:-1] %}
-                                {{ module }}<br>
-                            {% endfor %}
-                        {% endif %}
+                    {% for i in range(u[1]|length) %}
+                        {{ u[3][i] }} --> {{ u[1][i][1] }}<br>
+                    {% endfor %}
                     </td>
                 </tr>
                 {% else %}
@@ -118,6 +130,7 @@
                     <td colspan="4" class="text-center text-muted">No parent history records found.</td>
                 </tr>
                 {% endfor %}
+              {%endif%}
             </tbody>
         </table>
     </div>

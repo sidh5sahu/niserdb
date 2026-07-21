@@ -266,22 +266,53 @@ def get_part_history_table(table):    #table is just a string, specifically "«n
     final_list = []
     id_column = TABLE_ID_COLUMNS.get(table, "id")
     try:
-        cursor.execute(f"""
-            SELECT parent_history, id, {id_column}
-            FROM {table}
-            WHERE parent_history IS NOT NULL
-        """)
-        results = cursor.fetchall()
-        trial_list = [
-            (row_id, [f.strip() for f in re.findall(r'>\s*(.*?)\s+at', parent_history)], name_val)
-            for parent_history, row_id, name_val in results
-        ]
-        final_list = [(row_id, compress_consecutive(final), name_val) for (row_id, final, name_val) in trial_list]
+        if table== "ModuleCarrierTable":
+            cursor.execute(f"""
+                SELECT parent_history, id, {id_column}
+                FROM {table}
+                WHERE parent_history IS NOT NULL
+            """)
+            results = cursor.fetchall()
+            trial_list = [
+                (row_id, [f.strip() for f in re.findall(r'>\s*(.*?)\s+at', parent_history)], name_val)
+                for parent_history, row_id, name_val in results
+            ]
+            final_list = [(row_id, compress_consecutive(final), name_val) for (row_id, final, name_val) in trial_list]
+        else:
+            cursor.execute(f"""
+                SELECT parent_history, id, {id_column}
+                FROM {table}
+                WHERE parent_history IS NOT NULL
+            """)
+            results = cursor.fetchall()
+            trial_list = [(id, [(row_id, part_name.strip())
+                        for row_id, part_name in re.findall(
+                            r'<[^|>]+\|(\d+)>\s+(.*?)\s+at', parent_history)], name,) for parent_history, id, name in results]
+            final_list1 = [
+                (id, compress_consecutive(final), name)
+                for (id, final, name) in trial_list
+            ]
+            final_list = []
+
+            for x, history, a in final_list1:
+                extra = []
+
+                for skeleton_id, part_name in history:
+                    cursor.execute("""
+                        SELECT module_id
+                        FROM HybridGluingTable
+                        WHERE skeleton_id = ?
+                    """, (skeleton_id,))
+
+                    result = cursor.fetchone()
+                    extra.append(result[0] if result else None)
+                final_list.append((x, history, a, extra))
     except sqlite3.Error as e:
         print(f"Database Error: {e}")
     finally:
         cursor.close()
         conn.close()
+    print(final_list)
     return final_list
 
 def download_material_receiver_file(filename):
