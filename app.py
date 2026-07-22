@@ -1099,6 +1099,7 @@ This show_form functions adds the new station to the database and redirect to th
 @login_required
 def show_form():
     form = AddStationForm()
+    form.station_location.choices = ["", "CR013", "CR220-big", "CR220-small"]
     if form.validate_on_submit():
         form_data_dict = get_add_station_form_data(form)
         save_station_to_db(form_data_dict)

@@ -50,8 +50,8 @@ class AddStationForm(FlaskForm):
     station_img = FileField("Upload the Station Image", validators=[DataRequired()])
 
     station_created_at = DateTimeLocalField("Created At", format="%Y-%m-%dT%H:%M")
-    station_location = StringField("Station Location", validators=[DataRequired()])
-    station_remarks = TextAreaField("Remarks", validators=[Optional()])
+    station_location = SelectField("Station Location", validators=[DataRequired()])
+    station_remarks = TextAreaField("Remarks")
     submit = SubmitField("Save Station")
 
     # Link to the User table via the `username` field
