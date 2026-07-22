@@ -252,10 +252,9 @@ def get_sensor_id(sensor_id):
             """,
             (sensor_id,)
         )
-
+        
         sensor = cursor.fetchall()
         sensor_db_id = sensor[0][0] if sensor else None
-
 
         if len(sensor) == 0:
             print(f"No sensor found for {sensor_id}")
@@ -264,7 +263,6 @@ def get_sensor_id(sensor_id):
         elif len(sensor) > 1:
             print(f"Multiple sensors found for {sensor_id}")
             raise ValueError(f"Multiple sensors found for {sensor_id}")
-
 
     finally:
         cursor.close()
@@ -277,7 +275,6 @@ def get_station_id(station_id):
     cursor = conn.cursor()
 
     try:
-        print("station db id -" )
         cursor.execute(
             """
             SELECT id
@@ -287,10 +284,8 @@ def get_station_id(station_id):
             """,
             (station_id,)
         )
-        print("station db id --" )
         station = cursor.fetchall()
         station_db_id = station[0][0] if station else None
-        print("station db id " , station_db_id)
 
 
         if len(station) == 0:

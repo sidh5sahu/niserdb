@@ -260,6 +260,34 @@ TABLE_ID_COLUMNS = {
     "JigTable": "name",
 }
 
+def get_id_and_name(table, ids):
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+
+    id_column = TABLE_ID_COLUMNS.get(table, "id")
+
+    ids = [x.strip() for x in ids if x and x.strip()]
+    if not ids:
+        return []
+
+    placeholders = ",".join("?" for _ in ids)
+
+    try:
+        cursor.execute(
+            f"""
+            SELECT id, {id_column}
+            FROM {table}
+            WHERE id IN ({placeholders})
+            """,
+            ids,
+        )
+        final_list = cursor.fetchall()
+    finally:
+        cursor.close()
+        conn.close()
+
+    return final_list
+
 def get_part_history_table(table):    #table is just a string, specifically "«name of the table»"
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
@@ -278,7 +306,7 @@ def get_part_history_table(table):    #table is just a string, specifically "«n
                 for parent_history, row_id, name_val in results
             ]
             final_list = [(row_id, compress_consecutive(final), name_val) for (row_id, final, name_val) in trial_list]
-        else:
+        elif table in ("FEHTable", "SEHtable", "GroundBalancerTable", "VTRxTable"):
             cursor.execute(f"""
                 SELECT parent_history, id, {id_column}
                 FROM {table}
@@ -307,12 +335,13 @@ def get_part_history_table(table):    #table is just a string, specifically "«n
                     result = cursor.fetchone()
                     extra.append(result[0] if result else None)
                 final_list.append((x, history, a, extra))
+        else:
+            pass
     except sqlite3.Error as e:
         print(f"Database Error: {e}")
     finally:
         cursor.close()
         conn.close()
-    print(final_list)
     return final_list
 
 def download_material_receiver_file(filename):

@@ -23,18 +23,41 @@
   <div class="tile-section">
     <h2 class="custom-heading text-center">{{ category_selected }} </h2>
 
+{% if category_selected.lower() in [
+    'feh', 'sensor', 'seh', 'module carrier', 'ground balancer', 'vtrx'
+] %}
+
+<div class="text-center mb-3">
+
+    <a href="{{ url_for('part_history', category=category_selected) }}"
+       class="btn btn-outline-primary btn-sm parent-history-btn">
+        Parent History
+    </a>
+
     {% if category_selected.lower() in [
-        'feh', 'vtrx', 'module carrier', 'ground balancer', 'seh', 'sensor'] %}
-    <div class="text-center mb-3">
-      <a href="{{ url_for(
-              'part_history',
-              category=category_selected
-          ) }}"
-         class="btn btn-outline-primary btn-sm parent-history-btn">
-          Parent History
-      </a>
-    </div>
+        'seh',
+        'module carrier',
+        'ground balancer',
+        'vtrx'
+    ] %}
+
+        {% set bulk_category = {
+            'seh': 'SEHTable',
+            'module carrier': 'ModuleCarrierTable',
+            'ground balancer': 'GroundBalancerTable',
+            'vtrx': 'VTRxTable'
+        } %}
+
+        <a href="{{ url_for('Bulk_Detach', category=bulk_category[category_selected.lower()]) }}"
+           class="btn btn-outline-danger btn-sm parent-history-btn ms-2">
+            Bulk Detach
+        </a>
+
     {% endif %}
+
+</div>
+
+{% endif %}
     {% if material_data %}
   <div class="tile-container">
     {% for row in material_data %}

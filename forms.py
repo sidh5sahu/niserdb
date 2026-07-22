@@ -664,3 +664,8 @@ class BurninTestStopForm(FlaskForm):
     view = SubmitField("View")
 
 # ------------------------------ Burn in Test Form End ------------------------------------->
+
+#–––––––––––––Bulk Detach form----------------------⩾
+
+class BulkDetach(FlaskForm):
+    ids= TextAreaField("The ids to be detached", validators=[DataRequired()])

@@ -67,7 +67,8 @@ from forms import (
     BurninTestStopForm,
     SkeletonTestFormCLI,
     NoiseTestGiphtFormCLI,
-    NeedleMetrologyFormCLI
+    NeedleMetrologyFormCLI,
+    BulkDetach
 )
 from database_tables import (
     db,
@@ -126,7 +127,8 @@ from utilities.viewer_tools import (
     get_station_info_for_viewer,
     split_module_name,
     title_case_to_snake_case,
-    get_part_history_table
+    get_part_history_table,
+    get_id_and_name
 )
 from utilities.create_dict_using_forms import (
     get_add_station_form_data,
@@ -642,7 +644,6 @@ def material_receiver_category_route(category):
                 row_data[extra_field] = getattr(entry, extra_field)
 
         material_data.append(row_data)
-    print(row_data)
     return render_template(
         "viewer_template/category_material_viewer.html",
         material_data=material_data,
@@ -1208,9 +1209,7 @@ def CLI_needle_metrology_form():
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
     if form.validate_on_submit():
         try:
-            print("before making data dict ")
             form_data_dict = get_dict_needle_metrology_cli(form)
-            print("after making data dict ")
             save_needle_data(form_data_dict)
             return redirect(url_for("workflow_viewer_route", workflow_name="Needle Metrology"))
         except Exception as e:
@@ -3363,6 +3362,61 @@ def mark_uploaded_burnin_all_modules(entry_id):
 
     return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
 
+
+@app.route("/bulk_detach/<category>", methods=["GET", "POST"])
+@login_required
+def Bulk_Detach(category):
+    form = BulkDetach()
+
+    TABLE_TO_CATEGORY = {
+        "SEHTable": "seh",
+        "ModuleCarrierTable": "module carrier",
+        "GroundBalancerTable": "ground balancer",
+        "VTRxTable": "vtrx",
+    }
+
+    category_name = TABLE_TO_CATEGORY.get(category)
+
+    if request.method == "POST" and form.validate_on_submit():
+        ids = [x.strip() for x in form.ids.data.split(",") if x.strip()]
+        LIST = get_id_and_name(category, ids)
+
+        # Second step: confirm and detach
+        if request.form.get("confirm") == "true":
+            if category_name is None:
+                flash(f"Unknown category/table: {category}", "danger")
+                return render_template(
+                    "bulk_detach.html",
+                    form=form,
+                    category=category,
+                    preview=False,
+                )
+
+            for db_id, part_id in LIST:
+                print(f"Detaching row {db_id}, part {part_id}")
+                detach_part(category_name, db_id, part_id)
+
+            flash("Bulk detach complete.", "success")
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Material Receiver")
+            )
+
+        # First step: preview only
+        return render_template(
+            "bulk_detach.html",
+            form=form,
+            category=category,
+            preview=True,
+            parts=LIST,
+        )
+
+    return render_template(
+        "bulk_detach.html",
+        form=form,
+        category=category,
+        preview=False,
+        parts=[],
+    )
 
 @app.route("/detach_part_dca_upload/<category>/<int:entry_id>/<part_id>")
 @login_required

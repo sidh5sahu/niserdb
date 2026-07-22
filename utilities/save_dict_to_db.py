@@ -1228,7 +1228,6 @@ def save_material_receiving_data_to_db(form_data_dict):
         "station_id": form_data_dict["common_data"]["station_id"],
         "valid": True,
     }
-    print(material_data)
     valid_fields = {
         column.name for column in MaterialReceivingCommonTable.__table__.columns
     }
