@@ -29,7 +29,7 @@ def get_env_conditions_arduino_yml(yml_file):
 
 def get_add_station_form_data(form):
     return {
-        "station_name": form.station_id.data,
+        "station_name": form.station_name.data,
         "files": save_single_file(
             form.station_img.data, sub_directory="station_resources"
         ),  # Station Image upload
