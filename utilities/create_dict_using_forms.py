@@ -277,6 +277,7 @@ def get_station_id(station_id):
     cursor = conn.cursor()
 
     try:
+        print("station db id -" )
         cursor.execute(
             """
             SELECT id
@@ -286,9 +287,10 @@ def get_station_id(station_id):
             """,
             (station_id,)
         )
-
+        print("station db id --" )
         station = cursor.fetchall()
         station_db_id = station[0][0] if station else None
+        print("station db id " , station_db_id)
 
 
         if len(station) == 0:
@@ -469,6 +471,112 @@ def get_dict_needle_metrology(form):
         "module_id": form.module_id.data,
         "station_id": int(form.station_id.data),
         "jig_id": form.jig_id.data,
+        "delta_x": form.delta_x.data,
+        "delta_y": form.delta_y.data,
+        "rotation": form.rotation.data,
+        "top_csv_file": save_single_file(
+            form.top_csv_file.data, sub_directory="needle_metrology_resources"
+        ),
+        "bottom_csv_file": save_single_file(
+            form.bottom_csv_file.data, sub_directory="needle_metrology_resources"
+        ),
+        "files": save_multi_files(
+            form.files.data, sub_directory="needle_metrology_resources"
+        ),
+        "comment": form.comment.data,
+    }
+    return data_dict
+
+def get_module_id(module_id):
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+
+    try:
+        cursor.execute(
+            """
+            SELECT id
+            FROM SensorGLuingTable
+            WHERE module_id = ?
+            and valid= True;
+            """,
+            (module_id,)
+        )
+        module = cursor.fetchall()
+        module_db_id = module[0][0] if module else None
+
+
+        if len(module) == 0:
+            print(f"No module found for {module_id}")
+            raise ValueError(f"No module found for {module_id}")
+
+        elif len(module) > 1:
+            print(f"Multiple modules found for {module_id}")
+            raise ValueError(f"Multiple modules found for {module_id}")
+
+
+    finally:
+        cursor.close()
+        conn.close()
+
+    return module_db_id
+
+def get_jig_id(jig_id):
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+
+    try:
+        cursor.execute(
+            """
+            SELECT id
+            FROM JigTable
+            WHERE name = ?
+            and valid= True;
+            """,
+            (jig_id,)
+        )
+        jig = cursor.fetchall()
+        jig_db_id = jig[0][0] if jig else None
+
+
+        if len(jig) == 0:
+            print(f"No jig found for {jig_id}")
+            raise ValueError(f"No jig found for {jig_id}")
+
+        elif len(jig) > 1:
+            print(f"Multiple jigs found for {jig_id}")
+            raise ValueError(f"Multiple jigs found for {jig_id}")
+
+
+    finally:
+        cursor.close()
+        conn.close()
+
+    return jig_db_id
+
+def get_dict_needle_metrology_cli(form):
+
+    top_csv_file = save_single_file(form.top_csv_file.data, sub_directory="needle_metrology_resources"),
+    bottom_csv_file =save_single_file(form.bottom_csv_file.data, sub_directory="needle_metrology_resources"),
+    files=  save_multi_files(form.files.data, sub_directory="needle_metrology_resources")
+    try:
+        module_db_id = get_module_id(form.module_id.data)
+        station_db_id= get_station_id(form.station_id.data)
+        jig_db_id= get_jig_id(form.jig_id.data)
+    except ValueError as e:
+        print(e)
+        raise
+    data_dict = {
+        "temp": form.temp.data,
+        "humidity": form.humidity.data,
+        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
+        "working_datetime": (
+            form.working_datetime.data.strftime("%Y-%m-%dT%H:%M")
+            if form.working_datetime.data
+            else None
+        ),
+        "module_id": module_db_id,
+        "station_id": station_db_id,
+        "jig_id": jig_db_id,
         "delta_x": form.delta_x.data,
         "delta_y": form.delta_y.data,
         "rotation": form.rotation.data,

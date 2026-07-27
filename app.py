@@ -66,7 +66,8 @@ from forms import (
     BurninTestStartForm,
     BurninTestStopForm,
     SkeletonTestFormCLI,
-    NoiseTestGiphtFormCLI
+    NoiseTestGiphtFormCLI,
+    NeedleMetrologyFormCLI
 )
 from database_tables import (
     db,
@@ -153,7 +154,8 @@ from utilities.create_dict_using_forms import (
     get_dict_hv_form_cli,
     get_dict_iv_form_cli,
     get_skeleton_test_form_data_cli,
-    get_noise_test_Gipht_form_data_cli
+    get_noise_test_Gipht_form_data_cli,
+    get_dict_needle_metrology_cli
 )
 from utilities.save_dict_to_db import (
     update_record,
@@ -1100,6 +1102,7 @@ This show_form functions adds the new station to the database and redirect to th
 
 """
 
+## CLI forms....(hidden from GUI)
 
 @app.route("/station_form", methods=["GET", "POST"])
 @login_required
@@ -1198,6 +1201,28 @@ def CLI_Noise_test_form():
         "visual_inspection.html",
         form=form,
         process_name="CLI_Noise_test_Gipht_form",
+        breadcrumbs=breadcrumbs,
+        select2_fields=[],
+        getattr=getattr,
+    )
+@app.route("/CLI_Needle_Metrology", methods=["GET", "POST"])
+@login_required
+def CLI_needle_metrology_form():
+    form = NeedleMetrologyFormCLI()
+    breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
+    if form.validate_on_submit():
+        try:
+            print("before making data dict ")
+            form_data_dict = get_dict_needle_metrology_cli(form)
+            print("after making data dict ")
+            save_needle_data(form_data_dict)
+            return redirect(url_for("workflow_viewer_route", workflow_name="Needle Metrology"))
+        except Exception as e:
+            flash(f"{type(e).__name__}: {e}", "danger")
+    return render_template(
+        "visual_inspection.html",
+        form=form,
+        process_name="CLI_Needle_Metrology",
         breadcrumbs=breadcrumbs,
         select2_fields=[],
         getattr=getattr,
