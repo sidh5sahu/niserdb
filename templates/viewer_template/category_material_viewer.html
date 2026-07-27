@@ -23,6 +23,18 @@
   <div class="tile-section">
     <h2 class="custom-heading text-center">{{ category_selected }} </h2>
 
+    {% if category_selected.lower() in [
+        'feh', 'vtrx', 'module carrier', 'ground balancer', 'seh', 'sensor'] %}
+    <div class="text-center mb-3">
+      <a href="{{ url_for(
+              'part_history',
+              category=category_selected
+          ) }}"
+         class="btn btn-outline-primary btn-sm parent-history-btn">
+          Parent History
+      </a>
+    </div>
+    {% endif %}
     {% if material_data %}
   <div class="tile-container">
     {% for row in material_data %}
@@ -91,16 +103,7 @@
                 Status <i class="bi bi-cloud-upload"></i> DCA
             </a>
           {% endif %}
-          {% if row.parent_history and (row.detach_dca_upload_flag == 0 or row.detach_dca_upload_flag == 1) %}
-          <a href="{{ url_for(
-                  'part_history',
-                  category=category_selected
-              ) }}"
-             class="btn btn-danger w-100"
-             style="font-size: 0.75rem">
-              Parent History
-          </a>
-          {% endif %}
+
 
           {% if row.detach_dca_upload_flag == 0 or row.detach_dca_upload_flag == 1 %}
             {% if row.detach_dca_upload_flag == 0 and row.used == 1 %}
@@ -217,6 +220,13 @@
     width: 100%;
     clear: both;
  }
+
+  .parent-history-btn {
+    font-size: 0.75rem;
+    padding: 4px 16px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
 
 </style>
 </body>

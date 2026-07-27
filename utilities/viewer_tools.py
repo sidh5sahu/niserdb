@@ -244,32 +244,74 @@ def compress_consecutive(lst):
 
     return result
 
+TABLE_ID_COLUMNS = {
+    "FEHTable": "feh_id",
+    "SEHTable": "seh_id",
+    "SensorTable": "sensor_id",
+    "VTRxTable": "vtrx_id",
+    "ModuleCarrierTable": "module_carrier_id",
+    "GroundBalancerTable": "ground_balancer_id",
+    "GlueTable": "glue_batch_id",
+    "KaptonStripsTable": "kapton_id",
+    "BondWireTable": "spool_id",
+    "WireBonderWedgeToolTable": "wedge_tool_id",
+    "MainBridgeTable": "main_bridge_id",
+    "StumpBridgeTable": "stump_bridge_id",
+    "JigTable": "name",
+}
 
 def get_part_history_table(table):    #table is just a string, specifically "«name of the table»"
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     final_list = []
-    print(table)
-    x= "id" 
-    breadcrumbs = [("Home", url_for("home")),("Workflow Viewer", url_for("workflow_viewer_route"))]
+    id_column = TABLE_ID_COLUMNS.get(table, "id")
     try:
-        cursor.execute(f"""
-            SELECT parent_history, {x}
-            FROM {table}
-            WHERE parent_history IS NOT NULL
-        """)
+        if table== "ModuleCarrierTable":
+            cursor.execute(f"""
+                SELECT parent_history, id, {id_column}
+                FROM {table}
+                WHERE parent_history IS NOT NULL
+            """)
+            results = cursor.fetchall()
+            trial_list = [
+                (row_id, [f.strip() for f in re.findall(r'>\s*(.*?)\s+at', parent_history)], name_val)
+                for parent_history, row_id, name_val in results
+            ]
+            final_list = [(row_id, compress_consecutive(final), name_val) for (row_id, final, name_val) in trial_list]
+        else:
+            cursor.execute(f"""
+                SELECT parent_history, id, {id_column}
+                FROM {table}
+                WHERE parent_history IS NOT NULL
+            """)
+            results = cursor.fetchall()
+            trial_list = [(id, [(row_id, part_name.strip())
+                        for row_id, part_name in re.findall(
+                            r'<[^|>]+\|(\d+)>\s+(.*?)\s+at', parent_history)], name,) for parent_history, id, name in results]
+            final_list1 = [
+                (id, compress_consecutive(final), name)
+                for (id, final, name) in trial_list
+            ]
+            final_list = []
 
-        results = cursor.fetchall()
-        #print(results)
-        trial_list = [(x, [found_x.strip() for found_x in re.findall(r'>\s*(.*?)\s+at', parent_history)]) for parent_history, x in results]
-        final_list= [(x, compress_consecutive(final)) for (x, final) in trial_list]
+            for x, history, a in final_list1:
+                extra = []
+
+                for skeleton_id, part_name in history:
+                    cursor.execute("""
+                        SELECT module_id
+                        FROM HybridGluingTable
+                        WHERE skeleton_id = ?
+                    """, (skeleton_id,))
+
+                    result = cursor.fetchone()
+                    extra.append(result[0] if result else None)
+                final_list.append((x, history, a, extra))
     except sqlite3.Error as e:
         print(f"Database Error: {e}")
-
     finally:
         cursor.close()
         conn.close()
-
     return final_list
 
 def download_material_receiver_file(filename):
