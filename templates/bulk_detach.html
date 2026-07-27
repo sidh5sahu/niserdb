@@ -1,0 +1,212 @@
+{% extends "postlogin_base.html" %}
+
+{% block title %}Bulk Detach{% endblock %}
+
+{% block content %}
+
+<div class="container py-4" style="max-width: 850px;">
+
+    <div class="card shadow-sm border-0">
+
+        <div class="card-header bg-danger text-white">
+            <h3 class="mb-0">
+                <i class="bi bi-unlink"></i>
+                Bulk Detach - {{ category }}
+            </h3>
+        </div>
+
+        <div class="card-body">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show mb-3" role="alert">
+                            {{ message }}
+                            <button type="button"
+                                    class="btn-close"
+                                    data-bs-dismiss="alert"
+                                    aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+            <div class="alert alert-warning">
+                <strong>Warning!</strong><br>
+                This operation will detach multiple parts at once.
+                Please review the list carefully before confirming.
+            </div>
+
+            <!-- ========================= -->
+            <!-- INPUT -->
+            <!-- ========================= -->
+
+            <form method="POST"
+                  id="inputForm"
+                  style="{% if preview %}display:none;{% endif %}">
+
+                {{ form.hidden_tag() }}
+
+                <div class="mb-4">
+
+                    {{ form.ids.label(class="form-label fw-bold") }}
+
+                    {{ form.ids(
+                        class="form-control",
+                        rows="5",
+                        placeholder="Enter database IDs separated by commas&#10;&#10;Example:&#10;245,260,275"
+                    ) }}
+
+                    <div class="form-text">
+                        Only existing IDs will be shown in the preview.
+                    </div>
+
+                    {% for error in form.ids.errors %}
+                        <div class="text-danger mt-2">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+                <div class="d-flex justify-content-end">
+
+                    <button
+                        type="submit"
+                        name="preview"
+                        value="true"
+                        class="btn btn-primary">
+
+                        <i class="bi bi-search"></i>
+                        Preview
+
+                    </button>
+
+                </div>
+
+            </form>
+
+            <!-- ========================= -->
+            <!-- PREVIEW -->
+            <!-- ========================= -->
+
+            <div id="previewSection"
+                 style="{% if not preview %}display:none;{% endif %}">
+
+                <div class="alert alert-info">
+
+                    <strong>Confirmation Required</strong><br>
+
+                    The following
+                    <strong>{{ parts|length }}</strong>
+                    part(s) will be detached.
+
+                </div>
+
+                <div class="table-responsive mb-4">
+
+                    <table class="table table-hover table-bordered align-middle">
+
+                        <thead class="table-light">
+
+                            <tr>
+                                <th width="20%">Database ID</th>
+                                <th>Part ID</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                        {% if parts %}
+
+                            {% for db_id, part_id in parts %}
+
+                            <tr>
+
+                                <td>{{ db_id }}</td>
+
+                                <td>
+                                    <strong>{{ part_id }}</strong>
+                                </td>
+
+                            </tr>
+
+                            {% endfor %}
+
+                        {% else %}
+
+                            <tr>
+
+                                <td colspan="2"
+                                    class="text-center text-muted py-4">
+
+                                    No matching entries found.
+
+                                </td>
+
+                            </tr>
+
+                        {% endif %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <form method="POST" id="confirmForm">
+
+                    {{ form.hidden_tag() }}
+
+                    <input type="hidden"
+                           name="ids"
+                           value="{{ form.ids.data }}">
+
+                    <input type="hidden"
+                           name="confirm"
+                           value="true">
+
+                    <div class="d-flex justify-content-between">
+
+                        <button
+                            type="button"
+                            class="btn btn-outline-secondary"
+                            onclick="showInputSection()">
+
+                            <i class="bi bi-arrow-left"></i>
+                            Back
+
+                        </button>
+
+                        <button
+                            type="submit"
+                            class="btn btn-danger">
+
+                            <i class="bi bi-unlink"></i>
+                            Confirm Bulk Detach
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+function showInputSection() {
+
+    document.getElementById("previewSection").style.display = "none";
+    document.getElementById("inputForm").style.display = "block";
+
+}
+
+</script>
+
+{% endblock %}
