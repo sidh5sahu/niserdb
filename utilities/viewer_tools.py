@@ -331,7 +331,7 @@ def get_part_history_table(table):    #table is just a string, specifically "«n
     final_list = []
     id_column = TABLE_ID_COLUMNS.get(table, "id")
     try:
-        if table== "ModuleCarrierTable":
+        if table in ("ModuleCarrierTable", "SensorTable", "MainBridgeTable", "StumpBridgeTable"):
             cursor.execute(f"""
                 SELECT parent_history, id, {id_column}
                 FROM {table}
