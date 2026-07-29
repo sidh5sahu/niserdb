@@ -197,7 +197,8 @@
                         <button
                             type="submit"
                             class="btn btn-danger"
-                            id="confirmBtn">
+                            id="confirmBtn"
+                            {% if not parts or (error_ids is defined and error_ids) %}disabled{% endif %}>
 
                             <i class="bi bi-unlink"></i>
                             Confirm Bulk Detach
@@ -262,6 +263,14 @@ document.querySelectorAll(".remove-row-btn").forEach(btn => {
 
         const countEl = document.getElementById("partCount");
         if (countEl) countEl.textContent = remainingIds.length;
+
+        // Re-enable confirm once no flagged (already-detached) rows remain
+        // and the list isn't completely empty.
+        const errorRowsLeft = document.querySelectorAll(".remove-row-btn").length;
+        const confirmBtn = document.getElementById("confirmBtn");
+        if (confirmBtn) {
+            confirmBtn.disabled = (remainingIds.length === 0) || (errorRowsLeft > 0);
+        }
     });
 });
 
