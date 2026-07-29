@@ -260,13 +260,13 @@ TABLE_ID_COLUMNS = {
     "JigTable": "name",
 }
 
-def get_id_and_name(table, ids):
+
+def get_id_and_name_and_parent_history(table, ids):
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
 
     id_column = TABLE_ID_COLUMNS.get(table, "id")
 
-    ids = [x.strip() for x in ids if x and x.strip()]
     if not ids:
         return []
 
@@ -275,7 +275,7 @@ def get_id_and_name(table, ids):
     try:
         cursor.execute(
             f"""
-            SELECT id, {id_column}
+            SELECT id, {id_column}, parent_history
             FROM {table}
             WHERE id IN ({placeholders})
             """,
@@ -287,6 +287,43 @@ def get_id_and_name(table, ids):
         conn.close()
 
     return final_list
+
+def get_undetached_ids(table):
+    conn= sqlite3.connect(DB_PATH)
+    cursor= conn.cursor()
+    try:
+        cursor.execute(f"""
+        SELECT id from {table}
+        WHERE used= True;
+        """)
+        result= cursor.fetchall()
+        results= [r[0] for r in result]
+    except sqlite3.Error as e:
+        print(f"Database Error: {e}")
+    finally:
+        cursor.close()
+        conn.close()
+    return results
+
+def get_id_from_name(name, table):
+    conn= sqlite3.connect(DB_PATH)
+    cursor= conn.cursor()
+    table_id = TABLE_ID_COLUMNS.get(table, "name")
+    result = None
+    try:
+        cursor.execute(f"""
+        SELECT id from {table}
+        where {table_id}= ?;
+        """, (name,))
+        results= cursor.fetchall()
+        if results:
+            result = results[0][0]
+    except sqlite3.Error as e:
+        print(f"Database Error: {e}")
+    finally:
+        cursor.close()
+        conn.close()
+    return result
 
 def get_part_history_table(table):    #table is just a string, specifically "«name of the table»"
     conn = sqlite3.connect(DB_PATH)
@@ -306,7 +343,7 @@ def get_part_history_table(table):    #table is just a string, specifically "«n
                 for parent_history, row_id, name_val in results
             ]
             final_list = [(row_id, compress_consecutive(final), name_val) for (row_id, final, name_val) in trial_list]
-        elif table in ("FEHTable", "SEHtable", "GroundBalancerTable", "VTRxTable"):
+        elif table in ("FEHTable", "SEHTable", "GroundBalancerTable", "VTRxTable"):
             cursor.execute(f"""
                 SELECT parent_history, id, {id_column}
                 FROM {table}
