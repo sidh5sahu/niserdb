@@ -2573,8 +2573,8 @@ def preview_sensor_iv(entry_id, date_time, sensor_name, temp, rh):
         csv_data=csv_data,
         confirm_endpoint="confirm_sensor_iv_upload",
     )
-@app.route("/part-history/<category>")
-def part_history(category):
+@app.route("/parent-history/<category>")
+def parent_history(category):
     breadcrumbs = [
         ("Home", url_for("home")),
         ("Workflow Viewer", url_for("workflow_viewer_route")),
@@ -2584,7 +2584,7 @@ def part_history(category):
     final_list = get_part_history_table(table_name)
 
     return render_template(
-        "part-history.html",
+        "./viewer_template/parent-history.html",
         final_list=final_list,
         breadcrumbs=breadcrumbs,
         getattr=getattr,
