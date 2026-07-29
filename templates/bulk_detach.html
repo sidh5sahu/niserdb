@@ -16,19 +16,19 @@
         </div>
 
         <div class="card-body">
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% if messages %}
-                    {% for category, message in messages %}
-                        <div class="alert alert-{{ category }} alert-dismissible fade show mb-3" role="alert">
-                            {{ message }}
-                            <button type="button"
-                                    class="btn-close"
-                                    data-bs-dismiss="alert"
-                                    aria-label="Close"></button>
-                        </div>
-                    {% endfor %}
-                {% endif %}
-            {% endwith %}
+
+            <div id="flashContainer">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} mb-3 flash-persist" role="alert">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+            </div>
+
             <div class="alert alert-warning">
                 <strong>Warning!</strong><br>
                 This operation will detach multiple parts at once.
@@ -47,19 +47,19 @@
 
                 <div class="mb-4">
 
-                    {{ form.ids.label(class="form-label fw-bold") }}
+                    {{ form.names.label(class="form-label fw-bold") }}
 
-                    {{ form.ids(
+                    {{ form.names(
                         class="form-control",
                         rows="5",
-                        placeholder="Enter database IDs separated by commas&#10;&#10;Example:&#10;245,260,275"
+                        placeholder="Enter the names separated by commas, spaces, or new lines."
                     ) }}
 
                     <div class="form-text">
-                        Only existing IDs will be shown in the preview.
+                        Separate IDs with commas, spaces, or new lines. Only existing IDs will be shown in the preview.
                     </div>
 
-                    {% for error in form.ids.errors %}
+                    {% for error in form.names.errors %}
                         <div class="text-danger mt-2">
                             {{ error }}
                         </div>
@@ -96,20 +96,22 @@
                     <strong>Confirmation Required</strong><br>
 
                     The following
-                    <strong>{{ parts|length }}</strong>
+                    <strong id="partCount">{{ parts|length }}</strong>
                     part(s) will be detached.
 
                 </div>
 
                 <div class="table-responsive mb-4">
 
-                    <table class="table table-hover table-bordered align-middle">
+                    <table class="table table-hover table-bordered align-middle" id="previewTable">
 
                         <thead class="table-light">
 
                             <tr>
-                                <th width="20%">Database ID</th>
+                                <th width="18%">Database ID</th>
                                 <th>Part ID</th>
+                                <th>Parent History</th>
+                                <th width="12%">Action</th>
                             </tr>
 
                         </thead>
@@ -118,14 +120,27 @@
 
                         {% if parts %}
 
-                            {% for db_id, part_id in parts %}
+                            {% for db_id, part_id, parent_history in parts %}
 
-                            <tr>
+                            <tr class="{{ 'table-danger' if error_ids is defined and db_id in error_ids else '' }}"
+                                data-db-id="{{ db_id }}">
 
                                 <td>{{ db_id }}</td>
 
                                 <td>
                                     <strong>{{ part_id }}</strong>
+                                </td>
+
+                                <td>{{ parent_history }}</td>
+
+                                <td>
+                                    {% if error_ids is defined and db_id in error_ids %}
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-danger remove-row-btn"
+                                                data-db-id="{{ db_id }}">
+                                            <i class="bi bi-x-lg"></i> Remove
+                                        </button>
+                                    {% endif %}
                                 </td>
 
                             </tr>
@@ -136,7 +151,7 @@
 
                             <tr>
 
-                                <td colspan="2"
+                                <td colspan="4"
                                     class="text-center text-muted py-4">
 
                                     No matching entries found.
@@ -157,9 +172,11 @@
 
                     {{ form.hidden_tag() }}
 
+                    <input type="hidden" name="names" value="{{ form.names.data }}">
                     <input type="hidden"
                            name="ids"
-                           value="{{ form.ids.data }}">
+                           id="idsInput"
+                           value="{{ form.names.data }}">
 
                     <input type="hidden"
                            name="confirm"
@@ -179,7 +196,8 @@
 
                         <button
                             type="submit"
-                            class="btn btn-danger">
+                            class="btn btn-danger"
+                            id="confirmBtn">
 
                             <i class="bi bi-unlink"></i>
                             Confirm Bulk Detach
@@ -206,6 +224,46 @@ function showInputSection() {
     document.getElementById("inputForm").style.display = "block";
 
 }
+
+// ---------------------------------------------------------
+// Persistent flash defense: if any global/base-template script
+// tries to auto-hide .flash-persist alerts, undo it immediately.
+// ---------------------------------------------------------
+(function () {
+    const container = document.getElementById("flashContainer");
+    if (!container) return;
+    const observer = new MutationObserver(() => {
+        container.querySelectorAll(".flash-persist").forEach(el => {
+            el.style.display = "";
+            el.style.opacity = "1";
+        });
+    });
+    observer.observe(container, { attributes: true, subtree: true, attributeFilter: ["style", "class"] });
+})();
+
+// ---------------------------------------------------------
+// Remove-row handling for already-detached (error) parts.
+// Keeps the hidden #idsInput field in sync so the resubmitted
+// list excludes anything the user removes from the preview.
+// ---------------------------------------------------------
+let remainingIds = [
+    {% for db_id, part_id, parent_history in parts %}"{{ db_id }}",{% endfor %}
+];
+
+document.querySelectorAll(".remove-row-btn").forEach(btn => {
+    btn.addEventListener("click", function () {
+        const dbId = this.getAttribute("data-db-id");
+
+        remainingIds = remainingIds.filter(id => id !== dbId);
+        document.getElementById("idsInput").value = remainingIds.join(",");
+
+        const row = document.querySelector(`tr[data-db-id="${dbId}"]`);
+        if (row) row.remove();
+
+        const countEl = document.getElementById("partCount");
+        if (countEl) countEl.textContent = remainingIds.length;
+    });
+});
 
 </script>
 

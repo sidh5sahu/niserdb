@@ -128,7 +128,9 @@ from utilities.viewer_tools import (
     split_module_name,
     title_case_to_snake_case,
     get_part_history_table,
-    get_id_and_name
+    get_id_and_name_and_parent_history,
+    get_undetached_ids,
+    get_id_from_name
 )
 from utilities.create_dict_using_forms import (
     get_add_station_form_data,
@@ -3371,6 +3373,8 @@ def mark_uploaded_burnin_all_modules(entry_id):
     return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
 
 
+from flask import current_app 
+
 @app.route("/bulk_detach/<category>", methods=["GET", "POST"])
 @login_required
 def Bulk_Detach(category):
@@ -3384,48 +3388,83 @@ def Bulk_Detach(category):
     }
 
     category_name = TABLE_TO_CATEGORY.get(category)
+    if category_name is None:
+        flash(f"Unknown category/table: {category}", "danger")
+        return render_template(
+            "bulk_detach.html", form=form, category=category, preview=False, parts=[]
+        )
 
-    if request.method == "POST" and form.validate_on_submit():
-        ids = [x.strip() for x in form.ids.data.split(",") if x.strip()]
-        LIST = get_id_and_name(category, ids)
+    undetached_list = get_undetached_ids(category)
 
-        # Second step: confirm and detach
-        if request.form.get("confirm") == "true":
-            if category_name is None:
-                flash(f"Unknown category/table: {category}", "danger")
-                return render_template(
-                    "bulk_detach.html",
-                    form=form,
-                    category=category,
-                    preview=False,
+    if request.method == "POST":
+        is_confirm = request.form.get("confirm") == "true"
+
+        if is_confirm:
+            # Confirm step: use the ids the user actually reviewed/edited in the
+            # preview table (after any "Remove" clicks), not a re-parse of names.
+            raw_ids_str = request.form.get("ids", "")
+            ids = [x for x in raw_ids_str.split(",") if x]
+            LIST = get_id_and_name_and_parent_history(category, ids)
+
+        elif form.validate_on_submit():
+            # Preview step: parse names from the textarea.
+            names_list = [x.strip() for x in re.split(r"[,\s]+", form.names.data.strip()) if x.strip()]
+            raw_ids = [get_id_from_name(x, category) for x in names_list]
+            resolved = list(zip(names_list, raw_ids))
+            ids = [i for name, i in resolved if i is not None]
+            missing_names = [name for name, i in resolved if i is None]
+            if missing_names:
+                flash(
+                    f"These name(s) could not be matched and were skipped: {', '.join(missing_names)}",
+                    "warning",
                 )
 
-            for db_id, part_id in LIST:
-                print(f"Detaching row {db_id}, part {part_id}")
+            LIST = get_id_and_name_and_parent_history(category, ids)
+
+        else:
+            return render_template(
+                "bulk_detach.html", form=form, category=category, preview=False, parts=[], error_ids=set()
+            )
+
+        # This runs for BOTH preview and confirm now, so already-detached
+        # rows are flagged (and removable) as soon as the user sees the preview.
+        already_detached = [
+            (db_id, part_id, parent_history)
+            for db_id, part_id, parent_history in LIST
+            if db_id not in undetached_list
+        ]
+        bad_ids = {db_id for db_id, _, _ in already_detached}
+
+        if is_confirm and not already_detached:
+            for db_id, part_id, parent_history in LIST:
+                current_app.logger.info(f"Detaching row {db_id}, part {part_id}")
                 detach_part(category_name, db_id, part_id)
 
             flash("Bulk detach complete.", "success")
             return redirect(
-                url_for("workflow_viewer_route", workflow_name="Material Receiver")
+                url_for("material_receiver_category_route", category=category_name)
             )
 
-        # First step: preview only
+        if already_detached:
+            bad_part_ids = ", ".join(str(part_id) for _, part_id, _ in already_detached)
+            flash(
+                f"These parts are already detached and must be removed before "
+                f"you can continue: {bad_part_ids}",
+                "danger",
+            )
+
         return render_template(
             "bulk_detach.html",
             form=form,
             category=category,
             preview=True,
             parts=LIST,
+            error_ids=bad_ids,
         )
 
     return render_template(
-        "bulk_detach.html",
-        form=form,
-        category=category,
-        preview=False,
-        parts=[],
+        "bulk_detach.html", form=form, category=category, preview=False, parts=[], error_ids=set()
     )
-
 @app.route("/detach_part_dca_upload/<category>/<int:entry_id>/<part_id>")
 @login_required
 def detach_part_dca_upload(category, entry_id, part_id):
