@@ -3448,7 +3448,7 @@ def Bulk_Detach(category):
         if already_detached:
             bad_part_ids = ", ".join(str(part_id) for _, part_id, _ in already_detached)
             flash(
-                f"These parts are already detached and must be removed before "
+                f"These parts are already detached or parent history is missing and must be removed before "
                 f"you can continue: {bad_part_ids}",
                 "danger",
             )

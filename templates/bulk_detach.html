@@ -131,7 +131,7 @@
                                     <strong>{{ part_id }}</strong>
                                 </td>
 
-                                <td>{{ parent_history.strip().split('\n')[-1] }}</td>
+                                <td>{{ parent_history.splitlines()[-1] if parent_history else 'Not found' }}</td>
 
                                 <td>
                                     {% if error_ids is defined and db_id in error_ids %}
