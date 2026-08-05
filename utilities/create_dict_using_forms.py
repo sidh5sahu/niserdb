@@ -8,7 +8,20 @@ from utilities.save_files import (
     save_multi_request_files,
     SAVE_DIR,
 )
+from database_tables import (
+    StationTable,
+    JigTable,
+    SensorTable,
+    SkeletonTable,
+    SensorGluingTable,
+    SensorHVTailEncapsulationTable,
+    HybridGluingTable,
+    ModuleFinalTable,
+)
 from utilities.calculate_dew_point import calculate_dew_point
+
+from flask import flash
+from utilities.list_service import fetch_array, fetch_tuples, filter_tuple_list, fetch_available_ids
 
 DB_PATH= "DATABASE/DB/nisers.db"
 
@@ -238,70 +251,89 @@ def get_dict_hv_form(form):
     }
     return data_dict
 
-def get_sensor_id(sensor_id):
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
+def _get_available_sensor_choices():
+    tail_encapsulated_sensor_pks = fetch_array(
+        SensorHVTailEncapsulationTable, "sensor_id", filters={"valid": True}
+    )
+    module_final_pks = fetch_array(
+        ModuleFinalTable, "module_name", filters={"valid": True}
+    )
+    top_sensor_id = fetch_array(
+        SensorGluingTable,
+        "top_sensor_id",
+        filters={"valid": True, "module_id__in": module_final_pks},
+    )
+    bottom_sensor_id = fetch_array(
+        SensorGluingTable,
+        "bottom_sensor_id",
+        filters={"valid": True, "module_id__in": module_final_pks},
+    )
 
-    try:
-        cursor.execute(
-            """
-            SELECT id
-            FROM SensorTable
-            WHERE sensor_id = ?
-            and valid= True;
-            """,
-            (sensor_id,)
-        )
-        
-        sensor = cursor.fetchall()
-        sensor_db_id = sensor[0][0] if sensor else None
+    sensor_pks_selected = list(
+        set(tail_encapsulated_sensor_pks)
+        - set(top_sensor_id)
+        - set(bottom_sensor_id)
+    )
 
-        if len(sensor) == 0:
-            print(f"No sensor found for {sensor_id}")
-            raise ValueError(f"No sensor found for {sensor_id}")
+    choices = fetch_tuples(
+        SensorTable,
+        "sensor_id",
+        filters={"id__in": sensor_pks_selected, "valid": True},
+    )
 
-        elif len(sensor) > 1:
-            print(f"Multiple sensors found for {sensor_id}")
-            raise ValueError(f"Multiple sensors found for {sensor_id}")
-
-    finally:
-        cursor.close()
-        conn.close()
-
-    return sensor_db_id
-
-def get_station_id(station_id):
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-
-    try:
-        cursor.execute(
-            """
-            SELECT id
-            FROM StationTable
-            WHERE station_name = ?
-            and valid= True;
-            """,
-            (station_id,)
-        )
-        station = cursor.fetchall()
-        station_db_id = station[0][0] if station else None
+    # pk, label = each tuple; skip the ("", "---") placeholder entry
+    return {label: pk for pk, label in choices if pk != ""}
 
 
-        if len(station) == 0:
-            print(f"No station found for {station_id}")
-            raise ValueError(f"No station found for {station_id}")
+def get_sensor_id(sensor_id, editor):
+    editor = editor.lower()
 
-        elif len(station) > 1:
-            print(f"Multiple stations found for {station_id}")
-            raise ValueError(f"Multiple stations found for {station_id}")
+    if editor not in ("sensor-kapton hv isolation test", "sensor iv test"):
+        print("Something went wrong. Not the correct editor for this type of data, ig.")
+        return None
 
+    choice_lookup = _get_available_sensor_choices()
 
-    finally:
-        cursor.close()
-        conn.close()
+    if sensor_id in choice_lookup:
+        return choice_lookup[sensor_id]
+    return None
 
-    return station_db_id
+STATION_KEYWORD_BY_EDITOR = {
+    "sensor-kapton hv isolation test": "probe_station",
+    "sensor iv test": "probe_station",
+    "skeleton test": "system_test",
+    "noise test gipht": "system_test",
+    "needle metrology": "mitutoyo",
+}
+ 
+ 
+def _get_available_station_choices(keyword):
+    station_tuples = fetch_tuples(
+        StationTable,
+        "station_name",
+        filters={"valid": True, "is_active": True},
+    )
+ 
+    filtered = filter_tuple_list(station_tuples, keyword)
+ 
+    # pk, label = each tuple; skip the ("", "---") placeholder entry
+    return {label: pk for pk, label in filtered if pk != ""}
+ 
+ 
+def get_station_id(station_name, editor):
+    editor = editor.lower()
+ 
+    keyword = STATION_KEYWORD_BY_EDITOR.get(editor)
+    if keyword is None:
+        print("Something went wrong. Not the correct editor for this type of data, ig.")
+        return None
+ 
+    choice_lookup = _get_available_station_choices(keyword)
+ 
+    if station_name in choice_lookup:
+        return choice_lookup[station_name]
+    return None
+ 
 
 def get_dict_hv_form_cli(form):
     hv_csv_filename = save_single_file(
@@ -309,24 +341,31 @@ def get_dict_hv_form_cli(form):
     )
     filenames_cs = save_multi_files(form.files.data, sub_directory="hv_form_resources")
     try:
-        module_db_id = get_sensor_id(form.sensor_id.data)
-        station_db_id= get_station_id(form.station_id.data)
+        sensor_db_id = get_sensor_id(form.sensor_id.data, "sensor-kapton hv isolation test")
+        station_db_id = get_station_id(form.station_id.data, "sensor-kapton hv isolation test")
+
+        errors = [name for name, val in (
+            ("sensor_id", sensor_db_id),
+            ("station_id", station_db_id),
+        ) if val is None]
+        if errors:
+            raise ValueError(f"Invalid {' and '.join(errors)}")
     except ValueError as e:
         print(e)
         raise
+
     data_dict = {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
         "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
         "working_datetime": form.working_datetime.data.strftime("%Y-%m-%dT%H:%M"),
-        "sensor_id": module_db_id,
+        "sensor_id": sensor_db_id,
         "station_id": station_db_id,
-        "hv_csv": hv_csv_filename,  # CSV file upload
-        "files": filenames_cs,  # Optional image upload
+        "hv_csv": hv_csv_filename,
+        "files": filenames_cs,
         "comment": form.comment.data,
     }
     return data_dict
-
 def get_dict_iv_form(form):
     iv_csv_filename = save_single_file(
         form.iv_csv.data, sub_directory="iv_form_resources"
@@ -351,23 +390,27 @@ def get_dict_iv_form_cli(form):
     )
     filenames_cs = save_multi_files(form.files.data, sub_directory="iv_form_resources")
     try:
-        module_db_id = get_sensor_id(form.sensor_id.data)
-        station_db_id= get_station_id(form.station_id.data)
+        sensor_db_id = get_sensor_id(form.sensor_id.data, "sensor iv test")
+        station_db_id = get_station_id(form.station_id.data, "sensor iv test")
+
+        errors = [name for name, val in (("sensor_id", sensor_db_id), ("station_id", station_db_id)) if val is None]
+        if errors:
+            raise ValueError(f"Invalid {' and '.join(errors)}")
+
     except ValueError as e:
         print(e)
         raise
-    data_dict = {
-        "temp": form.temp.data,
-        "humidity": form.humidity.data,
-        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
-        "working_datetime": form.working_datetime.data.strftime("%Y-%m-%dT%H:%M"),
-        "sensor_id": module_db_id,
-        "station_id": station_db_id,
-        "iv_csv": iv_csv_filename,  # CSV file upload
-        "files": filenames_cs,  # Optional image upload
-        "comment": form.comment.data,
-    }
-    return data_dict
+
+    return {
+            "temp": form.temp.data,
+            "humidity": form.humidity.data,
+            "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
+            "working_datetime": form.working_datetime.data.strftime("%Y-%m-%dT%H:%M"),
+            "sensor_id": sensor_db_id,
+            "station_id": station_db_id,
+            "iv_csv": iv_csv_filename,
+            "files": filenames_cs,
+            "comment": form.comment.data,}
 
 
 
@@ -482,71 +525,61 @@ def get_dict_needle_metrology(form):
     }
     return data_dict
 
-def get_module_id(module_id):
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
+MODULE_ID_MODEL_BY_EDITOR = {
+    "noise test gipht": HybridGluingTable,
+    "needle metrology": SensorGluingTable,
+}
+ 
+ 
+def get_module_id(module_id, editor):
+    editor = editor.lower()
+ 
+    model = MODULE_ID_MODEL_BY_EDITOR.get(editor)
+    if model is None:
+        print("Something went wrong. Not the correct editor for this type of data, ig.")
+        return None
+ 
+    choices = fetch_tuples(
+        model,
+        "module_id",
+        filters={"valid": True, "used": False},
+    )
+ 
+    choice_lookup = {label: pk for pk, label in choices if pk != ""}
+ 
+    if module_id in choice_lookup:
+        return choice_lookup[module_id]
+ 
+    print("The module_id is invalid for this table.")
+    flash("The module_id is invalid for this table")
+    return None
 
-    try:
-        cursor.execute(
-            """
-            SELECT id
-            FROM SensorGLuingTable
-            WHERE module_id = ?
-            and valid= True;
-            """,
-            (module_id,)
-        )
-        module = cursor.fetchall()
-        module_db_id = module[0][0] if module else None
+JIG_KEYWORD_BY_EDITOR = {
+    "needle metrology": "nmf",
+}
+def get_jig_id(jig_id, editor):
 
-
-        if len(module) == 0:
-            print(f"No module found for {module_id}")
-            raise ValueError(f"No module found for {module_id}")
-
-        elif len(module) > 1:
-            print(f"Multiple modules found for {module_id}")
-            raise ValueError(f"Multiple modules found for {module_id}")
-
-
-    finally:
-        cursor.close()
-        conn.close()
-
-    return module_db_id
-
-def get_jig_id(jig_id):
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-
-    try:
-        cursor.execute(
-            """
-            SELECT id
-            FROM JigTable
-            WHERE name = ?
-            and valid= True;
-            """,
-            (jig_id,)
-        )
-        jig = cursor.fetchall()
-        jig_db_id = jig[0][0] if jig else None
-
-
-        if len(jig) == 0:
-            print(f"No jig found for {jig_id}")
-            raise ValueError(f"No jig found for {jig_id}")
-
-        elif len(jig) > 1:
-            print(f"Multiple jigs found for {jig_id}")
-            raise ValueError(f"Multiple jigs found for {jig_id}")
-
-
-    finally:
-        cursor.close()
-        conn.close()
-
-    return jig_db_id
+    editor = editor.lower()
+ 
+    keyword = JIG_KEYWORD_BY_EDITOR.get(editor)
+    if keyword is None:
+        print("Something went wrong. Not the correct editor for this type of data, ig.")
+        return None
+ 
+    choices = fetch_tuples(
+        JigTable, "name", filters={"valid": True, "used": False}
+    )
+    filtered = filter_tuple_list(choices, keyword)
+ 
+    choice_lookup = {label: pk for pk, label in filtered if pk != ""}
+ 
+    if jig_id in choice_lookup:
+        return choice_lookup[jig_id]
+ 
+    print("The jig_id is invalid for this table.")
+    flash("The jig_id is invalid for this table")
+    return None
+ 
 
 def get_dict_needle_metrology_cli(form):
 
@@ -554,9 +587,19 @@ def get_dict_needle_metrology_cli(form):
     bottom_csv_file =save_single_file(form.bottom_csv_file.data, sub_directory="needle_metrology_resources"),
     files=  save_multi_files(form.files.data, sub_directory="needle_metrology_resources")
     try:
-        module_db_id = get_module_id(form.module_id.data)
-        station_db_id= get_station_id(form.station_id.data)
-        jig_db_id= get_jig_id(form.jig_id.data)
+            module_db_id = get_module_id(form.module_id.data, "needle metrology")
+            station_db_id = get_station_id(form.station_id.data, "needle metrology")
+            jig_db_id = get_jig_id(form.jig_id.data, "needle metrology")
+
+            errors = [name for name, val in (
+                ("module_id", module_db_id),
+                ("station_id", station_db_id),
+                ("jig_id", jig_db_id),
+            ) if val is None]
+            if errors:
+                raise ValueError(f"Invalid {' and '.join(errors)}")
+
+
     except ValueError as e:
         print(e)
         raise
@@ -623,33 +666,31 @@ def get_skeleton_form_data(form):
 
 
 def get_skeleton_id(skeleton_id):
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
+    skeleton_ids = fetch_available_ids(
+        SkeletonTable,
+        "id",
+        HybridGluingTable,
+        "skeleton_id",
+        source_filters={"valid": True},
+        used_filters={"valid": True},
+    )
+ 
+    choices = fetch_tuples(
+        SkeletonTable,
+        "skeleton_id",
+        filters={
+            "id__in": skeleton_ids,
+            "valid": True,
+            "status__not_in": ["Disassemble"],
+        },
+    )
+ 
+    choice_lookup = {label: pk for pk, label in choices if pk != ""}
+ 
+    if skeleton_id in choice_lookup:
+        return choice_lookup[skeleton_id]
 
-    try:
-        cursor.execute(
-            """
-            SELECT id
-            FROM SkeletonTable
-            WHERE skeleton_id = ?
-              AND valid = True;
-            """,
-            (skeleton_id,),
-        )
-        skeleton = cursor.fetchall()
-
-        if len(skeleton) == 0:
-            print(f"No skeleton found for {skeleton_id}")
-            raise ValueError(f"No skeleton found for {skeleton_id}")
-
-        elif len(skeleton) > 1:
-            print(f"Multiple skeletons found for {skeleton_id}")
-            raise ValueError(f"Multiple skeletons found for {skeleton_id}")
-
-        return skeleton[0][0]
-    finally:
-        cursor.close()
-        conn.close()
+    return None
 
 def get_skeleton_test_form_data_cli(form):
     arduino_yml_file_path = save_single_file(
@@ -658,8 +699,19 @@ def get_skeleton_test_form_data_cli(form):
     working_datetime, temperature, humidity, dew_point = get_env_conditions_arduino_yml(
         f"{SAVE_DIR}/skeleton_test_resources/{arduino_yml_file_path}"
     )
-    skeleton_id = get_skeleton_id(form.skeleton_id.data)
-    station_id= get_station_id(form.station_id.data)
+    try:
+        skeleton_id = get_skeleton_id(form.skeleton_id.data)
+        station_id= get_station_id(form.station_id.data, "skeleton test")
+        errors = [name for name, val in (
+            ("skeleton_id", skeleton_id),
+            ("station_id", station_id),
+        ) if val is None]
+        if errors:
+            raise ValueError(f"Invalid {' and '.join(errors)}")
+    except ValueError as e:
+        print(e)
+        raise
+
 
     return {
         "temp": temperature,
@@ -831,7 +883,6 @@ def get_sensor_hv_tail_pull_test_form_data(form):
         "comment": form.comment.data,
     }
 
-
 def get_noise_test_Gipht_form_data(form):
     arduino_yml_file_path = save_single_file(
         form.arduino_yml_file.data, sub_directory="noise_test_resources"
@@ -900,6 +951,69 @@ def get_hybrid_gluing_module_id(module_id):
         cursor.close()
         conn.close()
 
+
+NOISE_TEST_GIPHT_RUN_TYPES = [
+    "",
+    "inc_mod_bonded",
+    "inc_mod_final",
+    "inc_mod_finalCold",
+    "mod_bonded",
+    "mod_final",
+    "mod_finalCold",
+]
+ 
+NOISE_TEST_GIPHT_TEST_TYPES = [
+    "",
+    "2SquickTest",
+    "2SfullTest",
+    "IVonly",
+    "2SquickTest-noIV",
+    "2SfullTest-noIV",
+    "physics2s",
+    "2Secv",
+    "ChipToCICecv",
+    "commonNoise2S",
+    "cbcpulseshape",
+    "noiseOT",
+    "vtrxoff",
+    "vtrxLightYield",
+    "OTCICtoLpGBTecv",
+    "OTRegisterTester",
+    "OTalignLpGBTinputs",
+    "OTalignBoardDataWord",
+    "OTverifyBoardDataWord",
+    "OTalignStubPackage",
+    "alignment",
+    "patternChecker",
+    "testCICbypass",
+    "injectionDelayOptimization",
+    "measureOccupancy",
+    "injectionOccupancyScan",
+    "calibration",
+    "calibrationandkira",
+    "calibrationandpdenoiseandkira",
+    "pedenoise",
+    "calibrationandpdenoise",
+    "adccalibrationandpdenoise",
+    "calibrationexample",
+    "otlatency",
+    "exttriggerotlatency",
+    "alignLpGBTinputsForBypass",
+    "bert",
+    "eyeOpening",
+]
+ 
+def validate_run_type(run_type):
+    if run_type in NOISE_TEST_GIPHT_RUN_TYPES and run_type != "":
+        return run_type
+    return None
+ 
+ 
+def validate_test_type(test_type):
+    if test_type in NOISE_TEST_GIPHT_TEST_TYPES and test_type != "":
+        return test_type
+    return None
+
 def get_noise_test_Gipht_form_data_cli(form):
     arduino_yml_file_path = save_single_file(
         form.arduino_yml_file.data, sub_directory="noise_test_resources"
@@ -909,7 +1023,17 @@ def get_noise_test_Gipht_form_data_cli(form):
     )
     try:
         hybrid_gluing_db_id = get_hybrid_gluing_module_id(form.hybrid_gluing_id.data)
-        station_db_id= get_station_id(form.station_id.data)
+        station_db_id= get_station_id(form.station_id.data,"noise test gipht")
+        run_type = validate_run_type(form.run_type.data)
+        test_type = validate_test_type(form.test_type.data)
+        errors = [name for name, val in (
+            ("hybrid_gluing_id", hybrid_gluing_db_id),
+            ("station_id", station_db_id),
+            ("run_type", run_type),
+            ("test_type", test_type),
+        ) if val is None]
+        if errors:
+            raise ValueError(f"Invalid {' and '.join(errors)}")
     except ValueError as e:
         print(e)
         raise
@@ -942,6 +1066,7 @@ def get_noise_test_Gipht_form_data_cli(form):
         ),
         "comment": form.comment.data,
     }
+    
 
 def get_module_final_form_data(form):
     module_name = dict(form.sensor_gluing_id.choices)[int(form.sensor_gluing_id.data)]
