@@ -1490,8 +1490,99 @@ def save_burnin_test_stop_data(data_dict):
 
 
 #PotatoTable functions
+# ---- module-level: only static config stays here ----
+DATA_DIRS = ["/potatodata/Grader", "/potatodata/NotUploading/Grader"]
 
-DATA_DIRS  = ["/potatodata/Grader", "/potatodata/NotUploading/Grader"]
+parsed_data = []
+PARSED_LOOKUP = {}
+NOISE_LOOKUP = {}
+BURNIN_LOOKUP = {}
+
+def _parse_ts(s: str) -> Optional[int]:
+    for fmt in ("%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M:%S"):
+        try:
+            return int(datetime.datetime.strptime(s, fmt).timestamp())
+        except (ValueError, TypeError):
+            pass
+    return None
+
+
+def noise_test_diff_array(parsed_data, U):
+    U1 = [int(datetime.datetime.strptime(k.get("working_datetime"), "%Y-%m-%d %H:%M").timestamp()) for k in U]
+    U2 = [k.get("module_id") for k in U]
+    W1 = [int(p.get("working_datetime").timestamp()) for p in parsed_data]
+    W2 = [p.get("module_name") for p in parsed_data]
+
+    return [(i, j) for i, u in enumerate(U1) for j, w in enumerate(W1) if abs(w - u) <= 300 and U2[i] == W2[j]]
+
+
+def burnin_test_diff_array(parsed_data, V):
+    W1 = [int(p.get("working_datetime").timestamp()) for p in parsed_data]
+    W2 = [p.get("module_name") for p in parsed_data]
+    matches = []
+    for i, row in enumerate(V):
+        start = _parse_ts(row.get("run_start_date_time"))
+        stop = _parse_ts(row.get("run_stop_date_time"))
+        if start is None or stop is None:
+            continue
+
+        modules = [
+            row.get("module1L_id"),
+            row.get("module2L_id"),
+            row.get("module3L_id"),
+            row.get("module4L_id"),
+            row.get("module5L_id"),
+            row.get("module1R_id"),
+            row.get("module2R_id"),
+            row.get("module3R_id"),
+            row.get("module4R_id"),
+            row.get("module5R_id"),
+        ]
+        for j, t in enumerate(W1):
+            if start <= t <= stop and W2[j] in modules:
+                matches.append((i, j))
+    return matches
+
+def refresh_lookup_tables():
+    """
+    Rebuild parsed_data / PARSED_LOOKUP / NOISE_LOOKUP / BURNIN_LOOKUP from
+    the current state of the filesystem and DB. Must be called at the start
+    of every import run (and anywhere else that relies on fresh matches)
+    so stale, process-lifetime-scoped snapshots can't cause silently-missed
+    workflow_table/workflow_row matches.
+    """
+    global parsed_data, PARSED_LOOKUP, NOISE_LOOKUP, BURNIN_LOOKUP
+
+    new_parsed_data = []
+    new_parsed_lookup = {}
+    for i in DATA_DIRS:
+        folder = Path(i)
+        for file in folder.glob("*.xml"):
+            p = extract_data_from_file_name(file)
+            new_parsed_data.append(p)
+            new_parsed_lookup[(p["module_name"], p["working_datetime"])] = len(new_parsed_data) - 1
+
+    V = get_burnin_test_data()
+    U = get_noise_test()
+
+    M = noise_test_diff_array(new_parsed_data, U)
+    B = burnin_test_diff_array(new_parsed_data, V)
+
+    new_noise_lookup = {j: U[i].get("test_id") for i, j in M}
+    new_burnin_lookup = {j: V[i].get("primary_id") for i, j in B}
+
+    # atomic-ish swap: readers never see a half-built set of structures
+    parsed_data = new_parsed_data
+    PARSED_LOOKUP = new_parsed_lookup
+    NOISE_LOOKUP = new_noise_lookup
+    BURNIN_LOOKUP = new_burnin_lookup
+
+    return {
+        "no_of_parsed_files": len(parsed_data),
+        "no_of_noise_matches": len(NOISE_LOOKUP),
+        "no_of_burnin_matches": len(BURNIN_LOOKUP),
+    }
+
 def extract_data_from_file_name(filename: str):
     name = Path(filename).stem
     parts = name.split("_")
@@ -1518,74 +1609,7 @@ def extract_data_from_file_name(filename: str):
     }
     return parsed_data
 
-parsed_data=[]
-PARSED_LOOKUP = {}
-for i in DATA_DIRS:
-    folder = Path(i)
-    for file in folder.glob("*.xml"):
-        p = extract_data_from_file_name(file)
-        parsed_data.append(p)
-        PARSED_LOOKUP[(p["module_name"], p["working_datetime"])] = len(parsed_data)-1
-
-V = get_burnin_test_data()
-U = get_noise_test()
-
-def _parse_ts(s: str) -> Optional[int]:
-    for fmt in ("%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M:%S"):
-        try:
-            return int(datetime.datetime.strptime(s, fmt).timestamp())
-        except (ValueError, TypeError):
-            pass
-    return None
-
-def noise_test_diff_array(DATA_DIRS):
-
-    U1 = [int(datetime.datetime.strptime(k.get("working_datetime"), "%Y-%m-%d %H:%M").timestamp()) for k in U]
-    U2 = [k.get("module_id") for k in U]
-    W1 = [int(p.get("working_datetime").timestamp()) for p in parsed_data]
-    W2 = [p.get("module_name") for p in parsed_data]
-
-    return [(i, j) for i, u in enumerate(U1) for j, w in enumerate(W1) if abs(w - u) <= 300 and U2[i] == W2[j]]
-
-def burnin_test_diff_array(DATA_DIRS):
-
-    W1 = [int(p.get("working_datetime").timestamp()) for p in parsed_data]
-    W2 = [p.get("module_name") for p in parsed_data]
-    matches = []
-    for i, row in enumerate(V):
-        start = _parse_ts(row.get("run_start_date_time"))
-        stop  = _parse_ts(row.get("run_stop_date_time"))
-        if start is None or stop is None:
-            continue
-
-        modules = [
-            row.get("module1L_id"),
-            row.get("module2L_id"),
-            row.get("module3L_id"),
-            row.get("module4L_id"),
-            row.get("module5L_id"),
-            row.get("module1R_id"),
-            row.get("module2R_id"),
-            row.get("module3R_id"),
-            row.get("module4R_id"),
-            row.get("module5R_id"),
-        ]
-        for j, t in enumerate(W1):
-            if start <= t <= stop and W2[j] in modules:
-                matches.append((i, j))
-    return matches
-
-M = noise_test_diff_array(DATA_DIRS)
-B = burnin_test_diff_array(DATA_DIRS)
-
-NOISE_LOOKUP = {j: U[i].get("test_id") for i, j in M}
-BURNIN_LOOKUP = {j: V[i].get("primary_id") for i, j in B}
-
-matched_j = set(NOISE_LOOKUP) | set(BURNIN_LOOKUP)
-
-
 def extract_data_from_file(filename):
-
     parsed_data = extract_data_from_file_name(filename)
     grade = parsed_data.get("grade")
     problem_type = None
@@ -1627,7 +1651,6 @@ def extract_data_from_file(filename):
     return parsed_data
 
 def file_from_which_test(filename):
-
     parsed = extract_data_from_file(filename)
     parsed["comment"]= None #str(f"imported at {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')}")
     j = PARSED_LOOKUP.get((parsed["module_name"], parsed["working_datetime"]))
@@ -1673,6 +1696,10 @@ def import_potato_data():
     from app import app
     with app.app_context():
         start_time = time.time()
+
+        refresh_summary = refresh_lookup_tables()
+        print(f"Refreshed lookups: {refresh_summary}")
+
         potato_import_summary = {"existing_files":[], "new_files":[], "failed_files":[], "no_of_existing_files": 0, "no_of_new_files": 0, "no_of_failed_files": 0, "no_of_total_files": 0, "time_taken": 0}
         total_files = 0
         inserted = 0
