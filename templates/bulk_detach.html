@@ -176,7 +176,7 @@
                     <input type="hidden"
                            name="ids"
                            id="idsInput"
-                           value="{{ form.names.data }}">
+                           value="{% for db_id, part_id, parent_history in parts %}{{ db_id }}{% if not loop.last %},{% endif %}{% endfor %}">
 
                     <input type="hidden"
                            name="confirm"
