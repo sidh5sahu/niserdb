@@ -72,3 +72,6 @@ width="50" alt="kpal" title="kpal">](https://gitlab.cern.ch/kpal/)
 [<img src=
 "https://avatars.githubusercontent.com/u/286225897"
 width="50" alt="Ttes3646" title="ttes3646">](https://github.com/tanishqnandurdikar-coder)
+[<img src=
+"https://avatars.githubusercontent.com/u/176689480"
+ width="50" alt="Soumya_Ranjan" title="Soumya_Ranjan">](https://github.com/soumyaranjanmoharana2005)
