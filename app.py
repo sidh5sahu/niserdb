@@ -5149,7 +5149,9 @@ def get_port():
     else:
         return default_port
 
-
+@app.route("/sensor_qc_dashboard")
+def sensor_qc_dashboard():
+    return render_template("sensor_qc_dashboard.html")
 @app.route("/potato_viewer")
 def potato_viewer():
     potatoes = PotatoTable.query.order_by(
@@ -5205,8 +5207,16 @@ def full_reset_potato_table():
 
     return redirect(request.referrer or url_for("potato_viewer"))
 
-
 if __name__ == "__main__":
     port = get_port()
+
+    import socket
+
+    hostname = socket.gethostname()
+    local_ip = socket.gethostbyname(hostname)
+
     print(f"\033[1mRunning the application on port: {port}\033[0m")
+    print(f"Local URL:   http://127.0.0.1:{port}")
+    print(f"Network URL: http://{local_ip}:{port}")
+
     app.run(host="0.0.0.0", port=port, debug=True)
