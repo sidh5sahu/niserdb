@@ -46,6 +46,8 @@ class UserTable(UserMixin, db.Model):
     material_receiver_common = relationship(
         "MaterialReceivingCommonTable", back_populates="user"
     )
+
+    iv_cv_qc = relationship("IVCVQCTable", back_populates="sensor")
     v_sensor = relationship("VSensorTable", back_populates="user")
     v_feh = relationship("VFEHTable", back_populates="user")
     v_seh = relationship("VSEHTable", back_populates="user")
@@ -500,6 +502,7 @@ class SensorTable(db.Model):
     sensor_hv_tail_encapsulation = relationship(
         "SensorHVTailEncapsulationTable", back_populates="sensor"
     )
+    iv_cv_qc = relationship("IVCVQCTable", back_populates="sensor")
     hv = relationship("HVTable", back_populates="sensor")
     iv = relationship("IVTable", back_populates="sensor")
     sensor_gluing_top = relationship(
