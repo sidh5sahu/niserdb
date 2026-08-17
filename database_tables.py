@@ -2296,6 +2296,80 @@ class BurninTestTable(db.Model):
     station = relationship("StationTable", back_populates="burnin_test")
 
 
+class IVCVQCTable(db.Model):
+    __tablename__ = "IVCVQCTable"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # Fields -------------------------------
+    batch_id: Mapped[str] = mapped_column(
+        String(255), nullable=False
+    )  # BATCH_NUMBER this QC run was pulled for
+    sensor_label: Mapped[str] = mapped_column(
+        String(255), nullable=False
+    )  # Raw sensor NAME_LABEL string (e.g. "48252_002_2-S_MAIN0"), as returned
+    # by process_batch()'s "sensor_id" key. Kept separate from the sensor_id FK
+    # below, which points at SensorTable.id (an integer) — this column is the
+    # human-readable label used to look that FK up in the first place.
+    received_time: Mapped[str] = mapped_column(
+        String(255), nullable=True
+    )  # p1120.RECORD_LASTUPDATE_USER for this sensor
+
+    # ---- IV (c1700) ----
+    vqc_csv_path: Mapped[str] = mapped_column(
+        String(2000), nullable=True
+    )  # Path to <sensor>_VQC_IV.csv
+    sqc_csv_path: Mapped[str] = mapped_column(
+        String(2000), nullable=True
+    )  # Path to <sensor>_SQC_IV.csv
+    iv_plot_path: Mapped[str] = mapped_column(
+        String(2000), nullable=True
+    )  # Path to combined VQC+SQC IV plot (<sensor>_IV.png)
+    VQC_MAX_VOL: Mapped[float] = mapped_column(Float, nullable=True)
+    VQC_MAX_CURRENT: Mapped[float] = mapped_column(Float, nullable=True)
+    SQC_MAX_VOL: Mapped[float] = mapped_column(Float, nullable=True)
+    SQC_MAX_CURRENT: Mapped[float] = mapped_column(Float, nullable=True)
+
+    # ---- CV (c1720) ----
+    vqc_cv_path: Mapped[str] = mapped_column(
+        String(2000), nullable=True
+    )  # Path to <sensor>_VQC_CV.csv
+    sqc_cv_path: Mapped[str] = mapped_column(
+        String(2000), nullable=True
+    )  # Path to <sensor>_SQC_CV.csv
+    cv_plots_path: Mapped[str] = mapped_column(
+        String(2000), nullable=True
+    )  # Path to combined VQC+SQC CV plot (<sensor>_CV.png)
+
+    # ---- Assembly-site IV (separate from VQC/SQC IV above) ----
+    assembly_iv_csv: Mapped[str] = mapped_column(
+        String(2000), nullable=True
+    )  # Path to the assembly-site IV test CSV
+    assembly_I_max: Mapped[float] = mapped_column(Float, nullable=True)
+    assembly_V_max: Mapped[float] = mapped_column(Float, nullable=True)
+
+    # ---- Depletion voltage (c3960) ----
+    Depletion_voltage: Mapped[float] = mapped_column(Float, nullable=True)
+
+    # ---- Visual inspection ----
+    sensor_visuals: Mapped[str] = mapped_column(
+        String(4000), nullable=True
+    )  # Comma-separated list of visual inspection image paths
+
+    # ---- Housekeeping (same convention as VSensorTable) ----
+    comment: Mapped[str] = mapped_column(
+        String(4000), nullable=True
+    )  # Any additional comments or notes
+    status: Mapped[str] = mapped_column(String(255), nullable=True)
+    status_history: Mapped[str] = mapped_column(String, nullable=True)
+    valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+    # --------------------------- Parent Tables -------------------------------
+    user_id: Mapped[int] = mapped_column(ForeignKey("UserTable.id"), nullable=False)
+    user = relationship("UserTable", back_populates="iv_cv_qc")
+    sensor_id: Mapped[int] = mapped_column(
+        ForeignKey("SensorTable.id"), nullable=False
+    )  # Foreign key to SensorTable
+    sensor = relationship("SensorTable", back_populates="iv_cv_qc")
+
 class PotatoTable(db.Model):
     __tablename__ = "PotatoTable"
 
