@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sensor QC Dashboard — Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* ---- Design tokens ---- */
+    --bg:            #0C0E12;
+    --panel:         #14171E;
+    --panel-alt:     #1B1F28;
+    --border:        #262B36;
+    --border-soft:   #1E222B;
+    --text:          #E7E9EE;
+    --text-dim:      #8890A0;
+    --text-faint:    #565E6E;
+
+    --cyan:          #45D9C7;   /* passed / VQC / batch accent */
+    --amber:         #F2B84B;   /* mid-severity / SQC / batch 2 */
+    --coral:         #EF6F6C;   /* failed / high leakage / batch flag */
+    --violet:        #9C8CF0;   /* NISER / batch 3 */
+    --blue:          #5B9BF2;   /* batch 1 */
+
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+    --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; padding:0; }
+
+  body{
+    background: var(--bg);
+    background-image:
+      radial-gradient(circle at 15% 0%, rgba(69,217,199,0.06), transparent 40%),
+      radial-gradient(circle at 85% 10%, rgba(156,140,240,0.05), transparent 35%);
+    color: var(--text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  .wrap{
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 32px 24px 64px;
+  }
+
+  /* ---------- Header ---------- */
+  header.top{
+    display:flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+  }
+  .title-block .eyebrow{
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: var(--cyan);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .title-block h1{
+    font-family: var(--font-mono);
+    font-size: 28px;
+    font-weight: 600;
+    margin: 0 0 6px 0;
+    letter-spacing: -0.01em;
+  }
+  .title-block p{
+    margin:0;
+    color: var(--text-dim);
+    font-size: 14.5px;
+    max-width: 520px;
+    line-height: 1.5;
+  }
+
+  .status-badge{
+    display:flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  .pill{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    padding: 5px 10px;
+    border-radius: 20px;
+    background: rgba(242,184,75,0.1);
+    border: 1px solid rgba(242,184,75,0.35);
+    color: var(--amber);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .pill::before{
+    content:'';
+    width:6px; height:6px;
+    border-radius:50%;
+    background: var(--amber);
+    box-shadow: 0 0 6px var(--amber);
+  }
+  .sync-time{ color: var(--text-faint); }
+
+  /* ---------- Pipeline signature element ---------- */
+  .pipeline-card{
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px 8px;
+    margin-bottom: 24px;
+  }
+  .pipeline-card .card-heading{
+    display:flex;
+    justify-content: space-between;
+    align-items:center;
+    margin-bottom: 4px;
+  }
+  .card-heading h2{
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin: 0;
+  }
+  .card-heading .hint{
+    font-size: 12px;
+    color: var(--text-faint);
+  }
+  .pipeline-svg{ display:block; }
+  .pipe-connector{ stroke: var(--border); stroke-width: 2; stroke-dasharray: 4 4; }
+  .pipe-circle{ fill: var(--panel-alt); stroke: var(--cyan); stroke-width: 2; }
+  .pipe-index{ font-family: var(--font-mono); font-size: 10px; fill: var(--text-faint); letter-spacing: 0.08em; }
+  .pipe-value{ font-family: var(--font-mono); font-size: 13px; fill: var(--text); font-weight: 600; }
+  .pipe-label{ font-family: var(--font-sans); font-size: 12px; fill: var(--text-dim); }
+  .pipe-yield{ font-family: var(--font-mono); font-size: 10.5px; fill: var(--cyan); }
+
+  /* ---------- Tabs ---------- */
+  nav.tabs{
+    display:flex;
+    gap: 6px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .tab-btn{
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    padding: 12px 16px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s ease, border-color 0.15s ease;
+  }
+  .tab-btn:hover{ color: var(--text); }
+  .tab-btn.active{ color: var(--cyan); border-bottom-color: var(--cyan); }
+
+  /* ---------- Panels ---------- */
+  .panel{ display:none; }
+  .panel.active{ display:block; animation: fade 0.25s ease; }
+  @keyframes fade{ from{opacity:0; transform: translateY(4px);} to{opacity:1; transform: translateY(0);} }
+
+  .panel-head{
+    display:flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .panel-head h3{
+    font-family: var(--font-mono);
+    font-size: 16px;
+    margin: 0 0 4px 0;
+    font-weight: 600;
+  }
+  .panel-head p{
+    margin:0;
+    color: var(--text-dim);
+    font-size: 13px;
+    max-width: 560px;
+  }
+
+  /* ---------- KPI cards ---------- */
+  .kpi-row{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .kpi-card{
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .kpi-card .kpi-label{
+    font-size: 11.5px;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+  }
+  .kpi-card .kpi-value{
+    font-family: var(--font-mono);
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .kpi-card .kpi-value.accent{ color: var(--cyan); }
+  .kpi-card .kpi-value.warn{ color: var(--amber); }
+  .kpi-card .kpi-value.flag{ color: var(--coral); }
+  .kpi-card .kpi-sub{
+    font-size: 11.5px;
+    color: var(--text-faint);
+    margin-top: 4px;
+  }
+
+  /* ---------- Chart card ---------- */
+  .chart-card{
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  .chart-container{ width: 100%; }
+  .chart-svg{ overflow: visible; font-family: var(--font-mono); }
+  .gridline{ stroke: var(--border-soft); stroke-width: 1; }
+  .axis-line{ stroke: var(--border); stroke-width: 1; }
+  .axis-label{ fill: var(--text-faint); font-size: 11px; }
+  .axis-title{ fill: var(--text-dim); font-size: 11px; }
+  .bar{ transition: opacity 0.15s ease; cursor: pointer; }
+  .bar:hover{ opacity: 0.75; }
+  .bar-total{ fill: var(--text-dim); font-size: 11px; font-weight:600; }
+  .line-path{ opacity: 0.9; }
+  .line-point{ cursor: pointer; stroke: var(--bg); stroke-width: 1.5; transition: r 0.15s ease; }
+  .line-point:hover{ r: 6; }
+
+  .legend{
+    display:flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-soft);
+  }
+  .legend-item{
+    display:flex;
+    align-items:center;
+    gap: 7px;
+    font-size: 12.5px;
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+  }
+  .legend-swatch{ width:10px; height:10px; border-radius: 3px; }
+
+  /* ---------- Batch selector ---------- */
+  .batch-controls{
+    display:flex;
+    align-items:center;
+    gap: 10px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+  .batch-controls .label{
+    font-size: 12px;
+    color: var(--text-faint);
+    font-family: var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .segmented{
+    display:flex;
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 3px;
+  }
+  .batch-btn{
+    background:none;
+    border:none;
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    padding: 7px 14px;
+    border-radius: 7px;
+    cursor:pointer;
+    transition: all 0.15s ease;
+  }
+  .batch-btn.active{ background: var(--cyan); color: #06110F; font-weight: 600; }
+
+  .batch-note{
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: var(--panel-alt);
+    border: 1px solid var(--border-soft);
+    border-left: 3px solid var(--cyan);
+    border-radius: 8px;
+    font-size: 12.5px;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+  .batch-note b{ color: var(--text); }
+
+  /* ---------- Footer ---------- */
+  footer{
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+  footer .obj-title{
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-faint);
+    margin-bottom: 12px;
+  }
+  footer ul{
+    list-style:none;
+    margin:0; padding:0;
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  footer li{
+    font-size: 12.5px;
+    color: var(--text-dim);
+    display:flex;
+    gap: 8px;
+    align-items: flex-start;
+    line-height: 1.4;
+  }
+  footer li::before{
+    content:'✓';
+    color: var(--cyan);
+    font-weight: 700;
+    flex-shrink:0;
+  }
+  footer .disclaimer{
+    margin-top: 20px;
+    font-size: 11.5px;
+    color: var(--text-faint);
+  }
+
+  /* ---------- Tooltip ---------- */
+  .tooltip{
+    position: fixed;
+    pointer-events: none;
+    background: #05070A;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 7px;
+    opacity: 0;
+    transition: opacity 0.1s ease;
+    z-index: 100;
+    white-space: nowrap;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+  }
+
+  @media (max-width: 760px){
+    .kpi-row{ grid-template-columns: repeat(2, 1fr); }
+    footer ul{ grid-template-columns: repeat(2, 1fr); }
+    .title-block h1{ font-size: 22px; }
+  }
+
+  /* ---------- Header action buttons ---------- */
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--panel-alt);
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  }
+  .btn:hover{ border-color: var(--cyan); color: var(--cyan); }
+  .btn-primary{ background: var(--cyan); color: #06110F; border-color: var(--cyan); }
+  .btn-primary:hover{ background: #57e6d4; color: #06110F; }
+  .btn-ghost{ background: none; }
+  .btn::before{ content:'+'; font-weight:700; font-size:14px; line-height:1; }
+  .btn.no-plus::before{ content:none; }
+  .header-actions{ display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+
+  /* ---------- Sensor Batch panel ---------- */
+  .batch-tabs-row{
+    display:flex;
+    align-items:center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .batch-pill-row{
+    display:flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .batch-pill{
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    padding: 8px 14px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .batch-pill:hover{ color: var(--text); border-color: var(--text-faint); }
+  .batch-pill.active{ background: var(--violet); border-color: var(--violet); color: #100C22; font-weight:600; }
+
+  .batch-detail-head{
+    display:flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .batch-detail-head h4{
+    font-family: var(--font-mono);
+    font-size: 15px;
+    margin: 0 0 4px 0;
+  }
+  .batch-detail-head .sub{ font-size: 12.5px; color: var(--text-faint); }
+
+  .sensor-list{ display:flex; flex-direction:column; gap: 14px; margin-top: 20px; }
+  .sensor-card{
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+  }
+  .sensor-card-head{
+    display:flex;
+    justify-content: space-between;
+    align-items:center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .sensor-id{
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .sensor-meta{
+    display:flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-faint);
+  }
+  .sensor-meta b{ color: var(--cyan); font-weight:600; }
+  .sensor-plots{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .mini-chart-card{
+    background: var(--panel-alt);
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    padding: 10px 10px 6px;
+  }
+  .mini-chart-title{
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+    padding-left: 2px;
+  }
+  .vfd-marker{ stroke: var(--coral); stroke-width: 1.4; stroke-dasharray: 3 3; }
+  .vfd-label{ fill: var(--coral); font-size: 9.5px; font-family: var(--font-mono); }
+
+  .vi-toggle{
+    margin-top: 12px;
+    background: none;
+    border: 1px dashed var(--border);
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 7px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    width: 100%;
+    text-align: left;
+    display:flex;
+    align-items:center;
+    justify-content: space-between;
+  }
+  .vi-toggle:hover{ color: var(--cyan); border-color: var(--cyan); }
+  .vi-toggle .chev{ transition: transform 0.15s ease; }
+  .vi-toggle.open .chev{ transform: rotate(90deg); }
+
+  .vi-gallery{
+    display:none;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .vi-gallery.open{ display:grid; }
+  .vi-thumb{
+    aspect-ratio: 1;
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap: 4px;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+    padding: 4px;
+  }
+  .vi-thumb:hover{ border-color: var(--violet); }
+  .vi-thumb svg{ width:22px; height:22px; stroke: var(--text-faint); }
+  .vi-thumb span{
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    color: var(--text-faint);
+    text-align:center;
+    word-break: break-all;
+    line-height: 1.2;
+    padding: 0 2px;
+  }
+
+  /* ---------- Modal ---------- */
+  .modal-overlay{
+    position: fixed; inset: 0;
+    background: rgba(5,7,10,0.72);
+    backdrop-filter: blur(3px);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index: 200;
+    padding: 20px;
+  }
+  .modal-overlay.open{ display:flex; animation: fadeOverlay 0.15s ease; }
+  @keyframes fadeOverlay{ from{opacity:0;} to{opacity:1;} }
+  .modal-box{
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 460px;
+    max-height: 86vh;
+    overflow-y: auto;
+    padding: 22px 24px 24px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    animation: modalIn 0.18s ease;
+  }
+  @keyframes modalIn{ from{opacity:0; transform: translateY(10px) scale(0.98);} to{opacity:1; transform: translateY(0) scale(1);} }
+  .modal-box.modal-wide{ max-width: 720px; }
+  .modal-head{
+    display:flex;
+    justify-content: space-between;
+    align-items:flex-start;
+    margin-bottom: 16px;
+  }
+  .modal-head h4{ font-family: var(--font-mono); font-size: 15px; margin: 0 0 4px 0; }
+  .modal-head p{ margin:0; font-size: 12px; color: var(--text-faint); max-width: 380px; }
+  .modal-close{
+    background:none; border:none; color: var(--text-faint);
+    font-size: 20px; line-height:1; cursor:pointer; padding: 2px 6px;
+    border-radius: 6px;
+  }
+  .modal-close:hover{ color: var(--text); background: var(--panel-alt); }
+
+  .form-field{ margin-bottom: 14px; }
+  .form-field label{
+    display:block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-faint);
+    margin-bottom: 6px;
+  }
+  .form-field input[type="text"],
+  .form-field select,
+  .form-field textarea{
+    width: 100%;
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    padding: 9px 11px;
+    border-radius: 8px;
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+  .form-field input[type="text"]:focus,
+  .form-field select:focus,
+  .form-field textarea:focus{ border-color: var(--cyan); }
+  .form-field input.input-error{ border-color: var(--coral) !important; }
+  .form-field textarea{ resize: vertical; min-height: 64px; font-family: var(--font-sans); }
+
+  /* ---------- Searchable combobox (sensor ID search) ---------- */
+  .combobox{ position: relative; }
+  .combobox input[type="text"]{ padding-right: 32px; }
+  .combobox-icon{
+    position:absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    width: 14px; height:14px; stroke: var(--text-faint); pointer-events:none;
+  }
+  .combobox-panel{
+    position:absolute; left:0; right:0; top: calc(100% + 4px);
+    background: var(--panel-alt); border: 1px solid var(--border);
+    border-radius: 10px; max-height: 220px; overflow-y:auto;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    z-index: 20; display:none;
+  }
+  .combobox-panel.open{ display:block; }
+  .combobox-option{
+    padding: 8px 12px; font-family: var(--font-mono); font-size: 12px;
+    color: var(--text-dim); cursor:pointer; display:flex; justify-content:space-between; gap:8px;
+  }
+  .combobox-option .batch-tag{ color: var(--text-faint); font-size: 10.5px; }
+  .combobox-option:hover, .combobox-option.highlighted{ background: var(--border-soft); color: var(--text); }
+  .combobox-option mark{ background: rgba(69,217,199,0.25); color: var(--cyan); border-radius:2px; padding: 0 1px; }
+  .combobox-empty{ padding: 10px 12px; font-family: var(--font-mono); font-size: 11.5px; color: var(--text-faint); }
+  .file-drop{
+    border: 1.5px dashed var(--border);
+    border-radius: 10px;
+    padding: 18px 12px;
+    text-align:center;
+    color: var(--text-faint);
+    font-size: 12px;
+    cursor:pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  .file-drop:hover{ border-color: var(--cyan); color: var(--text-dim); }
+  .file-drop input[type="file"]{ display:none; }
+  .file-list{ margin-top: 8px; display:flex; flex-direction:column; gap:4px; }
+  .file-chip{
+    display:flex; justify-content:space-between; align-items:center;
+    background: var(--panel-alt); border:1px solid var(--border-soft);
+    border-radius: 6px; padding: 5px 9px;
+    font-family: var(--font-mono); font-size: 11px; color: var(--text-dim);
+  }
+  .file-chip button{ background:none; border:none; color: var(--text-faint); cursor:pointer; font-size:13px; }
+  .modal-actions{ display:flex; justify-content:flex-end; gap: 10px; margin-top: 18px; }
+  .form-hint{ font-size: 11px; color: var(--text-faint); margin-top: 4px; }
+  .toast{
+    position: fixed;
+    bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--panel); border:1px solid var(--cyan);
+    color: var(--text);
+    font-family: var(--font-mono); font-size: 12.5px;
+    padding: 10px 18px; border-radius: 10px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+    z-index: 300;
+    opacity: 0; pointer-events:none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .toast.show{ opacity: 1; transform: translateX(-50%) translateY(-4px); }
+
+  /* Lightbox */
+  .lightbox-body{ display:flex; flex-direction:column; gap: 10px; }
+  .lightbox-main{
+    width:100%; aspect-ratio: 4/3;
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap: 8px;
+  }
+  .lightbox-main svg{ width: 48px; height:48px; stroke: var(--text-faint); }
+  .lightbox-main .fname{ font-family: var(--font-mono); font-size:12px; color: var(--text-dim); }
+  .lightbox-nav{ display:flex; justify-content:space-between; align-items:center; }
+  .lightbox-nav .btn{ padding: 6px 12px; }
+  .lightbox-count{ font-family: var(--font-mono); font-size:11.5px; color: var(--text-faint); }
+
+  @media (max-width: 640px){
+    .sensor-plots{ grid-template-columns: 1fr; }
+  }
+
+  .image-card{overflow:hidden;}
+  .sensor-plot-image{display:block;width:100%;height:260px;object-fit:contain;background:#080a0e;border-radius:8px;cursor:zoom-in;transition:transform .18s ease,filter .18s ease;}
+  .sensor-plot-image:hover{transform:scale(1.015);filter:brightness(1.08);}
+  .vi-thumb{overflow:hidden;position:relative;}
+  .vi-thumb img{width:100%;height:100%;object-fit:cover;border-radius:6px;transition:transform .18s ease,filter .18s ease;}
+  .vi-thumb:hover img{transform:scale(1.06);filter:brightness(1.12);}
+  .lightbox-box{}
+  #modalLightbox .modal-box{max-width:1100px;max-height:92vh;}
+  #modalLightbox .lightbox-main{aspect-ratio:16/10;min-height:420px;max-height:72vh;}
+  .lightbox-image{max-width:100%;max-height:68vh;width:auto;height:auto;object-fit:contain;border-radius:8px;}
+  .empty-state{padding:35px;text-align:center;color:var(--text-faint);font-family:var(--font-mono);font-size:12px;}
+  .batch-hist-card{margin-bottom:20px;}
+  @media(max-width:760px){.sensor-plot-image{height:220px;}.kpi-row{grid-template-columns:repeat(2,1fr);}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="top">
+    <div class="title-block">
+      <div class="eyebrow">Sensor QC · Assembly Monitoring</div>
+      <h1>Sensor Testing &amp; Analysis Dashboard</h1>
+      <p>Interactive summaries of sensor flow, leakage current quality, and cross-site measurement consistency — built to complement the existing production database.</p>
+    </div>
+    <div class="status-badge">
+      <span class="pill">DEMO · SYNTHETIC DATA</span>
+      <span class="sync-time" id="syncTime"></span>
+      <div class="header-actions">
+        <button class="btn btn-primary" id="openAddPhotoBtn">Add Visual Inspection Photo</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Signature element: sensor flow pipeline -->
+  <div class="pipeline-card">
+    <div class="card-heading">
+      <h2>Production Pipeline</h2>
+      <span class="hint">node size ∝ sensors available at stage</span>
+    </div>
+    <div id="pipeline" class="chart-container"></div>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-target="panel-availability">01 · Availability</button>
+    <button class="tab-btn" data-target="panel-leakage-overall">02 · Leakage (Overall)</button>
+    <button class="tab-btn" data-target="panel-leakage-batch">03 · Leakage (Per Batch)</button>
+    <button class="tab-btn" data-target="panel-multitest">04 · Multi-Test Comparison</button>
+    <button class="tab-btn" data-target="panel-sensor-batch">05 · Sensor Batch</button>
+  </nav>
+
+  <!-- ================= PANEL 1: AVAILABILITY ================= -->
+  <section class="panel active" id="panel-availability">
+    <div class="panel-head">
+      <div>
+        <h3>Sensor Availability Tracking</h3>
+        <p>Sensors available vs. passed at each stage of the workflow, from DCA through Module Production.</p>
+      </div>
+    </div>
+    <div class="kpi-row" id="availKpis"></div>
+    <div class="chart-card">
+      <div id="availChart" class="chart-container"></div>
+      <div class="legend">
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--cyan)"></span>Passed to next stage</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--coral)"></span>Failed / held back</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PANEL 2: LEAKAGE OVERALL ================= -->
+  <section class="panel" id="panel-leakage-overall">
+    <div class="panel-head">
+      <div>
+        <h3>Leakage Current Distribution — Overall</h3>
+        <p>Distribution of leakage current across all tested sensors, binned by severity to flag abnormal behavior.</p>
+      </div>
+    </div>
+    <div class="kpi-row" id="leakKpis"></div>
+    <div class="chart-card">
+      <div id="leakChart" class="chart-container"></div>
+      <div class="legend">
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--cyan)"></span>0–1000 nA (nominal)</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--blue)"></span>1000–2000 nA</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--amber)"></span>2000–10000 nA</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--coral)"></span>&gt;10000 nA (flagged)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PANEL 3: LEAKAGE PER BATCH ================= -->
+  <section class="panel" id="panel-leakage-batch">
+    <div class="panel-head">
+      <div>
+        <h3>Leakage Current Distribution — Per Batch</h3>
+        <p>Select a batch (~80 sensors each) to inspect its distribution against the overall population, scaled for fair comparison.</p>
+      </div>
+    </div>
+    <div class="batch-controls">
+      <span class="label">Batch</span>
+      <div class="segmented" id="batchSelector">
+        <button class="batch-btn active" data-batch="1">Batch 1</button>
+        <button class="batch-btn" data-batch="2">Batch 2</button>
+        <button class="batch-btn" data-batch="3">Batch 3</button>
+      </div>
+    </div>
+    <div class="kpi-row" id="batchKpis"></div>
+    <div class="chart-card">
+      <div id="batchChart" class="chart-container"></div>
+      <div class="legend">
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--cyan)"></span>Selected batch (count)</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--text-faint)"></span>Overall distribution (scaled to batch size)</div>
+      </div>
+      <div class="batch-note" id="batchNote"></div>
+    </div>
+  </section>
+
+  <!-- ================= PANEL 4: MULTI-TEST ================= -->
+  <section class="panel" id="panel-multitest">
+    <div class="panel-head">
+      <div>
+        <h3>Multi-Test Comparison per Sensor</h3>
+        <p>VQC, SQC, and NISER leakage measurements for the same 20 sensors, plotted together to study consistency and systematic offsets between test sites.</p>
+      </div>
+    </div>
+    <div class="kpi-row" id="multiKpis"></div>
+    <div class="chart-card">
+      <div id="multiChart" class="chart-container"></div>
+      <div class="legend">
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--cyan)"></span>VQC · Vendor Quality Check</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--amber)"></span>SQC · Site Quality Check</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:var(--violet)"></span>NISER Measurement</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PANEL 5: SENSOR BATCH ================= -->
+  <section class="panel" id="panel-sensor-batch">
+    <div class="panel-head">
+      <div>
+        <h3>Sensor Batch Explorer</h3>
+        <p>Per-sensor IV/CV plots, depletion voltage, leakage current measurements, and visual inspection imagery from the production database.</p>
+      </div>
+    </div>
+
+    <div class="batch-tabs-row">
+      <div class="batch-pill-row" id="batchPillRow"></div>
+      <button class="btn btn-ghost" id="openAddBatchBtn">Add Batch</button>
+    </div>
+
+    <div id="batchDetailContainer"></div>
+  </section>
+
+  <footer>
+    <div class="obj-title">Objective</div>
+    <ul>
+      <li>Provide a clear overview of sensor workflow and status</li>
+      <li>Help monitor quality through leakage current distributions</li>
+      <li>Enable batch-level diagnostics</li>
+      <li>Allow comparison of measurements across testing stages</li>
+    </ul>
+    <div class="disclaimer">This demo runs entirely on synthetic sample data generated in-browser to validate the design. Next step: connect each panel to the live production database.</div>
+  </footer>
+
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+<div class="toast" id="toast"></div>
+
+<!-- ===== MODAL: Add Visual Inspection Photo ===== -->
+<div class="modal-overlay" id="modalAddPhoto">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div>
+        <h4>Add Visual Inspection Photo</h4>
+        <p>Attach one or more images for a sensor's visual inspection record.</p>
+      </div>
+      <button class="modal-close" data-close="modalAddPhoto">&times;</button>
+    </div>
+    <form id="formAddPhoto">
+      <div class="form-field">
+        <label for="viSensorSearch">Sensor ID</label>
+        <div class="combobox" id="viSensorCombobox">
+          <input type="text" id="viSensorSearch" placeholder="Type to search sensor ID…" autocomplete="off" required>
+          <svg class="combobox-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="hidden" id="viSensorId" required>
+          <div class="combobox-panel" id="viSensorPanel"></div>
+        </div>
+      </div>
+      <div class="form-field">
+        <label for="viFileInput">Images</label>
+        <div class="file-drop" id="viFileDrop">
+          Click to choose files, or drag &amp; drop images here
+          <input type="file" id="viFileInput" accept="image/*" multiple>
+        </div>
+        <div class="file-list" id="viFileList"></div>
+      </div>
+      <div class="form-field">
+        <label for="viComments">Comments</label>
+        <textarea id="viComments" placeholder="Notes on visible defects, orientation, lighting, etc."></textarea>
+      </div>
+      <div class="form-hint" id="viServerHint">Target endpoint: <code>POST /api/visual-inspection/upload</code> (TODO — set actual server URL)</div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost no-plus" data-close="modalAddPhoto">Cancel</button>
+        <button type="submit" class="btn btn-primary no-plus">Upload</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+
+<!-- ===== MODAL: Add ratch ===== -->
+<div class="modal-overlay" id="modalAddBatch">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div>
+        <h4>Add Batch</h4>
+        <p>Register a new sensor batch. This creates the batch record on the server and refreshes this view.</p>
+      </div>
+      <button class="modal-close" data-close="modalAddBatch">&times;</button>
+    </div>
+    <form id="formAddBatch">
+      <div class="form-field">
+        <label for="newBatchId">Batch ID</label>
+        <input type="text" id="newBatchId" placeholder="e.g. 48252_014" required>
+      </div>
+      <div class="form-field">
+        <label for="newBatchDate">Received Date</label>
+        <input type="text" id="newBatchDate" placeholder="YYYY-MM-DD">
+      </div>
+      <div class="form-hint" id="batchServerHint">
+    The batch will be processed and added to the database.
+</div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost no-plus" data-close="modalAddBatch">Cancel</button>
+        <button type="submit" class="btn btn-primary no-plus">Create Batch</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== MODAL: Image Lightbox ===== -->
+<div class="modal-overlay" id="modalLightbox">
+  <div class="modal-box modal-wide">
+    <div class="modal-head">
+      <div>
+        <h4 id="lightboxTitle">Visual Inspection</h4>
+        <p id="lightboxSub"></p>
+      </div>
+      <button class="modal-close" data-close="modalLightbox">&times;</button>
+    </div>
+    <div class="lightbox-body">
+      <div class="lightbox-main">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>
+        <div class="fname" id="lightboxFname"></div>
+      </div>
+      <div class="lightbox-nav">
+        <button class="btn btn-ghost no-plus" id="lightboxPrev">&larr; Prev</button>
+        <span class="lightbox-count" id="lightboxCount"></span>
+        <button class="btn btn-ghost no-plus" id="lightboxNext">Next &rarr;</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+/* ========================================================================
+   LIVE SENSOR QC DASHBOARD
+   Data source: Flask -> IVCVQCTable -> sensor_data -> sensorRows
+   Missing measurements are represented as null/NA and are NEVER treated as 0.
+   ======================================================================== */
+
+const sensorRows = {{ sensor_data | default([]) | tojson }};
+
+const CURRENT_BIN_EDGES = [0, 500, 1000, 2000, 10000, Infinity];
+const CURRENT_BIN_LABELS = ["0–500", "500–1000", "1000–2000", "2000–10000", ">10000"];
+const CURRENT_BIN_COLORS = ["var(--cyan)", "var(--blue)", "var(--amber)", "var(--amber)", "var(--coral)"];
+const tooltip = document.getElementById('tooltip');
+const SVGNS = "http://www.w3.org/2000/svg";
+
+function cssId(s){ return String(s ?? '').replace(/[^a-zA-Z0-9]/g, '_'); }
+function validNumber(v){ return v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)); }
+function num(v){ return validNumber(v) ? Number(v) : null; }
+function fmt(v, digits=0){ return validNumber(v) ? Number(v).toFixed(digits) : 'NA'; }
+function valuesOf(rows, key){ return rows.map(r => num(r[key])).filter(v => v !== null); }
+function mean(arr){ return arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : null; }
+function std(arr){
+  if (arr.length < 2) return arr.length === 1 ? 0 : null;
+  const m = mean(arr);
+  return Math.sqrt(arr.reduce((s,v)=>s + Math.pow(v-m,2),0)/arr.length);
+}
+function median(arr){
+  if (!arr.length) return null;
+  const s = [...arr].sort((a,b)=>a-b), m = Math.floor(s.length/2);
+  return s.length % 2 ? s[m] : (s[m-1]+s[m])/2;
+}
+function escapeHtml(str){
+  return String(str ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function fileUrl(path){
+  if (!path) return null;
+  const p = String(path);
+  if (p.startsWith('http://') || p.startsWith('https://') || p.startsWith('/')) return p;
+  return '/sensor_qc_file/' + p.split('/').map(encodeURIComponent).join('/');
+}
+function imageList(sensor){
+  let x = sensor.visual_inspection_image_paths;
+  if (x === null || x === undefined || x === '') return [];
+  if (typeof x === 'string') {
+    try { const parsed = JSON.parse(x); if (Array.isArray(parsed)) x = parsed; } catch(e) {}
+    if (typeof x === 'string') x = x.split(',').map(s=>s.trim()).filter(Boolean);
+  }
+  if (!Array.isArray(x)) return [];
+  return x.filter(Boolean).map(fileUrl);
+}
+function batchKey(row){ return row.batch_number ?? row.batch_id ?? 'UNKNOWN'; }
+function normalizeRows(rows){
+  return rows.map(r => ({
+    ...r,
+    batch_number: batchKey(r),
+    sensor_id: r.sensor_id ?? r.sensor_label ?? r.id,
+    received_date: r.received_date ?? r.received_time ?? '',
+    depletion_voltage: num(r.depletion_voltage),
+    max_current_vqc: num(r.max_current_vqc),
+    max_current_sqc: num(r.max_current_sqc),
+    max_current_niser_assembly: num(r.max_current_niser_assembly),
+    iv_plot_path: fileUrl(r.iv_plot_path ?? r.iv_path),
+    cv_plot_path: fileUrl(r.cv_plot_path ?? r.cv_plots_path ?? r.cv_path),
+    visual_inspection_image_paths: imageList(r)
+  }));
+}
+
+let liveRows = normalizeRows(sensorRows);
+
+function groupSensorsByBatch(rows){
+  const map = new Map();
+  rows.forEach(r => {
+    if (!map.has(r.batch_number)) map.set(r.batch_number, {
+      batch_number: r.batch_number,
+      received_date: r.received_date,
+      sensors: []
+    });
+    const b = map.get(r.batch_number);
+    b.sensors.push(r);
+    if (!b.received_date && r.received_date) b.received_date = r.received_date;
+  });
+  return [...map.values()].sort((a,b)=>String(a.batch_number).localeCompare(String(b.batch_number), undefined, {numeric:true}));
+}
+
+function batchDepletionStats(sensors){
+  const vals = sensors.map(s=>s.depletion_voltage).filter(v=>v!==null);
+  return { mean: mean(vals), std: std(vals), n: vals.length };
+}
+
+function histCounts(arr, edges){
+  const counts = new Array(edges.length-1).fill(0);
+  arr.filter(v=>validNumber(v)).forEach(v=>{
+    const x = Number(v);
+    for(let i=0;i<edges.length-1;i++){
+      if(x >= edges[i] && x < edges[i+1]) { counts[i]++; break; }
+    }
+  });
+  return counts;
+}
+
+function niceMax(value){
+  if (!Number.isFinite(value) || value <= 0) return 1;
+  const exp=Math.floor(Math.log10(value)), base=Math.pow(10,exp), frac=value/base;
+  const niceFrac=frac<=1?1:frac<=2?2:frac<=5?5:10;
+  return niceFrac*base;
+}
+function svgEl(tag, attrs={}){
+  const e=document.createElementNS(SVGNS,tag);
+  Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));
+  return e;
+}
+function resolveColor(v){
+  if(v.startsWith('var(')) return getComputedStyle(document.documentElement).getPropertyValue(v.slice(4,-1).trim()).trim();
+  return v;
+}
+function showTooltip(e,text){ tooltip.textContent=text; tooltip.style.opacity='1'; moveTooltip(e); }
+function moveTooltip(e){ tooltip.style.left=(e.clientX+14)+'px'; tooltip.style.top=(e.clientY+14)+'px'; }
+function hideTooltip(){ tooltip.style.opacity='0'; }
+
+function renderBarChart(container,{labels,series,stacked=false,yLabel='',showTotalLabel=false}){
+  if(!container)return;
+  container.innerHTML='';
+  const width=Math.max(container.clientWidth||0,700), height=380;
+  const margin={top:24,right:22,bottom:62,left:64};
+  const innerW=width-margin.left-margin.right, innerH=height-margin.top-margin.bottom;
+  const svg=svgEl('svg',{viewBox:`0 0 ${width} ${height}`,width:'100%',height,class:'chart-svg'});
+  let maxVal=0;
+  labels.forEach((_,i)=>{
+    if(stacked) maxVal=Math.max(maxVal,series.reduce((a,s)=>a+(s.values[i]||0),0));
+    else series.forEach(s=>maxVal=Math.max(maxVal,s.values[i]||0));
+  });
+  maxVal=niceMax(maxVal*1.15);
+  const y=v=>innerH-(v/maxVal)*innerH;
+  const groupW=innerW/Math.max(labels.length,1), barPad=groupW*.15;
+  for(let t=0;t<=5;t++){
+    const val=maxVal*t/5, yy=margin.top+y(val);
+    svg.appendChild(svgEl('line',{x1:margin.left,x2:margin.left+innerW,y1:yy,y2:yy,class:'gridline'}));
+    const tx=svgEl('text',{x:margin.left-9,y:yy+4,class:'axis-label','text-anchor':'end'}); tx.textContent=Math.round(val).toLocaleString(); svg.appendChild(tx);
+  }
+  labels.forEach((label,i)=>{
+    const gx=margin.left+i*groupW;
+    if(stacked){
+      let off=0;
+      series.forEach(s=>{
+        const val=s.values[i]||0, top=y(off+val), bottom=y(off);
+        const rect=svgEl('rect',{x:gx+barPad,y:margin.top+top,width:groupW-2*barPad,height:Math.max(bottom-top,0),fill:resolveColor(s.color),class:'bar',rx:3});
+        rect.addEventListener('mouseenter',e=>showTooltip(e,`${s.name} — ${label}: ${val}`)); rect.addEventListener('mousemove',moveTooltip); rect.addEventListener('mouseleave',hideTooltip); svg.appendChild(rect); off+=val;
+      });
+      if(showTotalLabel){ const tx=svgEl('text',{x:gx+groupW/2,y:margin.top+y(off)-8,class:'bar-total','text-anchor':'middle'}); tx.textContent=off; svg.appendChild(tx); }
+    }else{
+      const subW=(groupW-2*barPad)/Math.max(series.length,1);
+      series.forEach((s,si)=>{
+        const val=s.values[i]||0, h=Math.max(innerH-y(val),val>0?3:0);
+        const rect=svgEl('rect',{x:gx+barPad+si*subW,y:margin.top+innerH-h,width:subW*.82,height:h,fill:resolveColor(s.color),class:'bar',rx:3});
+        rect.addEventListener('mouseenter',e=>showTooltip(e,`${s.name} — ${label}: ${val}`)); rect.addEventListener('mousemove',moveTooltip); rect.addEventListener('mouseleave',hideTooltip); svg.appendChild(rect);
+      });
+    }
+    const tx=svgEl('text',{x:gx+groupW/2,y:margin.top+innerH+24,class:'axis-label','text-anchor':'middle'}); tx.textContent=label; svg.appendChild(tx);
+  });
+  svg.appendChild(svgEl('line',{x1:margin.left,x2:margin.left,y1:margin.top,y2:margin.top+innerH,class:'axis-line'}));
+  svg.appendChild(svgEl('line',{x1:margin.left,x2:margin.left+innerW,y1:margin.top+innerH,y2:margin.top+innerH,class:'axis-line'}));
+  if(yLabel){const t=svgEl('text',{x:-(margin.top+innerH/2),y:16,class:'axis-title',transform:'rotate(-90)','text-anchor':'middle'});t.textContent=yLabel;svg.appendChild(t);}
+  container.appendChild(svg);
+}
+
+function renderLineChart(container,{xLabels,series,yLabel=''}){
+  if(!container)return;
+  container.innerHTML='';
+  const width=Math.max(container.clientWidth||0,820),height=390,margin={top:22,right:20,bottom:54,left:64};
+  const innerW=width-margin.left-margin.right,innerH=height-margin.top-margin.bottom;
+  const svg=svgEl('svg',{viewBox:`0 0 ${width} ${height}`,width:'100%',height,class:'chart-svg'});
+  const all=series.flatMap(s=>s.values.filter(validNumber).map(Number)); if(!all.length){container.innerHTML='<div class="empty-state">No comparable measurements available.</div>';return;}
+  const maxVal=niceMax(Math.max(...all)*1.12), minVal=0, xs=i=>margin.left+(xLabels.length===1?innerW/2:i/(xLabels.length-1)*innerW), ys=v=>margin.top+innerH-(v-minVal)/(maxVal-minVal)*innerH;
+  for(let t=0;t<=5;t++){const val=maxVal*t/5,yy=ys(val);svg.appendChild(svgEl('line',{x1:margin.left,x2:margin.left+innerW,y1:yy,y2:yy,class:'gridline'}));const tx=svgEl('text',{x:margin.left-9,y:yy+4,class:'axis-label','text-anchor':'end'});tx.textContent=Math.round(val).toLocaleString();svg.appendChild(tx);}
+  xLabels.forEach((lab,i)=>{if(xLabels.length>24&&i%2)return;const tx=svgEl('text',{x:xs(i),y:margin.top+innerH+22,class:'axis-label','text-anchor':'middle'});tx.textContent=lab;svg.appendChild(tx);});
+  series.forEach(s=>{let d='';s.values.forEach((v,i)=>{if(!validNumber(v))return;const x=xs(i),y=ys(Number(v));d+=(d?'L':'M')+x+','+y+' ';});if(d)svg.appendChild(svgEl('path',{d,fill:'none',stroke:resolveColor(s.color),'stroke-width':2.2,class:'line-path'}));});
+  series.forEach(s=>s.values.forEach((v,i)=>{if(!validNumber(v))return;const c=svgEl('circle',{cx:xs(i),cy:ys(Number(v)),r:4.5,fill:resolveColor(s.color),class:'line-point'});c.addEventListener('mouseenter',e=>showTooltip(e,`${s.name} · ${xLabels[i]}: ${Number(v).toFixed(1)} nA`));c.addEventListener('mousemove',moveTooltip);c.addEventListener('mouseleave',hideTooltip);svg.appendChild(c);}));
+  svg.appendChild(svgEl('line',{x1:margin.left,x2:margin.left,y1:margin.top,y2:margin.top+innerH,class:'axis-line'}));svg.appendChild(svgEl('line',{x1:margin.left,x2:margin.left+innerW,y1:margin.top+innerH,y2:margin.top+innerH,class:'axis-line'}));
+  if(yLabel){const t=svgEl('text',{x:-(margin.top+innerH/2),y:16,class:'axis-title',transform:'rotate(-90)','text-anchor':'middle'});t.textContent=yLabel;svg.appendChild(t);}
+  container.appendChild(svg);
+}
+
+function kpiCard(label,value,sub='',cls=''){return `<div class="kpi-card"><div class="kpi-label">${label}</div><div class="kpi-value ${cls}">${value}</div>${sub?`<div class="kpi-sub">${sub}</div>`:''}</div>`;}
+
+function sensorFlagCount(rows){
+  return rows.filter(s=>[s.max_current_vqc,s.max_current_sqc,s.max_current_niser_assembly].some(v=>v!==null&&v>2000)).length;
+}
+
+function renderPipeline(container){
+  const stages=[
+    ['DCA records',liveRows.length],
+    ['VQC',valuesOf(liveRows,'max_current_vqc').length],
+    ['SQC',valuesOf(liveRows,'max_current_sqc').length],
+    ['NISER / Assembly',valuesOf(liveRows,'max_current_niser_assembly').length]
+  ];
+  const width=Math.max(container.clientWidth||0,760),height=160,marginX=70,step=(width-2*marginX)/(stages.length-1),cy=60,max=Math.max(...stages.map(x=>x[1]),1),svg=svgEl('svg',{viewBox:`0 0 ${width} ${height}`,width:'100%',height,class:'pipeline-svg'});
+  for(let i=0;i<stages.length-1;i++)svg.appendChild(svgEl('line',{x1:marginX+i*step+38,x2:marginX+(i+1)*step-38,y1:cy,y2:cy,class:'pipe-connector'}));
+  stages.forEach(([label,val],i)=>{const x=marginX+i*step,r=22+16*(val/max);svg.appendChild(svgEl('circle',{cx:x,cy,r,class:'pipe-circle'}));let t=svgEl('text',{x,y:cy+5,class:'pipe-value','text-anchor':'middle'});t.textContent=val;svg.appendChild(t);t=svgEl('text',{x,y:cy-r-12,class:'pipe-index','text-anchor':'middle'});t.textContent=String(i+1).padStart(2,'0');svg.appendChild(t);t=svgEl('text',{x,y:cy+r+22,class:'pipe-label','text-anchor':'middle'});t.textContent=label;svg.appendChild(t);if(i>0){t=svgEl('text',{x,y:cy+r+38,class:'pipe-yield','text-anchor':'middle'});t.textContent=liveRows.length?((val/liveRows.length)*100).toFixed(1)+'% available':'NA';svg.appendChild(t);}});
+  container.innerHTML='';container.appendChild(svg);
+}
+
+function renderAvailabilityPanel(){
+  const n=liveRows.length,vqc=valuesOf(liveRows,'max_current_vqc').length,sqc=valuesOf(liveRows,'max_current_sqc').length,niser=valuesOf(liveRows,'max_current_niser_assembly').length;
+  document.getElementById('availKpis').innerHTML=[kpiCard('Database Sensors',n,'rows in IVCVQC table'),kpiCard('VQC Available',vqc,n?((100*vqc/n).toFixed(1)+'% of records'):'NA','accent'),kpiCard('SQC Available',sqc,n?((100*sqc/n).toFixed(1)+'% of records'):'NA'),kpiCard('NISER / Assembly',niser,n?((100*niser/n).toFixed(1)+'% of records'):'NA','accent')].join('');
+  renderBarChart(document.getElementById('availChart'),{labels:['Database','VQC','SQC','NISER / Assembly'],series:[{name:'Available',color:'var(--cyan)',values:[n,vqc,sqc,niser]}],yLabel:'Sensors'});
+}
+
+function renderLeakageOverallPanel(){
+  const all=[
+    {name:'VQC',key:'max_current_vqc',color:'var(--cyan)'},
+    {name:'SQC',key:'max_current_sqc',color:'var(--amber)'},
+    {name:'NISER / Assembly',key:'max_current_niser_assembly',color:'var(--violet)'}
+  ];
+  const series=all.map(s=>({name:s.name,color:s.color,values:histCounts(valuesOf(liveRows,s.key),CURRENT_BIN_EDGES)}));
+  const total=valuesOf(liveRows,'max_current_vqc').length+valuesOf(liveRows,'max_current_sqc').length+valuesOf(liveRows,'max_current_niser_assembly').length;
+  const flagged=all.reduce((a,s)=>a+valuesOf(liveRows,s.key).filter(v=>v>2000).length,0);
+  document.getElementById('leakKpis').innerHTML=[kpiCard('Measurements',total,'non-missing current values'),kpiCard('VQC Sensors',valuesOf(liveRows,'max_current_vqc').length,'actual values'),kpiCard('SQC Sensors',valuesOf(liveRows,'max_current_sqc').length,'actual values'),kpiCard('>2000 nA',flagged,'across available measurements',flagged?'warn':'accent')].join('');
+  renderBarChart(document.getElementById('leakChart'),{labels:CURRENT_BIN_LABELS,series,stacked:false,yLabel:'Number of Measurements'});
+}
+
+let currentBatch=0;
+function renderBatchPanel(batchIndex=0){
+  const grouped=groupSensorsByBatch(liveRows); if(!grouped.length){document.getElementById('batchKpis').innerHTML=kpiCard('Batches',0,'no records');return;}
+  currentBatch=Math.min(Math.max(batchIndex,0),grouped.length-1);document.querySelectorAll('.batch-btn').forEach(b=>b.classList.remove('active'));
+  const b=grouped[currentBatch],rows=b.sensors;
+  const v=valuesOf(rows,'max_current_vqc'),s=valuesOf(rows,'max_current_sqc'),n=valuesOf(rows,'max_current_niser_assembly');
+  document.getElementById('batchKpis').innerHTML=[kpiCard('Batch',b.batch_number,'selected batch'),kpiCard('Sensors',rows.length,'records'),kpiCard('Mean VQC',v.length?mean(v).toFixed(0)+' nA':'NA',v.length+' measurements'),kpiCard('Flagged >2000 nA',sensorFlagCount(rows),'any available site',sensorFlagCount(rows)?'warn':'accent')].join('');
+  renderBarChart(document.getElementById('batchChart'),{labels:CURRENT_BIN_LABELS,series:[{name:'VQC',color:'var(--cyan)',values:histCounts(v,CURRENT_BIN_EDGES)},{name:'SQC',color:'var(--amber)',values:histCounts(s,CURRENT_BIN_EDGES)},{name:'NISER / Assembly',color:'var(--violet)',values:histCounts(n,CURRENT_BIN_EDGES)}],stacked:false,yLabel:'Number of Measurements'});
+  document.getElementById('batchNote').innerHTML=`<b>${b.batch_number}</b>: missing VQC/SQC/NISER values are excluded from histogram bins; they are not converted to zero.`;
+}
+
+function renderMultiTestPanel(){
+  const rows=liveRows.filter(s=>s.max_current_vqc!==null||s.max_current_sqc!==null||s.max_current_niser_assembly!==null);
+  const x=rows.map(s=>s.sensor_label??s.sensor_label);
+  const series=[{name:'VQC',color:'var(--cyan)',values:rows.map(s=>s.max_current_vqc)},{name:'SQC',color:'var(--amber)',values:rows.map(s=>s.max_current_sqc)},{name:'NISER / Assembly',color:'var(--violet)',values:rows.map(s=>s.max_current_niser_assembly)}];
+  const spreads=rows.map((_,i)=>{const vals=series.map(s=>s.values[i]).filter(validNumber).map(Number);return vals.length>=2?Math.max(...vals)-Math.min(...vals):null;}).filter(v=>v!==null);
+  const compared=rows.filter(s=>[s.max_current_vqc,s.max_current_sqc,s.max_current_niser_assembly].every(v=>v!==null)).length;
+  document.getElementById('multiKpis').innerHTML=[kpiCard('Sensors With Data',rows.length,'at least one measurement'),kpiCard('All 3 Tests',compared,'VQC + SQC + NISER/Assembly'),kpiCard('Mean Spread',spreads.length?mean(spreads).toFixed(1)+' nA':'NA','max − min where ≥2 exist'),kpiCard('Missing Values','NA','never plotted as zero')].join('');
+  renderLineChart(document.getElementById('multiChart'),{xLabels:x,series,yLabel:'Leakage Current (nA)'});
+}
+
+function viImageIconSVG(){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>`;}
+
+function sensorCardHTML(sensor){
+  const imgs=imageList(sensor), dv=sensor.depletion_voltage;
+  return `<div class="sensor-card" data-sensor="${escapeHtml(sensor.sensor_label)}">
+    <div class="sensor-card-head"><div class="sensor-id">${escapeHtml(sensor.sensor_label)}</div><div class="sensor-meta">
+      <span>V<sub>fd</sub>: <b>${dv!==null?fmt(dv,0)+' V':'NA'}</b></span>
+      <span>VQC: ${fmt(sensor.max_current_vqc,0)}${sensor.max_current_vqc!==null?' nA':''}</span>
+      <span>SQC: ${fmt(sensor.max_current_sqc,0)}${sensor.max_current_sqc!==null?' nA':''}</span>
+      <span>NISER: ${fmt(sensor.max_current_niser_assembly,0)}${sensor.max_current_niser_assembly!==null?' nA':''}</span>
+    </div></div>
+    <div class="sensor-plots">
+      ${sensor.iv_plot_path?`<div class="mini-chart-card image-card"><div class="mini-chart-title">IV Curve</div><img class="sensor-plot-image plot-click" src="${sensor.iv_plot_path}" data-title="IV Curve · ${escapeHtml(sensor.sensor_label)}" loading="lazy" alt="IV curve"></div>`:`<div class="mini-chart-card empty-state">IV Curve: NA</div>`}
+      ${sensor.cv_plot_path?`<div class="mini-chart-card image-card"><div class="mini-chart-title">CV Curve</div><img class="sensor-plot-image plot-click" src="${sensor.cv_plot_path}" data-title="CV Curve · ${escapeHtml(sensor.sensor_label)}" loading="lazy" alt="CV curve"></div>`:`<div class="mini-chart-card empty-state">CV Curve: NA</div>`}
+    </div>
+    <button class="vi-toggle" data-sensor="${escapeHtml(sensor.sensor_label)}"><span>Visual inspection images (${imgs.length})</span><span class="chev">›</span></button>
+    <div class="vi-gallery" id="vi-gallery-${cssId(sensor.sensor_label)}"></div>
+  </div>`;
+}
+
+let currentSensorBatch=null;
+function renderBatchPillRow(){
+  const grouped=groupSensorsByBatch(liveRows);const row=document.getElementById('batchPillRow');
+  if(!grouped.length){row.innerHTML='<span class="form-hint">No sensor records available.</span>';document.getElementById('batchDetailContainer').innerHTML='';return;}
+  if(!currentSensorBatch||!grouped.some(b=>b.batch_number===currentSensorBatch))currentSensorBatch=grouped[0].batch_number;
+  row.innerHTML=grouped.map(b=>`<button class="batch-pill ${b.batch_number===currentSensorBatch?'active':''}" data-batch="${escapeHtml(b.batch_number)}">${escapeHtml(b.batch_number)}</button>`).join('');
+  row.querySelectorAll('.batch-pill').forEach(btn=>btn.addEventListener('click',()=>{currentSensorBatch=btn.dataset.batch;renderBatchPillRow();renderBatchDetail(currentSensorBatch);}));
+}
+
+function renderBatchDetail(batchNumber){
+  const batch=groupSensorsByBatch(liveRows).find(b=>b.batch_number===batchNumber),container=document.getElementById('batchDetailContainer');
+  if(!batch){container.innerHTML='<div class="chart-card empty-state">No batch selected.</div>';return;}
+  const sensors=batch.sensors,dv=batchDepletionStats(sensors);
+  container.innerHTML=`<div class="batch-detail-head"><div><h4>Batch ${escapeHtml(batch.batch_number)}</h4><div class="sub">Received ${escapeHtml(batch.received_date||'NA')}</div></div></div>
+    <div class="kpi-row">${kpiCard('Total Sensors',sensors.length,'in this batch')}${kpiCard('Average Depletion Voltage',dv.mean!==null?fmt(dv.mean,1)+' ± '+fmt(dv.std,1)+' V':'NA',dv.n+' sensors with Vfd','accent')}${kpiCard('Received Date',escapeHtml(batch.received_date||'NA'),'intake date')}${kpiCard('Flagged >2000 nA',sensorFlagCount(sensors),'available measurements',sensorFlagCount(sensors)?'warn':'accent')}</div>
+    <div class="chart-card batch-hist-card"><div class="mini-chart-title">Leakage Current Distribution — VQC / SQC / NISER / Assembly</div><div id="batchCurrentHist" class="chart-container"></div><div class="legend"><div class="legend-item"><span class="legend-swatch" style="background:var(--cyan)"></span>VQC</div><div class="legend-item"><span class="legend-swatch" style="background:var(--amber)"></span>SQC</div><div class="legend-item"><span class="legend-swatch" style="background:var(--violet)"></span>NISER / Assembly</div></div><div class="batch-note">NA values are excluded from the histogram. They are not entered as zero.</div></div>
+    <div class="sensor-list">${sensors.map(sensorCardHTML).join('')}</div>`;
+
+  renderBarChart(document.getElementById('batchCurrentHist'),{labels:CURRENT_BIN_LABELS,series:[{name:'VQC',color:'var(--cyan)',values:histCounts(valuesOf(sensors,'max_current_vqc'),CURRENT_BIN_EDGES)},{name:'SQC',color:'var(--amber)',values:histCounts(valuesOf(sensors,'max_current_sqc'),CURRENT_BIN_EDGES)},{name:'NISER / Assembly',color:'var(--violet)',values:histCounts(valuesOf(sensors,'max_current_niser_assembly'),CURRENT_BIN_EDGES)}],yLabel:'Number of Measurements'});
+
+  container.querySelectorAll('.vi-toggle').forEach(btn=>btn.addEventListener('click',()=>{
+    const sensor=sensors.find(s=>s.sensor_label===btn.dataset.sensor),gallery=document.getElementById(`vi-gallery-${cssId(btn.dataset.sensor)}`);if(!sensor||!gallery)return;
+    const open=gallery.classList.toggle('open');btn.classList.toggle('open',open);
+    if(open&&!gallery.dataset.built){gallery.dataset.built='1';const imgs=imageList(sensor);gallery.innerHTML=imgs.length?imgs.map((url,i)=>`<div class="vi-thumb" data-url="${url}" data-title="Visual Inspection · ${escapeHtml(sensor.sensor_label)}"><img src="${url}" loading="lazy" alt="Visual inspection ${i+1}"><span>Image ${i+1}</span></div>`).join(''):'<div class="form-hint">No visual inspection images available.</div>';gallery.querySelectorAll('.vi-thumb').forEach(t=>t.addEventListener('click',()=>openImageLightbox(t.dataset.url,t.dataset.title)));}
+  }));
+  container.querySelectorAll('.plot-click').forEach(img=>img.addEventListener('click',()=>openImageLightbox(img.src,img.dataset.title)));
+}
+
+function renderSensorBatchPanel(){renderBatchPillRow();if(currentSensorBatch)renderBatchDetail(currentSensorBatch);}
+
+function openImageLightbox(url,title){
+  const body=document.querySelector('#modalLightbox .lightbox-main');
+  body.innerHTML=`<img class="lightbox-image" src="${url}" alt="${escapeHtml(title)}"><div class="fname">${escapeHtml(title)}</div>`;
+  document.getElementById('lightboxTitle').textContent=title;
+  document.getElementById('lightboxSub').textContent='Click outside or × to close';
+  openModal('modalLightbox');
+}
+
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){if(id)document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.modal-close,[data-close]').forEach(el=>el.addEventListener('click',()=>closeModal(el.dataset.close)));
+document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeModal(o.id);}));
+
+/* ------------------------------------------------------------------
+   SENSOR COMBOBOX (Add Visual Inspection Photo modal)
+   FIX: previously the dropdown only populated on the 'input' event,
+   so clicking into an empty search box showed nothing. There was also
+   a second, disconnected combobox implementation (viComboOptions /
+   viComboFiltered / selectViCombo / populateViSensorSelect) that built
+   a list but never rendered it. Both are now unified into one
+   implementation driven by liveRows, and the list also renders on
+   focus/click, not just on typing.
+   ------------------------------------------------------------------ */
+const viSensorSearch = document.getElementById('viSensorSearch');
+const viSensorPanel = document.getElementById('viSensorPanel');
+let viComboOptions = []; // currently rendered options, indexed for click handling
+
+function renderViComboOptions(query = '') {
+  const q = query.trim().toLowerCase();
+  viComboOptions = (q
+    ? liveRows.filter(s => String(s.sensor_label).toLowerCase().includes(q))
+    : liveRows
+  ).slice(0, 40);
+
+  viSensorPanel.innerHTML = viComboOptions.length
+    ? viComboOptions.map((s, i) => `
+        <div class="combobox-option" data-i="${i}">
+          <span>${escapeHtml(s.sensor_label)}</span>
+          <span class="batch-tag">Batch ${escapeHtml(s.batch_number)}</span>
+        </div>`).join('')
+    : '<div class="combobox-empty">No sensor IDs match</div>';
+
+  viSensorPanel.classList.add('open');
+
+  viSensorPanel.querySelectorAll('.combobox-option').forEach(el => {
+    el.addEventListener('mousedown', (e) => {
+      e.preventDefault(); // prevent input blur before click registers
+      const s = viComboOptions[Number(el.dataset.i)];
+      if (!s) return;
+      viSensorSearch.value = s.sensor_label;
+      document.getElementById('viSensorId').value = s.sensor_label;
+      viSensorSearch.classList.remove('input-error');
+      closeViComboPanel();
+    });
+  });
+}
+
+function closeViComboPanel() {
+  viSensorPanel.classList.remove('open');
+}
+
+if (viSensorSearch) {
+  // Show the full list as soon as the field gets focus/click.
+  viSensorSearch.addEventListener('focus', () => renderViComboOptions(viSensorSearch.value));
+  viSensorSearch.addEventListener('mousedown', () => {
+    if (!viSensorPanel.classList.contains('open')) {
+      renderViComboOptions(viSensorSearch.value);
+    }
+  });
+  // Filter as the user types.
+  viSensorSearch.addEventListener('input', () => renderViComboOptions(viSensorSearch.value));
+}
+
+// Close the panel when clicking outside the combobox.
+document.addEventListener('click', (e) => {
+  const combo = document.getElementById('viSensorCombobox');
+  if (combo && !combo.contains(e.target)) closeViComboPanel();
+});
+
+/* ------------------------------------------------------------------
+   OPEN "ADD VISUAL INSPECTION PHOTO" MODAL
+   ------------------------------------------------------------------ */
+let viStagedFiles = [];
+
+document.getElementById('openAddPhotoBtn').addEventListener('click', () => {
+  document.getElementById('formAddPhoto').reset();
+  document.getElementById('viSensorId').value = '';
+  viSensorSearch.classList.remove('input-error');
+  closeViComboPanel();
+  document.getElementById('viFileList').innerHTML = '';
+  viStagedFiles = [];
+  openModal('modalAddPhoto');
+});
+
+const openAddBatchBtn = document.getElementById('openAddBatchBtn');
+if (openAddBatchBtn) {
+  openAddBatchBtn.addEventListener('click', () => {
+    openModal('modalAddBatch');
+    const batchId = document.getElementById('newBatchId');
+    if (batchId) setTimeout(() => batchId.focus(), 50);
+  });
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal-overlay.open').forEach(o=>closeModal(o.id));});
+
+/* ------------------------------------------------------------------
+   FILE DROP / STAGING for viFileInput (drag & drop + click to choose)
+   ------------------------------------------------------------------ */
+const viFileDrop = document.getElementById('viFileDrop');
+const viFileInput = document.getElementById('viFileInput');
+const viFileList = document.getElementById('viFileList');
+
+function renderViFileList(){
+  viFileList.innerHTML = viStagedFiles.length
+    ? viStagedFiles.map((f, i) => `
+        <div class="file-list-item" data-i="${i}">
+          <span>${escapeHtml(f.name)}</span>
+          <button type="button" class="file-remove" data-i="${i}" aria-label="Remove">&times;</button>
+        </div>`).join('')
+    : '';
+  viFileList.querySelectorAll('.file-remove').forEach(btn => {
+    btn.addEventListener('click', () => {
+      viStagedFiles.splice(Number(btn.dataset.i), 1);
+      renderViFileList();
+    });
+  });
+}
+function addFilesToStage(fileListObj){
+  Array.from(fileListObj || []).forEach(f => viStagedFiles.push(f));
+  renderViFileList();
+}
+
+if (viFileDrop && viFileInput) {
+  viFileDrop.addEventListener('click', () => viFileInput.click());
+  viFileInput.addEventListener('change', () => {
+    addFilesToStage(viFileInput.files);
+    viFileInput.value = ''; // allow re-selecting the same file
+  });
+  viFileDrop.addEventListener('dragover', (e) => { e.preventDefault(); viFileDrop.classList.add('drag-over'); });
+  viFileDrop.addEventListener('dragleave', () => viFileDrop.classList.remove('drag-over'));
+  viFileDrop.addEventListener('drop', (e) => {
+    e.preventDefault();
+    viFileDrop.classList.remove('drag-over');
+    addFilesToStage(e.dataTransfer.files);
+  });
+}
+
+/* ------------------------------------------------------------------
+   UPLOAD SUBMISSION — sends files + sensor_label + comments to Flask,
+   reloads the page only after a confirmed success response.
+   ------------------------------------------------------------------ */
+document.getElementById('formAddPhoto').addEventListener('submit', async function (e) {
+  e.preventDefault();
+
+  const sensorLabel = document.getElementById('viSensorId').value;
+  const comments = document.getElementById('viComments').value;
+
+  if (!sensorLabel) {
+    viSensorSearch.classList.add('input-error');
+    alert('Please select a sensor.');
+    return;
+  }
+  viSensorSearch.classList.remove('input-error');
+
+  if (!viStagedFiles.length) {
+    alert('Please select at least one image.');
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append('sensor_label', sensorLabel);
+  formData.append('comments', comments);
+  viStagedFiles.forEach(file => {
+    formData.append('images', file); // Flask reads request.files.getlist('images')
+  });
+
+  const submitButton = this.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  submitButton.textContent = 'Processing...';
+
+  try {
+    const response = await fetch('/api/visual-inspection/upload', {
+      method: 'POST',
+      body: formData
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || `Server returned HTTP ${response.status}`);
+    }
+
+    // Upload succeeded — reload dashboard so images/comments are queried again.
+    window.location.href = '/sensor_qc_dashboard';
+
+  } catch (error) {
+    console.error('Error uploading visual inspection photo:', error);
+    alert('Failed to upload photo:\n' + error.message);
+
+    submitButton.disabled = false;
+    submitButton.textContent = 'Upload';
+  }
+});
+
+
+/* ------------------------------------------------------------------
+   ADD BATCH
+   ------------------------------------------------------------------ */
+document.getElementById("formAddBatch").addEventListener("submit", async function (e) {
+    e.preventDefault();
+
+    const batchNumber = document.getElementById("newBatchId").value.trim();
+    const receivedDate = document.getElementById("newBatchDate").value.trim();
+
+    if (!batchNumber) {
+        alert("Please enter a Batch ID.");
+        return;
+    }
+
+    const submitButton = this.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    submitButton.textContent = "Processing...";
+
+    try {
+        const response = await fetch("/create_batch", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                batch_number: batchNumber,
+                received_date: receivedDate
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(
+                result.error || `Server returned HTTP ${response.status}`
+            );
+        }
+
+        window.location.href = "/sensor_qc_dashboard";
+
+    } catch (error) {
+        console.error("Error creating batch:", error);
+        alert("Failed to create batch:\n" + error.message);
+        submitButton.disabled = false;
+        submitButton.textContent = "Create Batch";
+    }
+});
+
+/* ------------------------------------------------------------------
+   TABS / PANELS
+   ------------------------------------------------------------------ */
+const panelRenderers={'panel-availability':renderAvailabilityPanel,'panel-leakage-overall':renderLeakageOverallPanel,'panel-leakage-batch':()=>renderBatchPanel(currentBatch),'panel-multitest':renderMultiTestPanel,'panel-sensor-batch':renderSensorBatchPanel};
+document.querySelectorAll('.tab-btn').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));btn.classList.add('active');const target=btn.dataset.target;document.getElementById(target).classList.add('active');panelRenderers[target]();}));
+window.addEventListener('resize',()=>{const active=document.querySelector('.tab-btn.active');if(active)panelRenderers[active.dataset.target]();});
+
+document.getElementById('syncTime').textContent='Live database records · '+new Date().toLocaleString();
+document.querySelector('.pill').textContent='LIVE · DATABASE';
+document.querySelector('.disclaimer').textContent='Live dashboard: values, plots, and inspection images are read from the production database/file store. Missing measurements are displayed as NA and excluded from histogram binning.';
+
+renderPipeline(document.getElementById('pipeline'));
+renderAvailabilityPanel();
+</script>
+
+
+</body>
+</html>
