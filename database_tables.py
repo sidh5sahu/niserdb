@@ -47,7 +47,7 @@ class UserTable(UserMixin, db.Model):
         "MaterialReceivingCommonTable", back_populates="user"
     )
 
-    iv_cv_qc = relationship("IVCVQCTable", back_populates="sensor")
+    iv_cv_qc = relationship("IVCVQCTable", back_populates="user")
     v_sensor = relationship("VSensorTable", back_populates="user")
     v_feh = relationship("VFEHTable", back_populates="user")
     v_seh = relationship("VSEHTable", back_populates="user")
