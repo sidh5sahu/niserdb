@@ -1,10 +1,14 @@
 import secrets
+from batch_sensor_qc_ import login_dca, process_batch
 import os
 import json
 import datetime
 import sqlite3
 import sqlparse
 import re
+from sqlalchemy import inspect
+from werkzeug.utils import secure_filename
+from flask import request, jsonify
 from collections import defaultdict, OrderedDict
 from flask import (
     g,
@@ -117,6 +121,7 @@ from database_tables import (
     ModuleAdditionalCommentTable,
     BurninTestTable,
     PotatoTable,
+    IVCVQCTable,
 )
 from utilities.viewer_tools import (
     DCA_LOGS_NEEDLE_METROLOGY,
@@ -162,6 +167,7 @@ from utilities.create_dict_using_forms import (
     get_dict_needle_metrology_cli
 )
 from utilities.save_dict_to_db import (
+    save_batch_results_to_db,
     update_record,
     propagate_parent_lineage,
     propagate_child_heritage,
@@ -212,6 +218,17 @@ from logging.handlers import TimedRotatingFileHandler
 from utilities.nextcrontime import get_crontime_from_config
 from utilities.primary_part_map import primary_part_map
 from threading import Thread
+import re
+from datetime import datetime
+from werkzeug.utils import secure_filename
+from flask import request, jsonify
+
+ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
+
+def _allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+import traceback
 
 handler = TimedRotatingFileHandler("logs/app.log", when="midnight", backupCount=1000)
 
@@ -756,7 +773,7 @@ DCA_LOGS_NOISE_TEST = "DATABASE/UPLOADS/dca_logs/noise_test/"
 DCA_LOGS_DETACH = "DATABASE/UPLOADS/dca_logs/detach_part/"
 DCA_LOGS_STATUS = "DATABASE/UPLOADS/dca_logs/update_attribute/"
 DCA_LOGS_ATTRIBUTE = "DATABASE/UPLOADS/dca_logs/update_attribute/"
-
+DCA_SENSOR_IVCVQC = "./DATABASE/UPLOADS/sensor_qc_dca/"
 
 @app.route("/get_image/<filename>")
 def get_image(filename):
@@ -5149,10 +5166,230 @@ def get_port():
     else:
         return default_port
 
+def _row_to_sensor_dict(row):
+    def file_url(filename):
+        return url_for("sensor_qc_file", filename=filename) if filename else None
+ 
+    def parse_visuals(sensor_visuals):
+        if not sensor_visuals:
+            return []
+        return [v.strip() for v in sensor_visuals.split(",") if v.strip()]
+ 
+    return {
+        "id": row.id,
+        "batch_number": row.batch_id,
+        "sensor_id": row.sensor_id,
+        "sensor_label": row.sensor_label,
+        "received_date": row.received_time,
+ 
+        "depletion_voltage": row.Depletion_voltage,
+ 
+        "max_current_vqc": row.VQC_MAX_CURRENT,
+        "max_current_sqc": row.SQC_MAX_CURRENT,
+        "max_current_niser_assembly": row.assembly_I_max,
+ 
+        "vqc_csv_path": file_url(row.vqc_csv_path),
+        "sqc_csv_path": file_url(row.sqc_csv_path),
+        "vqc_cv_path": file_url(row.vqc_cv_path),
+        "sqc_cv_path": file_url(row.sqc_cv_path),
+ 
+        "iv_plot_path": file_url(row.iv_plot_path),
+        "cv_plot_path": file_url(row.cv_plots_path),
+ 
+        # was hardcoded to [] — now built from row.sensor_visuals,
+        # joined through sensor_qc_file the same way as every other path.
+        "visual_inspection_image_paths": [
+            file_url(f) for f in parse_visuals(row.sensor_visuals)
+        ],
+    }
+ 
 @app.route("/sensor_qc_dashboard")
+@login_required
 def sensor_qc_dashboard():
-    return render_template("sensor_qc_dashboard.html")
+    rows = IVCVQCTable.query.all()
+    sensor_data = [_row_to_sensor_dict(row) for row in rows]
+ 
+    return render_template(
+        "sensor_qc_dashboard.html",
+        sensor_data=sensor_data
+    )
+ 
+
+@app.route("/sensor_qc_file/<path:filename>")
+@login_required
+def sensor_qc_file(filename):
+    return send_from_directory(DCA_SENSOR_IVCVQC, filename)
+
+@app.route("/create_batch", methods=["POST"])
+@login_required
+def create_batch():
+    data = request.get_json()
+
+    batch_number = data["batch_number"]
+    received_date = data["received_date"]
+
+    rh = login_dca()
+
+    result = process_batch(
+        rh,
+        batch_id=batch_number,
+        save_folder_dir=DCA_SENSOR_IVCVQC
+    )
+
+    save_batch_results_to_db(result)
+
+    return jsonify({
+        "success": True ,
+        "batch_number": batch_number
+    })
+
+@app.route("/api/visual-inspection/upload", methods=["POST"])
+@login_required
+def upload_visual_inspection_photo():
+    print("=" * 70)
+    print("[UPLOAD] Request received at /api/visual-inspection/upload")
+    print(f"[UPLOAD] request.form keys: {list(request.form.keys())}")
+    print(f"[UPLOAD] request.files keys: {list(request.files.keys())}")
+
+    sensor_label = request.form.get('sensor_label', '').strip()
+    comments = request.form.get('comments', '').strip()
+    files = request.files.getlist('images')
+
+    print(f"[UPLOAD] sensor_label = {sensor_label!r}")
+    print(f"[UPLOAD] comments = {comments!r}")
+    print(f"[UPLOAD] number of files received (raw) = {len(files)}")
+    for i, f in enumerate(files):
+        print(f"[UPLOAD]   file[{i}]: filename={f.filename!r}, content_type={f.content_type!r}")
+
+    # --- Validate sensor_label ---
+    if not sensor_label:
+        print("[UPLOAD] FAIL: sensor_label missing")
+        return jsonify(success=False, error="Sensor ID is required."), 400
+
+    # --- Validate at least one image ---
+    files = [f for f in files if f and f.filename]
+    print(f"[UPLOAD] number of valid files after filtering empty ones = {len(files)}")
+    if not files:
+        print("[UPLOAD] FAIL: no valid files after filtering")
+        return jsonify(success=False, error="At least one image is required."), 400
+
+    invalid = [f.filename for f in files if not _allowed_file(f.filename)]
+    print(f"[UPLOAD] invalid file extensions found = {invalid}")
+    if invalid:
+        print("[UPLOAD] FAIL: unsupported file type")
+        return jsonify(
+            success=False,
+            error=f"Unsupported file type: {', '.join(invalid)}"
+        ), 400
+
+    # --- Find the sensor by sensor_label ---
+    print(f"[UPLOAD] Querying IVCVQCTable where sensor_label == {sensor_label!r}")
+    try:
+        sensor = IVCVQCTable.query.filter_by(sensor_label=sensor_label).first()
+    except Exception as e:
+        print(f"[UPLOAD] EXCEPTION during sensor lookup query: {e}")
+        traceback.print_exc()
+        return jsonify(success=False, error=f"DB query failed: {str(e)}"), 500
+
+    print(f"[UPLOAD] sensor found = {sensor is not None}")
+    if not sensor:
+        print(f"[UPLOAD] FAIL: no sensor row with sensor_label={sensor_label!r}")
+        return jsonify(success=False, error=f"Sensor '{sensor_label}' not found."), 404
+
+    print(f"[UPLOAD] sensor.sensor_label = {getattr(sensor, 'sensor_label', 'N/A')!r}")
+    print(f"[UPLOAD] sensor. (before) = {getattr(sensor, 'sensor_visuals', 'N/A')!r}")
+    print(f"[UPLOAD] sensor.comment (before) = {getattr(sensor, 'comment', 'N/A')!r}")
+
+    print(f"[UPLOAD] DCA_SENSOR_IVCVQC path = {DCA_SENSOR_IVCVQC!r}")
+    try:
+        os.makedirs(DCA_SENSOR_IVCVQC, exist_ok=True)
+        print(f"[UPLOAD] directory ensured/created OK")
+    except Exception as e:
+        print(f"[UPLOAD] EXCEPTION creating directory: {e}")
+        traceback.print_exc()
+        return jsonify(success=False, error=f"Could not create upload directory: {str(e)}"), 500
+
+    safe_label = re.sub(r'[^A-Za-z0-9_-]', '_', sensor.sensor_label)
+    print(f"[UPLOAD] safe_label = {safe_label!r}")
+
+    saved_filenames = []
+    saved_absolute_paths = []
+
+    try:
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        print(f"[UPLOAD] timestamp = {timestamp}")
+
+        for idx, f in enumerate(files, start=1):
+            print(f"[UPLOAD] Processing file {idx}: {f.filename!r}")
+            if '.' not in f.filename:
+                print(f"[UPLOAD] WARNING: filename has no extension: {f.filename!r}")
+            ext = f.filename.rsplit('.', 1)[1].lower()
+            filename = secure_filename(f"{safe_label}_{timestamp}_{idx}.{ext}")
+            abs_path = os.path.join(DCA_SENSOR_IVCVQC, filename)
+            print(f"[UPLOAD]   -> saving to abs_path = {abs_path!r}")
+
+            f.save(abs_path)
+            print(f"[UPLOAD]   -> saved OK, exists on disk = {os.path.exists(abs_path)}")
+
+            saved_absolute_paths.append(abs_path)
+            saved_filenames.append(filename)
+
+        print(f"[UPLOAD] All files saved. saved_filenames = {saved_filenames}")
+
+        # --- Append new filenames to the existing comma-separated list ---
+        existing_raw = (sensor.sensor_visuals or '').strip()
+        print(f"[UPLOAD] existing_raw image paths = {existing_raw!r}")
+
+        existing_names = [n.strip() for n in existing_raw.split(',') if n.strip()] if existing_raw else []
+        print(f"[UPLOAD] existing_names (parsed) = {existing_names}")
+
+        existing_names.extend(saved_filenames)
+        new_value = ','.join(existing_names)
+        print(f"[UPLOAD] new visual_inspection_image_paths value = {new_value!r}")
+
+        sensor.sensor_visuals = new_value
+
+        # --- Append the new comment with a timestamp ---
+        if comments:
+            comment_entry = f"[{timestamp}] {comments}"
+            existing_comments = (sensor.comment or '').strip()
+            new_comments = (
+                f"{existing_comments}\n{comment_entry}"
+                if existing_comments else comment_entry
+            )
+            print(f"[UPLOAD] new comments value = {new_comments!r}")
+            sensor.comment = new_comments
+        else:
+            print("[UPLOAD] no comments provided, skipping comment update")
+
+        print("[UPLOAD] Attempting db.session.commit() ...")
+        db.session.commit()
+        print("[UPLOAD] SUCCESS: db.session.commit() completed")
+
+    except Exception as e:
+        print(f"[UPLOAD] EXCEPTION during save/commit: {e}")
+        traceback.print_exc()  # <-- full stack trace, this is the key output
+        db.session.rollback()
+        print("[UPLOAD] db.session.rollback() done")
+
+        for p in saved_absolute_paths:
+            if os.path.exists(p):
+                os.remove(p)
+                print(f"[UPLOAD] cleaned up file: {p}")
+
+        return jsonify(success=False, error=f"Server error while saving upload: {str(e)}"), 500
+
+    print(f"[UPLOAD] Returning success response. sensor_label={sensor_label}, uploaded={saved_filenames}")
+    print("=" * 70)
+    return jsonify(
+        success=True,
+        sensor_label=sensor_label,
+        uploaded=saved_filenames
+    ), 200
+
+
 @app.route("/potato_viewer")
+@login_required
 def potato_viewer():
     potatoes = PotatoTable.query.order_by(
         PotatoTable.module_name, PotatoTable.working_datetime
@@ -5218,5 +5455,5 @@ if __name__ == "__main__":
     print(f"\033[1mRunning the application on port: {port}\033[0m")
     print(f"Local URL:   http://127.0.0.1:{port}")
     print(f"Network URL: http://{local_ip}:{port}")
-
-    app.run(host="0.0.0.0", port=port, debug=True)
+    app.run(host="0.0.0.0", port=port, debug=True, use_reloader=False)
+    #app.run(host="0.0.0.0", port=port, debug=True)
