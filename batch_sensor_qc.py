@@ -246,7 +246,7 @@ def _plot_combined(sensor_id, series, xlabel, ylabel, out_path):
     ax.set_xlabel(xlabel)
     ax.set_ylabel(ylabel)
     ax.set_title(f"{sensor_id}")
-    hep.cms.label(ax=ax, label="", com=13.6, data=True)
+    #hep.cms.label(ax=ax, label="", com=13.6, data=True)
     ax.legend()
 
     fig.savefig(out_path)

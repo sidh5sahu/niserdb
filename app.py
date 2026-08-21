@@ -219,7 +219,7 @@ from utilities.nextcrontime import get_crontime_from_config
 from utilities.primary_part_map import primary_part_map
 from threading import Thread
 import re
-from datetime import datetime
+#from datetime import datetime
 from werkzeug.utils import secure_filename
 from flask import request, jsonify
 
@@ -5316,7 +5316,7 @@ def upload_visual_inspection_photo():
     saved_absolute_paths = []
 
     try:
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
         print(f"[UPLOAD] timestamp = {timestamp}")
 
         for idx, f in enumerate(files, start=1):
