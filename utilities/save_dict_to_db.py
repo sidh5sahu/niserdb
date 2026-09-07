@@ -1,4 +1,13 @@
+import os
+import time
+import json
+import fcntl
 import datetime
+from pathlib import Path
+import xml.etree.ElementTree as ET
+import math
+import pandas as pd
+from typing import Optional
 from flask_login import current_user
 from flask import flash
 from database_tables import (
@@ -48,19 +57,11 @@ from database_tables import (
     BurninTestTable,
     PotatoTable,
 )
-from pathlib import Path
-import os
-import datetime
-import xml.etree.ElementTree as ET
-import math
-import pandas as pd
-
 from utilities.calculate_dew_point import calculate_dew_point
 from utilities.parentage_map import parentage_map
 from utilities.primary_part_map import primary_part_map
 from utilities.list_service import fetch_array
 from utilities.viewer_tools import get_noise_test, get_burnin_test_data
-from typing import Optional
 
 
 def get_current_user_id():
@@ -1691,67 +1692,123 @@ def save_potato_data(parsed_data):
         raise e
 
 
+# File-based lock guarding import_potato_data.
+# The Flask app runs under a WSGI server with multiple worker PROCESSES,
+# We use an advisory flock on a lock file in /tmp,
+# which works across all worker processes. flock is released automatically
+# if a process dies, so a crashed worker can never leave a stale lock.
+# NOTE: fcntl.flock is POSIX-only (fine for the Linux WSGI server).
+
+UID = os.getuid()
+LOCK_FILE_PATH = f"/tmp/import-potato-lock-{UID}.txt"
+
+
+def _read_lock_info():
+    """Peek at the lock file to report who is currently running the import."""
+    try:
+        with open(LOCK_FILE_PATH, "r") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {"user": None, "start_time": None}
+
+
+def _write_lock_info(lock_fd, user, start_time):
+    """Rewrite the lock file with current holder info (caller must hold the flock)."""
+    os.ftruncate(lock_fd, 0)
+    os.lseek(lock_fd, 0, os.SEEK_SET)
+    os.write(lock_fd, json.dumps({"user": user, "start_time": start_time}).encode())
+
+
 def import_potato_data():
-    import time
+    user = get_current_username()
     from app import app
     with app.app_context():
-        start_time = time.time()
+        # Open (or create) the lock file shared by all WSGI worker processes.
+        lock_fd = os.open(LOCK_FILE_PATH, os.O_RDWR | os.O_CREAT, 0o666)
+        try:
+            # Try to acquire the cross-process lock without waiting: if another
+            # worker process is already running this import, flash and return.
+            try:
+                fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                holder = _read_lock_info()
+                holder_user = holder.get("user") or "another user"
+                holder_start = holder.get("start_time")
+                holder_start_str = (
+                    time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(holder_start))
+                    if holder_start
+                    else "unknown time"
+                )
+                flash(f"Potato refresh is currently in progress by user {holder_user}, started at {holder_start_str}", "info")
+                return None
 
-        refresh_summary = refresh_lookup_tables()
-        print(f"Refreshed lookups: {refresh_summary}")
+            # Lock acquired: record who started the import and when
+            start_time = time.time()
+            _write_lock_info(lock_fd, user, start_time)
 
-        potato_import_summary = {"existing_files":[], "new_files":[], "failed_files":[], "no_of_existing_files": 0, "no_of_new_files": 0, "no_of_failed_files": 0, "no_of_total_files": 0, "time_taken": 0}
-        total_files = 0
-        inserted = 0
-        existing = 0
-        failed = 0
-        potato_import_summary["existing_files"].extend(potato_import_summary["new_files"])
-        potato_import_summary["new_files"]= []
-        potato_import_summary["failed_files"]=[]
-        for data_dir in DATA_DIRS:
-            folder = Path(data_dir)
-            files = list(folder.glob("*.xml"))
-            print(f"{data_dir}: found {len(files)} XML files")
+            try:
+                refresh_summary = refresh_lookup_tables()
+                print(f"Refreshed lookups: {refresh_summary}")
 
-            total_files += len(files)
+                potato_import_summary = {"existing_files": [], "new_files": [], "failed_files": [], "no_of_existing_files": 0, "no_of_new_files": 0, "no_of_failed_files": 0, "no_of_total_files": 0, "time_taken": 0}
+                total_files = 0
+                inserted = 0
+                existing = 0
+                failed = 0
+                potato_import_summary["existing_files"].extend(potato_import_summary["new_files"])
+                potato_import_summary["new_files"] = []
+                potato_import_summary["failed_files"] = []
+                for data_dir in DATA_DIRS:
+                    folder = Path(data_dir)
+                    files = list(folder.glob("*.xml"))
+                    print(f"{data_dir}: found {len(files)} XML files")
 
-            for idx, file in enumerate(files, start=1):
+                    total_files += len(files)
 
-                try:
-                    parsed_data = file_from_which_test(file)
+                    for idx, file in enumerate(files, start=1):
 
-                    if not already_exists(parsed_data):
-                        save_potato_data(parsed_data)
-                        inserted += 1
-                        potato_import_summary["new_files"].append(str(file))
-                    else:
-                        existing += 1
-                        potato_import_summary["existing_files"].append(str(file))
+                        try:
+                            parsed_data = file_from_which_test(file)
 
-                except Exception as e:
-                    failed += 1
-                    print(f"ERROR processing: {file}")
-                    print(f"Reason: {e}")
-                    potato_import_summary["failed_files"].append(str(file))
-                    continue
+                            if not already_exists(parsed_data):
+                                save_potato_data(parsed_data)
+                                inserted += 1
+                                potato_import_summary["new_files"].append(str(file))
+                            else:
+                                existing += 1
+                                potato_import_summary["existing_files"].append(str(file))
 
-        potato_import_summary["no_of_existing_files"] = len(potato_import_summary["existing_files"])
-        potato_import_summary["no_of_new_files"] = len(potato_import_summary["new_files"])
-        potato_import_summary["no_of_failed_files"] = len(potato_import_summary["failed_files"])
+                        except Exception as e:
+                            failed += 1
+                            print(f"ERROR processing: {file}")
+                            print(f"Reason: {e}")
+                            potato_import_summary["failed_files"].append(str(file))
+                            continue
 
-        potato_import_summary["no_of_total_files"] = len(potato_import_summary["existing_files"])+len(potato_import_summary["new_files"])+len(potato_import_summary["failed_files"])
+                potato_import_summary["no_of_existing_files"] = len(potato_import_summary["existing_files"])
+                potato_import_summary["no_of_new_files"] = len(potato_import_summary["new_files"])
+                potato_import_summary["no_of_failed_files"] = len(potato_import_summary["failed_files"])
 
-        end_time = time.time()
-        potato_import_summary["time_taken"] = end_time - start_time
+                potato_import_summary["no_of_total_files"] = len(potato_import_summary["existing_files"]) + len(potato_import_summary["new_files"]) + len(potato_import_summary["failed_files"])
 
-        print("========== IMPORT SUMMARY ==========")
-        print(f"Total XML files found : {total_files}")
-        print(f"Inserted             : {inserted}")
-        print(f"Already existing     : {existing}")
-        print(f"Failed               : {failed}")
-        print(f"Time taken           : {potato_import_summary['time_taken']:.1f} s")
-        print("====================================")
-        return potato_import_summary
+                end_time = time.time()
+                potato_import_summary["time_taken"] = end_time - start_time
+
+                print("========== IMPORT SUMMARY ==========")
+                print(f"Total XML files found : {total_files}")
+                print(f"Inserted             : {inserted}")
+                print(f"Already existing     : {existing}")
+                print(f"Failed               : {failed}")
+                print(f"Time taken           : {potato_import_summary['time_taken']:.1f} s")
+                print("====================================")
+                return potato_import_summary
+            finally:
+                # Always release the lock, even if an exception occurred
+                _write_lock_info(lock_fd, None, None)
+                fcntl.flock(lock_fd, fcntl.LOCK_UN)
+        finally:
+            os.close(lock_fd)
+
 
 def get_potato_data():
     return PotatoTable.query.all()
