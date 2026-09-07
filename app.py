@@ -1124,7 +1124,7 @@ def CLI_HV_form():
     form = SensorKaptonHVIsolationTestCLI()
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
     if form.validate_on_submit():
-        
+
         try:
             form_data_dict = get_dict_hv_form_cli(form)
             save_hv_data(form_data_dict)
@@ -3216,6 +3216,7 @@ def disassemble_entry(workflow_name, entry_id):
     propagate_parent_lineage(model_class, entry.id, action="Disassemble")
 
     entry.status = "Disassemble"
+    entry.used = True
     comment = entry.comment
     entry.comment = (
         comment
@@ -3373,7 +3374,7 @@ def mark_uploaded_burnin_all_modules(entry_id):
     return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
 
 
-from flask import current_app 
+from flask import current_app
 
 @app.route("/bulk_detach/<category>", methods=["GET", "POST"])
 @login_required
