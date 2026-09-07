@@ -1124,7 +1124,7 @@ def CLI_HV_form():
     form = SensorKaptonHVIsolationTestCLI()
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
     if form.validate_on_submit():
-        
+
         try:
             form_data_dict = get_dict_hv_form_cli(form)
             save_hv_data(form_data_dict)
@@ -3373,7 +3373,7 @@ def mark_uploaded_burnin_all_modules(entry_id):
     return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
 
 
-from flask import current_app 
+from flask import current_app
 
 @app.route("/bulk_detach/<category>", methods=["GET", "POST"])
 @login_required
@@ -5180,8 +5180,9 @@ def potato_viewer():
 @login_required
 def run_potato_import():
     try:
-        import_potato_data()
-        flash("PotatoTable refreshed successfully.", "success")
+        summary_dict = import_potato_data()
+        if summary_dict:
+            flash("PotatoTable refreshed successfully.", "success")
     except Exception as e:
         logger.exception("Failed to refresh PotatoTable")
         flash(f"Failed to refresh PotatoTable: {e}", "danger")
@@ -5197,8 +5198,9 @@ def full_reset_potato_table():
         logger_add("Deleting all PotatoTable rows")
         PotatoTable.query.delete()
         db.session.commit()
-        import_potato_data()
-        flash("PotatoTable reset successfully.", "success")
+        summary_dict = import_potato_data()
+        if summary_dict:
+            flash("PotatoTable refreshed successfully.", "success")
     except Exception as e:
         logger.exception("Failed to reset PotatoTable")
         flash(f"Failed to reset PotatoTable: {e}", "danger")
