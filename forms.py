@@ -668,4 +668,4 @@ class BurninTestStopForm(FlaskForm):
 #–––––––––––––Bulk Detach form----------------------⩾
 
 class BulkDetach(FlaskForm):
-    names= TextAreaField("The namess to be detached", validators=[DataRequired()])
+    names= TextAreaField("The names to be detached", validators=[DataRequired()])
