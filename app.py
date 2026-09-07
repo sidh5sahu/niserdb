@@ -1,7 +1,9 @@
 import secrets
 import os
 import json
+import fcntl
 import datetime
+import time
 import sqlite3
 import sqlparse
 import re
@@ -5181,31 +5183,86 @@ def potato_viewer():
 @login_required
 def run_potato_import():
     try:
-        import_potato_data()
-        flash("PotatoTable refreshed successfully.", "success")
+        summary_dict = import_potato_data()
+        if summary_dict:
+            flash("PotatoTable refreshed successfully.", "success")
     except Exception as e:
         logger.exception("Failed to refresh PotatoTable")
         flash(f"Failed to refresh PotatoTable: {e}", "danger")
 
     return redirect(request.referrer or url_for("potato_viewer"))
 
+# File-based lock guarding full_reset_potato_table.
+# NOTE: fcntl.flock is POSIX-only (fine for the Linux WSGI server).
+
+UID = os.getuid()
+RESET_LOCK_FILE_PATH = f"/tmp/reset-potato-lock-{UID}.txt"
+
+
+def _read_reset_lock_info():
+    """Peek at the lock file to report who is currently running the reset."""
+    try:
+        with open(RESET_LOCK_FILE_PATH, "r") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {"user": None, "start_time": None}
+
+
+def _write_reset_lock_info(lock_fd, user, start_time):
+    """Rewrite the lock file with current holder info (caller must hold the flock)."""
+    os.ftruncate(lock_fd, 0)
+    os.lseek(lock_fd, 0, os.SEEK_SET)
+    os.write(lock_fd, json.dumps({"user": user, "start_time": start_time}).encode())
+
 
 @app.route("/full_reset_potato_table")
 @login_required
 def full_reset_potato_table():
+    lock_fd = None
     try:
-        # Delete all PotatoTable rows
-        logger_add("Deleting all PotatoTable rows")
-        PotatoTable.query.delete()
-        db.session.commit()
-        import_potato_data()
-        flash("PotatoTable reset successfully.", "success")
+        # Open (or create) the lock file shared by all WSGI worker processes.
+        lock_fd = os.open(RESET_LOCK_FILE_PATH, os.O_RDWR | os.O_CREAT, 0o666)
+
+        # Try to acquire the cross-process lock without waiting: if another
+        # worker process is already running this reset, flash and return.
+        try:
+            fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            holder = _read_reset_lock_info()
+            holder_user = holder.get("user") or "another user"
+            holder_start = holder.get("start_time")
+            holder_start_str = (
+                time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(holder_start))
+                if holder_start
+                else "unknown time"
+            )
+            flash(f"Potato table reset is currently in progress by user {holder_user}, started at {holder_start_str}", "info")
+            return redirect(request.referrer or url_for("potato_viewer"))
+
+        try:
+            # Lock acquired: record who started the reset and when
+            _write_reset_lock_info(lock_fd, current_user.username, time.time())
+
+            # Delete all PotatoTable rows
+            logger_add("Deleting all PotatoTable rows")
+            PotatoTable.query.delete()
+            db.session.commit()
+            summary_dict = import_potato_data()
+            if summary_dict:
+                flash("PotatoTable refreshed successfully.", "success")
+        finally:
+            # Always release the lock, even if an exception occurred
+            _write_reset_lock_info(lock_fd, None, None)
+            fcntl.flock(lock_fd, fcntl.LOCK_UN)
+
     except Exception as e:
         logger.exception("Failed to reset PotatoTable")
         flash(f"Failed to reset PotatoTable: {e}", "danger")
+    finally:
+        if lock_fd is not None:
+            os.close(lock_fd)
 
     return redirect(request.referrer or url_for("potato_viewer"))
-
 
 if __name__ == "__main__":
     port = get_port()
