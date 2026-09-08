@@ -5196,7 +5196,7 @@ def run_potato_import():
 # NOTE: fcntl.flock is POSIX-only (fine for the Linux WSGI server).
 
 UID = os.getuid()
-RESET_LOCK_FILE_PATH = f"/tmp/reset-potato-lock-{UID}.txt"
+RESET_LOCK_FILE_PATH = f"/tmp/reset-potato-lock-{UID}.json"
 
 
 def _read_reset_lock_info():
