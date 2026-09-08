@@ -224,6 +224,287 @@ def get_material_receiver_data():
 
     return material_receivers
 
+def compress_consecutive(lst):
+    if not lst:
+        return []
+
+    result = []
+    prev = object()
+    count = 0
+
+    for item in lst:
+        if item == prev:
+            count += 1
+        else:
+            prev = item
+            count = 1
+
+        if count % 2 == 1:
+            result.append(item)
+
+    return result
+
+TABLE_ID_COLUMNS = {
+    "FEHTable": "feh_id",
+    "SEHTable": "seh_id",
+    "SensorTable": "sensor_id",
+    "VTRxTable": "vtrx_id",
+    "ModuleCarrierTable": "module_carrier_id",
+    "GroundBalancerTable": "ground_balancer_id",
+    "GlueTable": "glue_batch_id",
+    "KaptonStripsTable": "kapton_id",
+    "BondWireTable": "spool_id",
+    "WireBonderWedgeToolTable": "wedge_tool_id",
+    "MainBridgeTable": "main_bridge_id",
+    "StumpBridgeTable": "stump_bridge_id",
+    "JigTable": "name",
+}
+
+
+def strip_invalidated_lines(parent_history):
+    """
+    Drop any line starting with "Invalidate" together with the line
+    immediately before it -- the entry that Invalidate line is
+    cancelling. The Invalidate line itself is dropped too, since it
+    isn't an Attach/Detach event and has nothing for the regex to match.
+
+    e.g.:
+        Attach in <SensorGluingTable|49> 2S_18_5_NIS-10042 at 2025-09-08 16:15
+        Invalidate <SensorGluingTable|49> at 2025-09-08 16:20
+        Attach in <SensorGluingTable|50> 2S_18_5_NIS-10042 at 2025-09-09 16:15
+
+    becomes:
+        Attach in <SensorGluingTable|50> 2S_18_5_NIS-10042 at 2025-09-09 16:15
+
+    Note: if two Invalidate lines appear back-to-back (or right after
+    another Invalidate has already popped the buffer), there's no
+    "previous line" left to remove -- that's a no-op, not an error.
+    """
+    lines = [l for l in parent_history.splitlines() if l.strip()]
+    cleaned = []
+    for line in lines:
+        if line.strip().startswith("Invalidate"):
+            if cleaned:
+                cleaned.pop()  # remove the line this Invalidate cancels
+            continue          # and drop the Invalidate line itself
+        cleaned.append(line)
+    return cleaned
+
+
+def parse_history_entries(parent_history, capture_ref=False):
+    """
+    Parse raw parent_history text into a list of dicts, one per surviving
+    line: {"letter": "A" or "D", "ref": <gluing-table row id or None>, "name": <part name>}
+
+    Invalidated lines are stripped first via strip_invalidated_lines() --
+    both the Invalidate line and the entry it cancels are removed before
+    any Attach/Detach parsing happens, so an invalidated attach never
+    reaches compress_consecutive() at all.
+
+    "letter" is the first letter of the action word ("Attach"/"Detach"),
+    captured explicitly instead of being discarded -- this is what lets
+    compress_consecutive() tell a real Attach/Detach pair apart from two
+    unrelated Attach events that merely reference the same part name.
+
+    capture_ref=True also pulls out the numeric row id inside <Table|123>,
+    needed by callers (e.g. the FEHTable/SEHTable branch) that look up
+    that id in another table afterwards.
+    """
+    cleaned_text = "\n".join(strip_invalidated_lines(parent_history))
+
+    if capture_ref:
+        pattern = re.compile(r'(Attach|Detach)\s+in\s+<[^|>]+\|(\d+)>\s+(.*?)\s+at')
+    else:
+        pattern = re.compile(r'(Attach|Detach)\s+in\s+<[^>]+>\s+(.*?)\s+at')
+
+    entries = []
+    for m in pattern.finditer(cleaned_text):
+        if capture_ref:
+            action, ref, name = m.groups()
+        else:
+            action, name = m.groups()
+            ref = None
+
+        entries.append({"letter": action[0], "ref": ref, "name": name.strip()})
+    return entries
+
+def compress_consecutive(entries):
+    """
+    entries: list of dicts from parse_history_entries(), each with a "letter"
+             key of "A" or "D".
+
+    Stack-based pairing: an "A" is only cancelled by an immediately
+    following "D" -- i.e. a genuine attach -> detach cycle. Two "A"s (or
+    two "D"s) back to back are NOT collapsed against each other; each is a
+    distinct, still-unresolved event and both are kept.
+    """
+    if not entries:
+        return []
+
+    stack = []
+    for e in entries:
+        if stack and stack[-1]["letter"] == "A" and e["letter"] == "D":
+            stack.pop()
+        else:
+            stack.append(e)
+
+    return stack
+
+
+def get_id_and_name_and_parent_history(table, ids):
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+
+    id_column = TABLE_ID_COLUMNS.get(table, "id")
+
+    if not ids:
+        return []
+
+    placeholders = ",".join("?" for _ in ids)
+
+    try:
+        cursor.execute(
+            f"""
+            SELECT id, {id_column}, parent_history
+            FROM {table}
+            WHERE id IN ({placeholders})
+            """,
+            ids,
+        )
+        final_list = cursor.fetchall()
+    finally:
+        cursor.close()
+        conn.close()
+
+    return final_list
+
+def get_undetached_ids(table):
+    conn= sqlite3.connect(DB_PATH)
+    cursor= conn.cursor()
+    try:
+        cursor.execute(f"""
+        SELECT id from {table}
+        WHERE used= True;
+        """)
+        result= cursor.fetchall()
+        results= [r[0] for r in result]
+    except sqlite3.Error as e:
+        print(f"Database Error: {e}")
+    finally:
+        cursor.close()
+        conn.close()
+    return results
+
+def get_id_from_name(name, table):
+    conn= sqlite3.connect(DB_PATH)
+    cursor= conn.cursor()
+    table_id = TABLE_ID_COLUMNS.get(table, "name")
+    result = None
+    try:
+        cursor.execute(f"""
+        SELECT id from {table}
+        where {table_id}= ?;
+        """, (name,))
+        results= cursor.fetchall()
+        if results:
+            result = results[0][0]
+    except sqlite3.Error as e:
+        print(f"Database Error: {e}")
+    finally:
+        cursor.close()
+        conn.close()
+    return result
+
+def get_part_history_table(table):    #table is just a string, specifically "«name of the table»"
+    """
+    Output shape is now the same for every table: a list of
+        (row_id, current, name_val, previous)
+    where:
+        - row_id / name_val sit at indices 0 / 2, same as before, so the
+          template's id-cell / name-cell lookups don't need to change.
+        - current is a single displayable value (str) or None.
+        - previous is a list of displayable values, already in the
+          order the page wants to show them (most-recent-previous
+          first, i.e. descending) -- the template just loops over it.
+
+    Per row, the raw parent_history is turned into "current" / "previous"
+    like this:
+        1. parse_history_entries() strips Invalidate/Attach pairs and
+           parses what's left into {"letter": "A"/"D", "ref", "name"} dicts.
+        2. Every remaining "D" (Detach) entry is dropped outright -- no
+           pairing/cancellation, just keep the Attaches.
+        3. The table's own `used` column decides the split:
+             used truthy  -> last Attach is "current", the rest (in
+                              descending order) are "previous"
+             used falsy   -> "current" is left blank (None), and *all*
+                              surviving Attaches are dumped into
+                              "previous" (in descending order)
+    """
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    final_list = []
+    id_column = TABLE_ID_COLUMNS.get(table, "id")
+    try:
+        if table in ("ModuleCarrierTable", "SensorTable", "MainBridgeTable", "StumpBridgeTable"):
+            cursor.execute(f"""
+                SELECT parent_history, id, {id_column}, used
+                FROM {table}
+                WHERE parent_history IS NOT NULL
+            """)
+            results = cursor.fetchall()
+
+            for parent_history, row_id, name_val, used in results:
+                entries = parse_history_entries(parent_history, capture_ref=False)
+                names = [e["name"] for e in entries if e["letter"] == "A"]
+
+                if used:
+                    current = names[-1] if names else None
+                    previous = list(reversed(names[:-1]))
+                else:
+                    current = None
+                    previous = list(reversed(names))
+
+                final_list.append((row_id, current, name_val, previous))
+
+        elif table in ("FEHTable", "SEHTable", "GroundBalancerTable", "VTRxTable"):
+            cursor.execute(f"""
+                SELECT parent_history, id, {id_column}, used
+                FROM {table}
+                WHERE parent_history IS NOT NULL
+            """)
+            results = cursor.fetchall()
+
+            for parent_history, row_id, name_val, used in results:
+                entries = parse_history_entries(parent_history, capture_ref=True)
+                attach_only = [e for e in entries if e["letter"] == "A"]
+
+                formatted = []
+                for e in attach_only:
+                    cursor.execute("""
+                        SELECT module_id
+                        FROM HybridGluingTable
+                        WHERE skeleton_id = ?
+                    """, (e["ref"],))
+                    result = cursor.fetchone()
+                    module_id = result[0] if result else None
+                    formatted.append(f"{module_id} --> {e['name']}")
+
+                if used:
+                    current = formatted[-1] if formatted else None
+                    previous = list(reversed(formatted[:-1]))
+                else:
+                    current = None
+                    previous = list(reversed(formatted))
+
+                final_list.append((row_id, current, name_val, previous))
+        else:
+            pass
+    except sqlite3.Error as e:
+        print(f"Database Error: {e}")
+    finally:
+        cursor.close()
+        conn.close()
+    return final_list
 
 def download_material_receiver_file(filename):
     """
@@ -1661,7 +1942,7 @@ def get_burnin_test_data():
         rows = [dict(r) for r in cur.fetchall()]
 
         # ------------------------------------------------------------------
-        # Query 2 
+        # Query 2
         # ------------------------------------------------------------------
         potato_lookup = defaultdict(list)
 

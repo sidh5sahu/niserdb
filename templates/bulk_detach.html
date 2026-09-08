@@ -1,0 +1,279 @@
+{% extends "postlogin_base.html" %}
+
+{% block title %}Bulk Detach{% endblock %}
+
+{% block content %}
+
+<div class="container py-4" style="max-width: 850px;">
+
+    <div class="card shadow-sm border-0">
+
+        <div class="card-header bg-danger text-white">
+            <h3 class="mb-0">
+                <i class="bi bi-unlink"></i>
+                Bulk Detach - {{ category }}
+            </h3>
+        </div>
+
+        <div class="card-body">
+
+            <div id="flashContainer">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} mb-3 flash-persist" role="alert">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+            </div>
+
+            <div class="alert alert-warning">
+                <strong>Warning!</strong><br>
+                This operation will detach multiple parts at once.
+                Please review the list carefully before confirming.
+            </div>
+
+            <!-- ========================= -->
+            <!-- INPUT -->
+            <!-- ========================= -->
+
+            <form method="POST"
+                  id="inputForm"
+                  style="{% if preview %}display:none;{% endif %}">
+
+                {{ form.hidden_tag() }}
+
+                <div class="mb-4">
+
+                    {{ form.names.label(class="form-label fw-bold") }}
+
+                    {{ form.names(
+                        class="form-control",
+                        rows="5",
+                        placeholder="Enter the names separated by commas, spaces, or new lines."
+                    ) }}
+
+                    <div class="form-text">
+                        Separate IDs with commas, spaces, or new lines. Only existing IDs will be shown in the preview.
+                    </div>
+
+                    {% for error in form.names.errors %}
+                        <div class="text-danger mt-2">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+                <div class="d-flex justify-content-end">
+
+                    <button
+                        type="submit"
+                        name="preview"
+                        value="true"
+                        class="btn btn-primary">
+
+                        <i class="bi bi-search"></i>
+                        Preview
+
+                    </button>
+
+                </div>
+
+            </form>
+
+            <!-- ========================= -->
+            <!-- PREVIEW -->
+            <!-- ========================= -->
+
+            <div id="previewSection"
+                 style="{% if not preview %}display:none;{% endif %}">
+
+                <div class="alert alert-info">
+
+                    <strong>Confirmation Required</strong><br>
+
+                    The following
+                    <strong id="partCount">{{ parts|length }}</strong>
+                    part(s) will be detached.
+
+                </div>
+
+                <div class="table-responsive mb-4">
+
+                    <table class="table table-hover table-bordered align-middle" id="previewTable">
+
+                        <thead class="table-light">
+
+                            <tr>
+                                <th width="18%">Database ID</th>
+                                <th>Part ID</th>
+                                <th>Parent History</th>
+                                <th width="12%">Action</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                        {% if parts %}
+
+                            {% for db_id, part_id, parent_history in parts %}
+
+                            <tr class="{{ 'table-danger' if error_ids is defined and db_id in error_ids else '' }}"
+                                data-db-id="{{ db_id }}">
+
+                                <td>{{ db_id }}</td>
+
+                                <td>
+                                    <strong>{{ part_id }}</strong>
+                                </td>
+
+                                <td>{{ parent_history.splitlines()[-1] if parent_history else 'Not found' }}</td>
+
+                                <td>
+                                    {% if error_ids is defined and db_id in error_ids %}
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-danger remove-row-btn"
+                                                data-db-id="{{ db_id }}">
+                                            <i class="bi bi-x-lg"></i> Remove
+                                        </button>
+                                    {% endif %}
+                                </td>
+
+                            </tr>
+
+                            {% endfor %}
+
+                        {% else %}
+
+                            <tr>
+
+                                <td colspan="4"
+                                    class="text-center text-muted py-4">
+
+                                    No matching entries found.
+
+                                </td>
+
+                            </tr>
+
+                        {% endif %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <form method="POST" id="confirmForm">
+
+                    {{ form.hidden_tag() }}
+
+                    <input type="hidden" name="names" value="{{ form.names.data }}">
+                    <input type="hidden"
+                           name="ids"
+                           id="idsInput"
+                           value="{% for db_id, part_id, parent_history in parts %}{{ db_id }}{% if not loop.last %},{% endif %}{% endfor %}">
+
+                    <input type="hidden"
+                           name="confirm"
+                           value="true">
+
+                    <div class="d-flex justify-content-between">
+
+                        <button
+                            type="button"
+                            class="btn btn-outline-secondary"
+                            onclick="showInputSection()">
+
+                            <i class="bi bi-arrow-left"></i>
+                            Back
+
+                        </button>
+
+                        <button
+                            type="submit"
+                            class="btn btn-danger"
+                            id="confirmBtn"
+                            {% if not parts or (error_ids is defined and error_ids) %}disabled{% endif %}>
+
+                            <i class="bi bi-unlink"></i>
+                            Confirm Bulk Detach
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+function showInputSection() {
+
+    document.getElementById("previewSection").style.display = "none";
+    document.getElementById("inputForm").style.display = "block";
+
+}
+
+// ---------------------------------------------------------
+// Persistent flash defense: if any global/base-template script
+// tries to auto-hide .flash-persist alerts, undo it immediately.
+// ---------------------------------------------------------
+(function () {
+    const container = document.getElementById("flashContainer");
+    if (!container) return;
+    const observer = new MutationObserver(() => {
+        container.querySelectorAll(".flash-persist").forEach(el => {
+            el.style.display = "";
+            el.style.opacity = "1";
+        });
+    });
+    observer.observe(container, { attributes: true, subtree: true, attributeFilter: ["style", "class"] });
+})();
+
+// ---------------------------------------------------------
+// Remove-row handling for already-detached (error) parts.
+// Keeps the hidden #idsInput field in sync so the resubmitted
+// list excludes anything the user removes from the preview.
+// ---------------------------------------------------------
+let remainingIds = [
+    {% for db_id, part_id, parent_history in parts %}"{{ db_id }}",{% endfor %}
+];
+
+document.querySelectorAll(".remove-row-btn").forEach(btn => {
+    btn.addEventListener("click", function () {
+        const dbId = this.getAttribute("data-db-id");
+
+        remainingIds = remainingIds.filter(id => id !== dbId);
+        document.getElementById("idsInput").value = remainingIds.join(",");
+
+        const row = document.querySelector(`tr[data-db-id="${dbId}"]`);
+        if (row) row.remove();
+
+        const countEl = document.getElementById("partCount");
+        if (countEl) countEl.textContent = remainingIds.length;
+
+        // Re-enable confirm once no flagged (already-detached) rows remain
+        // and the list isn't completely empty.
+        const errorRowsLeft = document.querySelectorAll(".remove-row-btn").length;
+        const confirmBtn = document.getElementById("confirmBtn");
+        if (confirmBtn) {
+            confirmBtn.disabled = (remainingIds.length === 0) || (errorRowsLeft > 0);
+        }
+    });
+});
+
+</script>
+
+{% endblock %}

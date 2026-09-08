@@ -23,6 +23,41 @@
   <div class="tile-section">
     <h2 class="custom-heading text-center">{{ category_selected }} </h2>
 
+{% if category_selected.lower() in [
+    'feh', 'sensor', 'seh', 'module carrier', 'ground balancer', 'vtrx', 'main bridge', 'stump bridge'
+] %}
+
+<div class="text-center mb-3">
+
+    <a href="{{ url_for('parent_history', category=category_selected) }}"
+       class="btn btn-outline-primary btn-sm parent-history-btn">
+        Parent History
+    </a>
+
+    {% if category_selected.lower() in [
+        'seh',
+        'module carrier',
+        'ground balancer',
+        'vtrx'
+    ] %}
+
+        {% set bulk_category = {
+            'seh': 'SEHTable',
+            'module carrier': 'ModuleCarrierTable',
+            'ground balancer': 'GroundBalancerTable',
+            'vtrx': 'VTRxTable'
+        } %}
+
+        <a href="{{ url_for('Bulk_Detach', category=bulk_category[category_selected.lower()]) }}"
+           class="btn btn-outline-danger btn-sm parent-history-btn ms-2">
+            Bulk Detach
+        </a>
+
+    {% endif %}
+
+</div>
+
+{% endif %}
     {% if material_data %}
   <div class="tile-container">
     {% for row in material_data %}
@@ -92,6 +127,7 @@
             </a>
           {% endif %}
 
+
           {% if row.detach_dca_upload_flag == 0 or row.detach_dca_upload_flag == 1 %}
             {% if row.detach_dca_upload_flag == 0 and row.used == 1 %}
             <a href="{{ url_for('detach_part', category=category_selected, entry_id=row.id, part_id=row.Name) }}"
@@ -110,6 +146,7 @@
                class="btn btn-primary w-100" style="font-size: 0.65rem">
                 Detach <i class="bi bi-cloud-upload"></i> DCA
             </a>
+
             {% endif %}
           {% elif category_selected.lower() in ['glue', 'kapton strips', 'bond wire', 'wire bonder wedge tool', 'jig', 'stump bridge'] %}
             <!-- toogle used button -->
@@ -206,6 +243,13 @@
     width: 100%;
     clear: both;
  }
+
+  .parent-history-btn {
+    font-size: 0.75rem;
+    padding: 4px 16px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
 
 </style>
 </body>

@@ -1,7 +1,9 @@
 import secrets
 import os
 import json
+import fcntl
 import datetime
+import time
 import sqlite3
 import sqlparse
 import re
@@ -66,7 +68,9 @@ from forms import (
     BurninTestStartForm,
     BurninTestStopForm,
     SkeletonTestFormCLI,
-    NoiseTestGiphtFormCLI
+    NoiseTestGiphtFormCLI,
+    NeedleMetrologyFormCLI,
+    BulkDetach
 )
 from database_tables import (
     db,
@@ -125,6 +129,10 @@ from utilities.viewer_tools import (
     get_station_info_for_viewer,
     split_module_name,
     title_case_to_snake_case,
+    get_part_history_table,
+    get_id_and_name_and_parent_history,
+    get_undetached_ids,
+    get_id_from_name
 )
 from utilities.create_dict_using_forms import (
     get_add_station_form_data,
@@ -152,7 +160,8 @@ from utilities.create_dict_using_forms import (
     get_dict_hv_form_cli,
     get_dict_iv_form_cli,
     get_skeleton_test_form_data_cli,
-    get_noise_test_Gipht_form_data_cli
+    get_noise_test_Gipht_form_data_cli,
+    get_dict_needle_metrology_cli
 )
 from utilities.save_dict_to_db import (
     update_record,
@@ -205,7 +214,6 @@ from logging.handlers import TimedRotatingFileHandler
 from utilities.nextcrontime import get_crontime_from_config
 from utilities.primary_part_map import primary_part_map
 from threading import Thread
-import traceback
 
 handler = TimedRotatingFileHandler("logs/app.log", when="midnight", backupCount=1000)
 
@@ -327,6 +335,8 @@ FORM_MAPPING_VISUAL_INSPECTION = {
     ],
 }
 
+
+
 #  create the flask object and follow some rules
 app = Flask(__name__)
 
@@ -389,6 +399,7 @@ def utility_processor():
 @app.before_request
 def attach_user():
     g.username = getattr(current_user, "username", "nouser")
+
 
 
 @app.after_request
@@ -578,6 +589,9 @@ def material_receiver_category_route(category):
         .all()
     )
 
+    table_name = model.__tablename__
+    part_history_data = get_part_history_table(table_name)
+
     material_data = []
     category_id_fields = {
         "glue": "glue_batch_id",
@@ -636,14 +650,13 @@ def material_receiver_category_route(category):
                 row_data[extra_field] = getattr(entry, extra_field)
 
         material_data.append(row_data)
-
     return render_template(
         "viewer_template/category_material_viewer.html",
         material_data=material_data,
+        part_history_data=part_history_data,
         category_selected=category_display_name,
         workflow_name="Material Receiver",
     )
-
 
 @app.route("/jsroot/<folder>/<path:filename>")
 @login_required
@@ -1094,6 +1107,7 @@ This show_form functions adds the new station to the database and redirect to th
 
 """
 
+## CLI forms....(hidden from GUI)
 
 @app.route("/station_form", methods=["GET", "POST"])
 @login_required
@@ -1127,6 +1141,8 @@ def CLI_HV_form():
         select2_fields=[],
         getattr=getattr,
     )
+
+import traceback
 
 @app.route("/CLI_IV_form", methods=["GET", "POST"])
 @login_required
@@ -1175,9 +1191,9 @@ def CLI_Skeleton_test_form():
     )
 
 
-@app.route("/CLI_noise_test_form", methods=["GET", "POST"])
+@app.route("/CLI_Noise_test_form", methods=["GET", "POST"])
 @login_required
-def CLI_noise_test_form():
+def CLI_Noise_test_form():
     form = NoiseTestGiphtFormCLI()
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
     if form.validate_on_submit():
@@ -1195,6 +1211,28 @@ def CLI_noise_test_form():
         select2_fields=[],
         getattr=getattr,
     )
+@app.route("/CLI_Needle_Metrology", methods=["GET", "POST"])
+@login_required
+def CLI_needle_metrology_form():
+    form = NeedleMetrologyFormCLI()
+    breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
+    if form.validate_on_submit():
+        try:
+            form_data_dict = get_dict_needle_metrology_cli(form)
+            save_needle_data(form_data_dict)
+            return redirect(url_for("workflow_viewer_route", workflow_name="Needle Metrology"))
+        except Exception as e:
+            flash(f"{type(e).__name__}: {e}", "danger")
+    return render_template(
+        "visual_inspection.html",
+        form=form,
+        process_name="CLI_Needle_Metrology",
+        breadcrumbs=breadcrumbs,
+        select2_fields=[],
+        getattr=getattr,
+    )
+
+
 
 """
 Here the main thing comes , in the workflow page when you select a process , the num gets it's value which is defined in the workflow.html have a look , that number will tell(see the logic below)  which form to show and after we have to save the data entered in the form to the database once the form is validated
@@ -2537,7 +2575,22 @@ def preview_sensor_iv(entry_id, date_time, sensor_name, temp, rh):
         csv_data=csv_data,
         confirm_endpoint="confirm_sensor_iv_upload",
     )
+@app.route("/parent-history/<category>")
+def parent_history(category):
+    breadcrumbs = [
+        ("Home", url_for("home")),
+        ("Workflow Viewer", url_for("workflow_viewer_route")),
+    ]
+    model = material_category_model_mapping[category.lower()]
+    table_name = model.__tablename__
+    final_list = get_part_history_table(table_name)
 
+    return render_template(
+        "./viewer_template/parent-history.html",
+        final_list=final_list,
+        breadcrumbs=breadcrumbs,
+        getattr=getattr,
+    )
 
 @app.route("/confirm_sensor_iv_upload", methods=["POST"])
 @login_required
@@ -3165,6 +3218,7 @@ def disassemble_entry(workflow_name, entry_id):
     propagate_parent_lineage(model_class, entry.id, action="Disassemble")
 
     entry.status = "Disassemble"
+    entry.used = True
     comment = entry.comment
     entry.comment = (
         comment
@@ -3312,15 +3366,108 @@ def mark_uploaded_burnin_all_modules(entry_id):
         f"DCA marked uploaded for {slot_count} burn-in slot(s) in entry {entry_id}.",
         "success",
     )
-    Thread(target=import_potato_data, daemon=True).start()
 
     next_url = request.form.get("next")
     if next_url:
         return redirect(next_url)
 
+    full_reset_potato_table()
+
     return redirect(url_for("workflow_viewer_route", workflow_name="Burnin Test"))
 
 
+from flask import current_app
+
+@app.route("/bulk_detach/<category>", methods=["GET", "POST"])
+@login_required
+def Bulk_Detach(category):
+    form = BulkDetach()
+
+    TABLE_TO_CATEGORY = {
+        "SEHTable": "seh",
+        "ModuleCarrierTable": "module carrier",
+        "GroundBalancerTable": "ground balancer",
+        "VTRxTable": "vtrx",
+    }
+
+    category_name = TABLE_TO_CATEGORY.get(category)
+    if category_name is None:
+        flash(f"Unknown category/table: {category}", "danger")
+        return render_template(
+            "bulk_detach.html", form=form, category=category, preview=False, parts=[]
+        )
+
+    undetached_list = get_undetached_ids(category)
+
+    if request.method == "POST":
+        is_confirm = request.form.get("confirm") == "true"
+
+        if is_confirm:
+            # Confirm step: use the ids the user actually reviewed/edited in the
+            # preview table (after any "Remove" clicks), not a re-parse of names.
+            raw_ids_str = request.form.get("ids", "")
+            ids = [x for x in raw_ids_str.split(",") if x]
+            LIST = get_id_and_name_and_parent_history(category, ids)
+
+        elif form.validate_on_submit():
+            # Preview step: parse names from the textarea.
+            names_list = [x.strip() for x in re.split(r"[,\s]+", form.names.data.strip()) if x.strip()]
+            raw_ids = [get_id_from_name(x, category) for x in names_list]
+            resolved = list(zip(names_list, raw_ids))
+            ids = [i for name, i in resolved if i is not None]
+            missing_names = [name for name, i in resolved if i is None]
+            if missing_names:
+                flash(
+                    f"These name(s) could not be matched and were skipped: {', '.join(missing_names)}",
+                    "warning",
+                )
+
+            LIST = get_id_and_name_and_parent_history(category, ids)
+
+        else:
+            return render_template(
+                "bulk_detach.html", form=form, category=category, preview=False, parts=[], error_ids=set()
+            )
+
+        # This runs for BOTH preview and confirm now, so already-detached
+        # rows are flagged (and removable) as soon as the user sees the preview.
+        already_detached = [
+            (db_id, part_id, parent_history)
+            for db_id, part_id, parent_history in LIST
+            if db_id not in undetached_list
+        ]
+        bad_ids = {db_id for db_id, _, _ in already_detached}
+
+        if is_confirm and not already_detached:
+            for db_id, part_id, parent_history in LIST:
+                current_app.logger.info(f"Detaching row {db_id}, part {part_id}")
+                detach_part(category_name, db_id, part_id)
+
+            flash("Bulk detach complete.", "success")
+            return redirect(
+                url_for("material_receiver_category_route", category=category_name)
+            )
+
+        if already_detached:
+            bad_part_ids = ", ".join(str(part_id) for _, part_id, _ in already_detached)
+            flash(
+                f"These parts are already detached or parent history is missing and must be removed before "
+                f"you can continue: {bad_part_ids}",
+                "danger",
+            )
+
+        return render_template(
+            "bulk_detach.html",
+            form=form,
+            category=category,
+            preview=True,
+            parts=LIST,
+            error_ids=bad_ids,
+        )
+
+    return render_template(
+        "bulk_detach.html", form=form, category=category, preview=False, parts=[], error_ids=set()
+    )
 @app.route("/detach_part_dca_upload/<category>/<int:entry_id>/<part_id>")
 @login_required
 def detach_part_dca_upload(category, entry_id, part_id):
@@ -5036,31 +5183,86 @@ def potato_viewer():
 @login_required
 def run_potato_import():
     try:
-        import_potato_data()
-        flash("PotatoTable refreshed successfully.", "success")
+        summary_dict = import_potato_data()
+        if summary_dict:
+            flash("PotatoTable refreshed successfully.", "success")
     except Exception as e:
         logger.exception("Failed to refresh PotatoTable")
         flash(f"Failed to refresh PotatoTable: {e}", "danger")
 
     return redirect(request.referrer or url_for("potato_viewer"))
 
+# File-based lock guarding full_reset_potato_table.
+# NOTE: fcntl.flock is POSIX-only (fine for the Linux WSGI server).
+
+UID = os.getuid()
+RESET_LOCK_FILE_PATH = f"/tmp/reset-potato-lock-{UID}.json"
+
+
+def _read_reset_lock_info():
+    """Peek at the lock file to report who is currently running the reset."""
+    try:
+        with open(RESET_LOCK_FILE_PATH, "r") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {"user": None, "start_time": None}
+
+
+def _write_reset_lock_info(lock_fd, user, start_time):
+    """Rewrite the lock file with current holder info (caller must hold the flock)."""
+    os.ftruncate(lock_fd, 0)
+    os.lseek(lock_fd, 0, os.SEEK_SET)
+    os.write(lock_fd, json.dumps({"user": user, "start_time": start_time}).encode())
+
 
 @app.route("/full_reset_potato_table")
 @login_required
 def full_reset_potato_table():
+    lock_fd = None
     try:
-        # Delete all PotatoTable rows
-        logger_add("Deleting all PotatoTable rows")
-        PotatoTable.query.delete()
-        db.session.commit()
-        import_potato_data()
-        flash("PotatoTable reset successfully.", "success")
+        # Open (or create) the lock file shared by all WSGI worker processes.
+        lock_fd = os.open(RESET_LOCK_FILE_PATH, os.O_RDWR | os.O_CREAT, 0o666)
+
+        # Try to acquire the cross-process lock without waiting: if another
+        # worker process is already running this reset, flash and return.
+        try:
+            fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            holder = _read_reset_lock_info()
+            holder_user = holder.get("user") or "another user"
+            holder_start = holder.get("start_time")
+            holder_start_str = (
+                time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(holder_start))
+                if holder_start
+                else "unknown time"
+            )
+            flash(f"Potato table reset is currently in progress by user {holder_user}, started at {holder_start_str}", "info")
+            return redirect(request.referrer or url_for("potato_viewer"))
+
+        try:
+            # Lock acquired: record who started the reset and when
+            _write_reset_lock_info(lock_fd, current_user.username, time.time())
+
+            # Delete all PotatoTable rows
+            logger_add("Deleting all PotatoTable rows")
+            PotatoTable.query.delete()
+            db.session.commit()
+            summary_dict = import_potato_data()
+            if summary_dict:
+                flash("PotatoTable refreshed successfully.", "success")
+        finally:
+            # Always release the lock, even if an exception occurred
+            _write_reset_lock_info(lock_fd, None, None)
+            fcntl.flock(lock_fd, fcntl.LOCK_UN)
+
     except Exception as e:
         logger.exception("Failed to reset PotatoTable")
         flash(f"Failed to reset PotatoTable: {e}", "danger")
+    finally:
+        if lock_fd is not None:
+            os.close(lock_fd)
 
     return redirect(request.referrer or url_for("potato_viewer"))
-
 
 if __name__ == "__main__":
     port = get_port()
