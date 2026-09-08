@@ -1700,7 +1700,7 @@ def save_potato_data(parsed_data):
 # NOTE: fcntl.flock is POSIX-only (fine for the Linux WSGI server).
 
 UID = os.getuid()
-LOCK_FILE_PATH = f"/tmp/import-potato-lock-{UID}.txt"
+LOCK_FILE_PATH = f"/tmp/import-potato-lock-{UID}.json"
 
 
 def _read_lock_info():
