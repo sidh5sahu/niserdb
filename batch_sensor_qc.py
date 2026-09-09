@@ -220,8 +220,8 @@ def _group_by_sensor(df):
 # scatter, VQC = green circle line — just generalized for IV or CV axes)
 # ============================================================================
 def _xy_from_df(df, x_col, y_col):
-    x = np.abs(df[x_col].values.astype(float))
-    y = np.abs(df[y_col].values.astype(float))
+    x = df[x_col].values.astype(float)
+    y = df[y_col].values.astype(float)
     idx = np.argsort(x)
     return x[idx], y[idx]
 
@@ -308,14 +308,26 @@ def _process_sensor(sensor_id, received_time, sensor_dir,
     record["iv_plot_path"] = iv_fname if saved_iv else None
 
     # arrays in iv_series are abs(VOLTS), sorted ascending -> last point = max |V|
+    # if "VQC" in iv_series:
+    #     v, i = iv_series["VQC"]
+    #     record["VQC_MAX_VOL"] = float(v[-1])
+    #     record["VQC_MAX_CURRENT"] = float(i[-1])
+    # if "SQC" in iv_series:
+    #     v, i = iv_series["SQC"]
+    #     record["SQC_MAX_VOL"] = float(v[-1])
+    #     record["SQC_MAX_CURRENT"] = float(i[-1])
     if "VQC" in iv_series:
         v, i = iv_series["VQC"]
-        record["VQC_MAX_VOL"] = float(v[-1])
-        record["VQC_MAX_CURRENT"] = float(i[-1])
+        i_arr = np.asarray(i)
+        idx = np.abs(i_arr).argmax()
+        record["VQC_MAX_VOL"] = abs(float(v[idx]))
+        record["VQC_MAX_CURRENT"] = abs(float(i_arr[idx]))
     if "SQC" in iv_series:
         v, i = iv_series["SQC"]
-        record["SQC_MAX_VOL"] = float(v[-1])
-        record["SQC_MAX_CURRENT"] = float(i[-1])
+        i_arr = np.asarray(i)
+        idx = np.abs(i_arr).argmax()
+        record["SQC_MAX_VOL"] = abs(float(v[idx]))
+        record["SQC_MAX_CURRENT"] = abs(float(i_arr[idx]))
 
     # ---------------- CV (c1720) ----------------
     cv_series = {}

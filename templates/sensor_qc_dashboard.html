@@ -1,3 +1,5 @@
+{% extends "postlogin_base.html" %}
+{% block content %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -266,38 +268,6 @@
   .btn.no-plus::before{ content:none; }
   .header-actions{ display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
   .header-actions .btn{ width:100%; justify-content:center; }
-
-  /* ---------- Local DB gallery section ---------- */
-  .section-head{ margin-bottom:16px; }
-  .section-head h3{ font-family: var(--font-mono); font-size:16px; margin:0 0 4px 0; font-weight:600; }
-  .section-head p{ margin:0; color: var(--text-dim); font-size:13px; max-width:560px; }
-  .gallery-rows{ display:flex; flex-direction:column; gap:14px; }
-  .gallery-row{ display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
-  .gallery-cell{
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 10px;
-    box-shadow: 0 1px 2px rgba(16,20,30,0.03);
-  }
-  .gallery-cell .gallery-label{
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--text-faint);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    margin-bottom: 6px;
-  }
-  .gallery-image{
-    display:block; width:100%; aspect-ratio:4/3; object-fit:contain;
-    background: var(--panel-alt); border-radius:8px; cursor:zoom-in;
-    transition: transform .18s ease, filter .18s ease;
-  }
-  .gallery-image:hover{ transform: scale(1.015); filter: brightness(1.03); }
-  .gallery-cell.empty-state{ display:flex; align-items:center; justify-content:center; aspect-ratio:4/3; padding:10px; }
-  @media (max-width: 760px){
-    .gallery-row{ grid-template-columns: 1fr; }
-  }
 
   /* ---------- Sensor Batch panel ---------- */
   .batch-tabs-row{
@@ -646,15 +616,6 @@
     <div id="batchDetailContainer"></div>
   </section>
 
-  <!-- ================= MODULE SENSOR ANALYSIS ================= -->
-  <section id="panel-module-sensor-analysis">
-    <div class="section-head">
-      <h3>Module Sensor Analysis</h3>
-      <p>Sensor 1 IV, Sensor 2 IV, and Module IV plots shown three per row — one row per module.</p>
-    </div>
-    <div id="galleryRows" class="gallery-rows"></div>
-  </section>
-
   <footer>
     <div class="disclaimer">Live dashboard: values, plots, and inspection images are read from the production database/file store. Missing measurements are displayed as NA and excluded from histogram binning.</div>
   </footer>
@@ -670,11 +631,6 @@
      Jinja expression stays here as inert text (not JS), so it can't throw a
      syntax error. The JSON.parse below falls back to an empty array in that case. -->
 <script type="application/json" id="sensor-data-json">{{ sensor_data | default([]) | tojson }}</script>
-
-<!-- Same pattern as sensor-data-json: three parallel image URL lists from the
-     server, kept as inert JSON so a non-Jinja-rendered static open never
-     throws a JS syntax error. -->
-<script type="application/json" id="gallery-data-json">{{ gallery_data | default({'sensor_1_iv': [], 'sensor_2_iv': [], 'module_iv': []}) | tojson }}</script>
 
 <!-- ===== MODAL: Add Visual Inspection Photo ===== -->
 <div class="modal-overlay" id="modalAddPhoto">
@@ -844,20 +800,6 @@ function normalizeRows(rows){
 
 let liveRows = normalizeRows(sensorRows);
 
-let moduleAnalysisData = { sensor_1_iv: [], sensor_2_iv: [], module_iv: [] };
-try {
-  const rawGallery = document.getElementById('gallery-data-json').textContent.trim();
-  const parsedGallery = JSON.parse(rawGallery);
-  moduleAnalysisData = {
-    sensor_1_iv: Array.isArray(parsedGallery.sensor_1_iv) ? parsedGallery.sensor_1_iv.map(fileUrl) : [],
-    sensor_2_iv: Array.isArray(parsedGallery.sensor_2_iv) ? parsedGallery.sensor_2_iv.map(fileUrl) : [],
-    module_iv: Array.isArray(parsedGallery.module_iv) ? parsedGallery.module_iv.map(fileUrl) : []
-  };
-} catch (e) {
-  console.warn('Module sensor analysis data unavailable, showing empty section:', e);
-  moduleAnalysisData = { sensor_1_iv: [], sensor_2_iv: [], module_iv: [] };
-}
-
 function groupSensorsByBatch(rows){
   const map = new Map();
   rows.forEach(r => {
@@ -1007,33 +949,6 @@ function renderBatchDetail(batchNumber){
 }
 
 function renderSensorBatchPanel(){renderBatchPillRow();if(currentSensorBatch)renderBatchDetail(currentSensorBatch);}
-
-/* ------------------------------------------------------------------
-   LOCAL DB IMAGE SETS — three parallel lists from the server, rendered
-   three-per-row. Row count = length of the longest of the three lists;
-   a missing entry in a shorter list renders as an NA cell rather than 0.
-   ------------------------------------------------------------------ */
-function galleryCellHTML(url, label){
-  if(!url) return `<div class="gallery-cell empty-state"><span>${escapeHtml(label)}: NA</span></div>`;
-  return `<div class="gallery-cell"><div class="gallery-label">${escapeHtml(label)}</div><img class="gallery-image plot-click" src="${url}" data-title="${escapeHtml(label)}" loading="lazy" alt="${escapeHtml(label)}"></div>`;
-}
-
-function renderModuleSensorAnalysis(){
-  const container = document.getElementById('galleryRows');
-  if(!container) return;
-  const n = Math.max(moduleAnalysisData.sensor_1_iv.length, moduleAnalysisData.sensor_2_iv.length, moduleAnalysisData.module_iv.length);
-  if(!n){ container.innerHTML = '<div class="chart-card empty-state">No module sensor analysis images available. Try Fetch Local DB.</div>'; return; }
-  let html = '';
-  for(let i=0;i<n;i++){
-    html += `<div class="gallery-row">
-      ${galleryCellHTML(moduleAnalysisData.sensor_1_iv[i], `Sensor 1 IV · Row ${i+1}`)}
-      ${galleryCellHTML(moduleAnalysisData.sensor_2_iv[i], `Sensor 2 IV · Row ${i+1}`)}
-      ${galleryCellHTML(moduleAnalysisData.module_iv[i], `Module IV · Row ${i+1}`)}
-    </div>`;
-  }
-  container.innerHTML = html;
-  container.querySelectorAll('.plot-click').forEach(img=>img.addEventListener('click',()=>openImageLightbox(img.src,img.dataset.title)));
-}
 
 function openImageLightbox(url,title){
   const body=document.querySelector('#modalLightbox .lightbox-main');
@@ -1323,9 +1238,10 @@ document.querySelector('.pill').textContent='LIVE · DATABASE';
 document.querySelector('.disclaimer').textContent='Live dashboard: values, plots, and inspection images are read from the production database/file store. Missing measurements are displayed as NA and excluded from histogram binning.';
 
 renderSensorBatchPanel();
-renderModuleSensorAnalysis();
+
 </script>
 
 
 </body>
 </html>
+{% endblock %}
