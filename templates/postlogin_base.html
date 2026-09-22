@@ -205,6 +205,10 @@
                         </a>
                     </li>
 
+		    <li class="nav-item">
+    <a class="nav-link {% if request.endpoint == 'sensor_qc_dashboard' %}active{% endif %}" href="{{ url_for('sensor_qc_dashboard') }}">📡</a>
+		   </li>
+
                     <li class="nav-item">
                         <a class="nav-link {% if request.endpoint == 'stations' %}active{% endif %}" href="{{url_for('potato_viewer') }}">🥔️</a>
                     </li>
