@@ -56,6 +56,7 @@ from database_tables import (
     ModuleAdditionalCommentTable,
     BurninTestTable,
     PotatoTable,
+    IVCVQCTable,
 )
 from utilities.calculate_dew_point import calculate_dew_point
 from utilities.parentage_map import parentage_map
@@ -76,6 +77,85 @@ def get_current_username():
         return current_user.username
     else:
         return None
+
+def save_batch_results_to_db(result):
+    """
+    result  : output of process_batch(), e.g. {"48252": [ {...}, {...}, ... ]}
+    user_id : UserTable.id to attach to every row inserted/updated
+    db      : the SQLAlchemy db instance (flask_sqlalchemy) — must expose
+              db.session, with SensorTable / IVCVQCTable already registered.
+
+    Returns: {"batch_id": str, "inserted": int, "updated": int, "skipped": [sensor_label, ...]}
+    """
+    user_id = get_current_user_id()
+    if not result:
+        return {"batch_id": None, "inserted": 0, "updated": 0, "skipped": []}
+
+    batch_id = next(iter(result.keys()))
+    records = result[batch_id]
+
+    inserted = 0
+    updated = 0
+    skipped = []
+
+    for rec in records:
+        sensor_label = rec.get("sensor_id")
+        if not sensor_label:
+            print("[WARNING] Record with no sensor_id in result — skipping.")
+            continue
+
+        # SensorTable.sensor_id is the string label column (per confirmed schema),
+        # distinct from IVCVQCTable.sensor_id (the int FK to SensorTable.id).
+        sensor_row = SensorTable.query.filter_by(sensor_id=sensor_label).first()
+        if sensor_row is None:
+            print(f"[WARNING] No SensorTable row found for sensor_id='{sensor_label}' — skipping.")
+            skipped.append(sensor_label)
+            continue
+
+        # Only the fields process_batch() actually produces — never touch
+        # assembly_iv_csv / assembly_I_max / assembly_V_max / sensor_visuals /
+        # comment / status / status_history / valid here.
+        field_values = dict(
+            batch_id=batch_id,
+            sensor_label=sensor_label,
+            received_time=rec.get("received_time"),
+            vqc_csv_path=rec.get("vqc_csv_path"),
+            sqc_csv_path=rec.get("sqc_csv_path"),
+            iv_plot_path=rec.get("iv_plot_path"),
+            VQC_MAX_VOL=rec.get("VQC_MAX_VOL"),
+            VQC_MAX_CURRENT=rec.get("VQC_MAX_CURRENT"),
+            SQC_MAX_VOL=rec.get("SQC_MAX_VOL"),
+            SQC_MAX_CURRENT=rec.get("SQC_MAX_CURRENT"),
+            vqc_cv_path=rec.get("vqc_cv_path"),
+            sqc_cv_path=rec.get("sqc_cv_path"),
+            cv_plots_path=rec.get("cv_plots_path"),
+            Depletion_voltage=rec.get("Depletion_voltage"),
+            user_id=user_id,
+            sensor_id=sensor_row.id,
+        )
+
+        existing = IVCVQCTable.query.filter_by(
+            batch_id=batch_id, sensor_id=sensor_row.id
+        ).first()
+
+        if existing:
+            for key, value in field_values.items():
+                setattr(existing, key, value)
+            updated += 1
+        else:
+            db.session.add(IVCVQCTable(**field_values))
+            inserted += 1
+
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise
+
+    print(f"[INFO] Batch {batch_id}: inserted {inserted}, updated {updated}, "
+          f"skipped {len(skipped)} ({skipped})")
+
+    return {"batch_id": batch_id, "inserted": inserted, "updated": updated, "skipped": skipped}
 
 
 def update_record(model, primary_id, field_name, new_value):
