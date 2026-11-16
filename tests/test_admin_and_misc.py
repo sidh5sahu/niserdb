@@ -292,3 +292,127 @@ def test_reset_password_unknown_user(app_env, capsys):
     with app_env.app.app_context():
         rp.reset_password("ghost", "Anotherlongpw1!", "Anotherlongpw1!")
         assert "not found" in capsys.readouterr().out
+
+
+# ------------------ console __main__ blocks ------------------
+
+
+def test_add_user_main_block(app_env, monkeypatch, capsys):
+    import runpy
+
+    # CWD is tmp_path via app_env; drive the interactive console block.
+    monkeypatch.setattr(
+        "builtins.input",
+        lambda prompt="": {
+            "Enter the name: ": "Console User",
+            "Enter the username: ": "consoleuser",
+            "Enter the password: ": "Verylongpassword1!",
+        }[prompt],
+    )
+    import getpass
+
+    monkeypatch.setattr(getpass, "getpass", lambda prompt="": "Verylongpassword1!")
+
+    runpy.run_module("utilities.add_user", run_name="__main__")
+    assert "added successfully" in capsys.readouterr().out
+    with app_env.app.app_context():
+        row = (
+            app_env.db.session.query(UserTable).filter_by(username="consoleuser").one()
+        )
+        assert row.name == "Console User"
+        from werkzeug.security import check_password_hash
+
+        assert check_password_hash(row.password, "Verylongpassword1!")
+
+
+def test_reset_password_main_block(app_env, monkeypatch, capsys):
+    import runpy
+
+    from tests import factories as fac
+
+    # Seed a user first (same pattern as test_reset_password_function)
+    with app_env.app.app_context():
+        fac.seed_user(app_env, username="pwconsole")
+        app_env.db.session.commit()
+
+    monkeypatch.setattr(
+        "builtins.input",
+        lambda prompt="": {
+            "Enter the username: ": "pwconsole",
+            "Enter the password: ": "Anotherconsolepw1!",
+        }[prompt],
+    )
+    import getpass
+
+    monkeypatch.setattr(getpass, "getpass", lambda prompt="": "Anotherconsolepw1!")
+
+    runpy.run_module("utilities.reset_password", run_name="__main__")
+    out = capsys.readouterr().out
+    assert "Password updated for 'pwconsole' successfully" in out
+    with app_env.app.app_context():
+        from werkzeug.security import check_password_hash
+
+        row = app_env.db.session.query(UserTable).filter_by(username="pwconsole").one()
+        assert check_password_hash(row.password, "Anotherconsolepw1!")
+
+
+def test_add_user_integrity_error(app_env, capsys):
+    """Duplicate username hits the IntegrityError handler in add_user."""
+    import utilities.add_user as au
+
+    with app_env.app.app_context():
+        au.add_user("New User", "dupuser", "Verylongpassword1!", "Verylongpassword1!")
+        app_env.db.session.commit()
+        au.add_user("New User", "dupuser", "Verylongpassword1!", "Verylongpassword1!")
+    assert "integrity error" in capsys.readouterr().out.lower()
+
+
+def test_add_user_unexpected_error(app_env, capsys, monkeypatch):
+    """Non-Integrity failure (UserTable construction blows up) hits the
+    broad except handler."""
+    import utilities.add_user as au
+
+    def boom(*a, **k):
+        raise RuntimeError("kaboom")
+
+    monkeypatch.setattr(au, "password_checks", lambda *a: ("n", "u", "h"))
+    monkeypatch.setattr(au, "UserTable", boom)
+    au.add_user("n", "u", "p1", "p2")
+    assert "unexpected error" in capsys.readouterr().out.lower()
+
+
+def test_reset_password_error_handlers(app_env, monkeypatch, capsys):
+    """IntegrityError and unexpected exceptions raised while beginning the
+    update transaction hit the two except handlers in reset_password."""
+    import contextlib
+
+    import utilities.reset_password as rp
+    from sqlalchemy.exc import IntegrityError
+    from tests import factories as fac
+
+    with app_env.app.app_context():
+        fac.seed_user(app_env, username="errcase")
+        app_env.db.session.commit()
+
+    def raising_begin(exc):
+        @contextlib.contextmanager
+        def cm():
+            raise exc
+            yield  # pragma: no cover
+
+        return cm()
+
+    monkeypatch.setattr(rp, "password_checks", lambda *a: ("n", "u", "h"))
+    monkeypatch.setattr(
+        app_env.db.session,
+        "begin",
+        lambda: raising_begin(IntegrityError("stmt", {}, Exception("dup"))),
+    )
+    rp.reset_password("errcase", "Anotherlongpw1!", "Anotherlongpw1!")
+    assert "integrity error" in capsys.readouterr().out.lower()
+
+    monkeypatch.setattr(
+        app_env.db.session, "begin", lambda: raising_begin(RuntimeError("kaboom"))
+    )
+    rp.reset_password("errcase", "Anotherlongpw1!", "Anotherlongpw1!")
+    assert "unexpected error" in capsys.readouterr().out.lower()

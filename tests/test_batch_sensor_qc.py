@@ -192,3 +192,60 @@ def test_login_dca(monkeypatch, capsys):
     assert captured["cred_file"] == "credential_dca.txt"
     assert captured["url"] == bsq.RHAPI_URL
     assert "f" in capsys.readouterr().out
+
+
+def test_main_block_cli(tmp_path, monkeypatch, capsys):
+    import sys
+
+    # runpy re-executes the module, so patch RhApi in the cached `rhapi`
+    # module; the fresh `from rhapi import RhApi` picks it up.
+    import rhapi
+
+    class _Rh(FakeRhApi):
+        def __init__(self, url, debug=False, sso=None, cred_file=None):
+            super().__init__(
+                pages={
+                    "sensors": [("S1", "2025-01-01"), ("S2", "2025-01-02")],
+                    "c1700": IV_ROWS,
+                    "c1720": CV_ROWS,
+                }
+            )
+
+        def folders(self):
+            return ["f"]
+
+    monkeypatch.setattr(rhapi, "RhApi", _Rh)
+    monkeypatch.setattr(sys, "argv", ["batch_sensor_qc.py", "B0001", str(tmp_path)])
+    import runpy
+
+    runpy.run_module("batch_sensor_qc", run_name="__main__", alter_sys=True)
+    out_json = tmp_path / "batch_B0001_result.json"
+    assert out_json.exists(), f"expected {out_json}"
+    assert "[INFO] Saved result summary" in capsys.readouterr().out
+
+
+def test_plot_combined_single_series(tmp_path):
+    # sqc-only and vqc-only series: exercise each `if` branch one way
+    sqc_only = {"VQC": None, "SQC": ([1.0, 2.0], [3.0, 4.0])}
+    out = tmp_path / "sqc.png"
+    assert bsq._plot_combined("s", sqc_only, "x", "y", str(out)) == str(out)
+    assert out.exists()
+    vqc_only = {"VQC": ([1.0], [2.0]), "SQC": None}
+    out2 = tmp_path / "vqc.png"
+    assert bsq._plot_combined("s2", vqc_only, "x", "y", str(out2)) == str(out2)
+    assert out2.exists()
+
+
+def test_process_batch_sensor_error(tmp_path, monkeypatch, capsys):
+    def boom(*a, **k):
+        raise RuntimeError("sensor exploded")
+
+    monkeypatch.setattr(bsq, "_process_sensor", boom)
+    rh = make_rh(sensors=[("S1", "2025-01-01")])
+    out = bsq.process_batch(rh, "B0001", str(tmp_path))
+    recs = out["B0001"]
+    assert recs and recs[0]["sensor_id"] == "S1"
+    assert recs[0]["vqc_csv_path"] is None
+    assert (
+        "[ERROR] Unexpected failure processing sensor 'S1'" in capsys.readouterr().out
+    )

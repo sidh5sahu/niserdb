@@ -118,3 +118,24 @@ def test_save_multi_request_files_error(app_env, monkeypatch):
 
     monkeypatch.setattr(FileStorage, "save", boom)
     assert save_files.save_multi_request_files(d, "req3") is None
+
+
+def test_save_multi_files_no_extension(app_env):
+    out = save_files.save_multi_files([make_file("noext")], "sub")
+    assert out is not None and out.endswith("noext") or ".noext" not in out
+
+
+def test_save_multi_request_files_no_extension(app_env):
+    from werkzeug.datastructures import ImmutableMultiDict
+
+    files = ImmutableMultiDict([("k", make_file("bare"))])
+    out = save_files.save_multi_request_files(files, "sub2")
+    assert out and "bare" in out
+
+
+def test_save_multi_request_files_date_dir_no_extension(app_env):
+    from werkzeug.datastructures import ImmutableMultiDict
+
+    files = ImmutableMultiDict([("k", make_file("bare2"))])
+    out = save_files.save_multi_request_files(files, "sub3", "dt_dir")
+    assert out and out.startswith("dt_dir/")

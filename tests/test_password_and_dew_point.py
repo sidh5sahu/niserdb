@@ -164,3 +164,21 @@ def test_get_crontime_from_config(monkeypatch):
     deltas, crontimes = get_crontime_from_config()
     assert len(deltas) == len(crontimes)
     assert all(d.total_seconds() >= 0 for d in deltas)
+
+
+def test_nextcrontime_main_block(capsys):
+    # cwd is repo root (conftest chdir); reads services/cron_time.conf directly.
+    import runpy
+
+    runpy.run_module("utilities.nextcrontime", run_name="__main__")
+    out = capsys.readouterr().out
+    assert "Next cron after" in out
+
+
+def test_get_crontime_from_config_comment_lines(tmp_path, monkeypatch):
+    services = tmp_path / "services"
+    services.mkdir()
+    (services / "cron_time.conf").write_text("# comment\n0 2 * * *\n")
+    monkeypatch.chdir(tmp_path)
+    deltas, crontimes = get_crontime_from_config()
+    assert len(crontimes) == 1  # comment and blank lines skipped
