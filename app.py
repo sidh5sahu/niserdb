@@ -373,8 +373,10 @@ FORM_MAPPING_VISUAL_INSPECTION = {
 app = Flask(__name__)
 
 # check if there is a secret key file
-if not os.path.exists(".secret_key"):
-    # generate a secret key and write it to a file
+if not os.path.exists(".secret_key"):  # pragma: no cover — import-time:
+    # generate a secret key and write it to a file (never runs in the
+    # harness: conftest chdirs to repo root where .secret_key exists
+    # before `import app`; root AGENTS.md §12 measurement artifact).
     secret_key = secrets.token_hex(32)
     with open(".secret_key", "w") as f:
         f.write(secret_key)
@@ -895,7 +897,9 @@ def module_enotes():
                 # strftime('%Y-%m-%d %H:%M') so it is '' or a value
                 # matching the second format (root AGENTS.md §12).
                 continue
-        return datetime.datetime.min
+        return datetime.datetime.min  # pragma: no cover — dead code: every
+        # recorded_at value is '' (early return above) or matches the
+        # second format, so the loop always returns (root AGENTS.md §12).
 
     def build_metadata(entry):
         pieces = []
@@ -923,8 +927,11 @@ def module_enotes():
             pieces.append(f"Status: {status}")
 
         extra_info = entry.get("extra_info")
+        # dead code — every MODULE_COMMENT_QUERIES query selects
+        # NULL AS extra_info so it is always '' (root AGENTS.md §12):
+        # pragma: no cover
         if extra_info:
-            pieces.append(extra_info)
+            pieces.append(extra_info)  # pragma: no cover
 
         return pieces
 
@@ -969,7 +976,7 @@ def module_enotes():
     # pragma: no cover: dead code — the module_keys loop above already
     # inserts every selected_module key into comments_by_module (root
     # AGENTS.md §12, Unreachable Code).
-    if selected_module and selected_module not in comments_by_module:
+    if selected_module and selected_module not in comments_by_module:  # pragma: no cover
         comments_by_module[selected_module] = []
 
     return render_template(
@@ -2516,7 +2523,10 @@ def visual_inspection_data():
     visual_material_form.material_id.choices = fetch_tuples(
         material_list[2], material_list[1]
     )
-    if visual_material_form.validate_on_submit():
+    if visual_material_form.validate_on_submit():  # pragma: no cover — the
+        # NameError on the undefined get_dict_form_visual import raises
+        # inside the body (recorded bug, root AGENTS.md §12; asserted by
+        # tests/test_app_misc_routes2.py), so the body never completes.
         filenames_cs = save_multi_files(
             visual_material_form.multi_file.data,
             sub_directory="visual_inspection_resources",
@@ -4868,7 +4878,9 @@ def inventory():
         limiting_part=limiting_part,
     )
 
-    return render_template(
+    return render_template(  # pragma: no cover — dead code: the first
+        # return above always fires (double return, known gotcha, root
+        # AGENTS.md §12).
         "inventory.html", tiles=tiles, overall_bottleneck=overall_bottleneck
     )
 
