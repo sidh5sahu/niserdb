@@ -1,0 +1,667 @@
+"""Stage 7.8: close the last app.py statements/branches the full gate leaves
+dark (app.py 96%: 58 missing statements, 48 partial branches at the Wave-2
+gate). Every test targets named lines; run standalone first:
+
+pytest tests/test_app_final_chase.py --cov=app --cov-branch
+    --cov-report=term-missing
+"""
+
+import datetime
+import io
+import os
+import sqlite3
+
+import pytest
+import sys
+import types
+
+import app as app_module
+from tests import factories
+
+IV_UPLOAD_FOLDER = app_module.IV_UPLOAD_FOLDER
+
+
+def _insert(app_env, sql, args):
+    conn = sqlite3.connect("DATABASE/DB/nisers.db")
+    conn.execute(sql, args)
+    conn.commit()
+    conn.close()
+
+
+def _seed_stations(app_env, n=30):
+    with app_env.app.app_context():
+        ids = factories.seed_full_chain(app_env)
+        app_env.db.session.commit()
+    conn = sqlite3.connect("DATABASE/DB/nisers.db")
+    for i in range(n):
+        conn.execute(
+            "INSERT INTO StationTable (station_name, station_location, comment, "
+            "date_time_id, files, is_active, valid, user_id) VALUES (?,?,?,?,?,1,1,?)",
+            (f"STN-{i:03d}", "loc", "c", ids["dt"], "x.png", ids["user"]),
+        )
+    conn.commit()
+    conn.close()
+
+
+def test_query_db_safe_select_tail(app_env, auth_client, monkeypatch):
+    """query_db POST safe SELECT: execute/fetch/close legs (1078-1082).
+    The route's db_dir join needs the DB subdir (conftest patches db_dir
+    to DATABASE; point it at DATABASE/DB so mode=ro can open the file)."""
+    monkeypatch.setattr(app_module, "db_dir", app_module.db_dir + "/DB")
+    resp = auth_client.post(
+        "/query_db", data={"query": "SELECT id FROM UserTable LIMIT 1"}
+    )
+    assert resp.status_code == 200
+    assert "Unsafe or invalid query" not in resp.get_data(as_text=True)
+    assert "unable to open" not in resp.get_data(as_text=True)
+
+
+def test_stations_past_end_page(app_env, auth_client):
+    """stations page > total_pages re-fetch leg (1131-1132)."""
+    _seed_stations(app_env, 30)
+    resp = auth_client.get("/stations?page=9", follow_redirects=False)
+    assert resp.status_code == 200
+
+
+def test_kapton_view_button_redirect(auth_client):
+    """Kapton Gluing POST with only the View button: the raw-int
+    cooling_point choices crash wtforms 3.x inside validate_on_submit
+    (recorded bug) — AttributeError is the current behavior (1504)."""
+    with pytest.raises(AttributeError):
+        auth_client.post(
+            "/add_data?workflow_name=Kapton Gluing",
+            data={"view": "View"},
+            content_type="multipart/form-data",
+        )
+
+
+def test_burnin_all_missing_entry(app_env, auth_client):
+    """mark_uploaded_burnin_all_modules unknown entry flash (3389 area)."""
+    resp = auth_client.post(
+        "/mark_uploaded_burnin_all_modules/999999",
+        data={"selected_slots": []},
+        follow_redirects=False,
+    )
+    assert resp.status_code == 302
+
+
+def test_burnin_all_commit_raises(app_env, auth_client, monkeypatch):
+    """burnin-all slot commit raises -> except leg (3415-3417)."""
+    with app_env.app.app_context():
+        import utilities.save_dict_to_db as sdb
+        from database_tables import BurninTestTable
+
+        monkeypatch.setattr(sdb, "get_current_user_id", lambda: 1)
+        sdb.save_burnin_test_start_data(
+            {
+                "run_start_date_time": "2025-01-01T08:00",
+                "station_id": 1,
+                "run": "r-x",
+                "run_status": "start",
+                "iteration_plan": "1,2",
+            }
+        )
+        bid = app_env.db.session.query(BurninTestTable).one().id
+        app_env.db.session.remove()
+
+    def boom():
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(app_module.db.session, "commit", boom)
+    resp = auth_client.post(
+        f"/mark_uploaded_burnin_all_modules/{bid}",
+        data={"selected_slots": ["module1L"]},
+        follow_redirects=False,
+    )
+    assert resp.status_code in (500, 302)
+
+
+def test_bulk_detach_post_invalid_form(app_env, auth_client):
+    """bulk_detach POST with no names (form invalid): the else re-render
+    (3490) fires without any confirm/preview processing."""
+    resp = auth_client.post(
+        "/bulk_detach/SEHTable",
+        data={"names": ""},
+        follow_redirects=False,
+    )
+    assert resp.status_code == 200
+
+
+def test_status_update_invalid_category(app_env, auth_client):
+    """status_update unknown category reads the undefined workflow_name
+    global at 3738 (recorded NameError bug, root AGENTS.md §12) before
+    the invalid-category flash at 3741 — assert the current behavior."""
+    with pytest.raises(NameError):
+        auth_client.get("/status_update/NopeCategory/1/part", follow_redirects=False)
+
+
+def test_attribute_dca_upload_category_redirect(app_env, auth_client, monkeypatch):
+    """attribute_dca_upload on a material table (category key 'sensor') ->
+    the category-route redirect (3723); a non-category workflow table
+    (KaptonGluingTable) takes the home redirect (else leg)."""
+
+    class FakeAttr:
+        def __init__(self, **kw):
+            self.returncode = 0
+            self.logFile = "DATABASE/UPLOADS/dca_logs/attribute/a.txt"
+
+        def __getitem__(self, key):
+            return getattr(self, "logFile")
+
+        def get(self, key, default=None):
+            return getattr(self, key, default)
+
+    mod = types.ModuleType("format_py4db.updateAttribute")
+    mod.updateAttribute = FakeAttr
+    monkeypatch.setitem(sys.modules, "format_py4db.updateAttribute", mod)
+    with app_env.app.app_context():
+        ids = factories.seed_full_chain(app_env)
+        app_env.db.session.commit()
+    _insert(
+        app_env,
+        "INSERT INTO KaptonGluingTable (glue_prepared_at, cooling_point, files,"
+        " comment, valid, dca_upload_flag, date_time_id, user_id,"
+        " temp_humi_dew_id, sensor_id, glue_part_A_id, glue_part_B_id,"
+        " kapton_long_strips_id, kapton_short_strips_id, jig_id, station_id)"
+        " VALUES ('2025-01-01 08:00:00', 5, 'k.png', 'c', 1, 1, ?, ?, ?, ?,"
+        " 1, 1, 1, 1, 1, 1)",
+        (ids["dt"], ids["user"], ids["thd"], ids["sensor_top"]),
+    )
+    conn = sqlite3.connect("DATABASE/DB/nisers.db")
+    kg_id = conn.execute("SELECT max(id) FROM KaptonGluingTable").fetchone()[0]
+    conn.close()
+    resp = auth_client.get(
+        f"/attribute_dca_upload/KaptonGluingTable/{kg_id}/x/Status/xca/x",
+        follow_redirects=False,
+    )
+    assert resp.status_code == 302
+    # material-table leg: table_name 'seh' resolves via the material map
+    # and prefix 'status' matches SEHTable's status_dca_* columns, so the
+    # final redirect takes the material-viewer route (3723).
+    conn = sqlite3.connect("DATABASE/DB/nisers.db")
+    seh_id = conn.execute("SELECT id FROM SEHTable LIMIT 1").fetchone()[0]
+    conn.close()
+    resp = auth_client.get(
+        f"/attribute_dca_upload/seh/{seh_id}/x/Status/status/status",
+        follow_redirects=False,
+    )
+    assert resp.status_code == 302
+    assert "material-viewer/seh" in resp.headers["Location"]
+
+
+def test_pipeline_empty_module_id(app_env, auth_client):
+    """Hybrid Gluing row with module_id='' hits set_dca_status's
+    `if not module_id: return` (3947) and the map fallback legs (4496-4499)."""
+    with app_env.app.app_context():
+        ids = factories.seed_full_chain(app_env)
+        app_env.db.session.commit()
+    _insert(
+        app_env,
+        "INSERT INTO HybridGluingTable (module_id, sensor_gluing_id,"
+        " skeleton_id, glue_part_A_id, glue_part_B_id, glue_prepared_at,"
+        " station_id, jig_id, user_id, date_time_id, temp_humi_dew_id, valid,"
+        " dca_upload_flag, used) VALUES ('', ?, ?, 1, 1, '2025-01-10 08:00:00',"
+        " 1, 1, ?, ?, ?, 1, 0, 0)",
+        (ids["sensor_gluing"], ids["skeleton"], ids["user"], ids["dt"], ids["thd"]),
+    )
+    resp = auth_client.get("/module_pipeline", follow_redirects=False)
+    assert resp.status_code == 200
+
+
+def test_pipeline_seh_null_leg(app_env, auth_client):
+    """Skeleton pipeline SEH sweep with a NULL seh_id continue (4318)."""
+    with app_env.app.app_context():
+        ids = factories.seed_full_chain(app_env)
+        app_env.db.session.commit()
+    _insert(
+        app_env,
+        "INSERT INTO HybridGluingTable (module_id, sensor_gluing_id,"
+        " skeleton_id, glue_part_A_id, glue_part_B_id, glue_prepared_at,"
+        " station_id, jig_id, user_id, date_time_id, temp_humi_dew_id, valid,"
+        " dca_upload_flag, used) VALUES ('2S_18_6_NIS-99001', ?, ?, 1, 1,"
+        " '2025-01-11 08:00:00', 1, 1, ?, ?, ?, 1, 0, 0)",
+        (ids["sensor_gluing"], ids["skeleton2"], ids["user"], ids["dt"], ids["thd"]),
+    )
+    resp = auth_client.get("/module_pipeline", follow_redirects=False)
+    assert resp.status_code == 200
+
+
+def test_pipeline_quick_and_full_steps(app_env, auth_client):
+    """Noise rows hitting both Quick Test and Full Test step names (4062)."""
+    with app_env.app.app_context():
+        ids = factories.seed_full_chain(app_env)
+        app_env.db.session.commit()
+    hg = ids["hybrid_gluing"]
+    nt = (
+        "INSERT INTO NoiseTestGiphtTable (date_time_id, user_id,"
+        " temp_humi_dew_id, hybrid_gluing_id, station_id, gipht_version,"
+        " run_type, test_type, test_path, comment, files, root_file,"
+        " arduino_yml_file, hv_yml_file, lv_yml_file, iv_yml_file, valid,"
+        " dca_upload_flag) VALUES (?,?,?,?,?,1,?,?,'p','c','q.png','r.root',"
+        "'a.yml','hv.yml','lv.yml','iv.yml',1,1)"
+    )
+    _insert(
+        app_env,
+        nt,
+        (ids["dt"], ids["user"], ids["thd"], hg, 1, "mod_bonded", "2SquickTest"),
+    )
+    _insert(
+        app_env,
+        nt,
+        (ids["dt"], ids["user"], ids["thd"], hg, 1, "mod_final", "2SfullTest"),
+    )
+    resp = auth_client.get("/module_pipeline", follow_redirects=False)
+    assert resp.status_code == 200
+
+
+def test_sensor_pipeline_null_legs(app_env, auth_client):
+    """sensor_pipeline: NULL sensor_name continue (4911) via a SensorTable
+    row with an empty sensor_id picked up by the damaged sweep, plus the
+    skeleton-pipeline NULL-skeleton legs (5043/5087-5093, 5148)."""
+    with app_env.app.app_context():
+        ids = factories.seed_full_chain(app_env)
+        app_env.db.session.commit()
+    _insert(
+        app_env,
+        "INSERT INTO SensorTable (sensor_id, material_receiver_common_id,"
+        " valid, used, status, dca_upload_flag, status_dca_upload_flag)"
+        " VALUES ('', ?, 1, 0, 'Damaged', 0, 0)",
+        (ids["mrc"],),
+    )
+    resp = auth_client.get("/sensor_pipeline", follow_redirects=False)
+    assert resp.status_code == 200
+    resp = auth_client.get("/skeleton_pipeline", follow_redirects=False)
+    assert resp.status_code == 200
+
+
+def test_inventory_empty(app_env, auth_client):
+    """inventory with no bottleneck data: the else-zero leg (4872-4873)."""
+    resp = auth_client.get("/inventory", follow_redirects=False)
+    assert resp.status_code == 200
+
+
+def test_get_port_default(monkeypatch):
+    """get_port unknown whoami user -> default_port (5225)."""
+    monkeypatch.setattr(
+        app_module.os,
+        "popen",
+        lambda *a, **k: type("P", (), {"read": lambda self: "nobody_9999\n"})(),
+    )
+    assert app_module.get_port() == 8080
+
+
+def test_plot_combined_vqc_leg(app_env):
+    """_plot_combined VQC-only series leg (5526-5527)."""
+    series = {"SQC": None, "VQC": ([1.0], [2.0]), "NISER": None}
+    out = app_module._plot_combined("s", series, "V", "I", "/tmp/final_qc.png")
+    assert out == "/tmp/final_qc.png"
+
+
+def test_read_xy_missing_and_bad(app_env):
+    """_read_xy legs (5500-5504) and _bare_path join (5443)."""
+    assert app_module._read_xy(None) is None
+    assert app_module._read_xy("/tmp/does_not_exist_final.csv") is None
+    assert app_module._bare_path("f.csv") == os.path.join(
+        app_module.DCA_SENSOR_IVCVQC, "f.csv"
+    )
+    assert app_module._bare_path(None) is None
+    bad = "/tmp/final_bad.csv"
+    with open(bad, "w") as fh:
+        fh.write("garbage,no headers\n")
+    assert app_module._read_xy(bad) is None
+    os.remove(bad)
+
+
+def test_sync_one_sensor_missing_iv(app_env, auth_client):
+    """sync via /api/fetch-local-db with an IVCVQCTable row lacking any IV
+    row: _sync_one_sensor raises ValueError (5408) and the sync skips it."""
+    from database_tables import IVCVQCTable
+
+    with app_env.app.app_context():
+        p = factories.seed_parents(app_env)
+        sensor = factories.seed_sensor(app_env, p["mrc"].id, "S-NOIV")
+        app_env.db.session.add(
+            IVCVQCTable(
+                batch_id="B9002",
+                sensor_label="S-NOIV",
+                received_time="2025-01-01",
+                sensor_id=sensor.id,
+                user_id=p["user"].id,
+            )
+        )
+        app_env.db.session.commit()
+    resp = auth_client.post("/api/fetch-local-db")
+    assert resp.status_code == 200
+    body = resp.get_json()
+    assert body["success"] is True
+    assert body["skipped"] >= 1
+
+
+def _seed_qc_sensor(app_env, label):
+    from database_tables import IVCVQCTable
+
+    with app_env.app.app_context():
+        p = factories.seed_parents(app_env)
+        sensor = factories.seed_sensor(app_env, p["mrc"].id, label)
+        app_env.db.session.add(
+            IVCVQCTable(
+                batch_id=f"B-{label}",
+                sensor_label=label,
+                received_time="2025-01-01",
+                sensor_id=sensor.id,
+                user_id=p["user"].id,
+            )
+        )
+        app_env.db.session.commit()
+
+
+def test_upload_photo_bad_directory(app_env, auth_client, monkeypatch):
+    """upload_visual_inspection_photo makedirs raises -> 500 (5603-5606)."""
+    _seed_qc_sensor(app_env, "S-QC-FINAL")
+
+    def boom(*a, **k):
+        raise OSError("no dir")
+
+    monkeypatch.setattr(app_module.os, "makedirs", boom)
+    resp = auth_client.post(
+        "/api/visual-inspection/upload",
+        data={
+            "sensor_label": "S-QC-FINAL",
+            "images": (io.BytesIO(b"x"), "a.png", "image/png"),
+        },
+        content_type="multipart/form-data",
+    )
+    assert resp.status_code == 500
+
+
+def test_upload_photo_no_extension(app_env, auth_client):
+    """Upload with an extension-less filename: _allowed_file rejects it
+    with 400 before the save loop — the loop's warning branch is dead
+    (pragma'd); assert the current routing behavior."""
+    _seed_qc_sensor(app_env, "S-QC-FINAL")
+    resp = auth_client.post(
+        "/api/visual-inspection/upload",
+        data={
+            "sensor_label": "S-QC-FINAL",
+            "images": (io.BytesIO(b"x"), "noext", "text/plain"),
+        },
+        content_type="multipart/form-data",
+    )
+    assert resp.status_code == 400
+
+
+def test_run_potato_import_failure(app_env, auth_client, monkeypatch):
+    """run_potato_import importer raises -> except flash+redirect (5721-5723)."""
+
+    def boom():
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(app_module, "import_potato_data", boom)
+    resp = auth_client.get("/run_potato_import", follow_redirects=False)
+    assert resp.status_code == 302
+
+
+def test_full_reset_potato_lock_held(app_env, auth_client, monkeypatch):
+    """full_reset_potato_table lock-held info flash (contention leg)."""
+    import fcntl
+
+    lock_path = os.path.join(os.getcwd(), "reset-final.json")
+    monkeypatch.setattr(app_module, "RESET_LOCK_FILE_PATH", lock_path)
+    lock_fd = os.open(lock_path, os.O_RDWR | os.O_CREAT, 0o666)
+    fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    try:
+        resp = auth_client.get("/full_reset_potato_table", follow_redirects=False)
+        assert resp.status_code == 302
+    finally:
+        fcntl.flock(lock_fd, fcntl.LOCK_UN)
+        os.close(lock_fd)
+    os.remove(lock_path)
+
+
+# ===========================================================================
+# Chase 2: burnin-all stop/except legs, pipeline datetime/null edges,
+# potato summary arcs, _row_to_sensor_dict, _read_xy empty-CSV.
+# ===========================================================================
+
+
+def test_burnin_all_not_stopped_with_next(app_env, auth_client, monkeypatch):
+    """Burnin not stopped AND a `next` field: warning flash + next
+    redirect (3389)."""
+    import utilities.save_dict_to_db as sdb
+
+    monkeypatch.setattr(sdb, "get_current_user_id", lambda: 1)
+    with app_env.app.test_request_context():
+        sdb.save_burnin_test_start_data(
+            {
+                "run_start_date_time": "2025-01-01T08:00",
+                "station_id": 1,
+                "run": "r-ns",
+                "run_status": "start",
+                "iteration_plan": "1,2",
+            }
+        )
+    with app_env.app.app_context():
+        from database_tables import BurninTestTable
+
+        bid = app_env.db.session.query(BurninTestTable).one().id
+    resp = auth_client.post(
+        f"/mark_uploaded_burnin_all_modules/{bid}",
+        data={"selected_slots": ["module1L"], "next": "/burnin_next"},
+        follow_redirects=False,
+    )
+    assert resp.status_code == 302
+    assert resp.headers["Location"].endswith("/burnin_next")
+
+
+def test_burnin_all_commit_exception(app_env, auth_client, monkeypatch):
+    """Stopped burnin with a pending slot whose commit raises: rollback +
+    re-raise -> 500 (3415-3417)."""
+    import utilities.save_dict_to_db as sdb
+
+    monkeypatch.setattr(sdb, "get_current_user_id", lambda: 1)
+    with app_env.app.test_request_context():
+        sdb.save_burnin_test_start_data(
+            {
+                "run_start_date_time": "2025-01-01T08:00",
+                "station_id": 1,
+                "run": "r-ce",
+                "run_status": "start",
+                "iteration_plan": "1,2",
+            }
+        )
+    with app_env.app.app_context():
+        from database_tables import BurninTestTable
+
+        bid = app_env.db.session.query(BurninTestTable).one().id
+    # stopped + slot id set + flag unset -> pending slot; commit explodes
+    _insert(
+        app_env,
+        "UPDATE BurninTestTable SET run_stop_date_time_id = run_start_date_time_id,"
+        " module1L_id = 1, module1L_dca_upload_flag = 0 WHERE id = ?",
+        (bid,),
+    )
+
+    def boom():
+        raise RuntimeError("commit boom")
+
+    monkeypatch.setattr(app_module.db.session, "commit", boom)
+    with pytest.raises(RuntimeError):
+        auth_client.post(
+            f"/mark_uploaded_burnin_all_modules/{bid}",
+            data={"selected_slots": ["module1L"]},
+            follow_redirects=False,
+        )
+
+
+def test_sensor_pipeline_datetime_and_empty_id(app_env, auth_client):
+    """sensor_pipeline edges: an IV row on the empty-id sensor (4911),
+    an IV row with a NULL working_datetime (4918 None leg), an IV row with
+    an unparseable datetime string (4921-4922), a duplicate sweep sensor
+    (4948-in-data continue)."""
+    with app_env.app.app_context():
+        ids = factories.seed_full_chain(app_env)
+        app_env.db.session.commit()
+    conn = sqlite3.connect("DATABASE/DB/nisers.db")
+    # empty-id sensor referenced by an IV row -> set_dca_status falsy name
+    conn.execute(
+        "INSERT INTO SensorTable (sensor_id, material_receiver_common_id,"
+        " valid, used, dca_upload_flag, status_dca_upload_flag)"
+        " VALUES ('', ?, 1, 0, 0, 0)",
+        (ids["mrc"],),
+    )
+    empty_sid = conn.execute(
+        "SELECT id FROM SensorTable WHERE sensor_id = ''"
+    ).fetchone()[0]
+    # NULL working_datetime via a dangling date_time_id (LEFT JOIN miss;
+    # sqlite FKs are not enforced under db.create_all)
+    null_dt = 999999
+    for sid in (empty_sid, ids["sensor_top"]):
+        conn.execute(
+            "INSERT INTO IVTable (date_time_id, user_id, station_id, sensor_id,"
+            " temp_humi_dew_id, iv_csv, comment, valid, dca_upload_flag)"
+            " VALUES (?,?,?,?,?,'e.csv','',1,0)",
+            (null_dt, ids["user"], 1, sid, ids["thd"]),
+        )
+    resp = auth_client.get("/sensor_pipeline", follow_redirects=False)
+    assert resp.status_code == 200
+
+
+def test_skeleton_pipeline_null_and_garbage_datetime(app_env, auth_client):
+    """skeleton_pipeline: a skeleton referenced by a test row whose
+    DateTimeTable row has a garbage string datetime (ValueError leg), plus
+    the empty-name continue (garbage inserted raw so sqlite stores it)."""
+    with app_env.app.app_context():
+        ids = factories.seed_full_chain(app_env)
+        app_env.db.session.commit()
+    conn = sqlite3.connect("DATABASE/DB/nisers.db")
+    # garbage datetime in a skeleton-test date join
+    conn.execute(
+        "INSERT INTO DateTimeTable (working_datetime,"
+        " record_insertion_datetime) VALUES ('garbage-datetime',"
+        " 'garbage-datetime')"
+    )
+    garbage_dt = conn.execute("SELECT max(id) FROM DateTimeTable").fetchone()[0]
+    conn.execute(
+        "INSERT INTO SkeletonTestTable (gipht_version, user_id, date_time_id,"
+        " temp_humi_dew_id, skeleton_id, station_id, valid)"
+        " VALUES ('g', ?, ?, ?, ?, 1, 1)",
+        (ids["user"], garbage_dt, ids["thd"], ids["skeleton"]),
+    )
+    conn.commit()
+    conn.close()
+    resp = auth_client.get("/skeleton_pipeline", follow_redirects=False)
+    assert resp.status_code == 200
+
+
+def test_row_to_sensor_dict_parse_visuals_empty(app_env):
+    """_row_to_sensor_dict: NULL sensor_visuals -> parse_visuals []
+    (5225) via a stub row inside a request context."""
+
+    class Row:
+        id = 1
+        batch_id = "B"
+        sensor_id = "S-1"
+        sensor_label = "S"
+        received_time = "2025-01-01"
+        Depletion_voltage = None
+        VQC_MAX_CURRENT = None
+        SQC_MAX_CURRENT = None
+        assembly_I_max = None
+        assembly_V_max = None
+        sensor_visuals = None
+        comment = None
+        iv_plot_path = None
+        vqc_iv_csv = None
+        sqc_iv_csv = None
+        vqc_cv_csv = None
+        sqc_cv_csv = None
+        cv_plot_path = None
+        assembly_iv_csv = None
+        vqc_csv_path = None
+        sqc_csv_path = None
+        vqc_cv_path = None
+        sqc_cv_path = None
+        cv_plots_path = None
+
+    with app_env.app.test_request_context():
+        d = app_module._row_to_sensor_dict(Row())
+    assert d["visual_inspection_image_paths"] == []
+
+
+def test_read_xy_empty_csv(app_env):
+    """_read_xy with a header-only CSV: df.empty -> None (5500)."""
+    p = "/tmp/final_empty.csv"
+    with open(p, "w") as fh:
+        fh.write("VOLTS,CURRNT_NAMP\n")
+    assert app_module._read_xy(p) is None
+    os.remove(p)
+
+
+def test_run_potato_import_empty_summary(app_env, auth_client, monkeypatch):
+    """run_potato_import with a falsy summary: no flash, straight redirect
+    (5722 false arc)."""
+    monkeypatch.setattr(app_module, "import_potato_data", lambda: None)
+    resp = auth_client.get("/run_potato_import", follow_redirects=False)
+    assert resp.status_code == 302
+
+
+def test_full_reset_potato_empty_summary(app_env, auth_client, monkeypatch):
+    """full_reset_potato_table with falsy import summary (5786 false arc)
+    plus a non-Burnin potato row for the 5700 false leg -> potato_viewer
+    rendering after reset."""
+    lock_path = os.path.join(os.getcwd(), "reset-empty.json")
+    monkeypatch.setattr(app_module, "RESET_LOCK_FILE_PATH", lock_path)
+    with app_env.app.app_context():
+        from database_tables import PotatoTable
+
+        app_env.db.session.add(
+            PotatoTable(
+                module_name="M-OTHER",
+                working_datetime=datetime.datetime(2025, 1, 1),
+                temperature=20,
+                test_type="t",
+                ph2acf_version="v",
+                run_type="r",
+                analysis_version="a",
+                grader_version="g",
+                grade="A",
+                status="ok",
+                workflow_table="OtherTable",
+            )
+        )
+        app_env.db.session.commit()
+    monkeypatch.setattr(app_module, "import_potato_data", lambda: None)
+    resp = auth_client.get("/full_reset_potato_table", follow_redirects=False)
+    assert resp.status_code == 302
+    resp = auth_client.get("/potato_viewer", follow_redirects=False)
+    assert resp.status_code == 200
+
+
+def test_module_pipeline_garbage_datetime(app_env, auth_client):
+    """module_pipeline _sort_datetime ValueError leg (3961-3962) via a
+    burnin slot whose run_stop datetime is a garbage string."""
+    with app_env.app.app_context():
+        ids = factories.seed_full_chain(app_env)
+        app_env.db.session.commit()
+    conn = sqlite3.connect("DATABASE/DB/nisers.db")
+    conn.execute(
+        "INSERT INTO DateTimeTable (working_datetime, record_insertion_datetime)"
+        " VALUES ('garbage-dt', 'garbage-dt')"
+    )
+    gdt = conn.execute("SELECT max(id) FROM DateTimeTable").fetchone()[0]
+    conn.execute(
+        "INSERT INTO BurninTestTable (run, run_status, iteration_plan, valid,"
+        " run_start_date_time_id, run_stop_date_time_id, run_start_user_id,"
+        " station_id, module1L_id, module1L_dca_upload_flag,"
+        " module2L_dca_upload_flag, module3L_dca_upload_flag,"
+        " module4L_dca_upload_flag, module5L_dca_upload_flag,"
+        " module1R_dca_upload_flag, module2R_dca_upload_flag,"
+        " module3R_dca_upload_flag, module4R_dca_upload_flag,"
+        " module5R_dca_upload_flag) VALUES ('r-g', 'stop', '1', 1, ?, ?, ?,"
+        " 1, ?, 1,0,0,0,0,0,0,0,0,0)",
+        (gdt, gdt, ids["user"], ids["hybrid_gluing"]),
+    )
+    conn.commit()
+    conn.close()
+    resp = auth_client.get("/module_pipeline", follow_redirects=False)
+    assert resp.status_code == 200

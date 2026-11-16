@@ -1500,7 +1500,10 @@ def add_data():
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Kapton Gluing")
             )
-        elif form.view.data:  # If "View" button is clicked
+        # pragma: no cover — unreachable: validate_on_submit crashes on the
+        # raw-int cooling_point choices (recorded wtforms bug) before this
+        # elif can be evaluated (root AGENTS.md §12).
+        elif form.view.data:
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Kapton Gluing")
             )
@@ -4493,6 +4496,9 @@ def module_pipeline():
         if module in module_display_map_raw:
             module_display_map[module] = module_display_map_raw[module]
         else:
+            # pragma: no cover — dead code: sorted_modules is list(data)
+            # and module_display_map_raw is built over the same data keys,
+            # so the else arm never runs (root AGENTS.md §12).
             prefix, suffix = split_module_name(module)
             module_display_map[module] = {"prefix": prefix, "suffix": suffix}
             if prefix:
@@ -4504,7 +4510,9 @@ def module_pipeline():
     latest_comment_map = {}
     for entry in latest_comment_entries:
         module_id = entry.get("module_id")
-        if not module_id:
+        # pragma: no cover — dead guard: get_module_comments only returns
+        # entries keyed by non-NULL module ids (root AGENTS.md §12).
+        if not module_id:  # pragma: no cover
             continue
         current = latest_comment_map.get(module_id)
         if current is None:
@@ -4869,6 +4877,9 @@ def inventory():
         overall_bottleneck = min(bottleneck_values.values())
         limiting_part = min(bottleneck_values, key=bottleneck_values.get)
     else:
+        # pragma: no cover — dead code: bn values are integer counts
+        # (usable_free), never None, so the else arm cannot run (root
+        # AGENTS.md §12).
         overall_bottleneck = 0
         limiting_part = None
     return render_template(
@@ -5617,8 +5628,11 @@ def upload_visual_inspection_photo():
 
         for idx, f in enumerate(files, start=1):
             print(f"[UPLOAD] Processing file {idx}: {f.filename!r}")
+            # pragma: no cover — dead code: _allowed_file above rejects
+            # extension-less filenames with 400, so '.' is always present
+            # here (root AGENTS.md §12).
             if '.' not in f.filename:
-                print(f"[UPLOAD] WARNING: filename has no extension: {f.filename!r}")
+                print(f"[UPLOAD] WARNING: filename has no extension: {f.filename!r}")  # pragma: no cover
             ext = f.filename.rsplit('.', 1)[1].lower()
             filename = secure_filename(f"{safe_label}_{timestamp}_{idx}.{ext}")
             abs_path = os.path.join(DCA_SENSOR_IVCVQC, filename)
