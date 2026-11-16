@@ -1,0 +1,294 @@
+"""Admin/misc route and utility tests: potato import/reset, station_form,
+nologin, secret, user-management scripts."""
+
+import datetime
+
+import xml.etree.ElementTree as ET
+
+import utilities.save_dict_to_db as sdb
+from database_tables import PotatoTable, UserTable
+
+# ------------------ potato helpers ------------------
+
+
+def make_potato_xml(path, module="2S_18_5_NIS-12345", run_type="mod_final", grade="A"):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    root = ET.Element("ROOT")
+    rt = ET.SubElement(root, "RUN_TYPE")
+    rt.text = f" {run_type} "
+    if grade != "A":
+        t1 = ET.SubElement(root, "TYPE")
+        t1.text = "first"
+        t2 = ET.SubElement(root, "TYPE")
+        t2.text = " some_problem "
+    ET.SubElement(root, "GRADE").text = grade
+    ET.indent(root)
+    ET.ElementTree(root).write(str(path), encoding="unicode", xml_declaration=True)
+
+
+def potato_filename(
+    module="2S_18_5_NIS-12345",
+    dt=None,
+    temp=20,
+    test_type="physics",
+    ph2="v1",
+    analysis="AN1",
+    grade="A",
+    grader="g1",
+):
+    dt = dt or datetime.datetime(2025, 1, 1, 12, 0, 0)
+    return (
+        f"{module}_{dt.strftime('%Y-%m-%d_%Hh%Mm%Ss')}"
+        f"_{temp}C_{test_type}_{ph2}_PH2ACF_{analysis}_{grade}_{grader}.xml"
+    )
+
+
+def test_extract_data_from_file_name():
+    fn = potato_filename()
+    d = sdb.extract_data_from_file_name(fn)
+    assert d["module_name"] == "2S_18_5_NIS-12345"
+    assert d["working_datetime"] == datetime.datetime(2025, 1, 1, 12, 0, 0)
+    assert d["temperature"] == 20
+    assert d["test_type"] == "physics"
+    assert d["grade"] == "A"
+
+
+def test_noise_test_diff_array():
+    import datetime as _dt
+
+    parsed = [
+        {"working_datetime": _dt.datetime(2025, 1, 1, 12, 2), "module_name": "M1"},
+    ]
+    U = [
+        {"working_datetime": "2025-01-01 12:00", "module_id": "M1"},
+        {"working_datetime": "2025-01-01 13:00", "module_id": "M1"},
+    ]
+    arr = sdb.noise_test_diff_array(parsed, U)
+    assert arr == [(0, 0)]
+
+
+def test_burnin_test_diff_array():
+    import datetime as _dt
+
+    parsed = [
+        {"working_datetime": _dt.datetime(2025, 1, 1, 12, 0), "module_name": "M1"},
+        {"working_datetime": _dt.datetime(2025, 1, 1, 20, 0), "module_name": "M2"},
+    ]
+    V = [
+        {
+            "run_start_date_time": "2025-01-01 10:00:00",
+            "run_stop_date_time": "2025-01-01 15:00:00",
+            "module1L_id": "M1",
+        },
+        {
+            "run_start_date_time": "2025-01-01 10:00:00",
+            "run_stop_date_time": None,
+            "module1L_id": "M2",
+        },
+    ]
+    arr = sdb.burnin_test_diff_array(parsed, V)
+    assert arr == [(0, 0)]
+
+
+def test_already_exists_and_save_potato_data(app_env):
+    with app_env.app.app_context():
+        assert sdb.already_exists({"module_name": "X", "comment": "c"}) is False
+        sdb.save_potato_data(
+            {
+                "module_name": "X",
+                "working_datetime": datetime.datetime(2025, 1, 1),
+                "temperature": 20,
+                "test_type": "physics",
+                "ph2acf_version": "v1",
+                "run_type": "mod_final",
+                "analysis_version": "AN1",
+                "grader_version": "g1",
+                "grade": "A",
+                "status": "",
+                "valid": True,
+                "problem_type": None,
+                "comment": "c",
+                "dca_upload_flag": False,
+                "workflow_table": None,
+                "workflow_row": None,
+            }
+        )
+        assert (
+            app_env.db.session.query(PotatoTable).filter_by(module_name="X").count()
+            == 1
+        )
+        assert (
+            sdb.already_exists(
+                {
+                    "module_name": "X",
+                    "working_datetime": datetime.datetime(2025, 1, 1),
+                    "temperature": 20,
+                    "test_type": "physics",
+                    "ph2acf_version": "v1",
+                    "run_type": "mod_final",
+                    "analysis_version": "AN1",
+                    "grader_version": "g1",
+                    "grade": "A",
+                    "status": "",
+                    "valid": True,
+                    "problem_type": None,
+                    "dca_upload_flag": False,
+                    "workflow_table": None,
+                    "workflow_row": None,
+                }
+            )
+            is True
+        )
+
+
+def test_get_potato_data(app_env):
+    with app_env.app.app_context():
+        assert sdb.get_potato_data() == []
+
+
+def test_file_from_which_test_no_match(app_env, tmp_path):
+    fn = potato_filename(dt=datetime.datetime(2025, 2, 2, 3, 4, 5))
+    make_potato_xml(tmp_path / "NotUploading" / "Grader" / fn)
+    with app_env.app.app_context():
+        parsed = sdb.file_from_which_test(tmp_path / "NotUploading" / "Grader" / fn)
+        assert parsed["workflow_table"] is None
+        assert parsed["run_type"] == "mod_final"
+        assert parsed["dca_upload_flag"] is False
+
+
+def test_extract_data_from_file_problem_type(app_env, tmp_path):
+    fn = potato_filename(dt=datetime.datetime(2025, 2, 2, 3, 4, 5), grade="C")
+    p = tmp_path / "NotUploading" / "Grader" / fn
+    make_potato_xml(p, grade="C")
+    with app_env.app.app_context():
+        parsed = sdb.extract_data_from_file(p)
+        assert parsed["problem_type"] == "some_problem"
+        assert parsed["grade"] == "C"
+
+
+# ------------------ import_potato_data via route ------------------
+
+
+def test_run_potato_import_route(app_env, auth_client, monkeypatch, tmp_path):
+    potato_dir = tmp_path / "potatosrc" / "Grader"
+    fn = potato_filename(dt=datetime.datetime(2025, 3, 3, 4, 5, 6))
+    make_potato_xml(potato_dir / fn)
+
+    monkeypatch.setattr(sdb, "DATA_DIRS", [str(potato_dir)])
+    monkeypatch.setattr(sdb, "LOCK_FILE_PATH", str(tmp_path / "lock.json"))
+    import app as app_module
+
+    monkeypatch.setattr(app_module, "DATA_DIRS", [str(potato_dir)], raising=False)
+
+    # route references import_potato_data through module global in app.py
+    resp = auth_client.get("/run_potato_import", follow_redirects=False)
+    assert resp.status_code == 302
+
+
+def test_run_potato_import_empty_dirs(app_env, auth_client, monkeypatch, tmp_path):
+    empty = tmp_path / "emptydir"
+    empty.mkdir()
+    monkeypatch.setattr(sdb, "DATA_DIRS", [str(empty)])
+    monkeypatch.setattr(sdb, "LOCK_FILE_PATH", str(tmp_path / "lock.json"))
+    resp = auth_client.get("/run_potato_import", follow_redirects=False)
+    assert resp.status_code == 302
+
+
+def test_full_reset_potato_table(app_env, auth_client, monkeypatch, tmp_path):
+    empty = tmp_path / "emptydir2"
+    empty.mkdir()
+    monkeypatch.setattr(sdb, "DATA_DIRS", [str(empty)])
+    monkeypatch.setattr(sdb, "LOCK_FILE_PATH", str(tmp_path / "lock.json"))
+    import app as app_module
+
+    monkeypatch.setattr(
+        app_module, "RESET_LOCK_FILE_PATH", str(tmp_path / "reset.json")
+    )
+    resp = auth_client.get("/full_reset_potato_table", follow_redirects=False)
+    assert resp.status_code == 302
+
+
+def test_potato_viewer_seeded(app_env, auth_client):
+    with app_env.app.app_context():
+        sdb.save_potato_data(
+            {
+                "module_name": "M1",
+                "working_datetime": datetime.datetime(2025, 1, 1),
+                "temperature": 20,
+                "test_type": "physics",
+                "ph2acf_version": "v1",
+                "run_type": "mod_final",
+                "analysis_version": "AN1",
+                "grader_version": "g1",
+                "grade": "A",
+                "status": "",
+                "valid": True,
+                "problem_type": None,
+                "comment": None,
+                "dca_upload_flag": False,
+                "workflow_table": "BurninTestTable",
+                "workflow_row": 1,
+            }
+        )
+    resp = auth_client.get("/potato_viewer")
+    assert resp.status_code == 200
+
+
+# ------------------ misc routes ------------------
+
+
+def test_nologin(client):
+    resp = client.get("/nologin", follow_redirects=False)
+    assert resp.status_code == 302
+    assert "/login" in resp.headers["Location"]
+
+
+def test_secret(auth_client):
+    resp = auth_client.get("/secret")
+    assert resp.status_code == 200
+
+
+def test_station_form_get(auth_client):
+    resp = auth_client.get("/station_form")
+    assert resp.status_code == 200
+
+
+def test_station_form_post_invalid(auth_client):
+    resp = auth_client.post("/station_form", data={})
+    assert resp.status_code == 200  # re-render with validation errors
+
+
+# ------------------ user-management scripts ------------------
+
+
+def test_add_user_function(app_env):
+    import utilities.add_user as au
+
+    with app_env.app.app_context():
+        au.add_user("New User", "newuser", "Verylongpassword1!", "Verylongpassword1!")
+        row = app_env.db.session.query(UserTable).filter_by(username="newuser").one()
+        assert row.name == "New User"
+        assert row.is_active is True
+
+
+def test_reset_password_function(app_env):
+    import utilities.reset_password as rp
+    from werkzeug.security import check_password_hash
+
+    with app_env.app.app_context():
+        from tests import factories as fac
+
+        fac.seed_user(app_env, username="pwchange")
+        app_env.db.session.commit()  # reset_password opens a nested context/session
+        app_env.db.session.expire_all()
+        rp.reset_password("pwchange", "Anotherlongpw1!", "Anotherlongpw1!")
+        row = app_env.db.session.query(UserTable).filter_by(username="pwchange").one()
+        assert check_password_hash(row.password, "Anotherlongpw1!")
+
+
+def test_reset_password_unknown_user(app_env, capsys):
+    import utilities.reset_password as rp
+
+    with app_env.app.app_context():
+        rp.reset_password("ghost", "Anotherlongpw1!", "Anotherlongpw1!")
+        assert "not found" in capsys.readouterr().out
