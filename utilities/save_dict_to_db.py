@@ -333,7 +333,8 @@ def propagate_child_heritage(model, child_id, action="Attach", date_time_str=dat
                             child_record.detach_dca_upload_flag = False
                         setattr(parent_record, column_name, child_id)
 
-                    elif action == "Detach":
+                    # pragma: no branch: action pre-validated to ("Attach", "Detach") above, so this elif is never False when reached (root AGENTS.md §12, Unreachable Code).
+                    elif action == "Detach":  # pragma: no branch
                         child_record.used = False
 
                         setattr(
@@ -430,7 +431,8 @@ def propagate_parent_lineage(model, parent_id, action="Attach", date_time_str=da
                         child_record.used = True
                     if detach_dca_upload_flag is not None: # can either to True or False
                         child_record.detach_dca_upload_flag = False
-                elif action == "Detach" or action == "Invalidate" or action == "Disassemble":
+                # pragma: no branch: action pre-validated to ("Attach", "Detach", "Invalidate", "Disassemble") above, so this elif is never False when reached (root AGENTS.md §12, Unreachable Code).
+                elif action == "Detach" or action == "Invalidate" or action == "Disassemble":  # pragma: no branch
                     child_record.used = False
 
                 primary_part = primary_part_map.get(parent_record.__tablename__, None)

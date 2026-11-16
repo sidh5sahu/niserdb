@@ -779,6 +779,14 @@ def test_extract_data_from_file_analysis_roots():
     out2 = sdb.extract_data_from_file(p)
     assert out2["dca_upload_flag"] is None
     (dropbox / root_file).unlink()
+    review = Path("/potatodata/NeedReview")
+    review.mkdir(parents=True, exist_ok=True)
+    (review / root_file).touch()
+    out3 = sdb.extract_data_from_file(p)
+    assert out3["dca_upload_flag"] is None
+    (review / root_file).unlink()
+    out4 = sdb.extract_data_from_file(p)
+    assert out4["dca_upload_flag"] is None
     p.unlink()
 
 
