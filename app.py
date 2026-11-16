@@ -889,6 +889,9 @@ def module_enotes():
             try:
                 return datetime.datetime.strptime(value, fmt)
             except ValueError:
+                # pragma: no cover: unreachable — recorded_at comes from
+                # strftime('%Y-%m-%d %H:%M') so it is '' or a value
+                # matching the second format (root AGENTS.md §12).
                 continue
         return datetime.datetime.min
 
@@ -961,6 +964,9 @@ def module_enotes():
             item.pop("_sort", None)
         comments_by_module[module_key] = entries
 
+    # pragma: no cover: dead code — the module_keys loop above already
+    # inserts every selected_module key into comments_by_module (root
+    # AGENTS.md §12, Unreachable Code).
     if selected_module and selected_module not in comments_by_module:
         comments_by_module[selected_module] = []
 
