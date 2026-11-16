@@ -125,7 +125,8 @@ The repo-root gate (root `AGENTS.md` §11.2: 100% branch of `app`,
 | `list_service` | 100% | done (sort=False, fetch_available_ids edge arcs) |
 | `create_dict_using_forms` | 100% | done (sensor-gluing validation branches, |
 |  |  | choice builders vs seeded DB, skeleton-test builders) |
-| `add_user` / `reset_password` | 100% | done (`__main__` + both error handlers) |
+| `add_user` / `reset_password` | 100% | done (`__main__` blocks + both |
+|  |  | error handlers) |
 | `batch_sensor_qc` | 100% | done (CLI `__main__`, plot single-series, |
 |  |  | per-sensor error path) |
 | `workflow_viewer` | ~55% | per-branch ``else`` filter/sort/paging |
