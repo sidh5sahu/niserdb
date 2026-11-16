@@ -129,20 +129,16 @@ The repo-root gate (root `AGENTS.md` §11.2: 100% branch of `app`,
 |  |  | error handlers) |
 | `batch_sensor_qc` | 100% | done (CLI `__main__`, plot single-series, |
 |  |  | per-sensor error path) |
-| `workflow_viewer` | ~55% | per-branch ``else`` filter/sort/paging |
-|  |  | sub-branches; `_render_paginated` URL building |
-| `viewer_tools` | ~51% | deep read-model SQL else-branches, |
+| `workflow_viewer` | 61% | per-branch filter/sort/paging sub-branches |
+|  |  | beyond the swept combos (22 branches GET-swept with seeded |
+|  |  | rows; sort helpers + `_render_paginated` covered) |
+| `viewer_tools` | 70% | deep read-model SQL else-branches, |
 |  |  | dca-logfile URL builders, history edge cases |
-| `save_dict_to_db` | ~74% | material receiving branches, potato |
-|  |  | import/refresh lookups beyond basic run, |
-|  |  | assorted saver except-tails |
-| `app.py` | ~54% | all `preview_*` / `confirm_*_upload` |
-|  |  | routes beyond sensor IV, skeleton |
-|  |  | disassemble happy path, detach/bulk |
-|  |  | happy paths, burnin mark-uploaded happy |
-|  |  | paths, `sync_local_database`, DCA-logs |
-|  |  | serving routes; `/add_data` POST |
-|  |  | families are done (test_add_data_post.py) |
+| `save_dict_to_db` | 99% (0 missing stmts) | 3 branch partials only: |
+|  |  | 336->345, 433->436, 1722->1729 |
+| `app.py` | 86% | remaining: module_pipeline tail combos, |
+|  |  | `edit_entry`/`show_database_table` tails, download_* branches, |
+|  |  | status_update file-upload leg, inventory type-rule tiles |
 
 ### Why it has not been done yet
 
