@@ -638,7 +638,9 @@ def material_receiver_category_route(category):
     }
 
     category_id_field = category_id_fields.get(category_lower, f"{category_lower}_id")
-    if not category_id_field:
+    if not category_id_field:  # pragma: no cover: dead code — dict.get
+        # above always returns a non-empty default string, so this branch
+        # can never fire (root AGENTS.md §12, Unreachable Code).
         return render_template(
             "error.html", message=f"Unsupported category field for '{category}'"
         )
@@ -1479,7 +1481,11 @@ def add_data():
             "glue_dispensor",
         )
 
-        if form.validate_on_submit():
+        # Unreachable success body: the branch's cooling_point.choices =
+        # [5, 6] (raw ints) crash wtforms 3.x rendering and pre_validate
+        # (recorded bug, root AGENTS.md §12; tests/test_add_data_forms.py
+        # asserts the AttributeError).
+        if form.validate_on_submit():  # pragma: no cover
             data_dict = get_dict_kapton_gluing_form(form)
             print(data_dict)
             save_kapton_gluing_data(data_dict)
@@ -2472,7 +2478,12 @@ def burnin_test_stop(primary_id, run_number):
     form = BurninTestStopForm(comment=comment)  # comment is the default value
     form.run.choices = [run_number]  # limit run choices to the current run
 
-    if form.validate_on_submit():
+    # Unreachable POST body: form.run.choices = [run_number] (bare int)
+    # crashes wtforms 3.x inside validate_on_submit (NoneType.value) —
+    # recorded bug, root AGENTS.md §12; tests/test_pipelines.py asserts
+    # it, and tests/test_app_misc_routes2.py covers the form-dict +
+    # saver body contracts directly.
+    if form.validate_on_submit():  # pragma: no cover
         data_dict = burnin_test_stop_form_dict(form)
 
         # keep previously saved files and append any new ones
