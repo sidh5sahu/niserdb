@@ -432,3 +432,121 @@ def test_burnin_test_stop_form_dict(app_env):
     assert d["run_status"] == "Stopped"
     assert d["cycle_count"] == 100
     assert d["iteration_list"].startswith("run_run_2/")
+
+
+def test_get_hybrid_gluing_module_id_row_is_none(app_env, monkeypatch):
+    """fetchall returns None: covered 'row is None' early return (dead in
+    practice — sqlite never returns None — but reachable via the stub)."""
+
+    class NoneCursor(FakeCursor):
+        def fetchall(self):
+            return None
+
+    class NoneConn(FakeConn):
+        def cursor(self):
+            return NoneCursor([])
+
+    monkeypatch.setattr(
+        "utilities.create_dict_using_forms.sqlite3.connect",
+        lambda path: NoneConn(None),
+    )
+    assert cdf.get_hybrid_gluing_module_id("ANY") is None
+
+
+def test_get_skeleton_test_form_data_non_cli(app_env):
+    # Non-CLI variant: env values come from the arduino yml file.
+    import yaml
+
+    payload = [
+        {
+            "Timestamp": "2025-06-01 12:34:56",
+            "humidity": "50.0",
+            "temperature": "21.0",
+            "dewpoint": "10.0",
+        }
+    ]
+    yml_bytes = yaml.safe_dump(payload).encode()
+    form = NS(
+        arduino_yml_file=A(f("arduino.yml", yml_bytes)),
+        lv_yml_file=A(f("lv.yml")),
+        root_file=A(f("res.root")),
+        files=NS(data=[f("s.png")]),
+        skeleton_id=A(3),
+        station_id=A("4"),
+        gipht_version=A("v1"),
+        comment=A("c"),
+    )
+    d = cdf.get_skeleton_test_form_data(form)
+    assert d["temp"] == 21.0
+    assert d["skeleton_id"] == 3
+    assert d["station_id"] == 4
+
+
+def test_get_skeleton_test_form_data_cli_errors(app_env, monkeypatch):
+    # Valid yml but unknown skeleton id -> ValueError raised and re-raised
+    import yaml
+
+    payload = [
+        {
+            "Timestamp": "2025-06-01 12:34:56",
+            "humidity": "50.0",
+            "temperature": "21.0",
+            "dewpoint": "10.0",
+        }
+    ]
+    yml_bytes = yaml.safe_dump(payload).encode()
+    monkeypatch.setattr(cdf, "get_skeleton_id", lambda sid: None)
+    monkeypatch.setattr(cdf, "get_station_id", lambda sn, editor: 7)
+    form = NS(
+        arduino_yml_file=A(f("arduino.yml", yml_bytes)),
+        lv_yml_file=A(f("lv.yml")),
+        root_file=A(f("res.root")),
+        files=NS(data=[f("s.png")]),
+        skeleton_id=A("SKX"),
+        station_id=A("3"),
+        gipht_version=A("v1"),
+        comment=A("c"),
+    )
+    from flask import Flask
+
+    with Flask(__name__).test_request_context():
+        with pytest.raises(ValueError, match="skeleton_id"):
+            cdf.get_skeleton_test_form_data_cli(form)
+
+
+def test_get_available_sensor_and_station_choices(app_env):
+    """Run the real lookup helpers against a seeded DB (normally mocked)."""
+    import datetime as dt
+
+    from database_tables import GlueTable, SensorHVTailEncapsulationTable
+    from tests import factories as fac
+
+    with app_env.app.app_context():
+        p = fac.seed_parents(app_env)
+        sensor = fac.seed_sensor(app_env, p["mrc"].id, "S-CHOICE")
+        jig = fac.seed_jig(app_env, p["mrc"].id, p["user"].id)
+        glue = GlueTable(
+            glue_batch_id="GB1",
+            expiry_date=dt.date(2026, 1, 1),
+            material_receiver_common_id=p["mrc"].id,
+        )
+        app_env.db.session.add(glue)
+        app_env.db.session.flush()
+        app_env.db.session.add(
+            SensorHVTailEncapsulationTable(
+                glue_prepared_at=dt.datetime(2025, 1, 1, 10, 0),
+                date_time_id=p["dt"].id,
+                user_id=p["user"].id,
+                temp_humi_dew_id=p["thd"].id,
+                sensor_id=sensor.id,
+                jig_id=jig.id,
+                glue_part_A_id=glue.id,
+                glue_part_B_id=glue.id,
+                station_id=p["station"].id,
+            )
+        )
+        app_env.db.session.commit()
+        choices = cdf._get_available_sensor_choices()
+        assert "S-CHOICE" in choices
+        station = cdf._get_available_station_choices("probe_station")
+        assert "probe_station_1" in station

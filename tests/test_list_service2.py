@@ -118,3 +118,98 @@ def test_is_success_false_content(tmp_path):
 
 def test_is_success_missing_file():
     assert dca_upload.is_success("/nonexistent/l.txt") is False
+
+
+# ------------------ remaining helpers ------------------
+
+
+def test_sort_by_module_number():
+    from utilities.list_service import sort_by_module_number
+
+    data = [(1, "M-3"), (2, "M-10"), (3, "M-1"), (4, None)]
+    out = sort_by_module_number(data)
+    assert [x[1] for x in out[:3]] == ["M-10", "M-3", "M-1"]
+    # non-numeric suffix sorts as -1 (last)
+    assert out[-1][1] in (None, "M-1")
+
+
+def test_fetch_array_with_filters(app_env):
+    seed_full(app_env)
+    with app_env.app.app_context():
+        arr = fetch_array(SensorTable, "sensor_id", filters={"sensor_id": "no-such-id"})
+        assert arr == []
+
+
+def test_sort_list_by_module_number():
+    from utilities.list_service import sort_list_by_module_number
+
+    out = sort_list_by_module_number(["M-2", "M-10", "M-1"])
+    assert out == ["M-10", "M-2", "M-1"]
+    # non-numeric suffix sorts last
+    assert sort_list_by_module_number(["M-1", "M-x"])[-1] == "M-x"
+
+
+def test_fetch_available_ids_bad_fields(app_env):
+    from utilities.list_service import fetch_available_ids
+
+    with app_env.app.app_context():
+        with pytest.raises(ValueError):
+            fetch_available_ids(SensorTable, "nope", SensorTable, "sensor_id")
+        with pytest.raises(ValueError):
+            fetch_available_ids(SensorTable, "sensor_id", SensorTable, "nope")
+
+
+def test_fetch_foreign_key_tuples_with_filters(app_env):
+    seed_full(app_env)
+    with app_env.app.app_context():
+        results = fetch_foreign_key_tuples(
+            SensorTable,
+            "material_receiver_common_id",
+            "received_from",
+            filters={"valid": True},
+            related_filters={"received_from": "CERN"},
+            include_empty=False,
+        )
+        assert results and all(r[1] == "CERN" for r in results)
+
+
+def test_get_table_data_dict_with_parent_none_row(app_env):
+    # SensorTable FKs are NOT NULL, so bypass the ORM and insert an
+    # orphan row directly: the parent-lookup must record None columns.
+    import sqlite3
+
+    db_path = app_env.db_dir + "/DB/nisers.db"
+    conn = sqlite3.connect(db_path)
+    try:
+        conn.execute(
+            "INSERT INTO SensorTable (sensor_id, used, valid, dca_upload_flag, "
+            "status_dca_upload_flag, material_receiver_common_id) "
+            "VALUES ('ORPHAN', 0, 1, 0, 0, 99999)"
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    with app_env.app.app_context():
+        d = get_table_data_dict_with_parent(SensorTable, app_env.db.session)
+        assert any(v is None for v in d["material_receiver_common_id"]["received_from"])
+
+
+def test_build_filters_unknown_operator():
+    from utilities.list_service import build_filters
+
+    # Unknown operator in the key: field matches but operator doesn't -> skipped
+    assert build_filters(SensorTable, {"sensor_id__bogus": "S1"}) == []
+
+
+def test_fetch_available_ids_no_filters(app_env):
+    from database_tables import KaptonGluingTable
+    from utilities.list_service import fetch_available_ids
+
+    seed_full(app_env)
+    with app_env.app.app_context():
+        # No filters either side: both condition lists empty; distinct model
+        # for the used side so nothing is subtracted.
+        ids = fetch_available_ids(
+            SensorTable, "sensor_id", KaptonGluingTable, "sensor_id"
+        )
+        assert "S-FK" in ids

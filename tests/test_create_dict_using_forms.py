@@ -442,3 +442,30 @@ def test_get_dict_sensor_gluing_form_cp6_valid(app_env):
 def test_get_dict_sensor_gluing_form_existing_module(app_env):
     form = sg_form()
     assert cdf.get_dict_sensor_gluing_form(form, ["2S_18_5_NIS-12345"]) is None
+
+
+def test_get_dict_sensor_gluing_form_same_bridge_ids(app_env):
+    form = sg_form(main_bridge_L_id="SAME", main_bridge_R_id="SAME")
+    assert cdf.get_dict_sensor_gluing_form(form) is None
+    assert form.main_bridge_L_id.errors
+
+
+def test_get_dict_sensor_gluing_form_cooling_mismatch(app_env):
+    form = sg_form(module_id="2S_18_5_NIS-12345", cooling_point="6")
+    assert cdf.get_dict_sensor_gluing_form(form) is None
+    assert form.cooling_point.errors
+
+
+def test_get_dict_sensor_gluing_form_cp5_with_gb(app_env):
+    form = sg_form(stump_bridge_gb_id="GB1")
+    assert cdf.get_dict_sensor_gluing_form(form) is None
+
+
+def test_get_dict_sensor_gluing_form_cp6_missing_gb(app_env):
+    # cp6 with empty stump id: error recorded but code falls through
+    # (no return) — current behavior returns a dict. Bug per AGENTS.md 12.
+    form = sg_form(
+        module_id="2S_18_6_NIS-12345", cooling_point="6", stump_bridge_gb_id=""
+    )
+    d = cdf.get_dict_sensor_gluing_form(form)
+    assert d is not None and form.stump_bridge_gb_id.errors

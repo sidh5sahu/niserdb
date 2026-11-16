@@ -178,3 +178,19 @@ def test_fetch_available_ids(app_env, mrc_context):
         assert "AVAIL" in ids
         assert "USED" not in ids
         assert "INVALID" not in ids
+
+
+def test_fetch_tuples_sort_false(app_env, mrc_context):
+    with app_env.app.app_context():
+        s1 = SensorTable(
+            sensor_id="SZ",
+            used=False,
+            valid=True,
+            material_receiver_common_id=mrc_context,
+        )
+        app_env.db.session.add(s1)
+        app_env.db.session.commit()
+        results = fetch_tuples(
+            SensorTable, "sensor_id", filters={}, sort=False, include_empty=False
+        )
+        assert [r[1] for r in results] == ["SZ"]
