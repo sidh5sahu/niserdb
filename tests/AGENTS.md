@@ -73,6 +73,23 @@ not add it prematurely.
   fill every NOT NULL column yourself and keep the placeholder count in sync.
 - **WTForms 3.3**: `choices` must be tuples/lists, not raw values
   (`[5, 6]` crashes rendering — recorded gotcha).
+- **save_* datetime contract**: most savers pass `working_datetime` to
+  `save_datetime_to_db` (str or datetime OK), but the ones calling
+  `propagate_parent_lineage` do `.replace("T", " ")` — those need the
+  string form `"YYYY-MM-DDTHH:MM"` (see test_save_dict_to_db4.py).
+- **/add_data POST choice pools** are filtered rows (unused/valid), so each
+  family validates only against *unconsumed* rows; `postworld` in
+  test_add_data_post.py seeds a second gluing/skeleton pair for this.
+  Module ids must match `^2S_18_[56]_NIS-1\d{4}$`; `module_spacing` only
+  accepts the "1.8mm" choice. Multipart file tuples are
+  `(BytesIO, filename, mimetype)` — filename first crashes.
+- **runpy `__main__` tests**: patch module attributes *after* import but
+  call `runpy.run_module(..., run_name="__main__")`; for modules that
+  import at their top (e.g. `batch_sensor_qc` imports `RhApi`), patch the
+  attribute in the *source* module (`rhapi.RhApi`), not the fresh copy.
+- **get_dict_sensor_gluing_form** compares `form.cooling_point.data` (str)
+  with the module-id segment — module id and cooling_point must agree, and
+  ids like `2S_18_5_NIS-33333` fail the regex (needs `NIS-1XXXX`).
 - **No `pytest-xdist`** ever: shared globals + CWD (root AGENTS.md §8.6).
 
 ## Decisions
@@ -103,31 +120,28 @@ The repo-root gate (root `AGENTS.md` §11.2: 100% branch of `app`,
 | `routes/` | 100% | done |
 | `parentage_map`, `password_utils`, `primary_part_map` | 100% | done |
 | `calculate_dew_point`, `dca_upload` | 100% | done |
-| `nextcrontime` | 97% | line 76 (`__main__` block) |
-| `save_files` | 92% | line 53 catch, duplicate-except region |
-| `list_service` | 93% | sort=False loops, `fetch_array` raise |
-| `create_dict_using_forms` | 91% | station/visual choice builders, bad-id |
-|  |  | paths, untested excerpt helpers |
-| `add_user` / `reset_password` | 78/85% | `__main__` console blocks |
-| `batch_sensor_qc` | 97% | `__main__` CLI (`argparse` parse) |
+| `nextcrontime` | 100% | done (incl. `__main__` + comment-line skip) |
+| `save_files` | 100% | done (no-extension names, date-dir request files) |
+| `list_service` | 100% | done (sort=False, fetch_available_ids edge arcs) |
+| `create_dict_using_forms` | 100% | done (sensor-gluing validation branches, |
+|  |  | choice builders vs seeded DB, skeleton-test builders) |
+| `add_user` / `reset_password` | 100% | done (`__main__` + both error handlers) |
+| `batch_sensor_qc` | 100% | done (CLI `__main__`, plot single-series, |
+|  |  | per-sensor error path) |
 | `workflow_viewer` | ~55% | per-branch ``else`` filter/sort/paging |
 |  |  | sub-branches; `_render_paginated` URL building |
 | `viewer_tools` | ~51% | deep read-model SQL else-branches, |
 |  |  | dca-logfile URL builders, history edge cases |
-| `save_dict_to_db` | ~51% | remaining `save_*` families (skeleton |
-|  |  | prep/test, sensor gluing, hybrid gluing, |
-|  |  | wire bonding, noise, encapsulation x2, |
-|  |  | pull test x2, burnin start/stop, material |
-|  |  | receiving), full lineage propagation |
-|  |  | grandparent loop, potato parse branches |
-|  |  | on malformed XML |
-| `app.py` | ~51% | `add_data` POST bodies per workflow, |
-|  |  | all `preview_*` / `confirm_*_upload` |
+| `save_dict_to_db` | ~74% | material receiving branches, potato |
+|  |  | import/refresh lookups beyond basic run, |
+|  |  | assorted saver except-tails |
+| `app.py` | ~54% | all `preview_*` / `confirm_*_upload` |
 |  |  | routes beyond sensor IV, skeleton |
 |  |  | disassemble happy path, detach/bulk |
 |  |  | happy paths, burnin mark-uploaded happy |
 |  |  | paths, `sync_local_database`, DCA-logs |
-|  |  | serving routes |
+|  |  | serving routes; `/add_data` POST |
+|  |  | families are done (test_add_data_post.py) |
 
 ### Why it has not been done yet
 
