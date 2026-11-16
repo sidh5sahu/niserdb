@@ -224,7 +224,9 @@ def get_material_receiver_data():
 
     return material_receivers
 
-def compress_consecutive(lst):
+# Dead duplicate of the entries-based compress_consecutive below: shadowed,
+# no caller anywhere in the repo (root AGENTS.md §12 duplicate-definition bug).
+def compress_consecutive(lst):  # pragma: no cover
     if not lst:
         return []
 
