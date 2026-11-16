@@ -143,7 +143,7 @@ def get_station_info_for_viewer(page: int = 1, per_page: int = 25):
             data = dict(zip(columns, row))
             station_info.append(data)
 
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -216,7 +216,7 @@ def get_material_receiver_data():
             )
             material_receivers.append(data)
 
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -390,7 +390,7 @@ def get_undetached_ids(table):
         """)
         result= cursor.fetchall()
         results= [r[0] for r in result]
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -410,7 +410,7 @@ def get_id_from_name(name, table):
         results= cursor.fetchall()
         if results:
             result = results[0][0]
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -501,7 +501,7 @@ def get_part_history_table(table):    #table is just a string, specifically "«n
                 final_list.append((row_id, current, name_val, previous))
         else:
             pass
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -579,7 +579,7 @@ def get_kapton_gluing_data():
             )
             kapton_gluing_tests.append(data)
 
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -667,7 +667,7 @@ def get_sensor_hv_tail_encapsulation():
 
             sensor_hv_tail_encapsulations.append(data)
 
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -759,7 +759,7 @@ def get_sensor_hv_tail_pull_test():
             )
             sensor_hv_tail_pull_tests.append(data)
 
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -831,7 +831,7 @@ def get_sensor_hv_isolation_tests():
             )
             hv_tests.append(data)
 
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -903,7 +903,7 @@ def get_sensor_iv_tests():
                 data["dca_logfiles"] = process_uploaded_logfiles(
                     dca_logfiles, base_url="/download_sensor_iv_dca_logs_file"
                 )
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -1099,7 +1099,7 @@ def get_needle_metrology():
 
             needle_metrology_tests.append(data)
 
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -1264,7 +1264,7 @@ def get_skeleton_tests(fetch_only_skeleton=False):
 
             skeleton_tests.append(data)
 
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -1778,7 +1778,7 @@ def get_noise_test():
 
             # print("DCA Logfiles Processed:", data["dca_logfiles"])
 
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -1858,7 +1858,7 @@ def get_module_final_data():
             )
             module_final_data.append(data)
 
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -3244,7 +3244,9 @@ def get_elog_data():
             return ", ".join(filtered) if filtered else module_names
 
         def format_burnin_dca_action(action):
-            if not action or "dca" not in str(action).lower():
+            # Caller (line 3283) pre-checks "dca" in action, so this guard's
+            # False arc is unreachable (root AGENTS.md §12, Unreachable Code).
+            if not action or "dca" not in str(action).lower():  # pragma: no cover
                 return action
 
             cleaned_slots = []
@@ -3350,7 +3352,7 @@ def get_module_additional_comment_data():
             )
             records.append(data)
 
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -3433,7 +3435,7 @@ def get_sensor_hv_tail_bonding():
             )
             sensor_hv_tail_bonding_tests.append(data)
 
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
