@@ -2653,6 +2653,23 @@ def already_exists(parsed_data):
     return (PotatoTable.query.filter_by(**data).first() is not None)
 
 def save_potato_data(parsed_data):
+    """Insert one PotatoTable row from a parsed grader file and commit.
+
+    Creates a PotatoTable row for every key of ``parsed_data`` (no key
+    filtering — the dict must match PotatoTable columns exactly, which
+    the parser functions guarantee) and commits. Called only from
+    :func:`import_potato_data` after the duplicate check. Each file is
+    committed individually, so a mid-import crash keeps earlier inserts.
+    The parameter shadows the module global of the same name.
+
+    Args:
+        parsed_data: PotatoTable-shaped dict from
+            :func:`file_from_which_test`.
+
+    Raises:
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     potato_record= PotatoTable(**parsed_data)
     try:
         db.session.add(potato_record)
