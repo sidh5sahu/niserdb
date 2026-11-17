@@ -23,14 +23,46 @@ DEFAULT_EMPTY_OPTION = [("", "---")]
 # =========================================================
 
 def sort_alphabetically(data):
+    """Sort choice tuples alphabetically by their label (second element)."""
+
     return sorted(data, key=lambda x: str(x[1]).lower())
 
 
 def filter_tuple_list(tuple_list, filter_value):
+    """Filter choice tuples to those whose label contains a substring.
+
+    Case-insensitive containment test on the label (second element); the
+    placeholder entry with an empty value is always kept so forms retain
+    their blank option.
+
+    Args:
+        tuple_list: ``[(value, label), ...]`` tuples, typically the
+            output of :func:`fetch_tuples`.
+        filter_value: Substring to look for in labels, lowercased before
+            comparison.
+
+    Returns:
+        Filtered list; the ``("", "---")`` empty option is preserved.
+    """
+
     return [(x, y) for x, y in tuple_list if x == "" or filter_value in y.lower()]
 
 # requires only module_name
 def sort_list_by_module_number(modules):
+    """Sort a list of module names by their trailing number, newest first.
+
+    Keys on the integer after the last ``-`` of each string (e.g. the
+    ``04`` of ``M2S1L-04``); strings without a numeric suffix sort as
+    ``-1`` and therefore sink to the end. ``app.py`` uses this for the
+    module-name dropdown lists.
+
+    Args:
+        modules: List of module name strings.
+
+    Returns:
+        New list sorted descending by module number.
+    """
+
     return sorted(
         modules,
         key=lambda x: (int(x.split("-")[-1]) if x.split("-")[-1].isdigit() else -1),
@@ -39,6 +71,18 @@ def sort_list_by_module_number(modules):
 
 
 def sort_by_module_number(data):
+    """Sort choice tuples by the trailing number of their labels, newest first.
+
+    Same ordering as :func:`sort_list_by_module_number` but for
+    ``(value, label)`` tuples: keys on the integer after the last ``-``
+    of the label; labels without a numeric suffix sort as ``-1``.
+
+    Args:
+        data: ``[(value, label), ...]`` tuples.
+
+    Returns:
+        New list sorted descending by the label's module number.
+    """
     return sorted(
         data,
         key=lambda x: (
