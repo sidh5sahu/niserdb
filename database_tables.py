@@ -1146,6 +1146,21 @@ class KaptonStripsTable(db.Model):
 
 class OtherTable(db.Model):
     __tablename__ = "OtherTable"
+    """Inventory part: catch-all for received items that do not fit a
+    dedicated part table; one row per item.
+
+    Attributes:
+        id: Primary key (int).
+        status: QC status from STATUS_LIST (String(255), null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        material_id: Description/identifier of the item (String(255), not
+            null).
+        files: Attached file paths (String, null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null).
+        material_receiver_common: Related receiving row (back_populates
+            "other").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
