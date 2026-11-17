@@ -599,6 +599,16 @@ class NeedleMetrologyForm(FlaskForm):
     view = SubmitField("View")
 
 class NeedleMetrologyFormCLI(FlaskForm):
+    """CLI variant of :class:`NeedleMetrologyForm`.
+
+    Served by the ``GET/POST /CLI_Needle_Metrology`` route
+    (``CLI_needle_metrology_form()`` in ``app.py``, hidden from the GUI
+    menu). Instead of SelectFields, the module, station and jig are
+    entered as free-form strings, which ``get_dict_needle_metrology_cli``
+    resolves against the database; an unknown name raises
+    ``ValueError``. Note the route accepts a single ID per submission
+    here, not a comma-separated list.
+    """
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField(
