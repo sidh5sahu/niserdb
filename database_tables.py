@@ -2745,6 +2745,58 @@ class SkeletonTestTable(db.Model):
 
 class HybridGluingTable(db.Model):
     __tablename__ = "HybridGluingTable"
+    """Workflow table: hybrid gluing; one row attaches a prepared skeleton
+    to a sensor-gluing stack, forming a module — the hub every post-gluing
+    module step (wire bonding, pull test, noise test, encapsulation, burnin
+    slots) references.
+
+    Attributes:
+        id: Primary key (int).
+        module_id: Human-readable module identifier (String, not null).
+        glue_prepared_at: Date/time the glue was mixed (DateTime, not
+            null).
+        files: Image paths (String, null).
+        comment: Free-text note (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        dca_upload_flag: DCA (RestHub) upload state for this step
+            (Boolean, not null, default False).
+        dca_logfiles: DCA upload log output (String(2000), null).
+        used: Consumed flag; True once this module moved to a later step
+            (Boolean, not null, default False).
+        parent_history: Log of parent steps/rows this row belongs to
+            (String, null).
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates "hybrid_gluing").
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "hybrid_gluing").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "hybrid_gluing").
+        glue_part_A_id / glue_part_A: FK to GlueTable part A and its
+            relationship (back_populates "hybrid_gluing_part_A").
+        glue_part_B_id / glue_part_B: FK to GlueTable part B and its
+            relationship (back_populates "hybrid_gluing_part_B").
+        sensor_gluing_id: FK to SensorGluingTable (not null), the stack the
+            skeleton is glued onto.
+        sensor_gluing: Related SensorGluingTable row (back_populates
+            "hybrid_gluing").
+        skeleton_id: FK to SkeletonTable (not null), the glued skeleton.
+        skeleton: Related SkeletonTable row (back_populates
+            "hybrid_gluing").
+        jig_id / jig: FK to the JigTable used and its relationship
+            (back_populates "hybrid_gluing").
+        station_id / station: FK to StationTable and its relationship
+            (back_populates "hybrid_gluing").
+        module_encapsulation / pull_test / wire_bonding / noise_test /
+            ready_for_encapsulation: Post-gluing module-step rows that
+            reference this module.
+        burnin_test_module1L ... burnin_test_module5R: BurninTestTable rows
+            where this module occupies burnin slot 1L-5L / 1R-5R
+            (separate relationships per slot).
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     module_id: Mapped[str] = mapped_column(String, nullable=False)
