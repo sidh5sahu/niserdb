@@ -1222,6 +1222,23 @@ def download_sensor_gluing_dca_logs(filename):
 
 
 def get_needle_metrology():
+    """Fetch all needle metrology rows as viewer row dicts.
+
+    Read-only: one joined ``SELECT`` over ``NeedleMetrologyTable`` (jig,
+    station, user, environment, sensor-gluing module link and date/time
+    joins), newest working datetime first; also selects the DCA upload
+    flag and logfiles. ``top_csv_file``/``bottom_csv_file`` become labeled
+    ``named_files`` entries; remaining files in the ``files`` column are
+    turned into ``all_files`` link dicts (both under
+    ``/download_needle_metrology_file``), and ``dca_logfiles`` becomes
+    link dicts via ``process_uploaded_logfiles`` (unconditionally, so an
+    empty value yields ``[]``). Never writes.
+
+    Returns:
+        List of row dicts, one per NeedleMetrologyTable row (including
+        invalidated ones, ``valid`` key included); ``[]`` on
+        ``sqlite3.Error`` (error printed).
+    """
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     needle_metrology_tests = []
