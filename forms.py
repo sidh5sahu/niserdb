@@ -809,6 +809,17 @@ class WireBondingForm(FlaskForm):
 
 
 class ModuleEncapsulationForm(FlaskForm):
+    """Records the module-encapsulation assembly step.
+
+    Posted to ``GET/POST /add_data`` when ``workflow_name`` is
+    ``"Module Encapsulation"``. The route fills the choices for the
+    hybrid-glued module, glue part A/B batches, the encapsulation
+    side, the jig and the station.
+
+    ``glue_prepared_at`` captures when the two glue parts were mixed.
+    Temperature is in degrees Celsius and humidity in percent; uploads
+    and the comment are optional.
+    """
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField(
