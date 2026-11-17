@@ -1313,6 +1313,29 @@ def save_skeleton_test_data(data_dict):
 
 
 def save_hybrid_gluing_data(data_dict):
+    """Save a hybrid-gluing workflow row, then propagate used flags.
+
+    Creates HybridGluingTable (module, sensor gluing, skeleton, glue part
+    A/B batch ids defaulting to 0, glue preparation time, station, jig,
+    files, comment, date/time and environment rows) and commits it. Then
+    calls :func:`propagate_parent_lineage` with the new row, which marks
+    the linked child parts ``used`` True and appends to their
+    ``parent_history``; that helper commits itself. Finally appends an
+    ElogTable entry for the insert. Commits itself; on failure rolls back
+    and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``temp``,
+            ``dew_point``, ``humidity``, ``working_datetime``, ``files``,
+            ``comment``, ``module_id``, ``sensor_gluing_id``,
+            ``skeleton_id``, ``part_A_batch_no``, ``part_B_batch_no``,
+            ``glue_prepared_at``, ``station_id``, ``jig_id``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` or the ``int()`` coercion.
+        Exception: re-raised after ``db.session.rollback()`` on failure of
+            the row insert or a later step.
+    """
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temp", 0.0),
