@@ -1991,6 +1991,33 @@ class SensorHVTailBondingTable(db.Model):
 
 class SensorHVTailPullTestTable(db.Model):
     __tablename__ = "SensorHVTailPullTestTable"
+    """Workflow table: sensor HV tail pull test; one row records one pull
+    test of a bonded sensor HV tail, including the tester's data file.
+
+    Attributes:
+        id: Primary key (int).
+        comment: Free-text note (String, null).
+        files: Image/upload paths (String, null).
+        excel_file: Tester's data file (CSV/Excel) path (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates
+            "sensor_hv_tail_pull_test").
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "sensor_hv_tail_pull_test").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "sensor_hv_tail_pull_test").
+        sensor_id: FK to SensorTable (not null), the sensor tested.
+        sensor: Related SensorTable row (back_populates
+            "sensor_hv_tail_pull_test").
+        station_id / station: FK to StationTable and its relationship
+            (back_populates "sensor_hv_tail_pull_test").
+        jig_id / jig: FK to the JigTable used and its relationship.
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
