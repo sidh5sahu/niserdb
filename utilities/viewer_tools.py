@@ -182,6 +182,27 @@ def split_module_name(module_name: str):
 
 
 def get_station_info_for_viewer(page: int = 1, per_page: int = 25):
+    """Fetch one page of station rows for the viewer's station list.
+
+    Read-only: opens a raw ``sqlite3`` connection to ``DB_PATH``
+    (``DATABASE/DB/nisers.db``), runs two ``SELECT``s against
+    ``StationTable`` (joined to ``DateTimeTable`` for
+    ``working_datetime``/``record_insertion_datetime``, ``N/A`` when the join
+    misses), and closes the connection. Never writes.
+
+    Args:
+        page: 1-based page number; values below 1 are clamped to 1.
+        per_page: Rows per page; values below 1 are reset to 25.
+
+    Returns:
+        Tuple ``(station_info, total_records)``: the page's rows as dicts
+        (keys ``id``, ``station_name``, ``station_location``, ``comment``,
+        ``date_time_id``, ``files``, ``is_active``, ``valid``, ``user_id``,
+        ``working_datetime``, ``record_insertion_datetime``) ordered by
+        working datetime (newest first) then id, and the total row count of
+        ``StationTable``. On an ``sqlite3.Error`` the error is printed and
+        ``([], 0)``-style empties are returned.
+    """
     import sqlite3
 
     if page < 1:
