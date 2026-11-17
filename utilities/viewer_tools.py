@@ -3445,6 +3445,26 @@ def get_elog_data():
             }
 
         def build_map_from_helper(helper_func, key_field, value_field):
+            """Build an id-to-module map from a ``get_*`` helper's record dicts.
+
+            Private helper of ``get_elog_data``; the SQL-free counterpart
+            of ``build_map_sql``. Calls ``helper_func()`` (one of the
+            module's ``get_*`` read-model functions returning a list of
+            dicts) and maps each record's ``key_field`` (workflow-table id)
+            to its ``value_field`` (module id). Records with a None key or
+            falsy value are skipped.
+
+            Args:
+                helper_func: zero-argument callable returning a list of
+                    dicts (or None).
+                key_field: dict key holding the workflow-table row id.
+                value_field: dict key holding the module id.
+
+            Returns:
+                Dict mapping row id to module id; None when
+                ``helper_func()`` raises; empty dict when it returns None
+                or no usable records.
+            """
             try:
                 data = helper_func()
             except Exception:
