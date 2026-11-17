@@ -1416,6 +1416,16 @@ NOISE_TEST_GIPHT_TEST_TYPES = [
 ]
  
 def validate_run_type(run_type):
+    """Return the noise-test run type when it is a known non-empty value.
+
+    The allowed literals are listed in ``NOISE_TEST_GIPHT_RUN_TYPES``
+    (module build stages such as ``"mod_bonded"`` or ``"mod_finalCold"``).
+
+    Returns:
+        str or None: ``run_type`` unchanged when it is in the list and not
+        ``""``; otherwise ``None`` (the empty string means "no run type"
+        and also yields ``None``).
+    """
     if run_type in NOISE_TEST_GIPHT_RUN_TYPES and run_type != "":
         return run_type
     return None
