@@ -2536,12 +2536,12 @@ def extract_data_from_file(filename):
 
     Returns:
         dict: the file-name dict updated with ``problem_type``,
-        ``dca_upload_flag`` and ``run_type``.
+            ``dca_upload_flag`` and ``run_type``.
 
     Raises:
         Exception: whatever ``xml.etree.ElementTree`` raises for a
             missing or malformed XML file (e.g. FileNotFoundError,
-        SyntaxError/ParseError).
+            SyntaxError/ParseError).
     """
     parsed_data = extract_data_from_file_name(filename)
     grade = parsed_data.get("grade")
