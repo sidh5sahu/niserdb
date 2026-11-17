@@ -313,7 +313,6 @@ class StationTable(db.Model):
 
 
 class TempHumiDewTable(db.Model):
-    __tablename__ = "TempHumiDewTable"
     """Environmental conditions under which a workflow/gluing step was
     performed; one row per ambient reading.
 
@@ -336,6 +335,7 @@ class TempHumiDewTable(db.Model):
             sensor_hv_tail_encapsulation: Child rows recorded under these
             conditions via their ``temp_humi_dew_id`` FK.
     """
+    __tablename__ = "TempHumiDewTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # Fields
     temperature: Mapped[float] = mapped_column(Float, nullable=False)
