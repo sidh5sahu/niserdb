@@ -572,4 +572,14 @@ def get_table_data_dict_with_parent(model, session):
 # =========================================================
 
 def tuples_to_array(tuple_list):
+    """Extract labels from choice tuples, skipping the empty option.
+
+    Args:
+        tuple_list: ``[(value, label), ...]`` tuples, typically a
+            :func:`fetch_tuples` result that carries the leading
+            ``("", "---")`` placeholder.
+
+    Returns:
+        List of labels (second elements) with the first entry dropped.
+    """
     return [x[1] for x in tuple_list[1:]]
