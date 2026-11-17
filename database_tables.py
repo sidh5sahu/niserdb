@@ -3222,6 +3222,41 @@ class ModuleEncapsulationTable(db.Model):
 
 class ModuleEncapsulationGlueHeightTestTable(db.Model):
     __tablename__ = "ModuleEncapsulationGlueHeightTestTable"
+    """Workflow table: module encapsulation glue height test; one row
+    records the glue-height measurement check for one encapsulated module
+    side. Supports DCA uploads and status messaging like the other module
+    steps.
+
+    Attributes:
+        id: Primary key (int).
+        comment: Free-text note (String, null).
+        files: Image paths (String, null).
+        test_side: Module side the test applies to (String, not null).
+        test_passed: Whether the glue-height test passed (Boolean, not
+            null); no default.
+        height_test: Measured height value as a string (String, not null).
+        dca_upload_flag: DCA (RestHub) upload state for this step
+            (Boolean, not null, default False).
+        dca_logfiles: DCA upload log output (String(2000), null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "module_encapsulation_glue_height_test").
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates
+            "module_encapsulation_glue_height_test").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "module_encapsulation_glue_height_test").
+        module_encapsulation_id: FK to ModuleEncapsulationTable (not null),
+            the encapsulation checked.
+        module_encapsulation: Related ModuleEncapsulationTable row
+            (back_populates "module_encapsulation_glue_height_test").
+        jig_id / jig: FK to the JigTable used and its relationship
+            (back_populates "module_encapsulation_glue_height_test").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
     files: Mapped[str] = mapped_column(String, nullable=True)
