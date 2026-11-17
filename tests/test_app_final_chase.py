@@ -735,3 +735,278 @@ def test_module_pipeline_garbage_datetime(app_env, auth_client):
     conn.close()
     resp = auth_client.get("/module_pipeline", follow_redirects=False)
     assert resp.status_code == 200
+
+
+# ===========================================================================
+# Chase 3: the last true arcs (noise view/post-elif, module-final skip,
+# pipeline cp fallbacks, burnin compare-skip, comment map, inventory
+# breakdowns, upload cleanup, potato viewer, reset os.open failure).
+# ===========================================================================
+
+
+def test_noise_gipht_view_thread_leg(app_env, auth_client, monkeypatch):
+    """Noise Test Gipht POST with only the View button: the elif fires the
+    import Thread and redirects."""
+    started = []
+    monkeypatch.setattr(app_module, "import_potato_data", lambda: started.append(1))
+    resp = auth_client.post(
+        "/add_data?workflow_name=Noise Test Gipht",
+        data={"view": "View"},
+        content_type="multipart/form-data",
+        follow_redirects=False,
+    )
+    assert resp.status_code == 302
+
+
+def test_noise_gipht_get_skips_view_elif(app_env, auth_client):
+    """GET the Noise Test Gipht branch: neither submit nor view, the elif
+    false arc falls to the NEXT workflow branch within the same request
+    dispatch (render path)."""
+    resp = auth_client.get("/add_data?workflow_name=Noise Test Gipht")
+    assert resp.status_code == 200
+
+
+def test_mark_uploaded_noise_module_final_exists(app_env, auth_client, monkeypatch):
+    """mark_uploaded_noise with 2SfullTest/mod_final for a module that IS
+    already in ModuleFinalTable: the module-final creation block is
+    skipped (3120 true arc -> 3151 jump)."""
+    monkeypatch.setattr(app_module, "update_record", lambda *a, **k: None)
+    with app_env.app.app_context():
+        ids = factories.seed_full_chain(app_env)
+        app_env.db.session.commit()
+    resp = auth_client.get(
+        "/mark_uploaded_noise_test_gipht/1/2S_18_5_NIS-11111"
+        "/mod_final/2SfullTest/2025-01-01 08:00",
+        follow_redirects=False,
+    )
+    assert resp.status_code == 302
+
+
+def test_module_pipeline_vtrx_nondigit_length(app_env, auth_client):
+    """derive_module_type with a vtrx whose second part is non-digit
+    ('candidate.isdigit()' false arc -> return None)."""
+    with app_env.app.app_context():
+        ids = factories.seed_full_chain(app_env)
+        conn = sqlite3.connect("DATABASE/DB/nisers.db")
+        conn.execute(
+            "INSERT INTO VTRxTable (vtrx_id, material_receiver_common_id,"
+            " valid, used, dca_upload_flag, detach_dca_upload_flag,"
+            " status_dca_upload_flag) VALUES ('vtrx_XX_1', ?, 1, 0, 0, 0, 0)",
+            (ids["mrc"],),
+        )
+        vx = conn.execute(
+            "SELECT id FROM VTRxTable WHERE vtrx_id = 'vtrx_XX_1'"
+        ).fetchone()[0]
+        conn.execute(
+            "UPDATE SkeletonTable SET vtrx_id = ? WHERE id = ?", (vx, ids["skeleton2"])
+        )
+        conn.execute(
+            "INSERT INTO HybridGluingTable (module_id, sensor_gluing_id,"
+            " skeleton_id, glue_part_A_id, glue_part_B_id, glue_prepared_at,"
+            " station_id, jig_id, user_id, date_time_id, temp_humi_dew_id,"
+            " valid, dca_upload_flag, used) VALUES ('2S_18_9_NIS-88001', ?, ?,"
+            " 1, 1, '2025-01-12 08:00:00', 1, 1, ?, ?, ?, 1, 0, 0)",
+            (
+                ids["sensor_gluing"],
+                ids["skeleton2"],
+                ids["user"],
+                ids["dt"],
+                ids["thd"],
+            ),
+        )
+        conn.commit()
+        conn.close()
+        app_env.db.session.expire_all()
+    resp = auth_client.get("/module_pipeline", follow_redirects=False)
+    assert resp.status_code == 200
+
+
+def test_module_pipeline_skeleton_prep_without_vtrx(app_env, auth_client):
+    """Skeleton Preparation sweep with a dangling vtrx_id: vtrx_name None
+    (the `if rec.get('vtrx_name')` true->loop arc stays uncovered for the
+    joined row where name is absent)."""
+    with app_env.app.app_context():
+        ids = factories.seed_full_chain(app_env)
+        app_env.db.session.commit()
+    conn = sqlite3.connect("DATABASE/DB/nisers.db")
+    conn.execute(
+        "UPDATE SkeletonTable SET vtrx_id = 999999 WHERE id = ?", (ids["skeleton2"],)
+    )
+    conn.execute(
+        "INSERT INTO HybridGluingTable (module_id, sensor_gluing_id,"
+        " skeleton_id, glue_part_A_id, glue_part_B_id, glue_prepared_at,"
+        " station_id, jig_id, user_id, date_time_id, temp_humi_dew_id,"
+        " valid, dca_upload_flag, used) VALUES ('2S_18_9_NIS-88002', ?, ?,"
+        " 1, 1, '2025-01-13 08:00:00', 1, 1, ?, ?, ?, 1, 0, 0)",
+        (ids["sensor_gluing"], ids["skeleton2"], ids["user"], ids["dt"], ids["thd"]),
+    )
+    conn.commit()
+    conn.close()
+    resp = auth_client.get("/module_pipeline", follow_redirects=False)
+    assert resp.status_code == 200
+
+
+def test_module_pipeline_burnin_compare_skip(app_env, auth_client):
+    """Two burnin runs for one module: the later row whose stop datetime is
+    EARLIER than the stored entry takes the compare-false arc (existing
+    kept)."""
+    with app_env.app.app_context():
+        ids = factories.seed_full_chain(app_env)
+        app_env.db.session.commit()
+    conn = sqlite3.connect("DATABASE/DB/nisers.db")
+    hg = ids["hybrid_gluing"]
+    btr = (
+        "INSERT INTO BurninTestTable (run, run_status, iteration_plan, valid,"
+        " run_start_date_time_id, run_stop_date_time_id, run_start_user_id,"
+        " station_id, module1L_id, module1L_dca_upload_flag,"
+        " module2L_dca_upload_flag, module3L_dca_upload_flag,"
+        " module4L_dca_upload_flag, module5L_dca_upload_flag,"
+        " module1R_dca_upload_flag, module2R_dca_upload_flag,"
+        " module3R_dca_upload_flag, module4R_dca_upload_flag,"
+        " module5R_dca_upload_flag) VALUES (?, 'stop', '1', 1, ?, ?, ?,"
+        " 1, ?, 0,0,0,0,0,0,0,0,0,0)"
+    )
+    # late-dated run first (earlier in DESC result sets both surface)
+    conn.execute(btr, ("r-new", ids["dt"], ids["dt"], ids["user"], hg))
+    conn.execute(btr, ("r-old", 999997, 999997, ids["user"], hg))
+    conn.commit()
+    conn.close()
+    resp = auth_client.get("/module_pipeline", follow_redirects=False)
+    assert resp.status_code == 200
+
+
+def test_module_pipeline_second_comment_same_module(app_env, auth_client):
+    """Two comment entries for one module exercise the
+    `current is None` false arc in latest_comment_map."""
+    with app_env.app.app_context():
+        ids = factories.seed_full_chain(app_env)
+        app_env.db.session.commit()
+    conn = sqlite3.connect("DATABASE/DB/nisers.db")
+    mac = (
+        "INSERT INTO ModuleAdditionalCommentTable (comment, files, valid,"
+        " user_id, date_time_id, sensor_gluing_id) VALUES ('second note',"
+        " NULL, 1, ?, ?, ?)"
+    )
+    conn.execute(mac, (ids["user"], ids["dt"], ids["sensor_gluing"]))
+    conn.execute(mac, (ids["user"], ids["dt"], ids["sensor_gluing"]))
+    conn.commit()
+    conn.close()
+    resp = auth_client.get("/module_pipeline", follow_redirects=False)
+    assert resp.status_code == 200
+
+
+def test_cp_summary_falsy_name_and_duplicate_module(app_env, auth_client):
+    """cp_summary vtrx_name falsy arc (dangling vtrx join) plus a duplicate
+    module id inside one cp_type (`not in` false arc)."""
+    with app_env.app.app_context():
+        ids = factories.seed_full_chain(app_env)
+        app_env.db.session.commit()
+    conn = sqlite3.connect("DATABASE/DB/nisers.db")
+    conn.execute(
+        "UPDATE SkeletonTable SET vtrx_id = 999998 WHERE id = ?", (ids["skeleton2"],)
+    )
+    conn.execute(
+        "INSERT INTO HybridGluingTable (module_id, sensor_gluing_id,"
+        " skeleton_id, glue_part_A_id, glue_part_B_id, glue_prepared_at,"
+        " station_id, jig_id, user_id, date_time_id, temp_humi_dew_id,"
+        " valid, dca_upload_flag, used) VALUES ('2S_18_7_NIS-77001', ?, ?,"
+        " 1, 1, '2025-01-14 08:00:00', 1, 1, ?, ?, ?, 1, 1, 0)",
+        (ids["sensor_gluing"], ids["skeleton2"], ids["user"], ids["dt"], ids["thd"]),
+    )
+    conn.commit()
+    conn.close()
+    resp = auth_client.get("/cp_summary", follow_redirects=False)
+    assert resp.status_code == 200
+
+
+def test_inventory_with_feh_and_gb_variants(app_env, auth_client):
+    """Inventory FEH Left+Right and GB 5P+6P rows drive every breakdown
+    elif label arc."""
+    with app_env.app.app_context():
+        ids = factories.seed_full_chain(app_env)
+        app_env.db.session.commit()
+    conn = sqlite3.connect("DATABASE/DB/nisers.db")
+    conn.execute(
+        "UPDATE GroundBalancerTable SET ground_balancer_id = '5P-1'"
+        " WHERE id = (SELECT id FROM GroundBalancerTable LIMIT 1)"
+    )
+    conn.execute(
+        "INSERT INTO GroundBalancerTable (ground_balancer_id,"
+        " material_receiver_common_id, valid, used, detach_dca_upload_flag)"
+        " VALUES ('6P-1', ?, 1, 0, 0)",
+        (ids["mrc"],),
+    )
+    conn.commit()
+    conn.close()
+    resp = auth_client.get("/inventory", follow_redirects=False)
+    assert resp.status_code == 200
+
+
+def test_upload_cleanup_missing_file_arc(app_env, auth_client, monkeypatch):
+    """Save-loop exception after files were (pretend-)written: cleanup sees
+    a path that no longer exists -> os.path.exists false arc."""
+    _seed_qc_sensor(app_env, "S-QC-FINAL")
+    import io as _io
+
+    # make f.save write to a path that a monkeypatched exists() denies
+    real_exists = os.path.exists
+    monkeypatch.setattr(
+        app_module.os.path,
+        "exists",
+        lambda p: False if str(p).endswith(".png") else real_exists(p),
+    )
+    monkeypatch.setattr(
+        app_module.db.session,
+        "commit",
+        lambda: (_ for _ in ()).throw(RuntimeError("commit boom")),
+    )
+    resp = auth_client.post(
+        "/api/visual-inspection/upload",
+        data={
+            "sensor_label": "S-QC-FINAL",
+            "images": (_io.BytesIO(b"x"), "a.png", "image/png"),
+        },
+        content_type="multipart/form-data",
+    )
+    assert resp.status_code == 500
+
+
+def test_potato_viewer_non_burnin_row(app_env, auth_client):
+    """potato_viewer with a non-BurninTestTable row (if false arc) plus a
+    burnin row grouped."""
+    with app_env.app.app_context():
+        from database_tables import PotatoTable
+
+        for wf in ("OtherTable", "BurninTestTable"):
+            app_env.db.session.add(
+                PotatoTable(
+                    module_name=f"M-{wf[:4]}",
+                    working_datetime=datetime.datetime(2025, 1, 1),
+                    temperature=20,
+                    test_type="t",
+                    ph2acf_version="v",
+                    run_type="r",
+                    analysis_version="a",
+                    grader_version="g",
+                    grade="A",
+                    status="ok",
+                    workflow_table=wf,
+                )
+            )
+        app_env.db.session.commit()
+    resp = auth_client.get("/potato_viewer", follow_redirects=False)
+    assert resp.status_code == 200
+
+
+def test_full_reset_potato_open_fails(app_env, auth_client, monkeypatch):
+    """full_reset_potato_table when os.open raises: lock_fd stays None and
+    the finally close is skipped (if lock_fd is not None false arc)."""
+    lock_path = os.path.join(os.getcwd(), "reset-openfail.json")
+    monkeypatch.setattr(app_module, "RESET_LOCK_FILE_PATH", lock_path)
+
+    def boom(*a, **k):
+        raise OSError("cannot open")
+
+    monkeypatch.setattr(app_module.os, "open", boom)
+    resp = auth_client.get("/full_reset_potato_table", follow_redirects=False)
+    assert resp.status_code == 302

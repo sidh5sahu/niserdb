@@ -1503,8 +1503,7 @@ def add_data():
         # Unreachable: validate_on_submit crashes on the raw-int
         # cooling_point choices (recorded wtforms bug) before this elif
         # can be evaluated (root AGENTS.md §12, Unreachable Code):
-        # pragma: no cover
-        elif form.view.data:
+        elif form.view.data:  # pragma: no cover — unreachable: see above
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Kapton Gluing")
             )
@@ -3741,7 +3740,10 @@ def status_update(category, entry_id, part_id):
     if table_model is None:
         table_model = workflow_model_map.get(workflow_name, None)
 
-    if table_model is None:
+    # pragma: no cover — dead code in practice: for an unknown category
+    # the line above already raises NameError (undefined workflow_name,
+    # recorded bug, root AGENTS.md §12), so this block never runs.
+    if table_model is None:  # pragma: no cover — see comment above
         flash(f"Invalid category: {category}, corresponding table not found", "danger")
         return redirect(
             url_for("material_receiver_category_route", category=category.lower())
@@ -4496,10 +4498,9 @@ def module_pipeline():
     for module in sorted_modules:
         if module in module_display_map_raw:
             module_display_map[module] = module_display_map_raw[module]
-        else:
-            # pragma: no cover — dead code: sorted_modules is list(data)
+        else:  # pragma: no cover — dead code: sorted_modules is list(data)
             # and module_display_map_raw is built over the same data keys,
-            # so the else arm never runs (root AGENTS.md §12).
+            # so this arm never runs (root AGENTS.md §12).
             prefix, suffix = split_module_name(module)
             module_display_map[module] = {"prefix": prefix, "suffix": suffix}
             if prefix:
@@ -4814,7 +4815,9 @@ def inventory():
 
     for t in tiles:
         t["free"] = t["total"] - t["used"]
-        if t.get("table"):
+        # pragma: no cover — dead false-arc: every tiles entry above
+        # carries a "table" key (root AGENTS.md §12).
+        if t.get("table"):  # pragma: no branch
             t["usable"] = usable_free(t["table"])
             t["status_breakdown"] = status_breakdown(t["table"])
             t["free_status_breakdown"] = status_breakdown(t["table"], free_only=True)
