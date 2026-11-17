@@ -2278,6 +2278,71 @@ class IVTable(db.Model):
 # foreign key , Temp , datetime , station id , jig ,
 class SensorGluingTable(db.Model):
     __tablename__ = "SensorGluingTable"
+    """Workflow table: sensor gluing; one row records the gluing of a top
+    and bottom sensor (with bridges) into a module stack — the central hub
+    of the module pipeline. Subsequent rows (needle metrology, hybrid
+    gluing, module final, comments) reference it, and it is also the FK
+    target propagation walks for part parents.
+
+    Attributes:
+        id: Primary key (int).
+        module_id: Human-readable module/stack identifier for this gluing
+            (String(1000), not null); distinct from the row id.
+        module_spacing: Spacing between sensors; stored via an Integer
+        column (not null).
+        cooling_point: Cooling point reached after gluing (Integer, not
+            null).
+        glue_prepared_at: Date/time the glue was mixed (DateTime, not
+            null).
+        files: Image paths of the step result (String(2000), null).
+        comment: Free-text note (Text, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        dca_upload_flag: DCA (RestHub) upload state for this step
+            (Boolean, not null, default False).
+        dca_logfiles: DCA upload log output (String(2000), null).
+        used: Consumed flag; True once this stack is used downstream
+            (Boolean, not null, default False).
+        parent_history: Log of parent steps/rows this row belongs to or was
+            propagated into (String, null).
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "sensor_gluing").
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates "sensor_gluing").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "sensor_gluing").
+        top_sensor_id / top_sensor: FK to the SensorTable row of the top
+            sensor and its relationship (back_populates
+            "sensor_gluing_top").
+        bottom_sensor_id / bottom_sensor: FK to the bottom sensor row and
+            its relationship (back_populates "sensor_gluing_bottom").
+        main_bridge_R_id / main_bridge_R: FK to the right MainBridgeTable
+            row and its relationship (back_populates
+            "sensor_gluing_bridge_R").
+        main_bridge_L_id / main_bridge_L: FK to the left MainBridgeTable row
+            and its relationship (back_populates "sensor_gluing_bridge_L").
+        stump_bridge_seh_id / stump_bridge_seh: FK to the SEH-side
+            StumpBridgeTable row and its relationship (not null).
+        stump_bridge_gb_id / stump_bridge_gb: FK to the ground-balancer-side
+            StumpBridgeTable row and its relationship (nullable).
+        jig_id / jig: FK to the JigTable used and its relationship
+            (back_populates "sensor_gluing").
+        glue_part_A_id / glue_part_A: FK to GlueTable part A and its
+            relationship (back_populates "sensor_gluing_part_A").
+        glue_part_B_id / glue_part_B: FK to GlueTable part B and its
+            relationship (back_populates "sensor_gluing_part_B").
+        station_id / station: FK to StationTable and its relationship
+            (back_populates "sensor_gluing").
+        module_carrier_id / module_carrier: FK to the ModuleCarrierTable the
+            stack was built on (nullable) and its relationship
+            (back_populates "sensor_gluing").
+        needle_metrology / hybrid_gluing / module_final /
+            module_additional_comment: Child workflow rows that reference
+            this gluing via their ``sensor_gluing_id`` FK.
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     module_id: Mapped[str] = mapped_column(String(1000), nullable=False)
