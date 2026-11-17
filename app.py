@@ -1283,6 +1283,16 @@ def download(filename):
 
 
 def process_data(data):
+    """Group a list of material-receiving dicts by their material type.
+
+    Args:
+        data: Iterable of row dicts; each is expected to carry a
+            ``material_type`` key (missing keys fall into ``"Unknown"``).
+
+    Returns:
+        Dict mapping ``material_type`` to ``{"headers": <first entry's
+        keys>, "rows": [<entries>]}``; empty dict for empty/None input.
+    """
     tables = {}
     if not data:
         return tables
