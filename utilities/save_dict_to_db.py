@@ -214,6 +214,28 @@ def save_batch_results_to_db(result):
 
 
 def update_record(model, primary_id, field_name, new_value):
+    """Update a single column of one existing row and commit.
+
+    Loads the row by primary key with ``db.session.get`` (no ``valid``
+    filtering: invalidated rows can still be updated), assigns the new
+    value, and commits. Callers such as ``save_kapton_gluing_data`` use this
+    for small follow-up updates after their own commit.
+
+    Args:
+        model: SQLAlchemy model class of the row.
+        primary_id: primary-key value of the row to update.
+        field_name: name of the column (model attribute) to set.
+        new_value: replacement value, stored as-is (no coercion).
+
+    Returns:
+        The updated model instance, or None when no row with that
+        primary key exists (nothing is written in that case).
+
+    Raises:
+        AttributeError: when the model has no attribute ``field_name``.
+        Exception: re-raised after ``db.session.rollback()`` on any
+            commit failure.
+    """
     try:
         record = db.session.get(model, primary_id)
         if not record:
