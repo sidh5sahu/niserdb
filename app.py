@@ -5569,6 +5569,11 @@ def inventory():
 
 @app.route("/secret")
 def secret():
+    """GET /secret -- Render the ``secret.html`` page.
+
+    Public (no login decorator). Renders ``secret.html``; no inputs and no
+    database access.
+    """
     return render_template("secret.html")
 
 
