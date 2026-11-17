@@ -1432,6 +1432,16 @@ def validate_run_type(run_type):
  
  
 def validate_test_type(test_type):
+    """Return the noise-test test type when it is a known non-empty value.
+
+    The allowed literals are listed in ``NOISE_TEST_GIPHT_TEST_TYPES``
+    (GIPHT test names such as ``"2SquickTest"`` or ``"physics2s"``).
+
+    Returns:
+        str or None: ``test_type`` unchanged when it is in the list and
+        not ``""``; otherwise ``None`` (the empty string means "no test
+        type" and also yields ``None``).
+    """
     if test_type in NOISE_TEST_GIPHT_TEST_TYPES and test_type != "":
         return test_type
     return None
