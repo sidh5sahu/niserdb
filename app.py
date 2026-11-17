@@ -974,6 +974,14 @@ def get_sensor_summary_api(sensor_name):
 @app.route("/module_summary/<module_id>", endpoint="module_summary")
 @login_required
 def module_summary_viewer(module_id=None):
+    """GET /module_summary_all, /module_summary/<module_id> -- Module process-history page.
+
+    Requires login. Queries SensorGluingTable (raw sqlite3) for distinct
+    non-null module IDs ordered by working/insertion date and renders
+    ``viewer_template/module_summary.html``. A routed `<module_id>` not in
+    the list is inserted first and preselected. Summary data is fetched
+    client-side from ``api/module_summary``.
+    """
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
     cursor = conn.cursor()
     cursor.execute("""
