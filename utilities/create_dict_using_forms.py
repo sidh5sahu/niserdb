@@ -1,3 +1,21 @@
+"""
+Request-dict builders for the workflow entry forms.
+
+Each ``get_dict_*`` / ``*_form_data`` function turns one validated WTForms
+object (or, for material receiving, the raw ``request.form`` mapping plus
+``request.files``) into the plain dict consumed by the matching
+``save_*_data_to_db`` function in ``utilities/save_dict_to_db.py``. The
+routes in ``app.py`` call one builder per workflow step and then hand the
+dict to the saver; builders perform no database writes themselves, but most
+save uploaded files to disk under ``DATABASE/UPLOADS`` via
+``utilities/save_files.py`` as a side effect.
+
+Two families of builders exist: GUI builders whose select fields already
+carry database primary keys, and ``*_cli`` builders whose form classes (the
+``*CLI`` variants in ``forms.py``) submit part ids as plain strings. The CLI
+builders resolve those strings to primary keys via the ``get_*_id`` helpers
+and raise ``ValueError`` when a lookup fails.
+"""
 import re
 import sys
 import datetime
