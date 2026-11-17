@@ -543,6 +543,37 @@ def propagate_child_heritage(model, child_id, action="Attach", date_time_str=dat
 
 
 def propagate_parent_lineage(model, parent_id, action="Attach", date_time_str=datetime.datetime.now().strftime("%Y-%m-%d %H:%M")):
+    """Propagate an action from a workflow/header row down to its child parts.
+
+    Called after a new workflow row (e.g. SensorGluingTable,
+    SkeletonTable, HybridGluingTable) is committed, and from the
+    detach/invalidate/disassemble routes. Walks the header row's child
+    link columns via ``parentage_map``; for every linked valid child part
+    it flips the ``used`` flag (True on ``Attach`` — except stump-bridge
+    children, which are deliberately left as-is — False on ``Detach``,
+    ``Invalidate`` and ``Disassemble``), resets the child's
+    ``detach_dca_upload_flag`` to False on ``Attach`` when the column
+    exists, and appends a line to the child's ``parent_history`` (format
+    ``"<Action> in <ParentTable|parent_id> <part_name> at ..."`` naming
+    the parent via ``primary_part_map``). One commit at the end (rollback +
+    re-raise on failure). Children with a null link column or no valid row
+    are skipped with a flash message; model names are resolved with
+    ``eval``.
+
+    Args:
+        model: SQLAlchemy model class of the parent (workflow) row.
+        parent_id: integer PK of the parent row.
+        action: one of ``"Attach"``, ``"Detach"``, ``"Invalidate"``,
+            ``"Disassemble"`` (exact case enforced).
+        date_time_str: timestamp label appended to history lines,
+            defaulting to now; only the first 16 characters are used.
+
+    Raises:
+        ValueError: when ``action`` is not one of the four allowed
+            values.
+        Exception: re-raised after ``db.session.rollback()`` when the
+            final commit fails.
+    """
     if action in ["Attach", "Detach", "Invalidate", "Disassemble"]:
         pass
     else:
