@@ -569,6 +569,17 @@ class SensorGluing(FlaskForm):
 
 
 class NeedleMetrologyForm(FlaskForm):
+    """Records the needle-metrology alignment measurement of a module.
+
+    Posted to ``GET/POST /add_data`` when ``workflow_name`` is
+    ``"Needle Metrology"``. The route fills the choices for module,
+    ``mitutoyo``-class stations and ``nmf`` jigs.
+
+    ``delta_x`` (micrometers along strip length), ``delta_y``
+    (micrometers along strip pitch) and ``rotation`` (microradians) are
+    entered as strings alongside the required top- and bottom-sensor
+    CSV scans. Extra uploads and the comment are optional.
+    """
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField(
