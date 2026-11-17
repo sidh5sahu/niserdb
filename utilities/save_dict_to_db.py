@@ -2157,6 +2157,30 @@ def save_material_receiving_data_to_db(form_data_dict):
 
 
 def save_burnin_test_start_data(data_dict):
+    """Insert the start-of-run BurninTestTable row and commit.
+
+    Creates a BurninTestTable row with ``run_start_date_time_id``,
+    ``run_start_user_id``, station, run number, run status, iteration
+    plan and the five L + five R module placeholders, and commits it; the
+    stop step later fills the ``run_stop_*`` fields on this same row (see
+    :func:`save_burnin_test_stop_data`). No lineage propagation here: the
+    referenced modules' ``used`` flags are not changed by burn-in.
+    Finally appends an ElogTable entry whose action is the run status
+    string. Commits itself; on failure rolls back and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry
+            ``run_start_date_time``, ``station_id``, ``run``,
+            ``run_status``, ``iteration_plan``, ``module1L_id`` through
+            ``module5L_id`` and ``module1R_id`` through ``module5R_id``,
+            ``files``, ``comment``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` (missing/malformed
+            ``run_start_date_time``).
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     run_start_date_time_id = save_datetime_to_db(data_dict.get("run_start_date_time"))
     user_id = get_current_user_id()
 
