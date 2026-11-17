@@ -426,7 +426,6 @@ class ElogTable(db.Model):
 # ---- will be refered to the material table -----------------
 # material id ,
 class MaterialReceivingCommonTable(db.Model):
-    __tablename__ = "MaterialReceivingCommonTable"
     """Material-receiving record; one row per delivery of parts into the
     inventory — the common parent of every part (jig, module carrier,
     sensor, FEH, SEH, bridge, kapton, glue, wire etc.).
@@ -469,6 +468,7 @@ class MaterialReceivingCommonTable(db.Model):
             / other / jig / module_carrier: The part rows received under this
             record, via their ``material_receiver_common_id`` FK.
     """
+    __tablename__ = "MaterialReceivingCommonTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # Fields
     received_from: Mapped[str] = mapped_column(
