@@ -1246,6 +1246,31 @@ class VTRxTable(db.Model):
 
 class GroundBalancerTable(db.Model):
     __tablename__ = "GroundBalancerTable"
+    """Inventory part: a ground balancer; one row per received unit, mounted
+    on a skeleton (see SkeletonTable.ground_balancer_id) or joined via a
+    stump bridge.
+
+    Attributes:
+        id: Primary key (int).
+        ground_balancer_id: Ground balancer identifier (String(255), not
+            null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        comment: Free-text note (String, null).
+        used: Consumed flag (Boolean, not null, default False).
+        parent_history: Log of parents this unit took part in (String,
+            null).
+        detach_dca_upload_flag: DCA upload state for the detach operation
+            (Boolean, not null, default False).
+        files: Attached file paths (String, null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null).
+        material_receiver_common: Related receiving row (back_populates
+            "ground_balancer").
+        skeleton: Skeleton rows using this ground balancer (back_populates
+            "ground_balancer").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     ground_balancer_id: Mapped[str] = mapped_column(
