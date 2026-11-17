@@ -195,6 +195,17 @@ class SEHVisualForm(FlaskForm):
 
 
 class MainBridgeVisualForm(FlaskForm):
+    """Records the incoming visual inspection of a main bridge.
+
+    The ``GET/POST /visual_inspection_data`` route in ``app.py`` picks
+    this class from ``FORM_MAPPING_VISUAL_INSPECTION`` when
+    ``material_type`` is ``main_bridge_visual`` and fills the choices
+    of ``material_id`` (main-bridge IDs) and ``station`` from the
+    database.
+
+    At least one inspection image must be attached via ``multi_file``;
+    the comment field is optional.
+    """
     material_id = SelectField("Main Bridge ID", validators=[DataRequired()])
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
