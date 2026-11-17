@@ -6493,6 +6493,13 @@ def potato_viewer():
 @app.route("/run_potato_import")
 @login_required
 def run_potato_import():
+    """GET /run_potato_import -- Rebuild the PotatoTable from raw test data.
+
+    Requires login. Runs `import_potato_data()` (rewrites PotatoTable);
+    a truthy summary flashes success, while any exception is logged and
+    flashed as danger. Always 302-redirects to ``request.referrer`` or,
+    failing that, ``potato_viewer``.
+    """
     try:
         summary_dict = import_potato_data()
         if summary_dict:
