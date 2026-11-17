@@ -1405,7 +1405,6 @@ class GlueTable(db.Model):
 
 
 class BondWireTable(db.Model):
-    __tablename__ = "BondWireTable"
     """Inventory part: a spool of bond wire; one row per received spool, used
     by wire bonding and sensor HV tail bonding steps.
 
@@ -1429,6 +1428,7 @@ class BondWireTable(db.Model):
         sensor_hv_tail_bonding: SensorHVTailBondingTable rows that used this
             spool (back_populates "bond_wire").
     """
+    __tablename__ = "BondWireTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     spool_id: Mapped[str] = mapped_column(
