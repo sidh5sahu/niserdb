@@ -4462,6 +4462,16 @@ def status_update(category, entry_id, part_id):
 @app.route("/toggle_used/<category>/<int:entry_id>")
 @login_required
 def toggle_used(category, entry_id):
+    """GET /toggle_used/<category>/<entry_id> -- Flip a part's used flag.
+
+    Requires login. `category` resolves via
+    `material_category_model_mapping`; unknown categories or missing rows
+    raise/redirect to the material viewer. The row's `used` boolean is
+    inverted ("Mark used"/"Mark Unused"), a timestamped line is appended
+    to its comment, an elog entry with the same action text is written,
+    and the change is committed before 302-redirecting to the material
+    viewer.
+    """
     table_model = material_category_model_mapping.get(category.lower(), None)
     if table_model is None:
         flash(f"Invalid category: {category}, corresponding table not found", "danger")
