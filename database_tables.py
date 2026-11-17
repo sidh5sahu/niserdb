@@ -233,6 +233,34 @@ class DateTimeTable(db.Model):
 
 class StationTable(db.Model):
     __tablename__ = "StationTable"
+    """Physical workstation where a workflow step was performed; one row per
+    distinct station (name + location combination).
+
+    Workflow and visual-inspection rows point here via ``station_id`` to
+    record where the step happened.
+
+    Attributes:
+        id: Primary key.
+        station_name: Name of the station (String(100), not null).
+        station_location: Location of the station (String(100), not null).
+        comment: Free-text note (String(4000), null).
+        date_time_id: FK to DateTimeTable (not null), giving this station
+            record's working/insertion timestamps.
+        date_time: Related DateTimeTable row (back_populates "station").
+        files: Files attached to the station record (String(4000), not null).
+        is_active: Whether the station is currently in use; default True.
+        valid: Soft-delete flag (invalidate); default True.
+        user_id: FK to UserTable (not null), operator who registered the
+            station.
+        user: Related UserTable row (back_populates "station").
+        material_receiver_common / v_sensor / v_feh / v_seh / v_main_bridge /
+            v_stump_bridge / kapton_gluing / sensor_hv_tail_bonding /
+            sensor_hv_tail_pull_test / sensor_hv_tail_encapsulation / hv /
+            iv / sensor_gluing / needle_metrology / skeleton_test /
+            hybrid_gluing / module_encapsulation / pull_test / wire_bonding /
+            noise_test / burnin_test: Child rows performed at this station
+            via their ``station_id`` FK.
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # ------------------------------- Fields ---------------------------
     station_name: Mapped[str] = mapped_column(String(100), nullable=False)
