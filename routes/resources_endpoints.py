@@ -117,6 +117,16 @@ def iv_form_resources(filename):
 @endpoints_bp.route('/sensor_gluing_resources/<filename>')
 @login_required
 def sensor_gluing_resources(filename):
+    """GET /sensor_gluing_resources/<filename>
+
+    Auth: ``@login_required`` (any authenticated user).
+
+    Inputs: ``filename`` URL segment naming the file to serve.
+
+    Serves a file uploaded for the "Sensor Gluing Resources" workflow step
+    from ``DATABASE/UPLOADS/sensor_gluing_resources/``. Read-only; no
+    database access. Response: the file's contents, or 404 if absent.
+    """
     return serve_resource("sensor_gluing_resources", filename)
 
 @endpoints_bp.route('/needle_metrology_resources/<filename>')
