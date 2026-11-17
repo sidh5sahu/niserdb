@@ -947,6 +947,22 @@ def download_sensor_hv_tail_pull_test_file(filename):
     return serve_uploaded_file(SENSOR_HV_TAIL_PULL_TEST_UPLOAD_FOLDER, filename)
 
 def get_sensor_hv_isolation_tests():
+    """Fetch all sensor HV isolation test rows as viewer row dicts.
+
+    Read-only: one joined ``SELECT`` over ``HVTable`` (sensor, valid
+    sensor-gluing module link, user, station, environment and date/time
+    joins; unknown values coalesced to ``"Unknown ..."``/``"N/A"``, dates
+    formatted ``%Y-%m-%d %H:%M``), newest working datetime first. Rows
+    with an ``hv_csv`` value get a labeled ``named_files`` entry pointing
+    at ``/download_sensor_hv_isolation_file``; ``all_files`` is rebuilt
+    from the raw ``files`` column (the earlier ``hv_csv`` append is
+    overwritten). Never writes.
+
+    Returns:
+        List of row dicts, one per HVTable row (including invalidated
+        ones, ``valid`` key included); ``[]`` on ``sqlite3.Error`` (error
+        printed).
+    """
     import sqlite3
 
     conn = sqlite3.connect(DB_PATH)
