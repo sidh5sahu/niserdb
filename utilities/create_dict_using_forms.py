@@ -1052,6 +1052,17 @@ def get_skeleton_test_form_data_cli(form):
     }
 
 def get_skeleton_test_form_data(form):
+    """Build the skeleton-test dict from a ``SkeletonTestForm``.
+
+    Consumed by the ``/add_data?workflow_name=Skeleton Test`` branch with
+    ``save_skeleton_test_data`` as the saver. Id fields are database
+    primary keys. Environment ``(temp, humidity, dew_point,
+    working_datetime)`` values are read from the uploaded Arduino YAML
+    log via ``get_env_conditions_arduino_yml`` instead of form fields.
+
+    Side effects: saves the Arduino YAML, LV YAML, ROOT file and image
+    uploads under ``skeleton_test_resources``.
+    """
     arduino_yml_file_path = save_single_file(
         form.arduino_yml_file.data, sub_directory="skeleton_test_resources"
     )
