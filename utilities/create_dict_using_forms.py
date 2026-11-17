@@ -1550,6 +1550,16 @@ def get_module_final_form_data(form):
 
 
 def get_module_additional_comment_form_data(form):
+    """Build the module-additional-comment dict from a ``ModuleAdditionalCommentForm``.
+
+    Consumed by the ``/add_data?workflow_name=Module Additional Comment``
+    branch with ``save_module_additional_comment_data`` as the saver; only
+    the sensor-gluing row reference, files and the comment text are
+    captured.
+
+    Side effects: saves attached images via ``save_multi_files`` under
+    ``module_additional_comment_resources``.
+    """
     return {
         "sensor_gluing_id": form.sensor_gluing_id.data,
         "files": save_multi_files(
