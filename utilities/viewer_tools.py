@@ -507,6 +507,21 @@ def get_id_and_name_and_parent_history(table, ids):
     return final_list
 
 def get_undetached_ids(table):
+    """List the row ids of parts still marked as used in ``table``.
+
+    Read-only: one ``SELECT id FROM <table> WHERE used = True`` on
+    ``DB_PATH``; never writes. "used" is the consume flag set when a part
+    has been attached into an assembly.
+
+    Args:
+        table: Inventory table name with a ``used`` column.
+
+    Returns:
+        List of integer row ids with ``used`` set. If an ``sqlite3.Error``
+        occurs the error is printed and ``results`` from the failed frame
+        is returned (``[]`` when the query never produced rows). Note the
+        variable is only defined in the ``try`` block on success.
+    """
     conn= sqlite3.connect(DB_PATH)
     cursor= conn.cursor()
     try:
