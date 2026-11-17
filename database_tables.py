@@ -3385,6 +3385,40 @@ class NoiseTestGiphtTable(db.Model):
 
 class ModuleFinalTable(db.Model):
     __tablename__ = "ModuleFinalTable"
+    """Workflow table: module final; one row declares a fully assembled
+    module complete, recording its final name and production date. The
+    status/status_history pair is declared twice in the class body (kept
+    as-is); see DOCSTRING_QUESTIONS-dbtables.md.
+
+    Attributes:
+        id: Primary key (int).
+        module_name: Final module name (String, not null).
+        production_date: Production completion date (Date, not null).
+        files: Image/upload paths (String, null).
+        comment: Free-text note (String, null).
+        status: QC status from STATUS_LIST (String(255), null). Declared
+            twice — the second declaration overrides the first in the
+            mapper.
+        status_history: Log of status changes (String, null). Declared
+            twice, like status.
+        valid: Soft-delete flag (Boolean, not null, default True).
+        dca_upload_flag: DCA (RestHub) upload state for this step
+            (Boolean, not null, default False).
+        dca_logfiles: DCA upload log output (String(2000), null).
+        status_dca_upload_flag: DCA upload state for status uploads
+            (Boolean, not null, default False).
+        status_dca_logfiles: DCA status upload log output (String, null).
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates "module_final").
+        date_time_id: FK to DateTimeTable (not null); declared without a
+            Mapped[] annotation.
+        date_time: Related DateTimeTable row (back_populates
+            "module_final").
+        sensor_gluing_id: FK to SensorGluingTable (not null), the module's
+            sensor-gluing stack; declared without a Mapped[] annotation.
+        sensor_gluing: Related SensorGluingTable row (back_populates
+            "module_final").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     module_name: Mapped[str] = mapped_column(String, nullable=False)
     production_date: Mapped[Date] = mapped_column(Date, nullable=False)
