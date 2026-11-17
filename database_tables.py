@@ -813,6 +813,42 @@ class SensorTable(db.Model):
 
 class FEHTable(db.Model):
     __tablename__ = "FEHTable"
+    """Inventory part: a Front-End Hybrid (FEH); one row per received FEH,
+    mounted left/right on a skeleton (see SkeletonTable.feh_L_id/feh_R_id).
+
+    Attributes:
+        id: Primary key (int).
+        feh_id: Human-readable FEH identifier (String(255), not null).
+        soldered: True after the FEH was soldered (Boolean, not null,
+            default False).
+        soldered_upload_flag: DCA upload state for the soldering step
+            (Boolean, not null, default False).
+        soldered_logfiles: Soldering DCA upload log output (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        comment: Free-text note (String, null).
+        used: Consumed flag (Boolean, not null, default False).
+        parent_history: Log of parent assemblies this FEH took part in
+            (String, null).
+        dca_upload_flag: DCA upload state for this part (Boolean, not null,
+            default False).
+        dca_logfiles: DCA upload log output (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        status_dca_upload_flag: DCA upload state for status uploads
+            (Boolean, not null, default False).
+        status_dca_logfiles: DCA status upload log output (String, null).
+        files: Attached file paths (String, null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null).
+        material_receiver_common: Related receiving row (back_populates
+            "feh").
+        v_feh: Visual-inspection rows for this FEH (VFEHTable,
+            back_populates "feh").
+        skeleton_L: Skeleton rows where this FEH is the left FEH
+            (``SkeletonTable.feh_L_id``, back_populates "feh_L").
+        skeleton_R: Skeleton rows where this FEH is the right FEH
+            (``SkeletonTable.feh_R_id``, back_populates "feh_R").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     feh_id: Mapped[str] = mapped_column(String(255), nullable=False)
