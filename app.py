@@ -4119,6 +4119,19 @@ def Bulk_Detach(category):
 @app.route("/detach_part_dca_upload/<category>/<int:entry_id>/<part_id>")
 @login_required
 def detach_part_dca_upload(category, entry_id, part_id):
+    """GET /detach_part_dca_upload/<category>/<entry_id>/<part_id> -- Upload a detach to the CERN DCA.
+
+    Requires login. `category` must resolve in
+    `material_category_model_mapping` (case-insensitive; unknown flash and
+    redirect to the material viewer). Only "vtrx", "module carrier" and
+    "seh" do anything: the detach is uploaded via
+    ``format_py4db.detachPart(..., upload=True)`` (logs under
+    `DCA_LOGS_DETACH`), success read with `is_success`; an elog
+    "Successful/Failed Detach DCA upload" entry is written, on success
+    ``detach_dca_upload_flag`` is set, and the log filename is appended to
+    ``detach_dca_logfiles``. Other categories fall through with no
+    response (returns None).
+    """
     from format_py4db.detachPart import detachPart
 
     table_model = material_category_model_mapping.get(category.lower(), None)
