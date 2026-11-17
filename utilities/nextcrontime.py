@@ -10,7 +10,30 @@ from datetime import datetime, timedelta
 
 
 def parse_field(field, min_val, max_val):
-    """Parse a cron field into a sorted set of valid integers."""
+    """Parse a cron field into a set of matching integer values.
+
+    Supports the cron notations used in ``services/cron_time.conf``:
+    ``*`` (all values), comma-separated lists, ranges ``a-b``, steps
+    ``a/step``, ``*/step`` and ``a-b/step``.
+
+    The return order is the set iteration order (arbitrary); callers only
+    test membership, they never iterate in order.
+
+    Args:
+        field: The cron field string, e.g. ``"*"``, ``"0,30"`` or
+            ``"1-5/2"``.
+        min_val: Smallest legal value for the field (0 for minutes and
+            day-of-week, 1 for day-of-month and month).
+        max_val: Largest legal value for the field (59, 23, 31, 12, 6).
+
+    Returns:
+        Set of ints in ``[min_val, max_val]`` that the field matches.
+
+    Raises:
+        ValueError: if a bare token is not ``*``, a range, or a step and
+            is not all digits. Malformed ranges or step bases also raise
+        whatever ``int()`` raises (``ValueError``) for their parts.
+    """
     values = set()
 
     if field == "*":
