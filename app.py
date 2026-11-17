@@ -6537,6 +6537,17 @@ def _write_reset_lock_info(lock_fd, user, start_time):
 @app.route("/full_reset_potato_table")
 @login_required
 def full_reset_potato_table():
+    """GET /full_reset_potato_table -- Wipe and rebuild the PotatoTable.
+
+    Requires login. Takes a cross-process ``fcntl`` flock on
+    ``/tmp/reset-potato-lock-<uid>.json``; if another worker holds it,
+    flashes who is running the reset and redirects to the potato viewer.
+    With the lock: records the holder (current user, start time), deletes
+    all PotatoTable rows + commits, runs `import_potato_data()` to
+    rebuild, and always resets the lock info and unlocks in ``finally``.
+    Failures are logged and flashed as danger. Always 302-redirects to
+    ``request.referrer`` or ``potato_viewer``.
+    """
     lock_fd = None
     try:
         # Open (or create) the lock file shared by all WSGI worker processes.
