@@ -1621,7 +1621,6 @@ class VFEHTable(db.Model):
 
 
 class VSEHTable(db.Model):
-    __tablename__ = "VSEHTable"
     """Visual-inspection (V-) record for an SEH; one row per inspection
     performed, storing images and judgement for a SEHTable part.
 
@@ -1643,6 +1642,7 @@ class VSEHTable(db.Model):
         temp_humi_dew_id: FK to TempHumiDewTable (not null).
         temp_humi_dew: Related TempHumiDewTable row (back_populates "v_seh").
     """
+    __tablename__ = "VSEHTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields ------------
     files: Mapped[str] = mapped_column(
