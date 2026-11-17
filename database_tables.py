@@ -3449,6 +3449,28 @@ class ModuleFinalTable(db.Model):
 
 class ModuleAdditionalCommentTable(db.Model):
     __tablename__ = "ModuleAdditionalCommentTable"
+    """Workflow table: module additional comment; one row attaches extra
+    remarks or files to a finished module's sensor-gluing stack, after the
+    module was finalized.
+
+    Attributes:
+        id: Primary key (int).
+        comment: Free-text remark (String, null).
+        files: Attached file paths (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        user_id: FK to UserTable (not null), operator; declared without a
+            Mapped[] annotation.
+        user: Related UserTable row (back_populates
+            "module_additional_comment").
+        date_time_id: FK to DateTimeTable (not null); declared without a
+            Mapped[] annotation.
+        date_time: Related DateTimeTable row (back_populates
+            "module_additional_comment").
+        sensor_gluing_id: FK to SensorGluingTable (not null), the module's
+            sensor-gluing stack; declared without a Mapped[] annotation.
+        sensor_gluing: Related SensorGluingTable row (back_populates
+            "module_additional_comment").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     comment: Mapped[str] = mapped_column(String, nullable=True)
     files: Mapped[str] = mapped_column(String, nullable=True)
