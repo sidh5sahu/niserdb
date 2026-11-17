@@ -16,6 +16,32 @@ from getpass import getpass
 from utilities.password_utils import password_checks
 
 def add_user(name, username, plain_password, plain_password2):
+    """Create a new user row in ``UserTable`` and commit it.
+
+    The row is inserted and committed inside ``db.session.begin()`` within
+    a fresh application context; the transaction is committed or rolled
+    back before returning, so the caller never commits.
+
+    If ``password_checks`` rejects the password it returns ``None``, and
+    the tuple unpacking below raises ``TypeError`` before any database
+    write happens.
+
+    Args:
+        name: Full human name of the new user.
+        username: Login name; stored lowercased and whitespace-free as
+            returned by ``password_checks``.
+        plain_password: Password as typed; only the pbkdf2 hash is stored.
+        plain_password2: Confirmation of ``plain_password``.
+
+    Returns:
+        None. Prints a success message, or the error text for
+        ``IntegrityError`` (e.g. duplicate username) or unexpected
+        exceptions, and swallows them.
+
+    Raises:
+        TypeError: when ``password_checks`` returns ``None`` because the
+            password failed validation.
+    """
     name, username, hashed_password = password_checks(name, username, plain_password, plain_password2)
     # Create a new User instance
     user_data = {
