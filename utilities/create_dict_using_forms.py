@@ -1092,6 +1092,17 @@ def get_skeleton_test_form_data(form):
 
 
 def get_hybrid_gluing_form_data(form):
+    """Build the hybrid-gluing dict from a ``HybridGluingForm``.
+
+    Consumed by the ``/add_data?workflow_name=Hybrid Gluing`` branch with
+    ``save_hybrid_gluing_data`` as the saver. ``module_id`` holds the
+    sensor-gluing row label resolved from the form's ``module_id`` choice,
+    while ``sensor_gluing_id`` stores the selected primary key itself.
+
+    Side effects: saves attached images via ``save_multi_files`` under
+    ``hybrid_gluing_resources``. ``working_datetime`` is ``None`` when the
+    form field is unset.
+    """
     filenames_cs = save_multi_files(
         form.files.data, sub_directory="hybrid_gluing_resources"
     )
