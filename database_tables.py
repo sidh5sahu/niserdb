@@ -3725,6 +3725,54 @@ class BurninTestTable(db.Model):
 
 class IVCVQCTable(db.Model):
     __tablename__ = "IVCVQCTable"
+    """QA/QC result set for one sensor from one batch QC download (the
+    sensor QC pipeline, distinct from the workshop IVTable/HVTable steps);
+    one row per sensor per batch, holding the pulled VQC/SQC IV and CV
+    curves, assembly-site IV, depletion voltage and visual-inspection
+    image paths. Populated by the batch_sensor_qc pipeline.
+
+    Attributes:
+        id: Primary key (int).
+        batch_id: BATCH_NUMBER this QC data was pulled for (String(255),
+            not null).
+        sensor_label: Raw sensor NAME_LABEL string (e.g.
+            "48252_002_2-S_MAIN0"); kept separate from the integer
+            ``sensor_id`` FK below because this is the human-readable key
+            used to look the FK up (String(255), not null).
+        received_time: p1120.RECORD_LASTUPDATE_USER for this sensor
+            (String(255), null).
+        vqc_csv_path: Path to the <sensor>_VQC_IV.csv file (String(2000),
+            null).
+        sqc_csv_path: Path to the <sensor>_SQC_IV.csv file (String(2000),
+            null).
+        iv_plot_path: Path to the combined VQC+SQC IV plot,
+            <sensor>_IV.png (String(2000), null).
+        VQC_MAX_VOL / VQC_MAX_CURRENT: Maximum voltage/current of the VQC
+            IV curve (Float, null).
+        SQC_MAX_VOL / SQC_MAX_CURRENT: Maximum voltage/current of the SQC
+            IV curve (Float, null).
+        vqc_cv_path / sqc_cv_path: Paths to the <sensor>_VQC_CV.csv and
+            <sensor>_SQC_CV.csv files (String(2000), null).
+        cv_plots_path: Path to the combined CV plot, <sensor>_CV.png
+            (String(2000), null).
+        assembly_iv_csv: Path to the assembly-site IV test CSV
+            (String(2000), null).
+        assembly_I_max / assembly_V_max: Max current/voltage of the
+            assembly-site IV test (Float, null).
+        Depletion_voltage: Sensor depletion voltage, c3960 (Float, null).
+        sensor_visuals: Comma-separated visual-inspection image paths
+            (String(4000), null).
+        comment: Additional comments or notes (String(4000), null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        user_id: FK to UserTable (not null), who pulled/imported the QC
+            data.
+        user: Related UserTable row (back_populates "iv_cv_qc").
+        sensor_id: FK to SensorTable (not null), the sensor this QC data
+            belongs to.
+        sensor: Related SensorTable row (back_populates "iv_cv_qc").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # Fields -------------------------------
     batch_id: Mapped[str] = mapped_column(
