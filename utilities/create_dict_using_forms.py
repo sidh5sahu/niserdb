@@ -272,6 +272,15 @@ def get_dict_kapton_gluing_form(form):
 
 
 def get_dict_sensor_hv_tail_bonding_form(form):
+    """Build the HV-tail bonding dict from a ``SensorHVTailBondingForm``.
+
+    Consumed by the ``/add_data?workflow_name=Sensor HV Tail Bonding``
+    branch, which passes the result to ``save_sensor_hv_tail_bonding_data``.
+
+    Side effect: saves uploaded images via ``save_multi_files`` to
+    ``sensor_hv_tail_bonding_resources``. All part ids are the form's
+    database keys, used verbatim.
+    """
     filenames_cs = save_multi_files(
         form.files.data, sub_directory="sensor_hv_tail_bonding_resources"
     )
