@@ -47,10 +47,30 @@ GLUE_DT = "2025-05-05T05:00"
 
 
 def fh(name="f.txt", content=b"data"):
+    """Build a Werkzeug file tuple for a multipart POST body.
+
+    Args:
+        name: Filename reported in the upload.
+        content: Raw bytes for the in-memory file.
+
+    Returns:
+        A (BytesIO, name, mime) tuple for a WTForms FileField.
+    """
     return (io.BytesIO(content), name, "text/plain")
 
 
 def station(env, user_id, dt_id, name):
+    """Insert and flush a StationTable row.
+
+    Args:
+        env: App/db fixture wrapper holding the session.
+        user_id: Owner user id.
+        dt_id: date_time_id stamped on the row.
+        name: station_name value.
+
+    Returns:
+        The flushed StationTable instance.
+    """
     st = StationTable(
         station_name=name,
         station_location="Lab",
@@ -67,6 +87,17 @@ def station(env, user_id, dt_id, name):
 
 
 def jig(env, mrc_id, user_id, name):
+    """Insert and flush a JigTable row.
+
+    Args:
+        env: App/db fixture wrapper holding the session.
+        mrc_id: material_receiver_common_id to link.
+        user_id: Owner user id.
+        name: Jig name value.
+
+    Returns:
+        The flushed JigTable instance.
+    """
     j = JigTable(name=name, material_receiver_common_id=mrc_id, user_id=user_id)
     env.db.session.add(j)
     env.db.session.flush()
@@ -74,6 +105,16 @@ def jig(env, mrc_id, user_id, name):
 
 
 def glue(env, mrc_id, batch_id):
+    """Insert and flush a GlueTable row with a fixed 2026 expiry date.
+
+    Args:
+        env: App/db fixture wrapper holding the session.
+        mrc_id: material_receiver_common_id to link.
+        batch_id: glue_batch_id value.
+
+    Returns:
+        The flushed GlueTable instance.
+    """
     g = GlueTable(
         glue_batch_id=batch_id,
         expiry_date=datetime.date(2026, 1, 1),
@@ -313,6 +354,16 @@ def postworld(app_env):
 
 
 def post(client, workflow_name, data):
+    """POST a multipart form to /add_data for one workflow.
+
+    Args:
+        client: Authenticated test client.
+        workflow_name: Value of the workflow_name query parameter.
+        data: Form fields and file tuples.
+
+    Returns:
+        The response with redirects disabled.
+    """
     return client.post(
         f"/add_data?workflow_name={workflow_name}",
         data=data,
@@ -322,6 +373,7 @@ def post(client, workflow_name, data):
 
 
 def test_post_sensor_gluing(postworld, auth_client):
+    """POST Sensor Gluing: 302, row saved, top sensor flips to used."""
     env, ids = postworld
     data = {
         "temp": "20",
@@ -359,6 +411,7 @@ def test_post_sensor_gluing(postworld, auth_client):
 
 
 def test_post_skeleton_preparation(postworld, auth_client):
+    """POST Skeleton Preparation: 302, three skeleton rows inserted."""
     env, ids = postworld
     data = {
         "skeleton_id": "XP_GNDBN_XXX_FEHRXXX_FEHLXXX (where XXX is last 3 digit)",
@@ -384,6 +437,7 @@ def test_post_skeleton_preparation(postworld, auth_client):
 
 
 def test_post_skeleton_test(postworld, auth_client):
+    """POST Skeleton Test with yml/root uploads: 302, one row inserted."""
     env, ids = postworld
     import yaml
 
@@ -413,6 +467,7 @@ def test_post_skeleton_test(postworld, auth_client):
 
 
 def test_post_hybrid_gluing(postworld, auth_client):
+    """POST Hybrid Gluing: 302, exactly one row for the new module id."""
     env, ids = postworld
     data = {
         "temp": "20",
@@ -441,6 +496,7 @@ def test_post_hybrid_gluing(postworld, auth_client):
 
 
 def test_post_needle_metrology(postworld, auth_client):
+    """POST Needle Metrology with csv uploads: 302, one row inserted."""
     env, ids = postworld
     data = {
         "temp": "20",
@@ -465,6 +521,7 @@ def test_post_needle_metrology(postworld, auth_client):
 
 
 def test_post_wire_bonding(postworld, auth_client):
+    """POST Wire Bonding: 302, one row inserted for the hybrid chain."""
     env, ids = postworld
     data = {
         "working_datetime": DT,
@@ -488,6 +545,7 @@ def test_post_wire_bonding(postworld, auth_client):
 
 
 def test_post_module_encapsulation(postworld, auth_client):
+    """Bottom encapsulation after wire bonding: 302, one row inserted."""
     env, ids = postworld
     # Wire bonding first so hybrid appears in selected_module_keys
     data_wb = {
@@ -529,6 +587,7 @@ def test_post_module_encapsulation(postworld, auth_client):
 def test_post_module_encapsulation_glue_height_test(
     postworld, auth_client, monkeypatch
 ):
+    """Glue height test on a finished encapsulation: row links to it."""
     env, ids = postworld
     from database_tables import WireBonderWedgeToolTable  # noqa: F401
 
@@ -598,6 +657,7 @@ def test_post_module_encapsulation_glue_height_test(
 
 
 def test_post_pull_test(postworld, auth_client):
+    """POST Pull Test: 302, one row with the posted quadrant saved."""
     env, ids = postworld
     data = {
         "temp": "20",
@@ -621,6 +681,7 @@ def test_post_pull_test(postworld, auth_client):
 
 
 def test_post_module_final(postworld, auth_client):
+    """POST Module Final: 302, row echoes the sensor-gluing module name."""
     env, ids = postworld
     data = {
         "working_datetime": DT,
@@ -638,6 +699,7 @@ def test_post_module_final(postworld, auth_client):
 
 
 def test_post_module_additional_comment(postworld, auth_client):
+    """POST Module Additional Comment: 302, one comment row inserted."""
     env, ids = postworld
     from database_tables import ModuleAdditionalCommentTable
 
@@ -654,6 +716,7 @@ def test_post_module_additional_comment(postworld, auth_client):
 
 
 def test_post_noise_test_gipht(postworld, auth_client, monkeypatch):
+    """POST Noise Test Gipht: 302, row saved with mod_final run type."""
     env, ids = postworld
     calls = []
     monkeypatch.setattr(app_module, "import_potato_data", lambda: calls.append(1))
@@ -696,6 +759,7 @@ def test_post_noise_test_gipht(postworld, auth_client, monkeypatch):
 
 
 def test_post_burnin_test(postworld, auth_client):
+    """POST Burnin Test: 302, one row with run 1 and status Started."""
     env, ids = postworld
     data = {
         "run_start_date_time": DT,

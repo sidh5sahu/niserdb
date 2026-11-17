@@ -32,6 +32,13 @@ class FakeDca:
     CSV, logFile at a real log under the workflow's DCA_LOGS dir."""
 
     def __init__(self, log_dir, content, **kw):
+        """Write the fake DCA log into the workflow log dir.
+
+        Args:
+            log_dir: DCA log directory for the workflow.
+            content: Bytes written into fake_log.txt.
+            **kw: Captured constructor args for later inspection.
+        """
         self.kw = kw
         os.makedirs(log_dir, exist_ok=True)
         self._log = os.path.join(log_dir, "fake_log.txt")
@@ -39,6 +46,17 @@ class FakeDca:
             fh.write(content)
 
     def __getitem__(self, key):
+        """Map csvFile/logFile keys to fixture paths like format_py4db.
+
+        Args:
+            key: Lookup key ("csvFile" or "logFile").
+
+        Returns:
+            The path string for the csv or log fixture.
+
+        Raises:
+            KeyError: For any other key.
+        """
         if key == "csvFile":
             return "DATABASE/UPLOADS/fake_dca.csv"
         if key == "logFile":
@@ -52,6 +70,7 @@ def install_fake(monkeypatch, module_name, class_name, log_dir, content):
         fh.write("a,b\n1,2\n")
 
     def make(**kw):
+        """Build a FakeDca bound to this fake module's log settings."""
         return FakeDca(log_dir, content, **kw)
 
     mod = types.ModuleType(f"format_py4db.{module_name}")
@@ -61,6 +80,7 @@ def install_fake(monkeypatch, module_name, class_name, log_dir, content):
 
 @pytest.fixture
 def chain(app_env):
+    """Full-chain seeded DB; yields (env, ids) and clears the session."""
     with app_env.app.app_context():
         ids = factories.seed_full_chain(app_env)
     yield app_env, ids
@@ -72,11 +92,13 @@ def chain(app_env):
 
 
 def test_confirm_sensor_gluing_upload_no_pending(auth_client):
+    """POST confirm with no pending session key: 302, no DB change."""
     resp = auth_client.post("/confirm_sensor_gluing_upload", follow_redirects=False)
     assert resp.status_code == 302
 
 
 def test_preview_and_confirm_sensor_gluing(auth_client, chain, monkeypatch):
+    """Preview 200 then confirm: dca_upload_flag True, log appended."""
     app_env, ids = chain
     install_fake(
         monkeypatch,
@@ -101,6 +123,7 @@ def test_preview_and_confirm_sensor_gluing(auth_client, chain, monkeypatch):
 
 
 def test_confirm_sensor_gluing_upload_failure(auth_client, chain, monkeypatch):
+    """500 log keeps dca_upload_flag False, log path still recorded."""
     app_env, ids = chain
     install_fake(
         monkeypatch,
@@ -200,6 +223,7 @@ def needle_row(app_env, chain):
 
 
 def test_confirm_needle_metrology_upload_no_pending(auth_client):
+    """POST confirm with no pending session key: 302, no DB change."""
     resp = auth_client.post("/confirm_needle_metrology_upload", follow_redirects=False)
     assert resp.status_code == 302
 
@@ -207,6 +231,7 @@ def test_confirm_needle_metrology_upload_no_pending(auth_client):
 def test_preview_and_confirm_needle_metrology(
     auth_client, chain, needle_row, monkeypatch
 ):
+    """Preview 200 then confirm: dca_upload_flag True, log appended."""
     app_env, ids = chain
     install_fake(
         monkeypatch,
@@ -230,6 +255,7 @@ def test_preview_and_confirm_needle_metrology(
 
 
 def test_confirm_needle_metrology_failure(auth_client, chain, needle_row, monkeypatch):
+    """500 log keeps dca_upload_flag False, log path still recorded."""
     app_env, ids = chain
     install_fake(
         monkeypatch,
@@ -260,11 +286,13 @@ def test_confirm_needle_metrology_failure(auth_client, chain, needle_row, monkey
 
 
 def test_confirm_hybrid_gluing_upload_no_pending(auth_client):
+    """POST confirm with no pending session key: 302, no DB change."""
     resp = auth_client.post("/confirm_hybrid_gluing_upload", follow_redirects=False)
     assert resp.status_code == 302
 
 
 def test_preview_and_confirm_hybrid_gluing(auth_client, chain, monkeypatch):
+    """Preview 200 then confirm: dca_upload_flag True, log appended."""
     app_env, ids = chain
     install_fake(
         monkeypatch,
@@ -288,6 +316,7 @@ def test_preview_and_confirm_hybrid_gluing(auth_client, chain, monkeypatch):
 
 
 def test_confirm_hybrid_gluing_failure(auth_client, chain, monkeypatch):
+    """500 log keeps dca_upload_flag False, log path still recorded."""
     app_env, ids = chain
     install_fake(
         monkeypatch,
@@ -319,6 +348,7 @@ def test_confirm_hybrid_gluing_failure(auth_client, chain, monkeypatch):
 
 @pytest.fixture
 def pull_row(app_env, chain):
+    """PullTestTable row via raw sqlite on the seeded chain."""
     app_env, ids = chain
     import sqlite3
 
@@ -349,11 +379,13 @@ def pull_row(app_env, chain):
 
 
 def test_confirm_pull_test_upload_no_pending(auth_client):
+    """POST confirm with no pending session key: 302, no DB change."""
     resp = auth_client.post("/confirm_pull_test_upload", follow_redirects=False)
     assert resp.status_code == 302
 
 
 def test_preview_and_confirm_pull_test(auth_client, chain, pull_row, monkeypatch):
+    """Preview 200 then confirm: dca_upload_flag True, log appended."""
     app_env, ids = chain
     install_fake(
         monkeypatch,
@@ -376,6 +408,7 @@ def test_preview_and_confirm_pull_test(auth_client, chain, pull_row, monkeypatch
 
 
 def test_confirm_pull_test_failure(auth_client, chain, pull_row, monkeypatch):
+    """500 log keeps dca_upload_flag False, log path still recorded."""
     app_env, ids = chain
     install_fake(
         monkeypatch,

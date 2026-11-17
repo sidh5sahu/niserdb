@@ -26,6 +26,7 @@ class FakeProbeStation:
         upload=False,
         **kw
     ):
+        """Record init args and register this instance for the handler."""
         self.args = dict(
             IVFile=IVFile,
             SensorName=SensorName,
@@ -38,6 +39,7 @@ class FakeProbeStation:
         FakeProbeStation.instances.append(self)
 
     def __getitem__(self, key):
+        """Emulate dict-like access returning the logFile attribute."""
         # emulates the dict-like protocol used by handlers
         return getattr(self, "logFile")
 
@@ -45,6 +47,16 @@ class FakeProbeStation:
 
 
 def install_fake(monkeypatch, log_exists, content=b"Response code: 200\n"):
+    """Install a stub format_py4db.IVcsvProbeStation module and fake log.
+
+    Args:
+        monkeypatch: pytest monkeypatch fixture for the sys.modules entry.
+        log_exists: Whether the fake DCA log file is written to disk.
+        content: Bytes written into the fake log file.
+
+    Returns:
+        None; FakeProbeStation.instances is reset for capture.
+    """
     import os
 
     os.makedirs("DATABASE/UPLOADS/dca_logs/sensor_iv", exist_ok=True)
@@ -60,6 +72,15 @@ def install_fake(monkeypatch, log_exists, content=b"Response code: 200\n"):
 
 
 def seed_session_iv(client, entry_id=1):
+    """Seed a pending sensor-IV upload payload into the client session.
+
+    Args:
+        client: Authenticated test client.
+        entry_id: DB row id the pending upload points at.
+
+    Returns:
+        None; the flask session cookie is updated in place.
+    """
     with client.session_transaction() as s:
         s["pending_upload_sensor_iv"] = {
             "iv_file": "iv.csv",
@@ -105,11 +126,13 @@ def iv_row(app_env):
 
 
 def test_confirm_sensor_iv_upload_no_pending(auth_client):
+    """POST with no pending session key: 302, nothing imported."""
     resp = auth_client.post("/confirm_sensor_iv_upload", follow_redirects=False)
     assert resp.status_code == 302
 
 
 def test_confirm_sensor_iv_upload_success(auth_client, iv_row, monkeypatch):
+    """POST with pending key + fake 200 log: 302, DCA handler called."""
     install_fake(monkeypatch, log_exists=True)
     seed_session_iv(auth_client, entry_id=iv_row)
     resp = auth_client.post("/confirm_sensor_iv_upload", follow_redirects=False)
@@ -117,6 +140,7 @@ def test_confirm_sensor_iv_upload_success(auth_client, iv_row, monkeypatch):
 
 
 def test_confirm_sensor_iv_upload_failure(auth_client, iv_row, monkeypatch):
+    """POST with pending key + fake 500 log: 302, handler returns error."""
     install_fake(monkeypatch, log_exists=True, content=b"Response code: 500\n")
     seed_session_iv(auth_client, entry_id=iv_row)
     resp = auth_client.post("/confirm_sensor_iv_upload", follow_redirects=False)
