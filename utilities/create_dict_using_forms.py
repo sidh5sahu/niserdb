@@ -75,6 +75,17 @@ def get_env_conditions_arduino_yml(yml_file):
 
 
 def get_add_station_form_data(form):
+    """Build the station-insert dict from a validated ``AddStationForm``.
+
+    Consumed by the ``/station_form`` route (``show_form`` in ``app.py``),
+    which passes the result to ``save_station_to_db``.
+
+    Side effect: saves the station image upload to
+    ``DATABASE/UPLOADS/station_resources`` via ``save_single_file``; the
+    saved filename becomes the ``files`` value (``None`` when the field is
+    empty). ``working_datetime`` is ``None`` when ``station_created_at`` is
+    unset.
+    """
     return {
         "station_name": form.station_name.data,
         "files": save_single_file(
