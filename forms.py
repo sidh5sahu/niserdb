@@ -444,6 +444,18 @@ class SensorKaptonHVIsolationTestCLI(FlaskForm):
 
 
 class SensorIVTest(FlaskForm):
+    """Records the sensor IV test performed in a probe station.
+
+    Posted to ``GET/POST /add_data`` when ``workflow_name`` is
+    ``"Sensor IV Test"``. The route restricts ``sensor_id`` to sensors
+    that cleared HV-tail encapsulation and ``station`` to
+    ``probe_station`` stations.
+
+    ``temp``/``humidity`` measure conditions inside the probe station
+    (degrees Celsius / percent). The IV scan data must be uploaded as
+    a CSV file in ``iv_csv``; extra uploads and the comment are
+    optional.
+    """
     temp = FloatField(
         "Temperature (°C) Inside Probe Station", validators=[DataRequired()]
     )
