@@ -1,3 +1,19 @@
+# Persistence and lineage core of the tracker application.
+
+# Every ``save_*_to_db`` function here turns a request/form dict into ORM rows
+# (a workflow-table row plus companion DateTimeTable, TempHumiDewTable and
+# ElogTable rows) and commits them itself; callers do NOT commit. Lineage is
+# maintained by :func:`propagate_parent_lineage` (used-flag and parent_history
+# propagation from a workflow row down to its child parts) and
+# :func:`propagate_child_heritage` (comment/parent_history propagation from a
+# part upwards to its parents and grandparents). The module also implements the
+# PotatoTable import pipeline: parsed grader XML files under ``/potatodata`` are
+# matched against NoiseTestGiphtTable and BurninTestTable rows through the
+# module-level mutable lookups ``parsed_data``/``PARSED_LOOKUP``/
+# ``NOISE_LOOKUP``/``BURNIN_LOOKUP`` (rebuilt by
+# :func:`refresh_lookup_tables`; process-lifetime scoped, never persisted), and
+# the import itself is serialised across WSGI worker processes with an
+# ``fcntl.flock``-guarded lock file in ``/tmp``.
 import os
 import time
 import json
@@ -66,6 +82,15 @@ from utilities.viewer_tools import get_noise_test, get_burnin_test_data
 
 
 def get_current_user_id():
+    """Return the id of the logged-in user, or None when anonymous.
+
+    Reads Flask-Login's ``current_user`` proxy, so a request (or app)
+    context must be active.
+
+    Returns:
+        int: ``UserTable.id`` of the authenticated user.
+        None: when no user is authenticated.
+    """
     if current_user.is_authenticated:
         return current_user.id
     else:
@@ -73,6 +98,16 @@ def get_current_user_id():
 
 
 def get_current_username():
+    """Return the username of the logged-in user, or None when anonymous.
+
+    Reads Flask-Login's ``current_user`` proxy, so a request (or app)
+    context must be active. Used by the PotatoTable import to record who
+    triggered the run in the lock file.
+
+    Returns:
+        str: ``UserTable.username`` of the authenticated user.
+        None: when no user is authenticated.
+    """
     if current_user.is_authenticated:
         return current_user.username
     else:
