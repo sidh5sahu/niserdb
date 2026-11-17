@@ -51,6 +51,15 @@ def summary_seeds(app_env):
     sk1 = ids["skeleton"]
 
     def run(sql, args=()):
+        """Execute one raw-sqlite insert against the seeded nisers.db.
+
+        Args:
+            sql: SQL statement with ``?`` placeholders.
+            args: Tuple of values bound to the placeholders.
+
+        Returns:
+            None
+        """
         conn.execute(sql, args)
 
     # --- verbatim recipes from tests/test_viewer_tools_files.py ---
@@ -625,6 +634,17 @@ def summary_seeds(app_env):
 
     # ElogTable rows exercising every get_elog_data leg.
     def elog(table, rows, action="added", remarks="r"):
+        """Insert one ElogTable row for get_elog_data coverage.
+
+        Args:
+            table: table_name value for the elog row.
+            rows: table_rows value (id list as a string).
+            action: action value for the elog row.
+            remarks: remarks_material_receiver value.
+
+        Returns:
+            None
+        """
         run(
             "INSERT INTO ElogTable (date_time_id, user_id, action,"
             " table_name, table_rows, remarks_material_receiver)"
@@ -798,6 +818,8 @@ def test_get_module_comments_full_grid(summary_seeds):
 
 
 def test_get_module_process_summary_all_processes(summary_seeds):
+    """module summary covers all 19 process steps; unknown module -> []."""
+
     summary = vt.get_module_process_summary(MODULE)
     processes = {s["process"] for s in summary}
     # every one of the 22 query blocks finds at least one row, and the
@@ -891,6 +913,8 @@ def test_get_elog_data_helper_exception(summary_seeds, monkeypatch):
     name (3099/3200 builder-is-None and 3300 mapping-None legs)."""
 
     def boom():
+        """Raises RuntimeError to drive the helper-exception leg."""
+
         raise RuntimeError("helper exploded")
 
     monkeypatch.setattr(vt, "get_hybrid_gluing", boom)

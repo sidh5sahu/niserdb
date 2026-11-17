@@ -230,6 +230,8 @@ GETTERS = [
 
 @pytest.mark.parametrize("getter, key", GETTERS)
 def test_getters_seeded(seeded, getter, key):
+    """each seeded getter returns rows carrying its key, else skips."""
+
     out = getter()
     assert isinstance(out, list)
     if len(out) == 0 and getter.__name__ != "get_elog_data":
@@ -239,16 +241,22 @@ def test_getters_seeded(seeded, getter, key):
 
 
 def test_getters_empty(app_env):
+    """all workflow getters return [] on the empty seeded database."""
+
     for getter, _ in GETTERS:
         assert getter() == []
 
 
 def test_get_material_receiver_data_seeded(seeded):
+    """material receiver data yields a list from the seeded chain."""
+
     out = vt.get_material_receiver_data()
     assert isinstance(out, list)
 
 
 def test_get_station_info_for_viewer(seeded):
+    """station info pagination returns (items, total), newest first."""
+
     out = vt.get_station_info_for_viewer(page=1, per_page=5)
     assert isinstance(out, tuple)
     assert len(out) == 2  # (items, total)
@@ -256,11 +264,15 @@ def test_get_station_info_for_viewer(seeded):
 
 
 def test_get_sensor_process_summary(seeded):
+    """sensor process summary returns a list or [] for the seeded sensor."""
+
     out = vt.get_sensor_process_summary("S-TOP")
     assert out == [] or isinstance(out, (list, dict))
 
 
 def test_get_module_process_summary(seeded):
+    """module summary lists Kapton Gluing first for the seeded module."""
+
     out = vt.get_module_process_summary("2S_18_5_NIS-11111")
     assert isinstance(out, list)
     if out:
@@ -268,6 +280,8 @@ def test_get_module_process_summary(seeded):
 
 
 def test_get_module_comments_seeded(seeded):
+    """module comments return a list for the seeded module."""
+
     out = vt.get_module_comments("2S_18_5_NIS-11111")
     assert isinstance(out, list)
 
@@ -276,6 +290,8 @@ def test_get_module_comments_seeded(seeded):
 
 
 def test_strip_invalidated_lines_and_parse():
+    """strip drops Invalidated lines; parse returns a list of entries."""
+
     history = (
         "Detach in <A|1> x at 2025-01-01 08:00\n"
         "Invalidated\n"
@@ -289,12 +305,16 @@ def test_strip_invalidated_lines_and_parse():
 
 
 def test_strip_invalidated_none():
+    """strip_invalidated_lines(None) raises AttributeError — no None guard."""
+
     # current behavior: None input raises AttributeError (no None guard)
     with pytest.raises(AttributeError):
         vt.strip_invalidated_lines(None)
 
 
 def test_parse_history_entries_none():
+    """parse_history_entries(None) raises AttributeError — no None guard."""
+
     with pytest.raises(AttributeError):
         vt.parse_history_entries(None)
 
@@ -313,6 +333,8 @@ def test_compress_consecutive_pairing():
 
 
 def test_split_module_name():
+    """split_module_name returns a (prefix, suffix) tuple."""
+
     # returns a (prefix, suffix) tuple, not a dict
     assert vt.split_module_name("2S_18_5_NIS-11111") == (
         "2S_18_5_NIS-",
@@ -323,33 +345,44 @@ def test_split_module_name():
 
 
 def test_get_part_history_table(seeded):
+    """part history for SEH/Sensor/VTRx tables returns lists."""
+
     for table in ["SEHTable", "SensorTable", "VTRxTable"]:
         out = vt.get_part_history_table(table)
         assert isinstance(out, list)
 
 
 def test_get_id_and_name_and_parent_history(seeded):
+    """id/name/parent-history lookup returns lists, [] for an empty id list."""
+
     out = vt.get_id_and_name_and_parent_history("SEHTable", [1])
     assert isinstance(out, list)
     assert vt.get_id_and_name_and_parent_history("SEHTable", []) == []
 
 
 def test_get_undetached_ids_mixed(seeded):
+    """undetached ids for SEHTable come back as a list."""
+
     out = vt.get_undetached_ids("SEHTable")
     assert isinstance(out, list)
 
 
 def test_get_id_from_name_hit_and_miss(seeded):
+    """get_id_from_name finds the SEH1 row and returns None on a miss."""
+
     assert vt.get_id_from_name("SEH1", "SEHTable") is not None
     assert vt.get_id_from_name("NOPE", "SEHTable") is None
 
 
 def test_title_case_to_snake_case():
+    """title-case names convert to snake_case, e.g. ModuleCarrierTable."""
+
     assert vt.title_case_to_snake_case("ModuleCarrierTable") == ("module_carrier_table")
     assert vt.title_case_to_snake_case("VTRxTable") == "vtrx_table"
 
 
 def test_process_uploaded_files_helpers():
+    """process_uploaded_files builds urls; logfiles use basenames."""
     out = vt.process_uploaded_files("a.png, b.txt", "/dl")
     assert out[0]["url"] == "/dl/a.png"
     logs = vt.process_uploaded_logfiles("x/a.log", "/dl")

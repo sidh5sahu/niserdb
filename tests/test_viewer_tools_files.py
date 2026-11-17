@@ -37,6 +37,15 @@ def seeds(app_env):
     hg = ids["hybrid_gluing"]
 
     def run(sql, args=()):
+        """Execute one raw-sqlite insert against the seeded nisers.db.
+
+        Args:
+            sql: SQL statement with ``?`` placeholders.
+            args: Tuple of values bound to the placeholders.
+
+        Returns:
+            None
+        """
         conn.execute(sql, args)
 
     # --- verbatim recipes from test_viewer_tools_seeded.py ---
@@ -462,6 +471,8 @@ def test_serve_uploaded_file_inline(app_env):
 
 
 def test_get_station_info_clamps(seeds):
+    """clamps page<1/per_page<1, returns [] past the end with total intact."""
+
     # page<1 and per_page<1 both clamp; first station is the newest.
     data, total = vt.get_station_info_for_viewer(page=0, per_page=0)
     assert data[0]["station_name"] == "burnin_1"
@@ -482,6 +493,8 @@ def test_get_station_info_clamps(seeds):
 
 
 def test_get_undetached_ids_used_rows(seeds):
+    """includes a used=1 sensor id in the undetached-ids lookup."""
+
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
     conn.execute("UPDATE SensorTable SET used=1 WHERE id=?", (seeds[1]["sensor_top"],))
     conn.commit()
@@ -491,6 +504,8 @@ def test_get_undetached_ids_used_rows(seeds):
 
 
 def test_get_id_from_name_jig(seeds):
+    """finds a jig by id value via the default-column path, None on a miss."""
+
     # default-column path (JigTable lookup by primary id value).
     assert vt.get_id_from_name("sgf_jig_1", "JigTable") is not None
     assert vt.get_id_from_name("no-such-jig", "JigTable") is None
@@ -500,6 +515,7 @@ def test_get_id_from_name_jig(seeds):
 
 
 def _by_row_id(table):
+    """Index get_part_history_table rows by their first column (row id)."""
     return {row[0]: row for row in vt.get_part_history_table(table)}
 
 
@@ -636,6 +652,8 @@ def test_parse_history_entries_capture_ref_false(app_env):
 
 
 def test_split_module_name_arcs(app_env, monkeypatch):
+    """covers misaligned-name, dash, digit, and literal-NIS branches."""
+
     # isolate the module-global set: no cross-test pollution.
     monkeypatch.setattr(vt, "_MISALIGNED_MODULE_NAMES", set())
 
@@ -670,6 +688,8 @@ def test_split_module_name_arcs(app_env, monkeypatch):
 
 
 def test_get_sensor_iv_tests_variants(seeds):
+    """labels IV named files and dca-logfile urls; None/[] when absent."""
+
     rows = vt.get_sensor_iv_tests()
     with_csv = [r for r in rows if r["id"] == 1][0]
     assert with_csv["named_files"][0]["label"] == "IV CSV File"
@@ -684,6 +704,8 @@ def test_get_sensor_iv_tests_variants(seeds):
 
 
 def test_get_sensor_hv_isolation_variants(seeds):
+    """returns both HV rows, with [] named_files when hv_csv is unset."""
+
     rows = vt.get_sensor_hv_isolation_tests()
     assert rows, "both HV rows must be returned"
     without_csv = [r for r in rows if r["id"] == 2][0]
@@ -691,6 +713,8 @@ def test_get_sensor_hv_isolation_variants(seeds):
 
 
 def test_get_hv_tail_pull_test_named_files(seeds):
+    """builds an Excel File named-file entry for the HV tail pull test row."""
+
     rows = vt.get_sensor_hv_tail_pull_test()
     assert rows, "SensorHVTailPullTestTable row must be returned"
     row = rows[0]
@@ -699,6 +723,8 @@ def test_get_hv_tail_pull_test_named_files(seeds):
 
 
 def test_get_pull_test_data_variants(seeds):
+    """labels pull-test Excel named files and dca urls; empty when unset."""
+
     rows = vt.get_pull_test_data()
     with_excel = [r for r in rows if r["test_id"] == 1][0]
     assert with_excel["named_files"][0]["label"] == "Excel File"
@@ -711,6 +737,8 @@ def test_get_pull_test_data_variants(seeds):
 
 
 def test_get_needle_metrology_files(seeds):
+    """builds both csv named-file labels, all_files, and metrology dca urls."""
+
     rows = vt.get_needle_metrology()
     row = rows[0]
     # both top/bottom csv names present -> both named-file entries.
@@ -723,6 +751,8 @@ def test_get_needle_metrology_files(seeds):
 
 
 def test_get_noise_test_variants(seeds):
+    """builds noise-test dca urls; rows without dca logs stay falsy."""
+
     rows = vt.get_noise_test()
     with_dca = [r for r in rows if r["test_id"] == 1][0]
     assert with_dca["dca_logfiles"][0]["url"].startswith(
@@ -735,6 +765,8 @@ def test_get_noise_test_variants(seeds):
 
 
 def test_get_hybrid_gluing_dca_pulldown(seeds):
+    """builds hybrid-gluing dca-logfile pulldown urls for the seeded row."""
+
     rows = vt.get_hybrid_gluing()
     row = [r for r in rows if r["test_id"] == seeds[1]["hybrid_gluing"]][0]
     assert row["dca_logfiles"][0]["url"].startswith(
@@ -743,6 +775,8 @@ def test_get_hybrid_gluing_dca_pulldown(seeds):
 
 
 def test_get_skeleton_tests_fetch_only(seeds):
+    """fetch_only_skeleton=True yields all skeletons, default free only."""
+
     rows = vt.get_skeleton_tests(fetch_only_skeleton=True)
     names = {r["skeleton_skeleton_id"] for r in rows}
     assert {"SKEL_FREE_1", "SKEL_FREE_2"} <= names
@@ -754,6 +788,8 @@ def test_get_skeleton_tests_fetch_only(seeds):
 
 
 def test_get_material_receiver_data_categories(seeds):
+    """assigns Sensor/Unknown categories and builds material file urls."""
+
     rows = vt.get_material_receiver_data()
     # the seed_full_chain MRC carries sensors -> 'Sensor' category.
     assert any(r["category"] == "Sensor" for r in rows)
@@ -764,12 +800,16 @@ def test_get_material_receiver_data_categories(seeds):
 
 
 def test_get_elog_data_groups(seeds):
+    """groups elog rows into a list including a "1,2" table_rows entry."""
+
     rows = vt.get_elog_data()
     assert isinstance(rows, list)
     assert any(r.get("table_rows") == "1,2" for r in rows)
 
 
 def test_get_sensor_process_summary_chain(seeds):
+    """lists every seeded top-sensor process with workflow-viewer urls."""
+
     summary = vt.get_sensor_process_summary("S-TOP")
     processes = {s["process"] for s in summary}
     assert {
@@ -788,6 +828,8 @@ def test_get_sensor_process_summary_chain(seeds):
 
 
 def test_get_sensor_process_summary_early_returns(seeds):
+    """returns [] for unknown/orphan sensors, records for chained ones."""
+
     # unknown sensor name -> early empty leg.
     assert vt.get_sensor_process_summary("NO-SUCH-SENSOR") == []
     # known sensor wired into the chain returns records for its steps.
@@ -801,6 +843,8 @@ def test_get_sensor_process_summary_early_returns(seeds):
 
 
 def test_get_burnin_test_data_potato_slots(seeds):
+    """ranks burnin slots to the newest grader; coercing flags/NULLs."""
+
     rows = vt.get_burnin_test_data()
     assert len(rows) == 1
     row = rows[0]
@@ -820,6 +864,7 @@ def test_get_burnin_test_data_potato_slots(seeds):
 
 
 def test_get_module_comments_smoke(seeds):
+    """module comments are lists; datetime strings parse or hit None."""
     out = vt.get_module_comments("2S_18_5_NIS-11111")
     assert isinstance(out, list)
     assert isinstance(vt.get_module_comments(), list)
