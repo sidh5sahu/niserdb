@@ -450,6 +450,12 @@ def inject_port():
 
 @app.context_processor
 def utility_processor():
+    """Inject the shortest deferred-cron delay as `session_remaining`.
+
+    Uses `get_crontime_from_config()` and returns the minimum `deltatime`
+    across all configured cron entries, in whole seconds, so templates can
+    show how long the current session may remain idle.
+    """
     deltatime_array, crontime_array = get_crontime_from_config()
 
     min_time = min(deltatime_array)
