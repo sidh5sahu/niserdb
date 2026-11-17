@@ -3847,6 +3847,40 @@ class IVCVQCTable(db.Model):
 
 class PotatoTable(db.Model):
     __tablename__ = "PotatoTable"
+    """Raw QC grading result ("potato") for one module test — one row per
+    graded PH2ACF test run. Loose-leaf staging table: instead of FK columns
+    it stores workflow_table ("BurninTestTable" or
+    "NoiseTestGIPHTTable") plus workflow_row, the PK of the associated
+    workflow row; no DB-level relationship is declared. Consumed by burn-in
+    QC matching and card pull-down flows during module inspection.
+
+    Attributes:
+        id: Primary key (int).
+        module_name: Module identifier the potato grade belongs to
+            (String, not null).
+        working_datetime: Date/time of the graded test run (DateTime,
+            not null).
+        temperature: Test temperature (Integer, not null).
+        test_type: Test type of the graded run (String, not null).
+        ph2acf_version: PH2ACF software version used (String, not null).
+        run_type: Run type (String, not null).
+        analysis_version: Analysis software version (String, not null).
+        grader_version: Grader software version (String, not null).
+        grade: Single-character module grade (String(1), not null).
+        status: Grading status (String, not null); not the STATUS_LIST
+            workflow status — values come from the potato-grading process.
+        valid: Soft-delete flag (Boolean, not null, default True).
+        problem_type: Problem classification found by the grader (String,
+            null).
+        comment: Free-text note (String, null).
+        dca_upload_flag: DCA (RestHub) upload state; nullable here,
+            allowing NULL-unset semantics unlike other tables (Boolean,
+            nullable).
+        workflow_table: Name of the workflow table this potato maps to —
+            "BurninTestTable" or "NoiseTestGIPHTTable" (String, null).
+        workflow_row: PK (id) of the row within workflow_table this
+            potato belongs to (Integer, null).
+    """
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     module_name: Mapped[str] = mapped_column(String, nullable=False)
