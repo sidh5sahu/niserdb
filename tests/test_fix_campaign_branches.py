@@ -33,6 +33,17 @@ def test_resolve_model_known_and_unknown():
 
 
 def _mr_dict(material_type, ids, expiries):
+    """Build a material-receiving payload dict.
+
+    Args:
+        material_type: value for the material_type field.
+        ids: list of material id strings.
+        expiries: expiry-date strings aligned with ids.
+
+    Returns:
+        A material-receiving dict as save_material_receiving_data_to_db
+        expects it.
+    """
     return {
         "common_data": {
             "received_from": "CERN",
@@ -52,6 +63,7 @@ def _mr_dict(material_type, ids, expiries):
 
 @pytest.mark.parametrize("material_type", ["Glue", "Bond Wire"])
 def test_material_receiving_length_mismatch_raises(app_env, material_type, monkeypatch):
+    """raises ValueError on a Glue/Bond Wire id-expiry count mismatch."""
     app_env.db.session.remove()
     monkeypatch.setattr(sdb, "get_current_user_id", lambda: 1)
     d = _mr_dict(material_type, ["A", "B"], ["2026-01-01"])
@@ -76,6 +88,7 @@ def test_password_checks_mixed_case_username_rejected(capsys):
 
 
 def test_add_user_invalid_password_returns_none(app_env, capsys):
+    """add_user returns None when the password fails checks."""
     import utilities.add_user as au
 
     with app_env.app.app_context():
@@ -84,6 +97,7 @@ def test_add_user_invalid_password_returns_none(app_env, capsys):
 
 
 def test_reset_password_invalid_password_returns_none(app_env, capsys):
+    """reset_password returns None when the password fails checks."""
     import utilities.reset_password as rp
     from tests import factories as fac
     from database_tables import UserTable

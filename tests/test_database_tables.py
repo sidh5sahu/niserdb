@@ -19,10 +19,19 @@ from tests import factories
 
 
 def columns(model):
+    """Return the column names of a SQLAlchemy model, in table order.
+
+    Args:
+        model: SQLAlchemy model class with a ``__table__``.
+
+    Returns:
+        list[str]: Names of the model's table columns.
+    """
     return [c.name for c in model.__table__.columns]
 
 
 def test_sensor_table_columns():
+    """SensorTable has sensor_id, used/valid flags, and the MRC FK column."""
     cols = columns(SensorTable)
     assert "sensor_id" in cols
     assert "used" in cols and "valid" in cols
@@ -43,6 +52,7 @@ def test_v_tables_independent_rows():
 
 
 def test_ivcvqc_columns():
+    """IVCVQCTable carries batch_id, int sensor_id FK, and vqc_csv_path."""
     cols = columns(IVCVQCTable)
     assert "batch_id" in cols
     assert "sensor_id" in cols  # int FK to SensorTable.id
@@ -50,6 +60,7 @@ def test_ivcvqc_columns():
 
 
 def test_potato_table_columns():
+    """PotatoTable has module_name, datetime, grade, status, valid columns."""
     cols = columns(PotatoTable)
     for name in [
         "module_name",
@@ -76,6 +87,7 @@ def test_fk_integer_pks(app_env):
 
 
 def test_relationship_insert_and_backref(app_env):
+    """A seeded sensor appears in the parent MRC sensor relationship."""
     with app_env.app.app_context():
         p = factories.seed_parents(app_env)
         s = factories.seed_sensor(app_env, p["mrc"].id, "S-REL")
@@ -86,6 +98,7 @@ def test_relationship_insert_and_backref(app_env):
 
 
 def test_user_relationships(app_env):
+    """An ElogTable row added for a user shows via the user's elog relation."""
     with app_env.app.app_context():
         u = factories.seed_user(app_env, "reluser")
         dt = DateTimeTable(working_datetime=datetime.datetime.now())
@@ -105,6 +118,7 @@ def test_user_relationships(app_env):
 
 
 def test_soft_delete_invariant(app_env):
+    """valid=False keeps the row but filters it out of valid=True queries."""
     with app_env.app.app_context():
         p = factories.seed_parents(app_env)
         s = factories.seed_sensor(app_env, p["mrc"].id, "S-SOFT")
@@ -123,6 +137,7 @@ def test_soft_delete_invariant(app_env):
 
 
 def test_consumption_flag(app_env):
+    """Setting used=True persists and the row matches a used=True query."""
     with app_env.app.app_context():
         p = factories.seed_parents(app_env)
         s = factories.seed_sensor(app_env, p["mrc"].id, "S-USED", used=False)

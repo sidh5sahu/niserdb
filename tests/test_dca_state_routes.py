@@ -23,7 +23,19 @@ class FakeCcaResult(dict):
 
 
 def fake_update_attribute(monkeypatch, returncode=0):
+    """Patch sys.modules with a fake format_py4db.updateAttribute.
+
+    Args:
+        monkeypatch: pytest monkeypatch fixture used to inject the fake.
+        returncode: Returncode value the fake updateAttribute reports.
+
+    Returns:
+        None: registers a fake module whose updateAttribute writes an
+            attribute log file and returns a dict-like result.
+    """
+
     def make(**kw):
+        """Fake updateAttribute returning the configured returncode and log."""
         res = FakeCcaResult(returncode=returncode)
         log_dir = "DATABASE/UPLOADS/dca_logs/attribute/"
         os.makedirs(log_dir, exist_ok=True)
@@ -36,7 +48,26 @@ def fake_update_attribute(monkeypatch, returncode=0):
 
 
 def fake_detach_part_dca(monkeypatch, content=b"Response code: 200\n"):
+    """Patch sys.modules with a fake format_py4db.detachPart.
+
+    Args:
+        monkeypatch: pytest monkeypatch fixture used to inject the fake.
+        content: Bytes the fake detachPart writes into its log file.
+
+    Returns:
+        None: registers a fake module whose detachPart writes a detach
+            log file with ``content`` and returns its path.
+    """
+
     def make(**kw):
+        """Fake detachPart writing ``content`` into a detach log file.
+
+        Args:
+            **kw: Ignored keyword arguments of the real callable.
+
+        Returns:
+            dict: Mapping with logFile pointing at the written log path.
+        """
         log_dir = "DATABASE/UPLOADS/dca_logs/detach_part/"
         os.makedirs(log_dir, exist_ok=True)
         path = os.path.join(log_dir, "detach_log.txt")
@@ -73,6 +104,7 @@ def seh_rows(app_env):
 
 
 def test_status_update_get_renders_comment(auth_client, seh_rows):
+    """GET status_update for a seeded SEH row renders the page (200)."""
     app_env, ids = seh_rows
     resp = auth_client.get(
         f"/status_update/SEH/{ids['a']}/SEH_DET_A", follow_redirects=False
@@ -81,6 +113,7 @@ def test_status_update_get_renders_comment(auth_client, seh_rows):
 
 
 def test_status_update_post_success(auth_client, seh_rows, monkeypatch):
+    """POST status_update saves status, history, dca flag; redirects."""
     app_env, ids = seh_rows
     fake_update_attribute(monkeypatch, returncode=0)
     resp = auth_client.post(
@@ -106,6 +139,7 @@ def test_status_update_invalid_category(auth_client, app_env):
 
 
 def test_status_update_missing_entry(auth_client, app_env):
+    """status_update for a nonexistent id redirects (302)."""
     with app_env.app.app_context():
         factories.seed_parents(app_env)
     resp = auth_client.get("/status_update/SEH/9999/X", follow_redirects=False)
@@ -140,6 +174,7 @@ def test_status_update_commit_failure(auth_client, seh_rows, monkeypatch):
 
 
 def test_toggle_used(auth_client, seh_rows):
+    """toggle_used flips a fresh SEH row to used=True and redirects."""
     app_env, ids = seh_rows
     resp = auth_client.get(f"/toggle_used/SEH/{ids['b']}", follow_redirects=False)
     assert resp.status_code == 302
@@ -152,6 +187,7 @@ def test_toggle_used(auth_client, seh_rows):
 
 
 def test_attribute_dca_upload_route_success(auth_client, seh_rows, monkeypatch):
+    """attribute_dca_upload success sets the flag and records the log file."""
     app_env, ids = seh_rows
     fake_update_attribute(monkeypatch, returncode=0)
     resp = auth_client.get(
@@ -166,6 +202,7 @@ def test_attribute_dca_upload_route_success(auth_client, seh_rows, monkeypatch):
 
 
 def test_attribute_dca_upload_route_failure(auth_client, seh_rows, monkeypatch):
+    """attribute_dca_upload with returncode 1 leaves flag False, logs kept."""
     app_env, ids = seh_rows
     fake_update_attribute(monkeypatch, returncode=1)
     resp = auth_client.get(
@@ -180,6 +217,7 @@ def test_attribute_dca_upload_route_failure(auth_client, seh_rows, monkeypatch):
 
 
 def test_attribute_dca_upload_invalid_table(auth_client, app_env):
+    """attribute_dca_upload with an unknown table redirects (302)."""
     resp = auth_client.get(
         "/attribute_dca_upload/NopeTable/1/X/Status/V/status",
         follow_redirects=False,
@@ -188,6 +226,7 @@ def test_attribute_dca_upload_invalid_table(auth_client, app_env):
 
 
 def test_attribute_dca_upload_invalid_prefix(auth_client, seh_rows):
+    """attribute_dca_upload with a bogus prefix redirects (302)."""
     app_env, ids = seh_rows
     resp = auth_client.get(
         f"/attribute_dca_upload/SEHTable/{ids['a']}/SEH_DET_A/Status/V/bogus_prefix",
@@ -200,6 +239,7 @@ def test_attribute_dca_upload_invalid_prefix(auth_client, seh_rows):
 
 
 def test_detach_part_dca_upload_success(auth_client, seh_rows, monkeypatch):
+    """detach_part_dca_upload success sets flag True and records the log."""
     app_env, ids = seh_rows
     fake_detach_part_dca(monkeypatch, content=b"Response code: 200\n")
     resp = auth_client.get(
@@ -214,6 +254,7 @@ def test_detach_part_dca_upload_success(auth_client, seh_rows, monkeypatch):
 
 
 def test_detach_part_dca_upload_failure(auth_client, seh_rows, monkeypatch):
+    """detach_part_dca_upload with a 500 response keeps flag False and log."""
     app_env, ids = seh_rows
     fake_detach_part_dca(monkeypatch, content=b"Response code: 500\n")
     resp = auth_client.get(
@@ -228,6 +269,7 @@ def test_detach_part_dca_upload_failure(auth_client, seh_rows, monkeypatch):
 
 
 def test_detach_part_dca_upload_invalid_category(auth_client, app_env):
+    """detach_part_dca_upload with an unknown category redirects (302)."""
     resp = auth_client.get("/detach_part_dca_upload/nope/1/X", follow_redirects=False)
     assert resp.status_code == 302
 
@@ -236,12 +278,14 @@ def test_detach_part_dca_upload_invalid_category(auth_client, app_env):
 
 
 def test_bulk_detach_get(auth_client, seh_rows):
+    """GET bulk_detach for a known table renders the preview page (200)."""
     app_env, ids = seh_rows
     resp = auth_client.get("/bulk_detach/SEHTable", follow_redirects=False)
     assert resp.status_code == 200
 
 
 def test_bulk_detach_unknown_category(auth_client, app_env):
+    """bulk_detach for an unknown category re-renders with a flash (200)."""
     resp = auth_client.get("/bulk_detach/Nope", follow_redirects=False)
     assert resp.status_code == 200  # renders template with flash
 
@@ -304,6 +348,7 @@ def test_bulk_detach_preview_and_confirm(auth_client, app_env):
 
 
 def test_bulk_detach_already_detached_flash(auth_client, seh_rows):
+    """bulk_detach confirm for an already-detached row re-renders."""
     app_env, ids = seh_rows
     # b has used=False -> treated as already detached
     resp = auth_client.post(
@@ -315,6 +360,7 @@ def test_bulk_detach_already_detached_flash(auth_client, seh_rows):
 
 
 def test_bulk_detach_missing_names_skipped(auth_client, seh_rows):
+    """bulk_detach confirm with an unknown name skips it and re-renders."""
     resp = auth_client.post(
         "/bulk_detach/SEHTable",
         data={"names": "NO_SUCH_SEH", "submit": "Preview"},
@@ -327,6 +373,7 @@ def test_bulk_detach_missing_names_skipped(auth_client, seh_rows):
 
 
 def test_mark_uploaded_burnin_module_success(auth_client, app_env, monkeypatch):
+    """mark_uploaded_burnin_module sets module1L dca flag (302)."""
     import utilities.save_dict_to_db as sdb
 
     monkeypatch.setattr(sdb, "get_current_user_id", lambda: 1)
@@ -357,6 +404,7 @@ def test_mark_uploaded_burnin_module_success(auth_client, app_env, monkeypatch):
 
 
 def test_mark_uploaded_burnin_module_invalid_slot(auth_client, app_env):
+    """mark_uploaded_burnin_module with bogus slot redirects, marks nothing."""
     resp = auth_client.post(
         "/mark_uploaded_burnin_module/1/bogus", follow_redirects=False
     )
@@ -364,6 +412,7 @@ def test_mark_uploaded_burnin_module_invalid_slot(auth_client, app_env):
 
 
 def test_mark_uploaded_burnin_module_missing_entry(auth_client, app_env):
+    """mark_uploaded_burnin_module with a missing entry redirects (302)."""
     resp = auth_client.post(
         "/mark_uploaded_burnin_module/9999/module1L", follow_redirects=False
     )
@@ -371,6 +420,7 @@ def test_mark_uploaded_burnin_module_missing_entry(auth_client, app_env):
 
 
 def test_mark_uploaded_burnin_module_already_marked(auth_client, app_env, monkeypatch):
+    """mark_uploaded_burnin_module on an already-marked slot is rejected."""
     import utilities.save_dict_to_db as sdb
 
     monkeypatch.setattr(sdb, "get_current_user_id", lambda: 1)
@@ -406,6 +456,7 @@ def test_mark_uploaded_burnin_module_already_marked(auth_client, app_env, monkey
 def test_mark_uploaded_burnin_all_modules_not_stopped(
     auth_client, app_env, monkeypatch
 ):
+    """mark_uploaded_burnin_all_modules before run stop sets no dca flag."""
     import utilities.save_dict_to_db as sdb
 
     monkeypatch.setattr(sdb, "get_current_user_id", lambda: 1)
@@ -436,6 +487,7 @@ def test_mark_uploaded_burnin_all_modules_not_stopped(
 
 
 def test_mark_uploaded_burnin_all_modules_success(auth_client, app_env, monkeypatch):
+    """After run stop, mark_uploaded_burnin_all_modules flags both modules."""
     import utilities.save_dict_to_db as sdb
 
     monkeypatch.setattr(sdb, "get_current_user_id", lambda: 1)
@@ -473,6 +525,7 @@ def test_mark_uploaded_burnin_all_modules_success(auth_client, app_env, monkeypa
 
 
 def test_mark_uploaded_burnin_all_modules_no_pending(auth_client, app_env, monkeypatch):
+    """mark_uploaded_burnin_all_modules with no slots selected redirects."""
     import utilities.save_dict_to_db as sdb
 
     monkeypatch.setattr(sdb, "get_current_user_id", lambda: 1)
@@ -509,6 +562,7 @@ def test_mark_uploaded_burnin_all_modules_no_pending(auth_client, app_env, monke
 
 
 def test_ready_for_encapsulation_success(auth_client, app_env):
+    """ready_for_encapsulation inserts a row for a full-chain module."""
     with app_env.app.app_context():
         ids = factories.seed_full_chain(app_env)
     resp = auth_client.get(
