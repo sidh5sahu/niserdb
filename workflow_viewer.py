@@ -212,6 +212,21 @@ def sort_by_datetime(data, order="asc"):
 
 
 def sort_by_insertion_datetime(data, order="asc"):
+    """Sort workflow rows by ``record_insertion_datetime``.
+
+    Each row's value (defaulting to ``"N/A"`` when the key is missing) is
+    parsed as ``"%Y-%m-%d %H:%M:%S"`` or ``"%Y-%m-%d %H:%M"``; unparseable
+    values sort first (``datetime.min``). Read-only; returns a new list.
+
+    Args:
+        data: List of row dicts, each with a ``record_insertion_datetime``
+            key (missing keys tolerated).
+        order: ``"asc"`` (default) or ``"desc"``; any other value sorts
+            ascending.
+
+    Returns:
+        The list sorted by insertion datetime.
+    """
     def parse_datetime(val):
         try:
             return datetime.strptime(val, "%Y-%m-%d %H:%M:%S")
