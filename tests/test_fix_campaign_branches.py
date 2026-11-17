@@ -21,6 +21,7 @@ from utilities.password_utils import password_checks
 
 
 def test_resolve_model_known_and_unknown():
+    """_resolve_model maps a known name; unknown raises ValueError."""
     from database_tables import SensorTable
 
     assert sdb._resolve_model("SensorTable") is SensorTable

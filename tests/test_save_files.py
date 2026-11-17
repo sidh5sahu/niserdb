@@ -60,7 +60,7 @@ def test_save_single_file_save_error(app_env, monkeypatch):
     f = make_file("bad.txt")
 
     def boom(path):
-        raise OSError("disk full")
+        """Patch stub: raise OSError to simulate a failing disk save."""
 
     monkeypatch.setattr(FileStorage, "save", boom)
     assert save_files.save_single_file(f, "sub5") is None
@@ -96,6 +96,7 @@ def test_save_multi_files_save_error(app_env, monkeypatch):
     files = [make_file("x.txt")]
 
     def boom(path):
+        """Patch stub: raise OSError to simulate a failing disk save."""
         raise OSError("boom")
 
     monkeypatch.setattr(FileStorage, "save", boom)
@@ -139,6 +140,7 @@ def test_save_multi_request_files_error(app_env, monkeypatch):
     d = ImmutableMultiDict([("file1", make_file("e.txt"))])
 
     def boom(path):
+        """Patch stub: raise OSError to simulate a failing disk save."""
         raise OSError("boom")
 
     monkeypatch.setattr(FileStorage, "save", boom)
