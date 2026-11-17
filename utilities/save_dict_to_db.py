@@ -465,6 +465,26 @@ def propagate_child_heritage(model, child_id, action="Attach", date_time_str=dat
             setattr(parent_record, "comment", parent_comment)
 
         def add_in_child_parent_history(parent_record, child_record):
+            """Append an Attach/Detach lineage line to a child's parent history.
+
+            Private helper of ``propagate_child_heritage`` (closes over its
+            ``action`` and ``date_time_str``). Mirrors
+            ``add_in_parent_comment`` from the child's point of view:
+            appends ``"<Action> in <ParentTable|parent_id> <part_name>
+            at YYYY-MM-DD HH:MM"`` to the child part's ``parent_history``
+            column (newlines separate entries; the result is stripped).
+            The parent part's display name is read via the
+            ``primary_part_map`` column of its table. Mutates
+            ``child_record`` in the session only; the single commit happens
+            in the enclosing function.
+
+            Args:
+                parent_record: ORM row of the parent part naming this
+                    history entry; only read, never written here.
+                child_record: ORM row of the child part whose
+                    ``parent_history`` column (defaulting to ``""`` when
+                    absent) gains the new line.
+            """
             parent_column = primary_part_map.get(parent_record.__tablename__)
             parent_history_str = f"{action} in <{parent_record.__tablename__}|{parent_record.id}> {getattr(parent_record, parent_column)} at {date_time_str[:16]}"
 
