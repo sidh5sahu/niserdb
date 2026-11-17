@@ -648,6 +648,10 @@ def secrets():
 @app.route("/workflow_editor")
 @login_required
 def work_flow():
+    """GET /workflow_editor -- Render the workflow editor page.
+
+    Requires login. Renders ``workflow_editor.html``; no database access.
+    """
     return render_template("workflow_editor.html")
 
 
