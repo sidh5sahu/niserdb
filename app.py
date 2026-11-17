@@ -468,6 +468,11 @@ def utility_processor():
 
 @app.before_request
 def attach_user():
+    """Store the current username on `g` for request logging.
+
+    Sets `g.username` to the authenticated user's username, or `"nouser"`
+    for anonymous requests; the `log_request` after-request hook reads it.
+    """
     g.username = getattr(current_user, "username", "nouser")
 
 
