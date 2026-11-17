@@ -5964,6 +5964,13 @@ def _row_to_sensor_dict(row):
 @app.route("/sensor_qc_dashboard")
 @login_required
 def sensor_qc_dashboard():
+    """GET /sensor_qc_dashboard -- Sensor QC (IV/CV) dashboard.
+
+    Requires login. Reads every `IVCVQCTable` row and renders
+    ``sensor_qc_dashboard.html`` with each row converted by
+    `_row_to_sensor_dict` (file paths as ``sensor_qc_file`` URLs). No
+    inputs, no writes.
+    """
     rows = IVCVQCTable.query.all()
     sensor_data = [_row_to_sensor_dict(row) for row in rows]
 
