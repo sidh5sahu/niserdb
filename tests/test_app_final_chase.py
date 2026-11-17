@@ -923,6 +923,10 @@ def test_module_pipeline_second_comment_same_module(app_env, auth_client):
     )
     conn.execute(mac, ("first note", ids["user"], ids["dt"], ids["sensor_gluing"]))
     conn.execute(mac, ("second note", ids["user"], ids["dt"], ids["sensor_gluing"]))
+    conn.commit()
+    conn.close()
+    resp = auth_client.get("/module_pipeline", follow_redirects=False)
+    assert resp.status_code == 200
 
 
 def test_module_pipeline_sg_only_weird_name(app_env, auth_client):
