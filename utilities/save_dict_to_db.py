@@ -1635,6 +1635,29 @@ def save_sensor_hv_tail_pull_test_data(data_dict):
 
 
 def save_wire_bonding_data(data_dict):
+    """Save a wire-bonding workflow row and commit.
+
+    Creates WireBondingTable (hybrid gluing, station, top/bottom jigs,
+    bond wire, wire bonder wedge tool, comment, files, date/time and
+    environment rows) and commits it, then appends an ElogTable entry. No
+    lineage propagation and no ``int()`` coercion — ids are stored as
+    given. Note the environment keys differ from the other saves:
+    ``temperature`` and ``dewpoint`` (no underscore for the latter).
+    Commits itself; on failure rolls back and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``temperature``,
+            ``dewpoint``, ``humidity``, ``working_datetime``,
+            ``hybrid_gluing_id``, ``station_id``, ``comment``, ``files``,
+            ``top_jig_id``, ``bottom_jig_id``, ``bond_wire_id``,
+            ``wire_bonder_wedge_tool_id``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` (missing/malformed
+            ``working_datetime``).
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temperature", 0.0),
