@@ -2981,6 +2981,20 @@ MODULE_COMMENT_QUERIES = [
 
 
 def _parse_datetime_safe(value: str):
+    """Parse a viewer datetime string, returning ``None`` on any mismatch.
+
+    Read-only helper for sorting/merging viewer rows.
+
+    Args:
+        value: Datetime string in ``"%Y-%m-%d %H:%M:%S"`` or
+            ``"%Y-%m-%d %H:%M"`` format; ``None``, ``""`` and ``"N/A"``
+            return ``None`` immediately.
+
+    Returns:
+        The parsed ``datetime``, or ``None`` when no format matches
+        (callers must treat ``None`` as unparseable, not as a fallback
+        datetime).
+    """
     if not value or value in {"", "N/A"}:
         return None
 
