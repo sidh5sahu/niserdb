@@ -1152,6 +1152,16 @@ def module_enotes():
 @app.route("/show_database_table", methods=["GET", "POST"])
 @login_required
 def show_database_table():
+    """GET/POST /show_database_table -- Dump any ORM table as an HTML grid.
+
+    Requires login. Table picked from arg/form ``table_name`` (default
+    ``"Users"``); names resolve via the `TABLES` dict, unknown names fall
+    back to ModuleFinalTable. Optional args: ``invert`` (string "false"
+    default; "true" reverses row order) and ``id`` (show only that integer
+    row id; a non-integer value yields an empty table). Renders
+    ``show_db_table.html`` with columns, rows and parent-lineage info from
+    `get_table_data_dict_with_parent`.
+    """
     directory = app.config["UPLOADS"]
     files = os.listdir(directory)
     files = [f for f in files if os.path.isfile(os.path.join(directory, f))]
