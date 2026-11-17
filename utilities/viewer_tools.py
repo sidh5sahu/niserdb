@@ -539,6 +539,20 @@ def get_undetached_ids(table):
     return results
 
 def get_id_from_name(name, table):
+    """Look up the row id of one part by its name column.
+
+    Read-only: one ``SELECT id FROM <table> WHERE <name column> = ?`` on
+    ``DB_PATH``; never writes. The name column is taken from
+    ``TABLE_ID_COLUMNS`` (default ``"name"``).
+
+    Args:
+        name: Part name to match exactly.
+        table: Inventory table name (a key of ``TABLE_ID_COLUMNS``).
+
+    Returns:
+        Integer row id of the first matching row, or ``None`` when nothing
+        matches or an ``sqlite3.Error`` occurred (the error is printed).
+    """
     conn= sqlite3.connect(DB_PATH)
     cursor= conn.cursor()
     table_id = TABLE_ID_COLUMNS.get(table, "name")
