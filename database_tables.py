@@ -138,6 +138,34 @@ class UserTable(UserMixin, db.Model):
 
 class DateTimeTable(db.Model):
     __tablename__ = "DateTimeTable"
+    """Timestamp pair shared by workflow rows; one row records when the
+    step's work was done plus when the DB row was inserted.
+
+    Nearly every workflow, visual-inspection and QC table carries a
+    ``date_time_id`` FK here, so this is the single place where the
+    "working" time (physical action time, entered by the operator) and the
+    audit insertion time are captured.
+
+    Attributes:
+        id: Primary key.
+        working_datetime: Date/time the physical work was performed
+            (DateTime, not null).
+        record_insertion_datetime: When the row was written to the DB
+            (DateTime, default ``datetime.now``).
+        station / elog / material_receiver_common / v_sensor / v_feh /
+            v_seh / v_main_bridge / v_stump_bridge / kapton_gluing /
+            sensor_hv_tail_bonding / sensor_hv_tail_pull_test /
+            sensor_hv_tail_encapsulation / hv / iv / sensor_gluing /
+            needle_metrology / skeleton / skeleton_test / hybrid_gluing /
+            ready_for_encapsulation / module_encapsulation /
+            module_encapsulation_glue_height_test / pull_test / wire_bonding /
+            noise_test / module_final / module_additional_comment: Child
+            rows pointing at this record via their ``date_time_id`` FK.
+        run_start_burnin_test: Burnin runs whose start timestamp is this row
+            (``BurninTestTable.run_start_date_time_id``).
+        run_stop_burnin_test: Burnin runs whose stop timestamp is this row
+            (``BurninTestTable.run_stop_date_time_id``).
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # --------------------------Fields------------------------------------------------
     working_datetime: Mapped[datetime.datetime] = mapped_column(
