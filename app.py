@@ -803,6 +803,12 @@ def material_receiver_category_route(category):
 @app.route("/jsroot/<folder>/<path:filename>")
 @login_required
 def jsroot(folder, filename):
+    """GET /jsroot/<folder>/<filename> -- Render a JSROOT viewer page for a ROOT file.
+
+    Requires login. Renders ``viewer_template/jsroot.htm`` with the file's
+    basename as the page title and ``"/" + folder + "/" + filename`` as the
+    `rootfile` path consumed by the JSROOT JavaScript.
+    """
     title = os.path.basename(filename)
     rootfile = f"/{folder}/{filename}"
     jsrootPage = render_template(
