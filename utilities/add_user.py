@@ -1,3 +1,13 @@
+"""CLI tool that creates a new user row in the tracker database.
+
+Run as ``python -m utilities.add_user`` (or from the repo root with the
+Flask import path available); it prompts on the terminal for the new
+user's name, username, and password, validates them via
+:func:`utilities.password_utils.password_checks` and inserts a
+``UserTable`` row. Importing :mod:`app` pulls in the whole Flask
+application, so the database URI configured in ``app.py`` is in effect.
+"""
+
 import datetime
 from sqlalchemy.exc import IntegrityError
 from app import app  # Import `app`, `db`, and `User` from `main.py`
