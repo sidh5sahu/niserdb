@@ -1,127 +1,213 @@
-# Tests — NISER Tracker Local Database
+# NISER Tracker — tests/ README
 
-Pytest suite for the Flask + SQLAlchemy/SQLite application. Started from zero;
-see the repo-root `AGENTS.md` §11 for the canonical harness and coverage-gate
-decisions this suite implements.
+Human-readable guide to the test suite. Pair this with `tests/conftest.py`
+(canonical harness), `tests/factories.py` (shared seeding), `tests/AGENTS.md`
+(conventions & conventions history) and `pyproject.toml` (locked gate).
 
-## Running
+The objective is two-fold: give a new **human** developer a fast on-ramp, and
+give an LLM agent a stable contract description that matches the committed
+tests exactly.
 
-```bash
-# full suite (~4 min, 430+ tests)
-python -m pytest tests -q
+## 1. Layout & running
 
-# with the coverage report (AGENTS.md §11.2 target modules)
-python -m pytest tests -q \
-  --cov=app --cov=database_tables --cov=forms --cov=workflow_viewer \
-  --cov=batch_sensor_qc --cov=routes --cov=utilities \
-  --cov-branch --cov-report=term-missing
+All tests live in this directory (`tests/`):
 
-# single file / single test
-python -m pytest tests/test_auth.py -q
-python -m pytest tests/test_workflow_viewer.py -k "each_branch" -q
+```
+tests/
+  conftest.py          canonical pytest harness (app_env / client / auth_client fixtures)
+  factories.py         shared FK-chain seeding (see §4)
+  AGENTS.md            conventions, pragma inventory, getting-to-100% history
+  *.py                 one or more test files per production module
 ```
 
-Do **not** add `pytest-xdist` (AGENTS.md §8.6): shared module globals
-(`save_dict_to_db` lookups, potato `parsed_data`) and process-CWD-relative
-paths make parallel workers racy.
+Run everything:
 
-## Layout
+```bash
+# from the repo root
+source setup.sh
+/opt/omp-venv/bin/python3 -m pytest tests -q   # 958 passed / 2 skipped (~12 min)
+```
 
-| File | Covers |
-|------|--------|
-| `conftest.py` | Harness: isolated SQLite + CWD, fixtures
-(`app_env`, `client`, `user`, `login`, `auth_client`, `ghost_login`) |
-| `factories.py` | ORM seeding: `seed_user`, `seed_parents`
-(User/DateTime/THD/Station/MRC chain), `seed_sensor`, `seed_jig` |
-| `test_auth.py` | `/`, `/login`, `/logout`, inactive user, stale-cookie 404 |
-| `test_viewer_routes.py` | Read-only route matrix: anonymous redirect,
-authed 200 empty/seeded, all 13 material categories |
-| `test_file_routes.py` | `/download_<folder>_file/...` (28 folder keys),
-`/download`, `/get_image`, `/jsroot`, `/sensor_qc_file`, all 13 blueprint
-resource routes; found/missing/inline variants |
-| `test_workflow_viewer.py` | All 26 `workflow_viewer()` branches via
-`/workflow_viewer?workflow_name=...`, paging/sort/filter args |
-| `test_workflows_write.py` | `edit_entry`, `invalidate_entry` (soft-delete
-contract), `toggle_used` (incl. None-check bug), `add_data` routing |
-| `test_add_data_forms.py` | `/add_data` GET for every workflow branch
-(Kapton/Noise gotchas asserted as current behavior) |
-| `test_cli_forms.py` | `/CLI_HV_form`, `/CLI_IV_form`,
-`/CLI_skeleton_test_form`, `/CLI_Noise_test_form`,
-`/CLI_Needle_Metrology`: GET/POST valid/invalid |
-| `test_confirm_uploads.py` | `/confirm_sensor_iv_upload` with
-`format_py4db.IVcsvProbeStation` faked via `sys.modules` |
-| `test_workflow_routes_extra.py` | `create_batch` (JSON 400/409),
-`/api/fetch-local-db`, visual-inspection API, parent-history |
-| `test_workflow_routes3.py` | skeleton disassemble, burnin mark-uploaded,
-`bulk_detach`, `detach_part`, `/station_form` POST,
-`/visual_inspection_data` |
-| `test_admin_and_misc.py` | Potato import/reset routes + helpers
-(`import_potato_data` machinery, lock files redirected to tmp),
-`add_user`/`reset_password` functions, `/nologin`, `/secret` |
-| `test_list_service.py`, `test_list_service2.py` | All 8
-`build_filters` operators,
-`fetch_tuples`/`fetch_available_ids`/`fetch_array`/FK helpers,
-`dca_upload.is_success` |
-| `test_save_files.py` | `save_single_file`/`save_multi_files`/
-`save_multi_request_files`, incl. mocked `FileStorage.save` error paths |
-| `test_create_dict_using_forms.py` (1-N) | Every form-to-dict builder in
-`create_dict_using_forms.py`, incl. sensor-gluing validation matrix,
-CLI lookup seams |
-| `test_save_dict_to_db.py` (1-N) | elog/date-time/THD saves,
-`update_record`, lineage propagation (`world` fixture seeds the full FK
-graph), `save_batch_results_to_db` insert/update/skip |
-| `test_viewer_tools.py` | `query_db` raw-sqlite seam, history parsing
-(`strip_invalidated_lines`, `parse_history_entries`), read models on
-empty/seeded DB, `_paginate_list`, sort helpers |
-| `test_forms.py` | Every `forms.py` class via `MultiDict` (autouse app
-context; SelectField choices need DB) |
-| `test_database_tables.py` | Schema invariants: FK integer PKs, V-table
-independence, `ModuleFinalTable` duplicate declarations, soft delete,
-consumption |
-| `test_batch_sensor_qc.py` | `login_dca` (RhApi monkeypatched at boundary -
-never network), `process_batch` with paged fake, error paths,
-`_process_sensor`, plotting |
-| `test_password_and_dew_point.py` | `password_checks` rules, Magnus-Tetens
-dew point, cron field parser, `primary_part_map`, `ParentageMap` |
+Because `pyproject.toml` addopts contain `--cov-fail-under=100`, a plain run
+also verifies **100% branch coverage** on every gate module:
 
-## Harness notes (why conftest does what it does)
+```
+app database_tables forms workflow_viewer batch_sensor_qc routes utilities
+```
 
-- **One `import app` per process** — module-level import in `conftest.py`;
-  never reload or import per-test.
-- **Engine swap**: fixture replaces `db.engines[None]` per AGENTS.md §8.4 and
-  points `app.db_dir` at the tmp DB for raw-sqlite `query_db`.
-- **`app.root_path` re-pointed to tmp**: Flask's `send_from_directory`
-  resolves relative upload folders against `app.root_path` (repo root, pinned
-  at import), so file-serving routes would read the repo's
-  `DATABASE/UPLOADS` without this. The jinja `FileSystemLoader.searchpath`
-  is re-anchored to the repo `templates/` at the same time.
-- **Session semantics**: `login` stores `str(user.id)` — `user_loader` is
-  `db.get_or_404(UserTable, pk)` keyed on the `id` column; storing the
-  username yields the documented stale-cookie 404 (`ghost_login` fixture).
-- **Detached ORM rows**: fixtures `expunge` rows before the app context exits;
-  pass ids between contexts, not instances.
-- **Nested app contexts** (`reset_password`, `import_potato_data`): seed rows
-  must be *committed* (not just flushed) before calling code that opens its
-  own context.
+If a change regresses coverage, pytest exits non-zero. Per the root
+`AGENTS.md`, permanent test changes never "work around" production bugs;
+structurally unreachable code is excluded with `# pragma: no cover` / `no
+branch` plus a one-line comment citing root `AGENTS.md` §12.
 
-## Known gotchas asserted as current behavior (no production fixes)
+## 2. Why the suite is built this way
 
-Each of these tests cites the gotcha; if you fix the underlying bug, the test
-must change with it:
+### 2.1 Raw-sqlite read models are exercised via real rows, not mocks
 
-- `toggle_used` None-check → `AttributeError` on missing row
-- `add_data` unknown workflow → `UnboundLocalError` (no else-branch)
-- `visual_inspection_data` bad `material_type` → `KeyError` (unguarded dict)
-- Kapton Gluing `cooling_point.choices = [5, 6]` (raw ints) → WTForms
-  render `AttributeError`
-- `Noise Test GIPHT` vs `Noise Test Gipht` key mismatch → `UnboundLocalError`
-- duplicate `compress_consecutive` in `viewer_tools.py` (entries version
-  shadows the list version) — tested via entry dicts
-- duplicate `except` in `save_multi_files` — covered via mocked save raising
+`workflow_viewer.py` and `utilities/viewer_tools.py` read data through raw
+`sqlite3` against `DATABASE/DB/nisers.db` (process CWD relative). The conftest
+chdirs each test to its own `tmp_path` and creates `DATABASE/DB/` there, so
+tests insert real rows through the same code paths the Flask handlers read,
+then assert against the rendered HTML / returned dicts.
 
-## Exclusions
+### 2.2 Faked upstream libraries (`format_py4db`, etc.)
 
-`rhapi.py`, `format_py4db/`, `migrations/`, `static/` are excluded from
-coverage (`.coveragerc`) and are never imported for real by the suite:
-`RhApi` is monkeypatched in `batch_sensor_qc`, and `format_py4db` submodule
-imports inside route handlers are satisfied with `sys.modules` stubs.
+Routes that call `format_py4db.IVcsvProbeStation` / `format_py4db.updateAttribute`
+etc. cannot hit the real DCA upload service in CI. Those imports happen **inside**
+route handlers (`from format_py4db.XYZ import ...`), so tests stub them by
+installing a fake module into `sys.modules` **before** the handler imports it:
+
+```python
+mod = types.ModuleType("format_py4db.updateAttribute")
+mod.updateAttribute = FakeAttr
+monkeypatch.setitem(sys.modules, "format_py4db.updateAttribute", mod)
+```
+
+The fakes return real on-disk fixture CSVs/logs under
+`DATABASE/UPLOADS/dca_logs/<workflow>/` so the handler's `is_success(logFile)`
+logic runs end-to-end. Examples: `test_confirm_uploads.py` (sensor IV),
+`test_confirm_uploads2.py` (gluing / needle metrology / hybrid gluing / pull
+test).
+
+### 2.3 Monkeypatching boundaries
+
+Dependencies are patched **at the boundary the code actually imports them from**,
+never deep in internals:
+
+| Boundary | Example test | Why |
+|---|---|---|
+| commit → raise | `test_save_dict_to_db6.py` | failure tail |
+| makedirs → raise | `test_app_final_chase.py` | upload OSError → 500 |
+| os.path.exists → F | `test_app_final_chase.py` | cleanup false leg |
+| os.open → raise | `test_app_final_chase.py` | potato lock-failure leg |
+| import_potato_data → R/None | `test_app_final_chase.py` | redirect legs |
+| get_current_user_id | `test_save_dict_to_db*.py` | decoupled from request |
+| updateAttribute | `test_pipelines2.py` | WBEH upload attribute legs |
+
+### 2.4 Why so many `test_*.py` parts
+
+Coverage was built incrementally (see `tests/AGENTS.md`). Once a function's
+happy path is covered, the remaining branches are per-family (e.g. every
+`add_data` workflow), per-parameter (every `workflow_viewer` filter/sort), or
+per-exception (every `sqlite3.Error` tail on a static schema). Splitting into
+numbered parts kept every commit independently green and every diff reviewable.
+There is no semantic rule to the numbers — they are chronology, not categories.
+
+## 3. Shared harness (`conftest.py`, `factories.py`)
+
+### 3.1 `conftest.py` — `app_env` fixture
+
+Every test that touches the DB or routes uses `app_env`:
+
+* `monkeypatch.chdir(tmp_path)` — raw-sqlite paths resolve against the isolated
+  tmp `DATABASE/` tree
+* Creates `DATABASE/DB/`, `DATABASE/UPLOADS/`, symlinks `services/` from the repo
+  root
+* Re-points `app_module.db.engines[None]` at a fresh SQLite file
+  and runs `db.create_all()`
+* Re-points `app.root_path` and the Jinja loader so uploads/templates resolve
+  against tmp / repo templates
+
+Always prefer `app_env` over constructing the app yourself.
+
+### 3.2 `factories.py` — `seed_full_chain(app_env)`
+
+Builds one complete FK graph (User / DateTime / TempHumiDew / Station / MRC /
+Sensors / Jigs / Glues / Gluing rows / Skeleton / HybridGluing). Returns plain
+id dicts (ORM objects detach after the context closes). `seed_parents(app_env)`
+builds the common chain only. Extend `factories.py` rather than reseeding inline
+whenever a new workflow family needs parents.
+
+## 4. Multi-part test file summary
+
+Multiple `test_*.py` files share a production module. Each part is a separate
+git commit covering the remaining uncovered branches of that module.
+
+| Module | Test file | Covered there |
+|---|---|---|
+| `app.py` | `test_add_data_post.py` | `/add_data` POST per family: 302 + row |
+| | | + used flags |
+| | `test_add_data_forms.py` | `add_data` GET: every workflow branch |
+| | | 200, no crash on empty choices |
+| | `test_app_helpers.py` | `process_data`, `query_db`, `get_port` |
+| | | CSV helpers, `_plot_combined`, view-button |
+| | | redirects, Material Receiver POST failure |
+| | `test_app_misc_routes2.py` | `query_db` safety legs, `show_database_table` |
+| | | CLI forms, `edit_entry`, `status_update` |
+| | | file-upload leg, `preview_sensor_iv`, |
+| | | `mark_uploaded_*`, attribute dca |
+| | `test_app_final_chase.py` | last app.py arcs: `query_db` execute tail, |
+| | | stations past-end page, burnin-all legs, |
+| | | bulk_detach missing names, `_read_xy` empty |
+| | | CSV, `full_reset_potato_table` lock legs |
+| | `test_workflow_routes_extra.py` | module_enotes/downloading, parent-history |
+| | | viewer summary routes |
+| | `test_workflow_routes3.py` | disassemble, mark_uploaded_burnin, |
+| | | bulk_detach route tails |
+| `database_tables.py` | `test_database_tables.py` | model definitions / ORM |
+| | | mappings |
+| `forms.py` / `test_forms.py` | `test_forms.py` | field / choice validation |
+| | `test_cli_forms.py` | CLI form variants |
+| | `test_add_data_forms.py` | `add_data` GET rendering per workflow |
+| `workflow_viewer.py` | `test_workflow_viewer.py` | every branch: empty + |
+| | | seeded DB |
+| | `test_workflow_viewer_sweep.py` | parameter sweeps per workflow |
+| | `test_workflow_viewer_grid.py` | filter/sort/pagination grid |
+| `routes/*` | `test_file_routes.py`, | `/download/*`, DCA state routes |
+| | `test_dca_state_routes.py`, | |
+| | `test_auth.py` | auth / login flows |
+| `utilities/save_dict_to_db.py` | `test_save_dict_to_db.py` | core helpers: |
+| | | datetime / THD / elog / |
+| | | lineage propagation |
+| | `test_save_dict_to_db2.py` | `save_visual_data_to_db` + one saver |
+| | | per workflow family |
+| | `test_save_dict_to_db3.py` | remaining `save_*_data` on full FK graph |
+| | `test_save_dict_to_db4.py` | deep-chain save families |
+| | `test_save_dict_to_db5.py` | potato internals: `_parse_ts`, |
+| | | diff-array, file-lookup branches |
+| | `test_save_dict_to_db6.py` | commit-failure tails, comment-append, |
+| | | Attach/Detach heritage |
+| `utilities/viewer_tools.py` | `test_viewer_tools.py` | raw-sqlite read models |
+| | | + pure helpers |
+| | `test_viewer_tools_seeded.py` | every getter against seeded rows |
+| | `test_viewer_tools_files.py` | every `download_*` helper (hit + 404) |
+| | | `split_module_name` misaligned-name |
+| | `test_viewer_tools_summary.py` | `get_sensor_process_summary`, |
+| | | `get_elog_data`, corrupt-DB except |
+| `utilities/list_service.py` | `test_list_service.py` | `build_filters`, |
+| | | `fetch_tuples` |
+| | `test_list_service2.py` | FK helpers, array helpers, `dca_upload` |
+| create_dict_using_forms.py | `test_create_dict_using_forms.py` | dict |
+| | | builders with `SimpleNamespace` |
+| | `test_create_dict_using_forms2.py` | remaining dict builders |
+| | `test_create_dict_using_forms3.py` | remaining builders |
+| `batch_sensor_qc.py` | `test_batch_sensor_qc.py` | CLI `__main__`, plot |
+| | | single-series |
+| | | per-sensor error path |
+| `password_utils.py` / | `test_password_and_dew_point.py` | `__main__` |
+| / `nextcrontime.py` / `reset_password` | | dew-point math |
+| | | checks, user scripts |
+| Single-part coverage: | `test_admin_and_misc.py`, | — |
+| | `test_save_files.py`, `test_viewer_routes.py`, | |
+| | `test_workflows_write.py` | |
+
+## 5. Writing a new test
+
+* Use `app_env` fixture; never construct `app` directly.
+* Seed via `factories.seed_full_chain(app_env)` then commit.
+* Raw inserts go through `sqlite3.connect("DATABASE/DB/nisers.db")`
+  **after** the ORM commit to avoid "database is locked".
+* On rendered pages use `auth_client.get(...)` and assert `200` plus
+  visible text / row in `resp.data`.
+* For faked DCA components stub `format_py4db.*` via `sys.modules`
+  before the handler imports it; write real fixture CSVs/logs under
+  `DATABASE/UPLOADS/dca_logs/<workflow>/`.
+* Never "fix" a test to make a recorded production bug pass
+  (root AGENTS.md §12: `status_update` NameError, `burnin_test_stop`
+  AttributeError, `module_final` sort KeyError).
+  Assert current behavior, e.g. `pytest.raises(...)`.
+* Run `black tests/` then `flake8 tests/ --extend-ignore=E501,W503,E203,E402`;
+  `pytest tests -q` enforces `--cov-fail-under=100`.
+* Commit on `agent/...` branches: one logical change per commit,
+  explicit `git add <path>`, never user files (`plans/`,
+  `requirements-dev.txt`, `templates/error.html`).
