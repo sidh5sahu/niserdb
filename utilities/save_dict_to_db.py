@@ -385,16 +385,34 @@ def save_elog_to_db(
         raise e
 
 def propagate_child_heritage(model, child_id, action="Attach", date_time_str=datetime.datetime.now().strftime("%Y-%m-%d %H:%M")):
-    """
-    Propagate state/history from a child upwards to all its parents.
+    """Propagate an Attach/Detach action from a part up to its parents.
+
+    Used by the attach/detach routes: after a child part is attached to or
+    detached from a parent part, this records the action on every valid
+    parent that references the child (via ``parentage_map`` column links)
+    and on each such parent's grandparents. For each affected parent and
+    grandparent it appends a line to the parent's ``comment`` (format
+    ``"<Action> <ChildTable|child_id> <child_name> at YYYY-MM-DD HH:MM"``)
+    and to the child's ``parent_history``. For ``Attach`` the child row's
+    ``used`` flag becomes True, its ``detach_dca_upload_flag`` is reset to
+    False when present, and the parent's link column is set to the child
+    id; for ``Detach`` ``used`` becomes False and the parent link column
+    is set to None. Parents whose ``status`` is ``"Disassemble"`` are
+    skipped. Commits once at the end (rollback + re-raise on failure);
+    model names from ``parentage_map`` are resolved with ``eval``.
 
     Args:
-        model: SQLAlchemy child model class
-        child_id: ID of the child record
-        child_history_str: history string to append
-        action: one of:
-            - attach
-            - detach
+        model: SQLAlchemy model class of the child part.
+        child_id: integer PK of the child part row.
+        action: ``"Attach"`` or ``"Detach"`` (exact case enforced).
+        date_time_str: timestamp label written into comment/history lines,
+            defaulting to now; only the first 16 characters are used.
+
+    Raises:
+        ValueError: when ``action`` is not exactly ``"Attach"`` or
+            ``"Detach"``.
+        Exception: re-raised after ``db.session.rollback()`` when the
+            final commit fails.
     """
 
     if action not in ("Attach", "Detach"):
