@@ -717,6 +717,17 @@ class SkeletonTestFormCLI(FlaskForm):
 
 
 class HybridGluingForm(FlaskForm):
+    """Records the hybrid-gluing step that glues a skeleton onto a module.
+
+    Posted to ``GET/POST /add_data`` when ``workflow_name`` is
+    ``"Hybrid Gluing"``. The route fills the choices for the module
+    (assembled via sensor gluing), skeleton, Polytec TC437 part-A and
+    part-B glue batches, the station and the jig.
+
+    ``glue_prepared_at`` captures when the two glue parts were mixed.
+    Temperature is in degrees Celsius and humidity in percent; uploads
+    and the comment are optional.
+    """
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField(
