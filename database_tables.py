@@ -3302,6 +3302,45 @@ class ModuleEncapsulationGlueHeightTestTable(db.Model):
 
 class NoiseTestGiphtTable(db.Model):
     __tablename__ = "NoiseTestGiphtTable"
+    """Workflow table: noise test (GIPHT); one row records one GIPHT noise
+    test run on a hybrid-glued module, storing the test configuration files,
+    ROOT output and DCA upload state. Referenced by PotatoTable rows via
+    workflow_table="NoiseTestGIPHTTable"/workflow_row.
+
+    Attributes:
+        id: Primary key (int).
+        arduino_yml_file: Arduino YML config path (String, null).
+        hv_yml_file: High-voltage YML config path (String, null).
+        lv_yml_file: Low-voltage YML config path (String, null).
+        iv_yml_file: IV YML config path (String, null).
+        root_file: ROOT output file path (String, null).
+        files: Other attached file paths (String, null).
+        gipht_version: GIPHT software version used (String, not null).
+        run_type: GIPHT run type (String, not null).
+        test_type: Test type performed (String(255), not null).
+        test_path: Path to the test data directory (String(4000), null).
+        comment: Free-text note (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        dca_upload_flag: DCA (RestHub) upload state for this step
+            (Boolean, not null, default False).
+        dca_logfiles: DCA upload log output (String(2000), null).
+        dca_comment: Additional DCA-upload note (Text, null).
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates "noise_test").
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "noise_test").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "noise_test").
+        hybrid_gluing_id: FK to HybridGluingTable (not null), the module
+            tested.
+        hybrid_gluing: Related HybridGluingTable row (back_populates
+            "noise_test").
+        station_id / station: FK to StationTable and its relationship
+            (back_populates "noise_test").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     arduino_yml_file: Mapped[str] = mapped_column(String, nullable=True)
