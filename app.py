@@ -3472,6 +3472,16 @@ def confirm_hybrid_gluing_upload():
 )
 @login_required
 def preview_pull_test(entry_id, module_id, date_time):
+    """GET/POST /preview_pull_test/<entry_id>/<module_id>/<date_time> -- DCA preview for a pull test.
+
+    Requires login. Loads the PullTestTable row and its stored Excel file
+    from `PULL_TEST_UPLOAD_FOLDER`. Stashes entry id, module, date/time
+    (":00" appended) and the file path in
+    ``session["pending_upload_pull_test"]`` and builds the RestHub payload
+    via ``format_py4db.wireBondPulltestFormat`` (logs under
+    `DCA_LOGS_PULL_TEST`). Renders ``confirm_dca_upload_with_comment.html``;
+    confirmation posts to ``confirm_pull_test_upload``.
+    """
     from format_py4db.wireBondPulltestFormat import wireBondPulltestFormat
 
     entry = db.session.get(PullTestTable, entry_id)
