@@ -1198,6 +1198,17 @@ def get_module_encapsulation_glue_height_test_form_data(form):
 
 
 def get_pull_test_form_data(form):
+    """Build the pull-test dict from a ``PullTestForm``.
+
+    Consumed by the ``/add_data?workflow_name=Pull Test`` branch with
+    ``save_pull_test_data`` as the saver. The ``hybrid_gluing_id`` is the
+    primary key of the hybrid-gluing row whose bonds were tested;
+    ``quadrant`` identifies which module quadrant the excel file covers.
+    ``working_datetime`` is ``None`` when the form field is unset.
+
+    Side effects: saves the excel upload via ``save_single_file`` and any
+    images via ``save_multi_files`` under ``pull_test_resources``.
+    """
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
