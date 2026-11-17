@@ -360,6 +360,18 @@ def get_dict_hv_form(form):
     return data_dict
 
 def _get_available_sensor_choices():
+    """Build the eligible-sensor lookup for CLI HV/IV id resolution.
+
+    A sensor is eligible when it has a valid HV-tail encapsulation row but
+    is not the top or bottom sensor of any module that already has a valid
+    ModuleFinal row (those modules are considered completed). Reads only;
+    performs no DB writes.
+
+    Returns:
+        dict: Maps ``sensor_id`` label (e.g. ``"SEHxxxx"``) to the matching
+        ``SensorTable`` primary key for sensors that are valid and
+        tail-encapsulated but not yet consumed by a finalised module.
+    """
     tail_encapsulated_sensor_pks = fetch_array(
         SensorHVTailEncapsulationTable, "sensor_id", filters={"valid": True}
     )
