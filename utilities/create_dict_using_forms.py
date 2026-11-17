@@ -760,6 +760,19 @@ MODULE_ID_MODEL_BY_EDITOR = {
  
  
 def get_module_id(module_id, editor):
+    """Resolve a CLI-submitted module id to the matching workflow-table key.
+
+    The editor name (case-insensitive) picks the source model via
+    ``MODULE_ID_MODEL_BY_EDITOR``: ``"needle metrology"`` looks up
+    ``SensorGluingTable`` rows, ``"noise test gipht"`` looks up
+    ``HybridGluingTable`` rows. Only valid, unused (not consumed) rows are
+    candidates, matched by ``module_id`` label. On a miss the message is
+    also surfaced to the UI with ``flash``.
+
+    Returns:
+        int or None: Primary key of the matching row, or ``None`` when the
+        editor is unknown or the module id is not a valid unused row.
+    """
     editor = editor.lower()
  
     model = MODULE_ID_MODEL_BY_EDITOR.get(editor)
