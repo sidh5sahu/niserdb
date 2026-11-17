@@ -3017,6 +3017,18 @@ def parent_history(category):
 @app.route("/confirm_sensor_iv_upload", methods=["POST"])
 @login_required
 def confirm_sensor_iv_upload():
+    """POST /confirm_sensor_iv_upload -- Upload a sensor IV test to the CERN DCA.
+
+    Requires login. Pops ``session["pending_upload_sensor_iv"]`` (set by
+    the preview route); empty session flashes and redirects to the IV
+    workflow viewer. Form field ``dca_comment`` is attached to the upload,
+    which is performed by ``IVcsvProbeStation(..., upload=True)``; success
+    is detected from the log via `is_success` ("Response code: 200").
+    Writes an elog entry ("Successful/Failed DCA upload"), sets
+    ``dca_upload_flag=True`` on success via `update_record`, and appends
+    the DCA log filename to ``dca_logfiles``. Redirects to ``next`` or the
+    "Sensor IV Test" viewer with a success/danger flash.
+    """
     data = session.pop("pending_upload_sensor_iv", None)
     if not data:
         flash("No pending DCA upload found.")
