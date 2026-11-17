@@ -15,6 +15,30 @@ from getpass import getpass
 from utilities.password_utils import password_checks
 
 def reset_password(username, plain_password, plain_password2):
+    """Reset the password of an existing user and commit the update.
+
+    Looks up the user's stored name first (the "password must not contain
+    the name" rule applies to it), then validates the new password and
+    updates ``UserTable.password`` with its pbkdf2 hash. The update also
+    sets ``is_active = True``, re-activating a deactivated account.
+
+    Side effects: the update runs inside ``db.session.begin()`` within a
+    fresh application context and commits (or rolls back) before
+    returning, so the caller never commits. If ``password_checks`` rejects
+    the new password it returns ``None`` and the tuple unpacking raises
+    ``TypeError`` before any database write happens. An unknown username
+    and other errors are printed to stdout and swallowed.
+
+    Args:
+        username: Login name of the user whose password is reset; matched
+            case-sensitively against ``UserTable.username``.
+        plain_password: New password as typed; only the hash is stored.
+        plain_password2: Confirmation of ``plain_password``.
+
+    Raises:
+        TypeError: when ``password_checks`` returns ``None`` because the
+            password failed validation.
+    """
     # fetch name from db
     with app.app_context():
         result = db.session.execute(
