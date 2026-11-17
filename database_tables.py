@@ -1798,7 +1798,6 @@ class VStumpBridgeTable(db.Model):
 
 # ------------------------- Kapton Gluing Tables ----------------------------
 class KaptonGluingTable(db.Model):
-    __tablename__ = "KaptonGluingTable"
     """Workflow table: kapton gluing on a sensor; one row records one gluing
     of long and short kapton strips (from KaptonStripsTable) onto a sensor
     using a two-part glue batch.
@@ -1840,6 +1839,7 @@ class KaptonGluingTable(db.Model):
         station_id / station: FK to StationTable and its relationship
             (back_populates "kapton_gluing").
     """
+    __tablename__ = "KaptonGluingTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     glue_prepared_at: Mapped[datetime.datetime] = mapped_column(
