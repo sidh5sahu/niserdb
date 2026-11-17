@@ -1129,6 +1129,17 @@ def get_hybrid_gluing_form_data(form):
 
 
 def get_module_encapsulation_form_data(form):
+    """Build the module-encapsulation dict from a ``ModuleEncapsulationForm``.
+
+    Consumed by the ``/add_data?workflow_name=Module Encapsulation``
+    branch with ``save_module_encapsulation_data`` as the saver. The
+    ``hybrid_gluing_id`` is the primary key of the hybrid-gluing row being
+    encapsulated. ``working_datetime`` is ``None`` when the form field is
+    unset.
+
+    Side effects: saves attached images via ``save_multi_files`` under
+    ``module_encapsulation_resources``.
+    """
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
