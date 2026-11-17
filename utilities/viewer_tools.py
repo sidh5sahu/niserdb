@@ -3606,6 +3606,27 @@ def get_elog_data():
         cached_module_maps = {}
 
         def get_or_build_module_map(table_name):
+            """Return the cached id-to-module map for a table, building it once.
+
+            Private helper of ``get_elog_data``. Resolves the elog row's
+            ``table_name`` to the mapping used to translate ``table_rows``
+            ids into module names. The first call for a table runs its
+            builder from ``module_map_builders`` (a raw-SQL or ``get_*``
+            helper based map) and stores the result in the enclosing
+            ``cached_module_maps`` dict; later calls return the cached
+            value, so each table's lookup query runs at most once per
+            ``get_elog_data`` call.
+
+            Args:
+                table_name: elog ``table_name`` value, e.g.
+                    ``"HybridGluingTable"``; unknown names have no builder.
+
+            Returns:
+                Dict mapping workflow-table row id to module id/name; None
+                when ``table_name`` has no builder in
+                ``module_map_builders``. Results (including None) are
+                cached, so a None is returned on every later call too.
+            """
             if table_name in cached_module_maps:
                 return cached_module_maps[table_name]
 
