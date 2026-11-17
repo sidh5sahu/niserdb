@@ -998,6 +998,15 @@ class EditEntryForm(FlaskForm):
     submit = SubmitField("Submit Update")
 
 class StatusUpdateForm(FlaskForm):
+    """Changes the status of a workflow-table entry.
+
+    Used by the ``GET/POST /status_update/...`` route
+    (``status_update()`` in ``app.py``): the ``status`` choices are
+    filled at render time with ``STATUS_LIST`` minus the entry's
+    current status; on valid submit the comment and status are
+    updated, the new status is appended to the entry's status
+    history and the change is committed with an elog entry.
+    """
     status = SelectField("Status", validators=[DataRequired()])
     comment = TextAreaField("Comments", validators=[Optional()])
     file = MultipleFileField("Upload New Files", validators=[Optional()])
