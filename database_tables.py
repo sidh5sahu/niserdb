@@ -3081,7 +3081,6 @@ class PullTestTable(db.Model):
 
 
 class ReadyForEncapsulationTable(db.Model):
-    __tablename__ = "ReadyForEncapsulationTable"
     """Workflow table: ready-for-encapsulation marker; one row flags a
     hybrid-glued module as cleared for encapsulation.
 
@@ -3100,6 +3099,7 @@ class ReadyForEncapsulationTable(db.Model):
         date_time: Related DateTimeTable row (back_populates
             "ready_for_encapsulation").
     """
+    __tablename__ = "ReadyForEncapsulationTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     comment: Mapped[str] = mapped_column(String, nullable=True)
