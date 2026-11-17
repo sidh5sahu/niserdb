@@ -3271,6 +3271,17 @@ def preview_needle_metrology(entry_id, module_id, date_time, station):
 @app.route("/confirm_needle_metrology_upload", methods=["POST"])
 @login_required
 def confirm_needle_metrology_upload():
+    """POST /confirm_needle_metrology_upload -- Upload module metrology to the CERN DCA.
+
+    Requires login. Pops ``session["pending_upload_needle_metrology"]``;
+    empty session flashes and redirects to the "Needle Metrology" viewer.
+    Form field ``dca_comment`` is attached to the upload performed by
+    ``moduleMetrology(..., upload=True)``; success is read from the log
+    via `is_success`. Writes an elog "Successful/Failed DCA upload"
+    entry, sets ``dca_upload_flag`` on success, appends the log filename
+    to ``dca_logfiles`` (via `update_record`), and redirects with a
+    success/danger flash.
+    """
     data = session.pop("pending_upload_needle_metrology", None)
     if not data:
         flash("No pending DCA upload found.")
