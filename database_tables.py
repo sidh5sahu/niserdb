@@ -1298,7 +1298,6 @@ class GroundBalancerTable(db.Model):
 
 
 class GlueTable(db.Model):
-    __tablename__ = "GlueTable"
     """Inventory part: a two-part glue batch; one row per received batch,
     referenced as part A / part B by every gluing workflow table.
 
@@ -1330,6 +1329,7 @@ class GlueTable(db.Model):
         hybrid_gluing_part_A / hybrid_gluing_part_B: HybridGluingTable rows
             using this batch as part A / part B.
     """
+    __tablename__ = "GlueTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     glue_batch_id: Mapped[str] = mapped_column(
