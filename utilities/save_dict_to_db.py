@@ -2633,6 +2633,21 @@ def file_from_which_test(filename):
 
 
 def already_exists(parsed_data):
+    """Check whether an identical PotatoTable row already exists.
+
+    Compares every key of the parsed dict (except ``comment``, dropped
+    before the query) against PotatoTable via an exact ``filter_by``.
+    Used by :func:`import_potato_data` to skip files already imported.
+    Read-only: no session writes. Note the parameter shadows the module
+    global of the same name inside this function.
+
+    Args:
+        parsed_data: PotatoTable-shaped dict from
+            :func:`file_from_which_test`.
+
+    Returns:
+        bool: True when a matching PotatoTable row exists.
+    """
     data = parsed_data.copy()
     data.pop("comment", None)
     return (PotatoTable.query.filter_by(**data).first() is not None)
