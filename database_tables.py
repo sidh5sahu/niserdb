@@ -3119,7 +3119,6 @@ class ReadyForEncapsulationTable(db.Model):
 
 
 class ModuleEncapsulationTable(db.Model):
-    __tablename__ = "ModuleEncapsulationTable"
     """Workflow table: module encapsulation; one row records the
     encapsulation of one side of a hybrid-glued module using a two-part
     glue batch.
@@ -3159,6 +3158,7 @@ class ModuleEncapsulationTable(db.Model):
         module_encapsulation_glue_height_test: Glue-height test rows for
             this encapsulation (back_populates "module_encapsulation").
     """
+    __tablename__ = "ModuleEncapsulationTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     glue_prepared_at: Mapped[datetime.datetime] = mapped_column(
