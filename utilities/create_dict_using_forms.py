@@ -1447,6 +1447,26 @@ def validate_test_type(test_type):
     return None
 
 def get_noise_test_Gipht_form_data_cli(form):
+    """Build the noise-test dict from a ``NoiseTestGiphtFormCLI`` form.
+
+    CLI variant of ``get_noise_test_Gipht_form_data``: resolves the string
+    module id to the unique valid HybridGluing row via
+    ``get_hybrid_gluing_module_id``, the station name via
+    ``get_station_id`` (editor ``"noise test gipht"``), and validates the
+    run/test types via ``validate_run_type`` / ``validate_test_type``.
+    Consumed by the ``/CLI_Noise_test_form`` route (``CLI_Noise_test_form``
+    in ``app.py``) with ``save_noise_Gipht_data`` as the saver. The
+    returned dict keeps the raw ``run_type``/``test_type`` strings, not the
+    validated values.
+
+    Side effects: saves the Arduino/LV/HV/IV YAML, ROOT and image uploads
+    under ``noise_test_resources`` before the id lookups.
+
+    Raises:
+        ValueError: If the module id, station, run type or test type fails
+        lookup/validation; the failing field names are joined into the
+        message.
+    """
     arduino_yml_file_path = save_single_file(
         form.arduino_yml_file.data, sub_directory="noise_test_resources"
     )
