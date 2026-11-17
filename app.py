@@ -3658,6 +3658,15 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, dat
 )
 @login_required
 def ready_for_encapsulation(hybrid_gluing_id, module_name):
+    """GET/POST /ready_for_encapsulation/<hybrid_gluing_id>/<module_name> -- Queue a module for encapsulation.
+
+    Requires login. Inserts a ReadyForEncapsulationTable row (date,
+    current user, hybrid-gluing id) and commits; on DB error it rolls
+    back, flashes the error and redirects to the "Noise Test GIPHT"
+    viewer. On success it writes a "Marked Ready for Encapsulation" elog
+    entry and redirects to ``next`` or the same viewer with a success
+    flash.
+    """
     user_id = get_current_user_id()
     current_datetime = datetime.datetime.now()
 
