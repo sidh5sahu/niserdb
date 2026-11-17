@@ -1349,6 +1349,32 @@ def download_module_metrology_dca_logs(filename):
 
 
 def get_skeleton_tests(fetch_only_skeleton=False):
+    """Fetch skeleton preparation (optionally plus test) rows for the viewer.
+
+    Read-only: opens one raw ``sqlite3`` connection to ``DB_PATH`` and
+    runs a joined ``SELECT``. With ``fetch_only_skeleton=True`` the query
+    starts from ``SkeletonTable`` alone (preparation records, columns
+    prefixed ``skeleton_``); with the default ``False`` it starts from
+    ``SkeletonTestTable`` joined to ``SkeletonTable`` so each row carries
+    both the test fields (``test_`` prefix) and the preparation fields.
+    Both variants resolve attached parts (FEH left/right, SEH, VTRx,
+    ground balancer, carrier/bending jigs) to their names and include
+    ``valid``, the environment values and the hybrid-gluing ``module_id``
+    link; unknown names coalesce to ``"Unknown ..."`` labels. Every row
+    gets ``named_files`` (entries for any of ``arduino_yml_file``,
+    ``lv_yml_file``, ``root_file`` under ``/download_skeleton_test_file``)
+    and ``all_files`` (remaining ``test_files`` names as link dicts).
+    Never writes.
+
+    Args:
+        fetch_only_skeleton: When True, return SkeletonTable
+            (preparation-only) rows; when False (default), return
+            SkeletonTestTable rows joined to their preparation data.
+
+    Returns:
+        List of row dicts (invalidated rows included, ``valid`` key
+        included); ``[]`` on ``sqlite3.Error`` (error printed).
+    """
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     skeleton_tests = []
