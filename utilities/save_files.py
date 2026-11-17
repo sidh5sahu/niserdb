@@ -149,6 +149,33 @@ def save_multi_files(files, sub_directory, date_time_directory=""):
 
 
 def save_multi_request_files(request_files, sub_directory, date_time_directory=""):
+    """Save every file in a ``request.files`` multi-dict under
+    ``DATABASE/UPLOADS``.
+
+    Iterates all form field keys of the Werkzeug ``ImmutableMultiDict``
+    and saves every file stored under each key; naming matches
+    :func:`save_multi_files` (sanitized names, a shared timestamp plus a
+    running index inserted before the extension when
+    ``date_time_directory`` is empty).
+
+    Preconditions: ``request_files`` is an ``ImmutableMultiDict`` (e.g.
+    ``request.files``); the ``filename`` attributes of its stored files
+    are mutated (sanitized) as a side effect.
+
+    Args:
+        request_files: The uploaded-files mapping from the request.
+        sub_directory: Subdirectory of ``DATABASE/UPLOADS`` naming the
+            workflow step (created on demand).
+        date_time_directory: Optional date-like subdirectory; when set,
+            saved names are returned prefixed with it and no
+            timestamp/index is appended.
+
+    Returns:
+        Comma-separated string of saved filenames relative to
+        ``DATABASE/UPLOADS``, or ``None`` when nothing was saved or a
+        write failed (the failure is printed to stdout and swallowed).
+        Each form key and its files are printed to stdout while saving.
+    """
     filenames = []
     time_stamp = ""
     append_string = ""
