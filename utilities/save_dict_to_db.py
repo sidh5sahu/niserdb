@@ -1383,6 +1383,27 @@ def save_hybrid_gluing_data(data_dict):
 
 
 def save_module_encapsulation_data(data_dict):
+    """Save a module-encapsulation workflow row and commit.
+
+    Creates ModuleEncapsulationTable (hybrid gluing, glue part A/B batch
+    ids, glue preparation time, encapsulation side, jig, station, files,
+    comment, date/time and environment rows) and commits it, then appends
+    an ElogTable entry. No lineage propagation (no used-flag changes).
+    Missing environment values default to -999 rather than 0.0, marking
+    "not recorded". Commits itself; on failure rolls back and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``temp``,
+            ``dew_point``, ``humidity``, ``working_datetime``,
+            ``hybrid_gluing_id``, ``glue_part_A_id``, ``glue_part_B_id``,
+            ``glue_prepared_at``, ``encapsulation_side``, ``jig_id``,
+            ``station_id``, ``files``, ``comment``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` or the ``int()`` coercion.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temp", -999),
