@@ -1990,7 +1990,6 @@ class SensorHVTailBondingTable(db.Model):
 
 
 class SensorHVTailPullTestTable(db.Model):
-    __tablename__ = "SensorHVTailPullTestTable"
     """Workflow table: sensor HV tail pull test; one row records one pull
     test of a bonded sensor HV tail, including the tester's data file.
 
@@ -2018,6 +2017,7 @@ class SensorHVTailPullTestTable(db.Model):
             (back_populates "sensor_hv_tail_pull_test").
         jig_id / jig: FK to the JigTable used and its relationship.
     """
+    __tablename__ = "SensorHVTailPullTestTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
