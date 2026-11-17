@@ -2840,4 +2840,13 @@ def import_potato_data():
 
 
 def get_potato_data():
+    """Return all PotatoTable rows, including invalid ones.
+
+    A plain, unsorted ``query.all()`` with no validity, DCA-flag or
+    workflow filtering — callers filter as needed. Read-only: no session
+    writes or commits.
+
+    Returns:
+        list: every PotatoTable row currently in the DB.
+    """
     return PotatoTable.query.all()
