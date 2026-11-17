@@ -1512,7 +1512,6 @@ class WireBonderWedgeToolTable(db.Model):
 
 
 class VSensorTable(db.Model):
-    __tablename__ = "VSensorTable"
     """Visual-inspection (V-) record for a sensor; one row per inspection
     performed, storing images and judgement for a SensorTable part.
 
@@ -1535,6 +1534,7 @@ class VSensorTable(db.Model):
         temp_humi_dew: Related TempHumiDewTable row (back_populates
             "v_sensor").
     """
+    __tablename__ = "VSensorTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # Fields -------------------------------
     files: Mapped[str] = mapped_column(
