@@ -383,6 +383,30 @@ class TempHumiDewTable(db.Model):
 
 class ElogTable(db.Model):
     __tablename__ = "ElogTable"
+    """Electronic-logbook audit record; one row per add/update/invalidate
+    action performed on another table's row.
+
+    Written by the app's row-add, update and invalidate flows to keep a
+    human-readable history of what was done to which row by whom.
+
+    Attributes:
+        id: Primary key.
+        date_time_id: FK to DateTimeTable (not null) for when the elog entry
+            was made.
+        date_time: Related DateTimeTable row (back_populates "elog").
+        user_id: FK to UserTable (not null), the operator who performed the
+            action.
+        user: Related UserTable row (back_populates "elog").
+        action: Short free-form action verb describing the change, e.g.
+            "added", "Updated", "Invalidated" or "Disassembled" (String(255),
+            not null).
+        table_name: Name of the table the action was performed on
+            (String(255), not null).
+        table_rows: Row identifier(s) the action targeted (String(400), not
+            null).
+        remarks_material_receiver: Free-text remarks, used by material
+            receiving flows (String(4000), null).
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
