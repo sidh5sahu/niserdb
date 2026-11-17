@@ -3026,6 +3026,31 @@ COMMENT_FILES_BASE_URL_MAP = {
 
 
 def get_module_comments(module_id=None):
+    """Collect all workflow comments across processes, one entry per comment.
+
+    Read-only: runs every ``SELECT`` in ``MODULE_COMMENT_QUERIES`` against
+    ``DB_PATH`` (each already restricted to valid rows with non-empty
+    comment text; ``module_id`` given adds the query's ``module_filter``
+    condition). Duplicate comments — same (module, process, text,
+    recorded_at, username) — are dropped via a seen-set; comment files are
+    turned into download link dicts using
+    ``COMMENT_FILES_BASE_URL_MAP`` (``/download_<folder>_file``). Never
+    writes.
+
+    Sort: ascending by module id, then recorded datetime (unparseable
+    dates sort as ``datetime.min``), then process name; the private
+    ``_sort_key`` helper field is removed before returning.
+
+    Args:
+        module_id: Optional module name to restrict comments to; ``None``
+            (default) collects comments for every module.
+
+    Returns:
+        List of comment dicts with keys ``module_id``, ``process``,
+        ``comment``, ``recorded_at``, ``username``, ``sensor_name``,
+        ``top_sensor``, ``bottom_sensor``, ``files``, ``side``,
+        ``quadrant``, ``status`` and ``extra_info``.
+    """
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
