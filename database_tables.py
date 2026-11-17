@@ -3082,6 +3082,24 @@ class PullTestTable(db.Model):
 
 class ReadyForEncapsulationTable(db.Model):
     __tablename__ = "ReadyForEncapsulationTable"
+    """Workflow table: ready-for-encapsulation marker; one row flags a
+    hybrid-glued module as cleared for encapsulation.
+
+    Attributes:
+        id: Primary key (int).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        comment: Free-text note (String, null).
+        hybrid_gluing_id: FK to HybridGluingTable (not null), the module
+            marked ready.
+        hybrid_gluing: Related HybridGluingTable row (back_populates
+            "ready_for_encapsulation").
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates
+            "ready_for_encapsulation").
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "ready_for_encapsulation").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     comment: Mapped[str] = mapped_column(String, nullable=True)
