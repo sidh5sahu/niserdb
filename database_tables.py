@@ -427,6 +427,48 @@ class ElogTable(db.Model):
 # material id ,
 class MaterialReceivingCommonTable(db.Model):
     __tablename__ = "MaterialReceivingCommonTable"
+    """Material-receiving record; one row per delivery of parts into the
+    inventory — the common parent of every part (jig, module carrier,
+    sensor, FEH, SEH, bridge, kapton, glue, wire etc.).
+
+    Each part row in the individual part tables points here via
+    ``material_receiver_common_id``, so the receiving context (supplier, PO
+    number, date, station, environmental conditions) is shared.
+
+    Attributes:
+        id: Primary key.
+        received_from: Supplier/source the material came from (String(255),
+            not null).
+        po_number: Purchase order number (String(255), null).
+        material_name: Name of the received material (String(255), not
+            null).
+        files: Image paths for the received material (String(1000), null).
+        comment: Additional free-text comments (String(4000), null).
+        status: QC status chosen from STATUS_LIST ("", "Good", "Bad",
+            "Damaged", "Needs retest", "Needs repair", "Untested",
+            "Under test", "Not Usable") (String(255), null).
+        status_history: Human-readable log of status changes so far
+            (String, null).
+        valid: Soft-delete flag; valid=False marks the receiving record
+            invalidated (Boolean, not null, default True).
+        user_id: FK to UserTable (not null), operator who recorded the
+            receipt.
+        user: Related UserTable row (back_populates
+            "material_receiver_common").
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "material_receiver_common").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "material_receiver_common").
+        station_id: FK to StationTable (not null).
+        station: Related StationTable row (back_populates
+            "material_receiver_common").
+        sensor / feh / seh / main_bridge / stump_bridge / kapton_strips /
+            ground_balancer / vtrx / glue / bond_wire / wire_bonder_wedge_tool
+            / other / jig / module_carrier: The part rows received under this
+            record, via their ``material_receiver_common_id`` FK.
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # Fields
     received_from: Mapped[str] = mapped_column(
