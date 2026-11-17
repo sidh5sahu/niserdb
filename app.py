@@ -3848,6 +3848,16 @@ def disassemble_entry(workflow_name, entry_id):
 @app.route("/mark_uploaded_burnin_module/<int:entry_id>/<slot>", methods=["POST"])
 @login_required
 def mark_uploaded_burnin_module(entry_id, slot):
+    """POST /mark_uploaded_burnin_module/<entry_id>/<slot> -- Flag one burn-in slot as uploaded.
+
+    Requires login. `slot` must be one of module1L..5L/module1R..5R; other
+    values flash an error and redirect to the "Burnin Test" viewer, as do
+    missing BurninTestTable rows. If the slot's ``<slot>_dca_upload_flag``
+    is already True, an info flash is shown with no write. Otherwise the
+    flag is set True via `update_record` and a "Marked DCA uploaded: <slot>"
+    elog entry is written. Redirects to the form field ``next`` or the
+    viewer.
+    """
     valid_slots = {
         "module1L": "module1L_dca_upload_flag",
         "module2L": "module2L_dca_upload_flag",
