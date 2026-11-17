@@ -968,6 +968,33 @@ class SEHTable(db.Model):
 
 class MainBridgeTable(db.Model):
     __tablename__ = "MainBridgeTable"
+    """Inventory part: a main bridge joining the two sensors of a module
+    stack; one row per received bridge, glued left/right in SensorGluing.
+
+    Attributes:
+        id: Primary key (int).
+        main_bridge_id: Human-readable bridge identifier (String(255), not
+            null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        comment: Free-text note (String, null).
+        used: Consumed flag (Boolean, not null, default False).
+        parent_history: Log of parent assemblies this bridge took part in
+            (String, null).
+        files: Attached file paths (String, null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null).
+        material_receiver_common: Related receiving row (back_populates
+            "main_bridge").
+        sensor_gluing_bridge_R: SensorGluingTable rows where this bridge is
+            the right bridge (``main_bridge_R_id``, back_populates
+            "main_bridge_R").
+        sensor_gluing_bridge_L: SensorGluingTable rows where this bridge is
+            the left bridge (``main_bridge_L_id``).
+        v_main_bridge: Visual-inspection rows for this bridge
+            (VMainBridgeTable, back_populates "main_bridge").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     main_bridge_id: Mapped[str] = mapped_column(
