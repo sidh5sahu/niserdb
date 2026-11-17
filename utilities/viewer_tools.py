@@ -325,6 +325,20 @@ def get_material_receiver_data():
 # Dead duplicate of the entries-based compress_consecutive below: shadowed,
 # no caller anywhere in the repo (root AGENTS.md §12 duplicate-definition bug).
 def compress_consecutive(lst):  # pragma: no cover
+    """Collapse runs of repeated equal items, dropping every second duplicate.
+
+    Dead code: this list-based variant is shadowed by the entries-based
+    ``compress_consecutive`` defined later in this module and has no caller.
+    Behaviour as written: for each run of equal consecutive items, keeps
+    the 1st, 3rd, 5th, ... occurrences (odd positions within the run).
+
+    Args:
+        lst: List of comparable items; empty/None yields ``[]``.
+
+    Returns:
+        New list with every second occurrence of each consecutive run
+        removed.
+    """
     if not lst:
         return []
 
