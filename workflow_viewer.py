@@ -132,6 +132,25 @@ def _paginate_list(data, page: int, per_page: int):
 
 
 def _render_paginated(template_name, data_key, data, extra_context, page, per_page):
+    """Paginate ``data`` and render ``template_name`` with the result.
+
+    Wraps ``_paginate_list`` and adds first/prev/next/last pagination URLs
+    (built with ``url_for`` for the current endpoint while preserving all
+    other query parameters), then renders the template. Read-only.
+
+    Args:
+        template_name: Template path, e.g. ``viewer_template/elog_viewer.html``.
+        data_key: Context variable name under which the page's row list is
+            passed to the template.
+        data: Full (filtered and sorted) list of row dicts to paginate.
+        extra_context: Additional template context; ``None`` means none.
+            Overridden if it contains ``data_key`` or ``pagination``.
+        page: 1-based page number (from the ``page`` query parameter).
+        per_page: Rows per page; 0 or negative shows everything.
+
+    Returns:
+        Rendered template response for the requested page.
+    """
     items, pagination = _paginate_list(list(data), page, per_page)
 
     base_params = request.args.to_dict(flat=True)
