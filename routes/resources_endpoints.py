@@ -223,4 +223,14 @@ def noise_test_resources(filename):
 @endpoints_bp.route('/burnin_test_resources/<filename>')
 @login_required
 def burnin_test_resources(filename):
+    """GET /burnin_test_resources/<filename>
+
+    Auth: ``@login_required`` (any authenticated user).
+
+    Inputs: ``filename`` URL segment naming the file to serve.
+
+    Serves a file uploaded for the "Burn-in Test Resources" workflow step
+    from ``DATABASE/UPLOADS/burnin_test_resources/``. Read-only; no database
+    access. Response: the file's contents, or 404 if absent.
+    """
     return serve_resource("burnin_test_resources", filename)
