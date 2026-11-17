@@ -3737,6 +3737,16 @@ def upload_module_encapsulation_glue_height_test(entry_id, module_id, height_tes
 @app.route("/invalidate_entry/<workflow_name>/<int:entry_id>", methods=["POST"])
 @login_required
 def invalidate_entry(workflow_name, entry_id):
+    """POST /invalidate_entry/<workflow_name>/<entry_id> -- Soft-delete a workflow row.
+
+    Requires login. `workflow_name` resolves via `workflow_model_map`;
+    unknown workflows or missing rows flash and redirect to the viewer.
+    Otherwise `propagate_parent_lineage(..., action="Invalidate")` records
+    lineage before the row disappears from valid queries, then the row's
+    `valid` flag is set False and committed, and an "Invalidated" elog
+    entry is written. Redirects to the form field ``next`` or the
+    workflow viewer.
+    """
     model_class = workflow_model_map.get(workflow_name)
     if not model_class:
         flash(f"Workflow '{workflow_name}' not recognized.", "danger")
