@@ -3515,6 +3515,17 @@ def preview_pull_test(entry_id, module_id, date_time):
 @app.route("/confirm_pull_test_upload", methods=["POST"])
 @login_required
 def confirm_pull_test_upload():
+    """POST /confirm_pull_test_upload -- Upload a pull test to the CERN DCA.
+
+    Requires login. Pops ``session["pending_upload_pull_test"]``; empty
+    session flashes and redirects to the "Pull Test" viewer (honouring
+    ``next``). Form field ``dca_comment`` is attached to the upload run by
+    ``wireBondPulltestFormat(..., upload=True)``; success is read from the
+    log via `is_success`. Writes an elog "Successful/Failed DCA upload"
+    entry, sets ``dca_upload_flag`` on success and appends the log
+    filename to ``dca_logfiles`` (both via `update_record`), then
+    redirects with a success/danger flash.
+    """
     data = session.pop("pending_upload_pull_test", None)
     if not data:
         flash("No pending DCA upload found.")
