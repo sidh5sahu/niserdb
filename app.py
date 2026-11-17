@@ -4196,6 +4196,16 @@ def detach_part_dca_upload(category, entry_id, part_id):
 @app.route("/detach_part/<category>/<int:entry_id>/<part_id>")
 @login_required
 def detach_part(category, entry_id, part_id):
+    """GET /detach_part/<category>/<entry_id>/<part_id> -- Detach a part from assembly lineage.
+
+    Requires login. `category` must resolve in
+    `material_category_model_mapping` (case-insensitive; unknown flash and
+    redirect to the material viewer). Otherwise `propagate_child_heritage(...,
+    action="Detach")` records heritage, a "Detached" elog entry is written,
+    and the DCA upload side is delegated to `detach_part_dca_upload` (only
+    vtrx/module carrier/seh upload). Finally flashes success and
+    302-redirects to the material viewer for the category.
+    """
     table_model = material_category_model_mapping.get(category.lower(), None)
 
     if table_model is None:
