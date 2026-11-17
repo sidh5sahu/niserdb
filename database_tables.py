@@ -3221,7 +3221,6 @@ class ModuleEncapsulationTable(db.Model):
 
 
 class ModuleEncapsulationGlueHeightTestTable(db.Model):
-    __tablename__ = "ModuleEncapsulationGlueHeightTestTable"
     """Workflow table: module encapsulation glue height test; one row
     records the glue-height measurement check for one encapsulated module
     side. Supports DCA uploads and status messaging like the other module
@@ -3257,6 +3256,7 @@ class ModuleEncapsulationGlueHeightTestTable(db.Model):
         jig_id / jig: FK to the JigTable used and its relationship
             (back_populates "module_encapsulation_glue_height_test").
     """
+    __tablename__ = "ModuleEncapsulationGlueHeightTestTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
     files: Mapped[str] = mapped_column(String, nullable=True)
