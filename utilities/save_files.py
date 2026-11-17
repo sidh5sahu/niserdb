@@ -1,3 +1,12 @@
+"""File upload helpers that persist Flask file objects under
+``DATABASE/UPLOADS``.
+
+Saved filenames are stored in the database as comma-separated strings
+relative to the upload directory; the callers (``app.py``,
+``utilities/save_dict_to_db.py`` and the workflow viewer) then serve them
+back through the static-file routes.
+"""
+
 import datetime
 import os
 from werkzeug.utils import secure_filename
