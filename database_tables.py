@@ -712,7 +712,6 @@ class ModuleCarrierTable(db.Model):
 
 
 class SensorTable(db.Model):
-    __tablename__ = "SensorTable"
     """Inventory part: a silicon sensor; one row per received sensor, the
     root of the sensor pipeline (kapton gluing, HV tail work, HV/IV tests,
     QC).
@@ -755,6 +754,7 @@ class SensorTable(db.Model):
         v_sensor: Visual-inspection rows for this sensor (VSensorTable,
             back_populates "sensor").
     """
+    __tablename__ = "SensorTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # Fields
     sensor_id: Mapped[str] = mapped_column(
