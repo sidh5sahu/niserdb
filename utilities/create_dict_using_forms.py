@@ -16,6 +16,7 @@ carry database primary keys, and ``*_cli`` builders whose form classes (the
 builders resolve those strings to primary keys via the ``get_*_id`` helpers
 and raise ``ValueError`` when a lookup fails.
 """
+
 import re
 import sys
 import datetime
@@ -39,9 +40,15 @@ from database_tables import (
 from utilities.calculate_dew_point import calculate_dew_point
 
 from flask import flash
-from utilities.list_service import fetch_array, fetch_tuples, filter_tuple_list, fetch_available_ids
+from utilities.list_service import (
+    fetch_array,
+    fetch_tuples,
+    filter_tuple_list,
+    fetch_available_ids,
+)
 
-DB_PATH= "DATABASE/DB/nisers.db"
+DB_PATH = "DATABASE/DB/nisers.db"
+
 
 def get_env_conditions_arduino_yml(yml_file):
     """Extract environment readings from an Arduino YAML log file.
@@ -100,6 +107,7 @@ def get_add_station_form_data(form):
         "station_location": form.station_location.data,
     }
 
+
 def material_receiver_form_dict(form, request_files, existing_ids_map):
     """
     Build the dictionary expected by ``save_material_receiving_data_to_db``.
@@ -120,8 +128,7 @@ def material_receiver_form_dict(form, request_files, existing_ids_map):
         "temperature": form.get("temperature", "Unknown"),
         "humidity": form.get("humidity", "Unknown"),
         "dew_point": calculate_dew_point(
-            form.get("temperature", "Unknown"),
-            form.get("humidity", "Unknown")
+            form.get("temperature", "Unknown"), form.get("humidity", "Unknown")
         ),
         "station_id": int(form.get("station_name", "Unknown")),
         "material_comment": form.get("material_comment", ""),
@@ -149,9 +156,7 @@ def material_receiver_form_dict(form, request_files, existing_ids_map):
     raw_ids = form.get("material_ids_raw", "")
     # split on commas, any whitespace (space, tab, newline); drop empties
     material_ids = [
-        part.strip()
-        for part in re.split(r"[,\s]+", raw_ids)
-        if part.strip()
+        part.strip() for part in re.split(r"[,\s]+", raw_ids) if part.strip()
     ]
 
     # -----------------------------------------------------------------
@@ -185,19 +190,20 @@ def material_receiver_form_dict(form, request_files, existing_ids_map):
         expiry = form.get("expiry_date")
         materials["material_data"] = {
             "material_ids": material_ids,
-            "expiry_dates": [expiry] * len(material_ids)
+            "expiry_dates": [expiry] * len(material_ids),
         }
     elif material_type == "Bond Wire":
         expiry = form.get("expiry_date")
         materials["material_data"] = {
             "material_ids": material_ids,
-            "expiry_dates": [expiry] * len(material_ids)
+            "expiry_dates": [expiry] * len(material_ids),
         }
     else:
         # All other material types need only the list of IDs
         materials["material_data"] = {"material_ids": material_ids}
 
     return materials
+
 
 def get_dict_form_visual(form, filenames_cs, material_type):
     """Build the visual-inspection dict from one of the ``*VisualForm`` classes.
@@ -359,6 +365,7 @@ def get_dict_hv_form(form):
     }
     return data_dict
 
+
 def _get_available_sensor_choices():
     """Build the eligible-sensor lookup for CLI HV/IV id resolution.
 
@@ -390,9 +397,7 @@ def _get_available_sensor_choices():
     )
 
     sensor_pks_selected = list(
-        set(tail_encapsulated_sensor_pks)
-        - set(top_sensor_id)
-        - set(bottom_sensor_id)
+        set(tail_encapsulated_sensor_pks) - set(top_sensor_id) - set(bottom_sensor_id)
     )
 
     choices = fetch_tuples(
@@ -429,6 +434,7 @@ def get_sensor_id(sensor_id, editor):
         return choice_lookup[sensor_id]
     return None
 
+
 STATION_KEYWORD_BY_EDITOR = {
     "sensor-kapton hv isolation test": "probe_station",
     "sensor iv test": "probe_station",
@@ -436,8 +442,8 @@ STATION_KEYWORD_BY_EDITOR = {
     "noise test gipht": "system_test",
     "needle metrology": "mitutoyo",
 }
- 
- 
+
+
 def _get_available_station_choices(keyword):
     """Build a station-name lookup restricted to stations matching ``keyword``.
 
@@ -459,13 +465,13 @@ def _get_available_station_choices(keyword):
         "station_name",
         filters={"valid": True, "is_active": True},
     )
- 
+
     filtered = filter_tuple_list(station_tuples, keyword)
- 
+
     # pk, label = each tuple; skip the ("", "---") placeholder entry
     return {label: pk for pk, label in filtered if pk != ""}
- 
- 
+
+
 def get_station_id(station_name, editor):
     """Resolve a CLI-submitted station name to its ``StationTable`` primary key.
 
@@ -480,18 +486,18 @@ def get_station_id(station_name, editor):
         editor's keyword.
     """
     editor = editor.lower()
- 
+
     keyword = STATION_KEYWORD_BY_EDITOR.get(editor)
     if keyword is None:
         print("Something went wrong. Not the correct editor for this type of data, ig.")
         return None
- 
+
     choice_lookup = _get_available_station_choices(keyword)
- 
+
     if station_name in choice_lookup:
         return choice_lookup[station_name]
     return None
- 
+
 
 def get_dict_hv_form_cli(form):
     """Build the HV-test dict from a ``SensorKaptonHVIsolationTestCLI`` form.
@@ -513,13 +519,21 @@ def get_dict_hv_form_cli(form):
     )
     filenames_cs = save_multi_files(form.files.data, sub_directory="hv_form_resources")
     try:
-        sensor_db_id = get_sensor_id(form.sensor_id.data, "sensor-kapton hv isolation test")
-        station_db_id = get_station_id(form.station_id.data, "sensor-kapton hv isolation test")
+        sensor_db_id = get_sensor_id(
+            form.sensor_id.data, "sensor-kapton hv isolation test"
+        )
+        station_db_id = get_station_id(
+            form.station_id.data, "sensor-kapton hv isolation test"
+        )
 
-        errors = [name for name, val in (
-            ("sensor_id", sensor_db_id),
-            ("station_id", station_db_id),
-        ) if val is None]
+        errors = [
+            name
+            for name, val in (
+                ("sensor_id", sensor_db_id),
+                ("station_id", station_db_id),
+            )
+            if val is None
+        ]
         if errors:
             raise ValueError(f"Invalid {' and '.join(errors)}")
     except ValueError as e:
@@ -538,6 +552,8 @@ def get_dict_hv_form_cli(form):
         "comment": form.comment.data,
     }
     return data_dict
+
+
 def get_dict_iv_form(form):
     """Build the IV-test dict from a ``SensorIVTest`` form.
 
@@ -566,6 +582,7 @@ def get_dict_iv_form(form):
     }
     return data_dict
 
+
 def get_dict_iv_form_cli(form):
     """Build the IV-test dict from a ``SensorIVTestCLI`` form.
 
@@ -588,7 +605,14 @@ def get_dict_iv_form_cli(form):
         sensor_db_id = get_sensor_id(form.sensor_id.data, "sensor iv test")
         station_db_id = get_station_id(form.station_id.data, "sensor iv test")
 
-        errors = [name for name, val in (("sensor_id", sensor_db_id), ("station_id", station_db_id)) if val is None]
+        errors = [
+            name
+            for name, val in (
+                ("sensor_id", sensor_db_id),
+                ("station_id", station_db_id),
+            )
+            if val is None
+        ]
         if errors:
             raise ValueError(f"Invalid {' and '.join(errors)}")
 
@@ -597,16 +621,16 @@ def get_dict_iv_form_cli(form):
         raise
 
     return {
-            "temp": form.temp.data,
-            "humidity": form.humidity.data,
-            "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
-            "working_datetime": form.working_datetime.data.strftime("%Y-%m-%dT%H:%M"),
-            "sensor_id": sensor_db_id,
-            "station_id": station_db_id,
-            "iv_csv": iv_csv_filename,
-            "files": filenames_cs,
-            "comment": form.comment.data,}
-
+        "temp": form.temp.data,
+        "humidity": form.humidity.data,
+        "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
+        "working_datetime": form.working_datetime.data.strftime("%Y-%m-%dT%H:%M"),
+        "sensor_id": sensor_db_id,
+        "station_id": station_db_id,
+        "iv_csv": iv_csv_filename,
+        "files": filenames_cs,
+        "comment": form.comment.data,
+    }
 
 
 def get_dict_sensor_gluing_form(form, exsiting_modules=[]):
@@ -659,19 +683,19 @@ def get_dict_sensor_gluing_form(form, exsiting_modules=[]):
         )
         return None
 
-    if form.cooling_point.data == '5':
+    if form.cooling_point.data == "5":
         if form.stump_bridge_gb_id.data:
             form.stump_bridge_gb_id.errors.append(
                 "Stump bridge gb id should be empty when cooling point is 5."
             )
             return None
 
-    if form.cooling_point.data == '6':
+    if form.cooling_point.data == "6":
         if not form.stump_bridge_gb_id.data:
             form.stump_bridge_gb_id.errors.append(
                 "Stump bridge gb id should not be empty when cooling point is 6."
             )
-        elif form.stump_bridge_gb_id.data == '0':
+        elif form.stump_bridge_gb_id.data == "0":
             form.stump_bridge_gb_id.errors.append(
                 "Stump bridge gb id should not be empty when cooling point is 6."
             )
@@ -753,12 +777,13 @@ def get_dict_needle_metrology(form):
     }
     return data_dict
 
+
 MODULE_ID_MODEL_BY_EDITOR = {
     "noise test gipht": HybridGluingTable,
     "needle metrology": SensorGluingTable,
 }
- 
- 
+
+
 def get_module_id(module_id, editor):
     """Resolve a CLI-submitted module id to the matching workflow-table key.
 
@@ -774,30 +799,33 @@ def get_module_id(module_id, editor):
         editor is unknown or the module id is not a valid unused row.
     """
     editor = editor.lower()
- 
+
     model = MODULE_ID_MODEL_BY_EDITOR.get(editor)
     if model is None:
         print("Something went wrong. Not the correct editor for this type of data, ig.")
         return None
- 
+
     choices = fetch_tuples(
         model,
         "module_id",
         filters={"valid": True, "used": False},
     )
- 
+
     choice_lookup = {label: pk for pk, label in choices if pk != ""}
- 
+
     if module_id in choice_lookup:
         return choice_lookup[module_id]
- 
+
     print("The module_id is invalid for this table.")
     flash("The module_id is invalid for this table")
     return None
 
+
 JIG_KEYWORD_BY_EDITOR = {
     "needle metrology": "nmf",
 }
+
+
 def get_jig_id(jig_id, editor):
     """Resolve a CLI-submitted jig name to its ``JigTable`` primary key.
 
@@ -814,26 +842,24 @@ def get_jig_id(jig_id, editor):
     """
 
     editor = editor.lower()
- 
+
     keyword = JIG_KEYWORD_BY_EDITOR.get(editor)
     if keyword is None:
         print("Something went wrong. Not the correct editor for this type of data, ig.")
         return None
- 
-    choices = fetch_tuples(
-        JigTable, "name", filters={"valid": True, "used": False}
-    )
+
+    choices = fetch_tuples(JigTable, "name", filters={"valid": True, "used": False})
     filtered = filter_tuple_list(choices, keyword)
- 
+
     choice_lookup = {label: pk for pk, label in filtered if pk != ""}
- 
+
     if jig_id in choice_lookup:
         return choice_lookup[jig_id]
- 
+
     print("The jig_id is invalid for this table.")
     flash("The jig_id is invalid for this table")
     return None
- 
+
 
 def get_dict_needle_metrology_cli(form):
     """Build the needle-metrology dict from a ``NeedleMetrologyFormCLI`` form.
@@ -856,22 +882,35 @@ def get_dict_needle_metrology_cli(form):
             lookup; the failing field names are joined into the message.
     """
 
-    top_csv_file = save_single_file(form.top_csv_file.data, sub_directory="needle_metrology_resources"),
-    bottom_csv_file =save_single_file(form.bottom_csv_file.data, sub_directory="needle_metrology_resources"),
-    files=  save_multi_files(form.files.data, sub_directory="needle_metrology_resources")
+    top_csv_file = (
+        save_single_file(
+            form.top_csv_file.data, sub_directory="needle_metrology_resources"
+        ),
+    )
+    bottom_csv_file = (
+        save_single_file(
+            form.bottom_csv_file.data, sub_directory="needle_metrology_resources"
+        ),
+    )
+    files = save_multi_files(
+        form.files.data, sub_directory="needle_metrology_resources"
+    )
     try:
-            module_db_id = get_module_id(form.module_id.data, "needle metrology")
-            station_db_id = get_station_id(form.station_id.data, "needle metrology")
-            jig_db_id = get_jig_id(form.jig_id.data, "needle metrology")
+        module_db_id = get_module_id(form.module_id.data, "needle metrology")
+        station_db_id = get_station_id(form.station_id.data, "needle metrology")
+        jig_db_id = get_jig_id(form.jig_id.data, "needle metrology")
 
-            errors = [name for name, val in (
+        errors = [
+            name
+            for name, val in (
                 ("module_id", module_db_id),
                 ("station_id", station_db_id),
                 ("jig_id", jig_db_id),
-            ) if val is None]
-            if errors:
-                raise ValueError(f"Invalid {' and '.join(errors)}")
-
+            )
+            if val is None
+        ]
+        if errors:
+            raise ValueError(f"Invalid {' and '.join(errors)}")
 
     except ValueError as e:
         print(e)
@@ -972,7 +1011,7 @@ def get_skeleton_id(skeleton_id):
         source_filters={"valid": True},
         used_filters={"valid": True},
     )
- 
+
     choices = fetch_tuples(
         SkeletonTable,
         "skeleton_id",
@@ -982,13 +1021,14 @@ def get_skeleton_id(skeleton_id):
             "status__not_in": ["Disassemble"],
         },
     )
- 
+
     choice_lookup = {label: pk for pk, label in choices if pk != ""}
- 
+
     if skeleton_id in choice_lookup:
         return choice_lookup[skeleton_id]
 
     return None
+
 
 def get_skeleton_test_form_data_cli(form):
     """Build the skeleton-test dict from a ``SkeletonTestFormCLI`` form.
@@ -1018,17 +1058,20 @@ def get_skeleton_test_form_data_cli(form):
     )
     try:
         skeleton_id = get_skeleton_id(form.skeleton_id.data)
-        station_id= get_station_id(form.station_id.data, "skeleton test")
-        errors = [name for name, val in (
-            ("skeleton_id", skeleton_id),
-            ("station_id", station_id),
-        ) if val is None]
+        station_id = get_station_id(form.station_id.data, "skeleton test")
+        errors = [
+            name
+            for name, val in (
+                ("skeleton_id", skeleton_id),
+                ("station_id", station_id),
+            )
+            if val is None
+        ]
         if errors:
             raise ValueError(f"Invalid {' and '.join(errors)}")
     except ValueError as e:
         print(e)
         raise
-
 
     return {
         "temp": temperature,
@@ -1050,6 +1093,7 @@ def get_skeleton_test_form_data_cli(form):
         ),
         "comment": form.comment.data,
     }
+
 
 def get_skeleton_test_form_data(form):
     """Build the skeleton-test dict from a ``SkeletonTestForm``.
@@ -1264,6 +1308,7 @@ def get_sensor_hv_tail_pull_test_form_data(form):
         "comment": form.comment.data,
     }
 
+
 def get_noise_test_Gipht_form_data(form):
     """Build the noise-test dict from a ``NoiseTestGiphtForm``.
 
@@ -1312,6 +1357,7 @@ def get_noise_test_Gipht_form_data(form):
         ),
         "comment": form.comment.data,
     }
+
 
 def get_hybrid_gluing_module_id(module_id):
     """Look up the unique valid HybridGluing row for a module id via raw SQL.
@@ -1374,7 +1420,7 @@ NOISE_TEST_GIPHT_RUN_TYPES = [
     "mod_final",
     "mod_finalCold",
 ]
- 
+
 NOISE_TEST_GIPHT_TEST_TYPES = [
     "",
     "2SquickTest",
@@ -1415,7 +1461,8 @@ NOISE_TEST_GIPHT_TEST_TYPES = [
     "bert",
     "eyeOpening",
 ]
- 
+
+
 def validate_run_type(run_type):
     """Return the noise-test run type when it is a known non-empty value.
 
@@ -1430,8 +1477,8 @@ def validate_run_type(run_type):
     if run_type in NOISE_TEST_GIPHT_RUN_TYPES and run_type != "":
         return run_type
     return None
- 
- 
+
+
 def validate_test_type(test_type):
     """Return the noise-test test type when it is a known non-empty value.
 
@@ -1446,6 +1493,7 @@ def validate_test_type(test_type):
     if test_type in NOISE_TEST_GIPHT_TEST_TYPES and test_type != "":
         return test_type
     return None
+
 
 def get_noise_test_Gipht_form_data_cli(form):
     """Build the noise-test dict from a ``NoiseTestGiphtFormCLI`` form.
@@ -1476,15 +1524,19 @@ def get_noise_test_Gipht_form_data_cli(form):
     )
     try:
         hybrid_gluing_db_id = get_hybrid_gluing_module_id(form.hybrid_gluing_id.data)
-        station_db_id= get_station_id(form.station_id.data,"noise test gipht")
+        station_db_id = get_station_id(form.station_id.data, "noise test gipht")
         run_type = validate_run_type(form.run_type.data)
         test_type = validate_test_type(form.test_type.data)
-        errors = [name for name, val in (
-            ("hybrid_gluing_id", hybrid_gluing_db_id),
-            ("station_id", station_db_id),
-            ("run_type", run_type),
-            ("test_type", test_type),
-        ) if val is None]
+        errors = [
+            name
+            for name, val in (
+                ("hybrid_gluing_id", hybrid_gluing_db_id),
+                ("station_id", station_db_id),
+                ("run_type", run_type),
+                ("test_type", test_type),
+            )
+            if val is None
+        ]
         if errors:
             raise ValueError(f"Invalid {' and '.join(errors)}")
     except ValueError as e:
@@ -1519,7 +1571,7 @@ def get_noise_test_Gipht_form_data_cli(form):
         ),
         "comment": form.comment.data,
     }
-    
+
 
 def get_module_final_form_data(form):
     """Build the module-final dict from a ``ModuleFinalForm``.
@@ -1638,9 +1690,10 @@ def burnin_test_start_form_dict(form):
         "module3R_id": form.module3R_id.data,
         "module4R_id": form.module4R_id.data,
         "module5R_id": form.module5R_id.data,
-
         "files": save_multi_files(
-            form.files.data, sub_directory="burnin_test_resources", date_time_directory=time_stamp
+            form.files.data,
+            sub_directory="burnin_test_resources",
+            date_time_directory=time_stamp,
         ),
         "comment": form.comment.data,
     }
@@ -1671,20 +1724,40 @@ def burnin_test_stop_form_dict(form):
         ),
         "cycle_count": form.cycle_count.data,
         "iteration_list": save_single_file(
-            form.iteration_list.data, sub_directory="burnin_test_resources", date_time_directory=run_directory),
+            form.iteration_list.data,
+            sub_directory="burnin_test_resources",
+            date_time_directory=run_directory,
+        ),
         "module_placement": save_single_file(
-            form.module_placement.data, sub_directory="burnin_test_resources", date_time_directory=run_directory),
+            form.module_placement.data,
+            sub_directory="burnin_test_resources",
+            date_time_directory=run_directory,
+        ),
         "burnin_box_root_file": save_single_file(
-            form.burnin_box_root_file.data, sub_directory="burnin_test_resources", date_time_directory=run_directory),
+            form.burnin_box_root_file.data,
+            sub_directory="burnin_test_resources",
+            date_time_directory=run_directory,
+        ),
         "power_supply_root_file": save_single_file(
-            form.power_supply_root_file.data, sub_directory="burnin_test_resources", date_time_directory=run_directory),
+            form.power_supply_root_file.data,
+            sub_directory="burnin_test_resources",
+            date_time_directory=run_directory,
+        ),
         "tracker_root_file": save_single_file(
-            form.tracker_root_file.data, sub_directory="burnin_test_resources", date_time_directory=run_directory),
+            form.tracker_root_file.data,
+            sub_directory="burnin_test_resources",
+            date_time_directory=run_directory,
+        ),
         "tracker_monitor_root_file": save_single_file(
-            form.tracker_monitor_root_file.data, sub_directory="burnin_test_resources", date_time_directory=run_directory),
+            form.tracker_monitor_root_file.data,
+            sub_directory="burnin_test_resources",
+            date_time_directory=run_directory,
+        ),
         "run_status": "Stopped",
         "files": save_multi_files(
-            form.files.data, sub_directory="burnin_test_resources", date_time_directory=run_directory
+            form.files.data,
+            sub_directory="burnin_test_resources",
+            date_time_directory=run_directory,
         ),
         "comment": form.comment.data,
     }
