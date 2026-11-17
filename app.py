@@ -1427,6 +1427,14 @@ import traceback
 @app.route("/CLI_IV_form", methods=["GET", "POST"])
 @login_required
 def CLI_IV_form():
+    """GET/POST /CLI_IV_form -- CLI entry form for sensor IV tests.
+
+    Requires login. CLI variant: sensor IDs entered as strings. Valid POSTs
+    go through `get_dict_iv_form_cli` and `save_iv_data` (commits an
+    IVTable row), then 302-redirect to the workflow viewer for workflow
+    "Sensor IV Test". Errors flash as danger. Renders
+    ``visual_inspection.html`` with process name "CLI_IV_form".
+    """
     form = SensorIVTestCLI()
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
 
