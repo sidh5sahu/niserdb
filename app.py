@@ -3222,6 +3222,17 @@ def confirm_sensor_gluing_upload():
 )
 @login_required
 def preview_needle_metrology(entry_id, module_id, date_time, station):
+    """GET/POST /preview_needle_metrology/<...> -- DCA preview for module metrology.
+
+    Requires login. Loads the NeedleMetrologyTable row by `entry_id` and
+    reads its rotation/delta_x/delta_y. Stashes the URL-passed module id,
+    date/time (with ":00" appended), station and metrology values in
+    ``session["pending_upload_needle_metrology"]`` and builds the RestHub
+    payload via ``format_py4db.moduleMetrology`` (logs under
+    `DCA_LOGS_MODULE_METROLOGY`). Renders
+    ``confirm_dca_upload_with_comment.html``; confirmation posts to
+    ``confirm_needle_metrology_upload``.
+    """
     from format_py4db.moduleMetrology import moduleMetrology
 
     all_entry = NeedleMetrologyTable.query.get(entry_id)
