@@ -3490,7 +3490,6 @@ class ModuleAdditionalCommentTable(db.Model):
 
 
 class BurninTestTable(db.Model):
-    __tablename__ = "BurninTestTable"
     """Workflow table: burn-in test; one row tracks one burn-in run in the
     test box — its lifecycle (start/stop user and timestamps), iteration
     plan and results — with ten module slots (1L-5L, 1R-5R) each holding a
@@ -3542,6 +3541,7 @@ class BurninTestTable(db.Model):
         station_id / station: FK to StationTable (not null) and its
             relationship (back_populates "burnin_test").
     """
+    __tablename__ = "BurninTestTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     run: Mapped[int] = mapped_column(Integer, nullable=False)
