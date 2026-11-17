@@ -3707,6 +3707,15 @@ def ready_for_encapsulation(hybrid_gluing_id, module_name):
 )
 @login_required
 def upload_module_encapsulation_glue_height_test(entry_id, module_id, height_test):
+    """GET/POST /upload_module_encapsulation_glue_height_test/<...> -- Push a glue-height result to the DCA.
+
+    Requires login. Delegates to `attribute_dca_upload` with the
+    ModuleEncapsulationGlueHeightTestTable name and attribute type
+    "Bottom WBE Height" (value and prefix from the URL), which performs
+    the RestHub attribute update and its own elog/dca-flag bookkeeping.
+    Always 302-redirects to the workflow viewer for "Module Encapsulation
+    Glue Height Test".
+    """
     # def attribute_dca_upload(table_name, entry_id, part_id, attribute_type, attribute_value, attribute_backend_prefix):
     attribute_dca_upload(
         table_name=ModuleEncapsulationGlueHeightTestTable.__tablename__,
