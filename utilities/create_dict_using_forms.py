@@ -1314,6 +1314,25 @@ def get_noise_test_Gipht_form_data(form):
     }
 
 def get_hybrid_gluing_module_id(module_id):
+    """Look up the unique valid HybridGluing row for a module id via raw SQL.
+
+    Unlike the other lookup helpers this reads ``DATABASE/DB/nisers.db``
+    directly through ``sqlite3`` (not the ORM). Used by
+    ``get_noise_test_Gipht_form_data_cli`` to resolve the CLI-submitted
+    module id.
+
+    Args:
+        module_id: Module id label (e.g. ``"2S_18_5_NIS-10123"``) to match
+            against ``HybridGluingTable.module_id`` where ``valid`` is true.
+
+    Returns:
+        int: Primary key (``id``) of the single matching row.
+
+    Raises:
+        ValueError: If no row matches (``"No module found for ..."``) or
+        more than one valid row matches (``"Multiple modules found for
+        ..."``). The connection and cursor are always closed on exit.
+    """
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     try:
