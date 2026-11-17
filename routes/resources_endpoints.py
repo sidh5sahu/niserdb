@@ -162,6 +162,16 @@ def skeleton_test_resources(filename):
 @endpoints_bp.route('/hybrid_gluing_resources/<filename>')
 @login_required
 def hybrid_gluing_resources(filename):
+    """GET /hybrid_gluing_resources/<filename>
+
+    Auth: ``@login_required`` (any authenticated user).
+
+    Inputs: ``filename`` URL segment naming the file to serve.
+
+    Serves a file uploaded for the "Hybrid Gluing Resources" workflow step
+    from ``DATABASE/UPLOADS/hybrid_gluing_resources/``. Read-only; no
+    database access. Response: the file's contents, or 404 if absent.
+    """
     return serve_resource("hybrid_gluing_resources", filename)
 
 @endpoints_bp.route('/module_encapsulation_resources/<filename>')
