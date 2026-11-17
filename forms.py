@@ -252,6 +252,19 @@ class StumpBridgeVisualForm(FlaskForm):
 
 
 class KaptonGluing(FlaskForm):
+    """Records the Kapton-gluing assembly step on a sensor.
+
+    Posted to ``GET/POST /add_data`` when the ``workflow_name`` query
+    argument is ``"Kapton Gluing"``. The route pre-populates the
+    choices: only unused/valid sensors, Kapton long/short strips,
+    Polytec 601 part-A/part-B glue batches, ``kgf`` jigs and
+    glue-dispenser stations are offered; ``sensor_position`` offers
+    ``Top``/``Bottom`` and ``sensor_orientation`` offers
+    ``Rotated``/``Not Rotated``.
+
+    Temperature is in degrees Celsius and humidity in percent. Uploads
+    via ``files`` and the comment are optional.
+    """
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField(
@@ -282,6 +295,16 @@ class KaptonGluing(FlaskForm):
 
 
 class SensorHVTailBondingForm(FlaskForm):
+    """Records the HV-tail wire-bonding step on a Kapton-glued sensor.
+
+    Posted to ``GET/POST /add_data`` when ``workflow_name`` is
+    ``"Sensor HV Tail Bonding"``. The route fills the choices for
+    ``sensor_id`` (sensors that have completed Kapton gluing), the jig,
+    bond-wire and wire-bonder wedge-tool IDs, and the station.
+
+    Temperature is in degrees Celsius and humidity in percent; uploads
+    and the comment are optional.
+    """
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField(
