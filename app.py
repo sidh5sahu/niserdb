@@ -2767,6 +2767,17 @@ def add_data():
 )
 @login_required
 def burnin_test_stop(primary_id, run_number):
+    """GET/POST /burnin_test_stop/<primary_id>/<run_number> -- Stop a burn-in run.
+
+    Requires login. Loads the BurninTestTable row by `primary_id` and
+    raises ValueError if its stored run number differs from `run_number`.
+    GET pre-fills `BurninTestStopForm` with the stored comment; the POST
+    body is unreachable as coded (bare-int ``form.run.choices`` crash
+    inside wtforms validation) but by design would append new files to the
+    saved ones, call `save_burnin_test_stop_data` and redirect to the
+    workflow viewer for "Burnin Test". Renders ``visual_inspection.html``
+    with process name "Burnin Test Stop".
+    """
     # fetch comment, files from db
     run_from_db = fetch_array(BurninTestTable, "run", filters={"id__in": [primary_id]})[
         0
