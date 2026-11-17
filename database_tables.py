@@ -2557,7 +2557,6 @@ class NeedleMetrologyTable(db.Model):
 
 
 class SkeletonTable(db.Model):
-    __tablename__ = "SkeletonTable"
     """Workflow/part table: skeleton preparation; one row records one
     assembled skeleton (carbon structure holding the hybrids), combining
     jig-based tools with mounted FEH/SEH/VTRx/ground balancer parts.
@@ -2606,6 +2605,7 @@ class SkeletonTable(db.Model):
         skeleton_test: SkeletonTestTable rows for this skeleton
             (back_populates "skeleton").
     """
+    __tablename__ = "SkeletonTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     skeleton_id: Mapped[str] = mapped_column(String, nullable=False)
     files: Mapped[str] = mapped_column(String, nullable=True)
