@@ -329,6 +329,35 @@ def query_db(query, args=(), one=False):
 
 
 def workflow_viewer():
+    """GET /workflow_viewer -- render the page for the selected workflow.
+
+    Reached through the ``workflow_viewer_route`` wrapper in ``app.py``
+    (login required there); this function itself carries no decorator.
+
+    Inputs (query parameters): ``workflow_name`` (required selector; e.g.
+    ``"Material Receiver"``, ``"Visual Inspection"``, ``"Kapton Gluing"``,
+    ``"Sensor Gluing"``, ``"Needle Metrology"``, ``"Skeleton Test"``,
+    ``"Wire Bonding"``, ``"Noise Test GIPHT"``, ``"elog"`` and other workflow
+    labels), plus filters that vary per workflow: ``id`` (row or part id),
+    ``user`` (username, matched case-insensitively), ``sort_by``
+    (``"date"`` or ``"insertion"``, or a field name for the natural sort),
+    ``order`` (``"asc"``/``"desc"``, default ``asc``), ``page`` (default 1),
+    ``per_page`` (default 30; <=0 resets to 30), and workflow-specific keys
+    such as ``sensor_id``, ``module_id``, ``station``, ``category``.
+
+    Dispatches on ``workflow_name``: each branch pulls rows via
+    ``utilities.viewer_tools.get_*`` helpers or raw ``query_db`` SELECTs
+    against ``DATABASE/DB/nisers.db`` (all read-only; nothing is written,
+    invalidated, or consumed here), drops rows with a falsy ``valid`` flag
+    where a valid column exists, applies the given filters and sorting,
+    and returns ``_render_paginated`` with the workflow's
+    ``viewer_template/*.html`` template. Unknown/empty ``workflow_name``
+    renders the ``viewer_template/workflow_viewer.html`` index.
+
+    Response:
+        200 with the rendered workflow page (paginated table); no
+        redirects.
+    """
     workflow_name = request.args.get("workflow_name", "")
     raw_id = request.args.get("id")
     username = request.args.get("user", "").lower()
