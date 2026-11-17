@@ -4530,6 +4530,15 @@ def _fmt_date(dt):
 
 
 def _fmt_date_no_year(dt):
+    """Format an ISO datetime as ``DD/MM`` (no year).
+
+    Args:
+        dt: Datetime (or parseable string); falsy values return "".
+
+    Returns:
+        The formatted date, or None when parsing fails (exceptions are
+        swallowed).
+    """
     if not dt:
         return ""
     try:
