@@ -1,4 +1,7 @@
+"""list_service tests: build_filters, fetch_tuples, fetch_available_ids."""
+
 import pytest
+
 from datetime import datetime
 from utilities.list_service import (
     build_filters,
@@ -51,6 +54,7 @@ def mrc_context(app_env):
 
 
 def test_build_filters():
+    """builds eq/ne/in/not_in/like/gte/lte filters; unknown fields skipped."""
     # eq (default operator)
     f = build_filters(SensorTable, {"sensor_id": "S1"})
     s = str(f[0])
@@ -95,6 +99,7 @@ def test_build_filters():
 
 
 def test_fetch_tuples(app_env, mrc_context):
+    """fetch_tuples: empty option, filters, custom sorter; bad field raises."""
     with app_env.app.app_context():
         s1 = SensorTable(
             sensor_id="S1",
@@ -144,6 +149,7 @@ def test_fetch_tuples(app_env, mrc_context):
 
 
 def test_fetch_available_ids(app_env, mrc_context):
+    """returns valid unused source ids, excluding those flagged used."""
     with app_env.app.app_context():
         s1 = SensorTable(
             sensor_id="AVAIL",
@@ -181,6 +187,7 @@ def test_fetch_available_ids(app_env, mrc_context):
 
 
 def test_fetch_tuples_sort_false(app_env, mrc_context):
+    """fetch_tuples with sort=False skips sorting and the empty option."""
     with app_env.app.app_context():
         s1 = SensorTable(
             sensor_id="SZ",
