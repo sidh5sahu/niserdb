@@ -69,6 +69,35 @@ def save_single_file(file, sub_directory, date_time_directory=""):
 
 
 def save_multi_files(files, sub_directory, date_time_directory=""):
+    """Save a list of Werkzeug file objects under ``DATABASE/UPLOADS``.
+
+    Each filename is sanitized with ``secure_filename``; when
+    ``date_time_directory`` is empty a shared timestamp plus a running
+    index (``_YYYYmmdd_HHMMSS.ffffff_1``, ``..._2``, ...) is appended
+    before the extension so all files saved by one call group together
+    and never collide with earlier uploads.
+
+    Preconditions: ``files`` is an iterable of ``werkzeug.FileStorage``
+    objects; their ``filename`` attributes are mutated (sanitized) as a
+    side effect.
+
+    Args:
+        files: The uploaded files; a falsy value (``None`` or empty list)
+            saves nothing and returns ``None``. Files without a filename
+            are silently skipped.
+        sub_directory: Subdirectory of ``DATABASE/UPLOADS`` naming the
+            workflow step (created on demand).
+        date_time_directory: Optional date-like subdirectory; when set,
+            saved names are returned prefixed with it and no
+            timestamp/index is appended.
+
+    Returns:
+        Comma-separated string of saved filenames relative to
+        ``DATABASE/UPLOADS`` (the format stored in the database), or
+        ``None`` when no file was saved or a write failed (the failure is
+        printed to stdout and swallowed). The comma-separated list is
+        also printed to stdout before returning.
+    """
     if not files:
         return None
 
