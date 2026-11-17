@@ -2333,6 +2333,27 @@ def _parse_ts(s: str) -> Optional[int]:
 
 
 def noise_test_diff_array(parsed_data, U):
+    """Match parsed grader files to noise-test rows by module and time.
+
+    Pairs each noise-test row ``U`` with each parsed-file dict when the
+    module name matches exactly and the parsed file's ``working_datetime``
+    is within a hard-coded plus-or-minus 300-second (5-minute) window of
+    the noise test's. Note the returned pair orientation: the first
+    element indexes ``U`` (noise test), the second indexes
+    ``parsed_data``; the caller (:func:`refresh_lookup_tables`) reads it
+    that way. Compute is O(len(U) * len(parsed_data)).
+
+    Args:
+        parsed_data: list of dicts parsed from grader file names and XML
+            (keys ``working_datetime`` as datetime, ``module_name``).
+        U: rows from ``viewer_tools.get_noise_test()``; each carries a
+            ``working_datetime`` string (``YYYY-MM-DD HH:MM``) and
+            ``module_id`` module name.
+
+    Returns:
+        list[tuple[int, int]]: ``(noise_test_index, parsed_file_index)``
+        pairs, possibly multiple matches per parsed file.
+    """
     U1 = [int(datetime.datetime.strptime(k.get("working_datetime"), "%Y-%m-%d %H:%M").timestamp()) for k in U]
     U2 = [k.get("module_id") for k in U]
     W1 = [int(p.get("working_datetime").timestamp()) for p in parsed_data]
