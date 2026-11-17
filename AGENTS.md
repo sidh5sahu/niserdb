@@ -227,17 +227,22 @@ For every route group, test:
 
 ## 12. Known Code Gotchas
 
-- **Unreachable Code**: `save_files.save_multi_files` (duplicate except);
-  `app.py::inventory` (double return); `viewer_tools.py` (duplicate
-  `compress_consecutive`).
-- **Name/Type Errors**: `status_update` NameError on undefined
-  `workflow_name`; `toggle_used` missing None-check;
-  `StationTable.valid` typed `Mapped[str]` vs Boolean column.
-- **Logic Bugs**: `password_checks` unpack bug in user helpers;
-  `Noise Test GIPHT` vs `Gipht` key mismatch;
-  `get_dict_needle_metrology_cli` double-save side effect.
-- **Auth**: `login` reads `username` from `request.form` despite
-  form field being `email`.
+- **Unreachable Code**: `app.py::inventory` (double return); `toggle_used`
+  missing None-check; `StationTable.valid` typed `Mapped[str]` vs Boolean
+  column.
+- **Logic Bugs**: `get_dict_needle_metrology_cli` double-save side effect
+  (left as-is per user: planned removal).
+- **Auth**: `login` reads `username` from `request.form` despite form
+  field being `email`.
+
+Fixed this session (no longer blockers): `save_files.save_multi_files`
+duplicate except, `viewer_tools.py` duplicate `compress_consecutive`,
+`password_checks` username case-sensitivity + unpack bug in
+`add_user`/`reset_password`, `Noise Test GIPHT` vs `Gipht` key mismatch
+ (code + migration `b8d7f9e9466f`), `get_undetached_ids`
+UnboundLocalError path, `_paginate_list` unreachable branch, `fetch_array`
+`ValueError(Ellipsis)` placeholder, `register`/`login`/`ModuleData` dead
+forms removed, `SensorIVTest.station` renamed to `station_id`.
 
 ## 13. Decisions
 
