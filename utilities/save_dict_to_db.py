@@ -2519,6 +2519,30 @@ def extract_data_from_file_name(filename: str):
     return parsed_data
 
 def extract_data_from_file(filename):
+    """Parse a grader XML file (name and contents) into a PotatoTable dict.
+
+    Starts from :func:`extract_data_from_file_name`, then opens and parses
+    the XML. For grades other than ``"A"`` it reads the problem type from
+    the second ``TYPE`` element (None when absent). The run type comes
+    from the ``RUN_TYPE`` element. The DCA upload flag is decided by
+    directory: files under a ``NotUploading`` path get False; otherwise a
+    ``<stem-before-"_ANALYSIS">.root`` companion file is looked up — True
+    when it exists under ``/potatodata/TestOutput``, None when it lives
+    in ``/potatodata/Dropbox`` or ``/potatodata/NeedReview`` (or the stem
+    has no ``"_ANALYSIS"`` marker). Files are only read, never written.
+
+    Args:
+        filename: path of the grader XML file.
+
+    Returns:
+        dict: the file-name dict updated with ``problem_type``,
+        ``dca_upload_flag`` and ``run_type``.
+
+    Raises:
+        Exception: whatever ``xml.etree.ElementTree`` raises for a
+            missing or malformed XML file (e.g. FileNotFoundError,
+        SyntaxError/ParseError).
+    """
     parsed_data = extract_data_from_file_name(filename)
     grade = parsed_data.get("grade")
     problem_type = None
