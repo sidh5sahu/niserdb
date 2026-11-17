@@ -32,7 +32,7 @@ def parse_field(field, min_val, max_val):
     Raises:
         ValueError: if a bare token is not ``*``, a range, or a step and
             is not all digits. Malformed ranges or step bases also raise
-        whatever ``int()`` raises (``ValueError``) for their parts.
+            whatever ``int()`` raises (``ValueError``) for their parts.
     """
     values = set()
 
