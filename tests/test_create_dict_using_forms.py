@@ -283,7 +283,7 @@ def test_get_dict_iv_form(app_env):
         humidity=A("30"),
         working_datetime=A(datetime(2025, 3, 4, 3, 3)),
         sensor_id=A(9),
-        station=A("4"),
+        station_id=A("4"),
         iv_csv=A(f("iv.csv")),
         files=NS(data=[f("i.png")]),
         comment=A(""),
@@ -462,10 +462,10 @@ def test_get_dict_sensor_gluing_form_cp5_with_gb(app_env):
 
 
 def test_get_dict_sensor_gluing_form_cp6_missing_gb(app_env):
-    # cp6 with empty stump id: error recorded but code falls through
-    # (no return) — current behavior returns a dict. Bug per AGENTS.md 12.
+    # cp6 with empty stump id: error recorded and None returned
+    # (early return fixed per DOCSTRING_ANSWERS).
     form = sg_form(
         module_id="2S_18_6_NIS-12345", cooling_point="6", stump_bridge_gb_id=""
     )
     d = cdf.get_dict_sensor_gluing_form(form)
-    assert d is not None and form.stump_bridge_gb_id.errors
+    assert d is None and form.stump_bridge_gb_id.errors

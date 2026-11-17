@@ -50,35 +50,6 @@ This is the py file for making forms , it is based on wtforms module so visit th
 """
 
 
-# < ------------------ Authentication forms ------------------------------
-# Create a form to register new users
-class RegisterForm(FlaskForm):
-    """Collects the credentials of a new user for self-registration.
-
-    All three fields are data-required. Not consumed by any current
-    route: no view imports this class, and the auth pages read
-    credentials directly from ``request.form`` (see ``login()`` in
-    ``app.py``).
-    """
-    email = StringField("Email", validators=[DataRequired()])
-    password = PasswordField("Password", validators=[DataRequired()])
-    name = StringField("Name", validators=[DataRequired()])
-    submit = SubmitField("Sign Me Up!")
-
-
-# Create a form to login existing users
-class LoginForm(FlaskForm):
-    """Collects credentials for logging in an existing user.
-
-    Both fields are data-required. Not consumed by any current route:
-    the ``GET/POST /login`` page posts plain HTML fields and reads them
-    via ``request.form`` rather than this class.
-    """
-    email = StringField("Email", validators=[DataRequired()])
-    password = PasswordField("Password", validators=[DataRequired()])
-    submit = SubmitField("Let Me In!")
-
-
 # ----------------------- Authentication form ends --------------------------->
 # --------------------------stations Form start ----------------------------->
 # create Station Add forms
@@ -448,7 +419,7 @@ class SensorIVTest(FlaskForm):
 
     Posted to ``GET/POST /add_data`` when ``workflow_name`` is
     ``"Sensor IV Test"``. The route restricts ``sensor_id`` to sensors
-    that cleared HV-tail encapsulation and ``station`` to
+    that cleared HV-tail encapsulation and ``station_id`` to
     ``probe_station`` stations.
 
     ``temp``/``humidity`` measure conditions inside the probe station
@@ -466,7 +437,7 @@ class SensorIVTest(FlaskForm):
         "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
     sensor_id = SelectField("Sensor ID", validators=[DataRequired()])
-    station = SelectField("Station", validators=[DataRequired()])
+    station_id = SelectField("Station", validators=[DataRequired()])
     iv_csv = FileField("IV CSV", validators=[DataRequired()])
     # upload csv
 
@@ -968,20 +939,6 @@ class ModuleAdditionalCommentForm(FlaskForm):
     submit = SubmitField("Save")
     view = SubmitField("View")
 
-
-class ModuleData(FlaskForm):
-    """Collects a module ID with a working date-time and comment.
-
-    Not consumed by any current route: no view or template imports this
-    class, so it exists only as a ready-made form definition.
-    """
-    working_datetime = DateTimeLocalField(
-        "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
-    )
-    module_id = SelectField("Module_ID", validators=[DataRequired()])
-    comment = TextAreaField("Comments", validators=[Optional()])
-    submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class EditEntryForm(FlaskForm):

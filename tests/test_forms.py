@@ -40,7 +40,7 @@ def _ctx(app_env):
 
 def test_forms_module_exports():
     classes = form_class_list()
-    assert len(classes) >= 35
+    assert len(classes) >= 32
 
 
 def test_sensor_kapton_hv_cli_valid():
@@ -179,15 +179,6 @@ def test_add_station_form_invalid():
     assert not form.validate()
 
 
-def test_register_and_login_forms():
-    reg = F.RegisterForm(
-        formdata=MultiDict({"email": "e", "password": "p", "name": "n"})
-    )
-    assert reg.validate()
-    login = F.LoginForm(formdata=MultiDict({"email": "e", "password": "p"}))
-    assert login.validate()
-
-
 def test_visual_forms_have_material_id():
     for cls in [
         F.SensorVisualForm,
@@ -197,7 +188,6 @@ def test_visual_forms_have_material_id():
         F.StumpBridgeVisualForm,
     ]:
         assert "material_id" in [name for name in cls()._fields]
-
 
 def test_status_update_form():
     form = F.StatusUpdateForm(formdata=MultiDict({}))

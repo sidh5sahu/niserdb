@@ -575,7 +575,7 @@ def get_dict_iv_form(form):
         "dew_point": calculate_dew_point(form.temp.data, form.humidity.data),
         "working_datetime": form.working_datetime.data.strftime("%Y-%m-%dT%H:%M"),
         "sensor_id": form.sensor_id.data,
-        "station_id": int(form.station.data),
+        "station_id": int(form.station_id.data),
         "iv_csv": iv_csv_filename,  # CSV file upload
         "files": filenames_cs,
         "comment": form.comment.data,
@@ -695,6 +695,7 @@ def get_dict_sensor_gluing_form(form, exsiting_modules=[]):
             form.stump_bridge_gb_id.errors.append(
                 "Stump bridge gb id should not be empty when cooling point is 6."
             )
+            return None
         elif form.stump_bridge_gb_id.data == "0":
             form.stump_bridge_gb_id.errors.append(
                 "Stump bridge gb id should not be empty when cooling point is 6."

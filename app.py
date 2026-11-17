@@ -2026,7 +2026,7 @@ def add_data():
             filters={"id__in": sensor_pks_selected, "valid": True},
         )
         # form.sensor_id.choices = fetch_tuples(SensorHVTailEncapsulationTable, "sensor_id")
-        form.station.choices = filter_tuple_list(
+        form.station_id.choices = filter_tuple_list(
             fetch_tuples(
                 StationTable, "station_name", filters={"valid": True, "is_active": True}
             ),

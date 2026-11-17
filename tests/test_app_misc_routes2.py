@@ -419,7 +419,7 @@ def test_add_data_sensor_iv_post_success(world, auth_client):
             "humidity": "40",
             "working_datetime": DT,
             "sensor_id": str(tail3),
-            "station": str(ids["station"]["probe_station_1"]),
+            "station_id": str(ids["station"]["probe_station_1"]),
             "iv_csv": fh("iv.csv"),
             "files": [fh("ivp.png")],
             "comment": "c",
