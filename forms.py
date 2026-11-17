@@ -511,6 +511,21 @@ class SensorIVTestCLI(FlaskForm):
 
 
 class SensorGluing(FlaskForm):
+    """Records the sensor-gluing step that assembles sensors into a module.
+
+    Posted to ``GET/POST /add_data`` when ``workflow_name`` is
+    ``"Sensor Gluing"``. The route fills the choices for station, jig,
+    top/bottom sensors (only non-encapsulated, valid ones), module
+    carrier, both main bridges and the SEH-side stump bridge; the
+    GB-side stump bridge is optional. ``module_id`` is a plain
+    StringField whose entered name must match the
+    ``2S_18_C_NIS-1XXXX`` convention, and ``module_spacing`` offers
+    only ``1.8mm`` while ``cooling_point`` offers ``5`` or ``6``.
+
+    ``glue_prepared_at``/``part_A_batch_no``/``part_B_batch_no`` track
+    the Polytec TC437 glue. Temperature is in degrees Celsius and
+    humidity in percent; uploads and the comment are optional.
+    """
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     part_A_batch_no = SelectField("Polytec TC437 partA / Batch No")
