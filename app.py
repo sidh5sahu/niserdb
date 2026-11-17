@@ -1024,6 +1024,14 @@ def api_module_summary(module_id):
 @app.route("/module_enotes")
 @login_required
 def module_enotes():
+    """GET /module_enotes -- Chronological per-module comment (enote) browser.
+
+    Requires login. Optional query param ``module_id`` filters to one
+    module; otherwise every module that appears in SensorGluingTable or in
+    the comment data is shown. Comments come from `get_module_comments`
+    (viewer_tools) and are grouped by module, newest first (modules sorted
+    by module number or by most recent comment). Renders ``module_enotes.html``.
+    """
     selected_module = (request.args.get("module_id") or "").strip() or None
 
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
