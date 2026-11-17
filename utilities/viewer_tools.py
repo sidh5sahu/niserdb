@@ -76,6 +76,21 @@ def process_uploaded_logfiles(file_string, base_url):
 
 
 def serve_uploaded_file(directory, filename):
+    """Serve one uploaded file from ``directory`` as a download response.
+
+    Shared backend for the workflow ``download_*`` endpoints. Read-only; no
+    database access.
+
+    Args:
+        directory: Filesystem directory holding the file (one of the
+            ``DATABASE/UPLOADS/...`` folder constants).
+        filename: Name of the file to serve.
+
+    Returns:
+        ``send_from_directory`` response (``200``); attachment unless the
+        query string contains ``inline=1``, which forces inline rendering.
+        ``("File Not Found", 404)`` when the file does not exist.
+    """
     file_path = os.path.join(directory, filename)
     if not os.path.exists(file_path):
         return "File Not Found", 404
