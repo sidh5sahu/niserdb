@@ -3419,6 +3419,23 @@ def get_elog_data():
         module_lookup_cursor = module_lookup_conn.cursor()
 
         def build_map_sql(query):
+            """Run a SELECT on the lookup connection and build an id-to-value map.
+
+            Private helper of ``get_elog_data`` (closes over its separate
+            ``module_lookup_conn`` sqlite3 connection). Executes a
+            two-column query — first column the workflow-table id, second
+            the module id/name — and returns ``{column1: column2}``,
+            skipping rows whose key or value is NULL/empty.
+
+            Args:
+                query: SQL SELECT string returning at least two columns;
+                    only the first two values of each row are used.
+
+            Returns:
+                Dict mapping row id (first column) to module id/name
+                (second column); entries with NULL keys or falsy values
+                are dropped. An empty dict when the query yields no rows.
+            """
             cur = module_lookup_conn.cursor()
             cur.execute(query)
             rows = cur.fetchall()
