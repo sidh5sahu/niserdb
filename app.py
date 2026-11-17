@@ -3398,6 +3398,17 @@ def preview_hybrid_gluing(
 @app.route("/confirm_hybrid_gluing_upload", methods=["POST"])
 @login_required
 def confirm_hybrid_gluing_upload():
+    """POST /confirm_hybrid_gluing_upload -- Upload hybrid gluing to the CERN DCA.
+
+    Requires login. Pops ``session["pending_upload_hybrid_gluing"]``;
+    empty session flashes and redirects to the "Hybrid Gluing" viewer
+    (honouring ``next``). The upload runs via ``hybridGluing(...,
+    upload=True)`` and success is read from the log with `is_success`.
+    Writes an elog "Successful/Failed DCA upload" entry, sets
+    ``dca_upload_flag`` on success and appends the log filename to
+    ``dca_logfiles`` (both via `update_record`), then redirects with a
+    success/danger flash.
+    """
     data = session.pop("pending_upload_hybrid_gluing", None)
     if not data:
         flash("No pending DCA upload found.")
