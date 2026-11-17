@@ -413,6 +413,18 @@ class SensorKaptonHVIsolationTest(FlaskForm):
     view = SubmitField("View")
 
 class SensorKaptonHVIsolationTestCLI(FlaskForm):
+    """CLI variant of :class:`SensorKaptonHVIsolationTest`.
+
+    Served by the ``GET/POST /CLI_HV_form`` route (``CLI_HV_form()`` in
+    ``app.py``, hidden from the GUI menu). Instead of SelectFields, the
+    sensor and station are entered as free-form strings, which
+    ``get_dict_hv_form_cli`` resolves against the database; an unknown
+    name raises ``ValueError``. Note the route accepts a single ID per
+    submission here, not a comma-separated list.
+
+    The HV scan CSV upload and environmental fields are the same as in
+    the non-CLI form.
+    """
     temp = FloatField(
         "Temperature (°C) Inside Probe Station", validators=[DataRequired()]
     )
