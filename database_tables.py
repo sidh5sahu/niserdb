@@ -2558,6 +2558,54 @@ class NeedleMetrologyTable(db.Model):
 
 class SkeletonTable(db.Model):
     __tablename__ = "SkeletonTable"
+    """Workflow/part table: skeleton preparation; one row records one
+    assembled skeleton (carbon structure holding the hybrids), combining
+    jig-based tools with mounted FEH/SEH/VTRx/ground balancer parts.
+
+    Attributes:
+        id: Primary key (int).
+        skeleton_id: Human-readable skeleton identifier (String, not
+            null).
+        files: Image paths (String, null).
+        comment: Free-text note (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        used: Consumed flag; True once used in hybrid gluing (Boolean, not
+            null, default False).
+        parent_history: Log of parent steps this skeleton took part in
+            (String, null).
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates "skeleton").
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates "skeleton").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "skeleton").
+        vtrx_id: FK to the mounted VTRxTable part (nullable).
+        vtrx: Related VTRxTable row (back_populates "skeleton").
+        carrier_id / carrier: FK to the jig acting as skeleton carrier
+            (JigTable, not null; back_populates "skeleton_carrier").
+        bending_tool_seh_id / bending_tool_seh: FK to the SEH bending-tool
+            jig (not null; back_populates "skeleton_bending_tool_seh").
+        bending_tool_gb_id / bending_tool_gb: FK to the ground-balancer
+            bending-tool jig (not null; back_populates
+            "skeleton_bending_tool_gb").
+        ground_balancer_id: FK to the mounted GroundBalancerTable part
+            (nullable).
+        ground_balancer: Related GroundBalancerTable row (back_populates
+            "skeleton").
+        feh_R_id / feh_R: FK to the right FEHTable part (not null;
+            back_populates "skeleton_R").
+        feh_L_id / feh_L: FK to the left FEHTable part (not null;
+            back_populates "skeleton_L").
+        seh_id: FK to the mounted SEHTable part (nullable).
+        seh: Related SEHTable row (back_populates "skeleton").
+        hybrid_gluing: HybridGluingTable rows built on this skeleton
+            (back_populates "skeleton").
+        skeleton_test: SkeletonTestTable rows for this skeleton
+            (back_populates "skeleton").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     skeleton_id: Mapped[str] = mapped_column(String, nullable=False)
     files: Mapped[str] = mapped_column(String, nullable=True)
