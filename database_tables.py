@@ -3846,7 +3846,6 @@ class IVCVQCTable(db.Model):
     sensor = relationship("SensorTable", back_populates="iv_cv_qc")
 
 class PotatoTable(db.Model):
-    __tablename__ = "PotatoTable"
     """Raw QC grading result ("potato") for one module test — one row per
     graded PH2ACF test run. Loose-leaf staging table: instead of FK columns
     it stores workflow_table ("BurninTestTable" or
@@ -3881,6 +3880,7 @@ class PotatoTable(db.Model):
         workflow_row: PK (id) of the row within workflow_table this
             potato belongs to (Integer, null).
     """
+    __tablename__ = "PotatoTable"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     module_name: Mapped[str] = mapped_column(String, nullable=False)
