@@ -2691,7 +2691,17 @@ LOCK_FILE_PATH = f"/tmp/import-potato-lock-{UID}.json"
 
 
 def _read_lock_info():
-    """Peek at the lock file to report who is currently running the import."""
+    """Peek at the lock file to report who is currently running the import.
+
+    Reads ``LOCK_FILE_PATH`` (``/tmp/import-potato-lock-<UID>.json``); on
+    any read or JSON error returns ``{"user": None, "start_time": None}``
+    so callers can fall back to "another user". No locking is done here —
+    the reader does not need the flock.
+
+    Returns:
+        dict: ``{"user": username-or-None, "start_time": unix ts or
+        None}``.
+    """
     try:
         with open(LOCK_FILE_PATH, "r") as f:
             return json.load(f)
