@@ -6458,6 +6458,14 @@ def upload_visual_inspection_photo():
 @app.route("/potato_viewer")
 @login_required
 def potato_viewer():
+    """GET /potato_viewer -- Browse raw QC ("potato") results.
+
+    Requires login. Loads all PotatoTable rows ordered by module and
+    working datetime, groups BurninTestTable rows into nested per-module,
+    per-grader-version, per-workflow-row lists (sorted by datetime) and
+    renders ``viewer_template/potato_viewer.html`` with both datasets. No
+    inputs; no writes.
+    """
     potatoes = PotatoTable.query.order_by(
         PotatoTable.module_name, PotatoTable.working_datetime
     ).all()
