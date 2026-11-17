@@ -1011,6 +1011,12 @@ def module_summary_viewer(module_id=None):
 
 @app.route("/api/module_summary/<module_id>")
 def api_module_summary(module_id):
+    """GET /api/module_summary/<module_id> -- JSON process summary for one module.
+
+    Public (no login decorator). Returns ``jsonify(...)`` of
+    `get_module_process_summary(module_id)` from ``viewer_tools.py``
+    (assembly/QC workflow history, status and DCA-upload info).
+    """
     summary = get_module_process_summary(module_id)
     return jsonify(summary)
 
