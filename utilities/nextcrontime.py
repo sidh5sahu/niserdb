@@ -122,6 +122,25 @@ def next_run_time(cron_expr, now=None):
 
 
 def get_crontime_from_config():
+    """Compute upcoming scheduled times from ``services/cron_time.conf``.
+
+    Reads the cron file relative to the current working directory
+    (running the app must be started from the repo root for this to
+    resolve). Blank lines and lines starting with ``#`` are skipped; every
+    other line is treated as a five-field cron expression and resolved to
+    its next fire time.
+
+    Side effects: reads the config file; prints to stdout via
+    :func:`next_run_time` warnings for entries that match nothing within
+    one year.
+
+    Returns:
+        A tuple ``(delta_array, crontime_array)``. ``crontime_array`` is
+        the list of next :class:`datetime` fire times, one per cron entry
+        in file order. ``delta_array`` holds ``crontime - now``
+        :class:`~datetime.timedelta` values computed with a single
+        ``datetime.now()`` captured after processing all lines.
+    """
     crontime_array = []
     with open("services/cron_time.conf") as f:
         for line in f:
