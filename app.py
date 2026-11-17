@@ -960,6 +960,12 @@ def sensor_summary_viewer(sensor_name=None):
 
 @app.route("/api/sensor_summary/<sensor_name>")
 def get_sensor_summary_api(sensor_name):
+    """GET /api/sensor_summary/<sensor_name> -- JSON process summary for one sensor.
+
+    Public (no login decorator). Returns ``jsonify(...)`` of
+    `get_sensor_process_summary(sensor_name)` from ``viewer_tools.py``
+    (workflow history, status and DCA-upload info for that sensor).
+    """
     summary = get_sensor_process_summary(sensor_name)
     return jsonify(summary)
 
