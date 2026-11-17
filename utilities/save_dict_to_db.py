@@ -1768,6 +1768,28 @@ def save_noise_Gipht_data(data_dict):
 
 
 def save_module_final_data(data_dict):
+    """Save a module-final (module pipeline completion) row and commit.
+
+    Creates ModuleFinalTable (module name, production date derived by
+    re-parsing ``working_datetime`` as ``YYYY-MM-DDTHH:MM``, status,
+    files, comment, sensor gluing, date/time row, user) and commits it,
+    then appends an ElogTable entry. No environment row and no lineage
+    propagation. Because ``save_datetime_to_db`` commits before the
+    re-parse runs, a malformed timestamp leaves an orphaned DateTimeTable
+    row behind (see DOCSTRING_QUESTIONS-savedict.md). Commits itself; on
+    failure rolls back and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``working_datetime``,
+            ``module_name``, ``status``, ``files``, ``comment``,
+            ``sensor_gluing_id``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` or the second
+            ``strptime`` on ``working_datetime``.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
     user_id = get_current_user_id()
     module_final_record = ModuleFinalTable(
