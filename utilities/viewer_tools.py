@@ -3674,6 +3674,28 @@ def get_elog_data():
             return ", ".join(shortened) if shortened else module_names
 
         def filter_burnin_modules_for_action(module_names, action):
+            """Keep only the burn-in slots named in the elog action text.
+
+            Private helper of ``get_elog_data`` for BurninTestTable DCA
+            rows. Scans ``action`` for slot tokens (``module1L`` …
+            ``module5R``, case-insensitive, in first-occurrence order),
+            then reorders the slot-labelled module list to match those
+            tokens, keeping each slot's module (or ``"-"`` when the slot
+            has no entry in the list).
+
+            Args:
+                module_names: comma-separated slot-labelled module names
+                    (``"module1L=<name>, ..."``), or None/empty.
+                action: elog action string naming the affected slots;
+                    None/empty or a string without slot tokens leaves the
+                    input unchanged.
+
+            Returns:
+                Comma-joined subset of module names in action order; the
+                input unchanged when it or ``action`` is falsy, when the
+                action names no slots, or when nothing remains after
+                filtering.
+            """
             if not module_names or not action:
                 return module_names
 
