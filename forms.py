@@ -752,10 +752,12 @@ class PullTestForm(FlaskForm):
     """Records the wire-bond pull test of a hybrid-glued module.
 
     Posted to ``GET/POST /add_data`` when ``workflow_name`` is
-    ``"Pull Test"``. The route fills the choices for the module, the
-    ``smsp`` stations and jig, and the quadrant under test; the
-    pull-test results are uploaded as a CSV/Excel file in
-    ``excel_file``.
+    ``"Pull Test"``. The route fills the choices for the module
+    (wire-bonded ones already tested are excluded), the
+    ``pull_test`` stations, the ``wbf`` jigs and the quadrant under
+    test (one of ``Bottom Left``, ``Bottom Right``, ``Top Left``,
+    ``Top Right``); the pull-test results are uploaded as a CSV/Excel
+    file in ``excel_file``.
 
     Temperature is in degrees Celsius and humidity in percent; extra
     uploads and the comment are optional.
