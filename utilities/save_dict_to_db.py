@@ -2300,12 +2300,30 @@ def save_burnin_test_stop_data(data_dict):
 # ---- module-level: only static config stays here ----
 DATA_DIRS = ["/potatodata/Grader", "/potatodata/NotUploading/Grader"]
 
+# Process-lifetime mutable module state (rebuilt by refresh_lookup_tables(),
+# never persisted; AGENTS.md 8.6 warns against parallel access):
+#   parsed_data - list of dicts parsed from file NAMES in DATA_DIRS
+#   PARSED_LOOKUP - {(module_name, working_datetime) -> index into parsed_data}
+#   NOISE_LOOKUP - {parsed_data index -> NoiseTestGiphtTable.id} for +-300s matches
+#   BURNIN_LOOKUP - {parsed_data index -> BurninTestTable.id} for within-run-span matches
 parsed_data = []
 PARSED_LOOKUP = {}
 NOISE_LOOKUP = {}
 BURNIN_LOOKUP = {}
 
 def _parse_ts(s: str) -> Optional[int]:
+    """Parse a datetime string to a unix timestamp, or None if unparseable.
+
+    Tries ``%Y-%m-%d %H:%M:%S.%f`` then ``%Y-%m-%d %H:%M:%S``. Used only by
+    :func:`burnin_test_diff_array` to parse burn-in run start/stop strings.
+
+    Args:
+        s: datetime string in one of the two accepted formats.
+
+    Returns:
+        int: integer unix timestamp, or None when ``s`` is None or matches
+            neither format.
+    """
     for fmt in ("%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M:%S"):
         try:
             return int(datetime.datetime.strptime(s, fmt).timestamp())
