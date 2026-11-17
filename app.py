@@ -4245,6 +4245,18 @@ def attribute_dca_upload(
     attribute_value,
     attribute_backend_prefix,
 ):
+    """GET /attribute_dca_upload/<table_name>/<entry_id>/<part_id>/<attribute_type>/<attribute_value>/<attribute_backend_prefix> -- Push an attribute update to the CERN DCA.
+
+    Requires login. `table_name` resolves via `TABLES` then (lowercased)
+    `material_category_model_mapping`; unknown names flash and redirect
+    home. Column names are built as ``<prefix_>dca_upload_flag`` /
+    ``<prefix_>dca_logfiles`` and validated against the model. The upload
+    runs via ``format_py4db.updateAttribute`` (logs under
+    `DCA_LOGS_ATTRIBUTE`); success is ``returncode == 0``. Writes an elog
+    entry, sets the flag column, appends the log filename (via
+    `update_record`), flashes success/danger, and redirects to the
+    material viewer (part categories) or home.
+    """
     from format_py4db.updateAttribute import updateAttribute
 
     table_model = TABLES.get(table_name, None)
