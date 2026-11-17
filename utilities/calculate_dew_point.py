@@ -1,3 +1,7 @@
+"""Dew point calculation for the environmental conditions recorded with
+assembly and QC steps.
+"""
+
 import math
 
 def calculate_dew_point(temp_c, humidity):
