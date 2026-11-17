@@ -506,7 +506,7 @@ def get_dict_hv_form_cli(form):
 
     Raises:
         ValueError: If the sensor label or station name fails lookup; the
-        failing field names are joined into the message.
+            failing field names are joined into the message.
     """
     hv_csv_filename = save_single_file(
         form.hv_csv.data, sub_directory="hv_form_resources"
@@ -853,7 +853,7 @@ def get_dict_needle_metrology_cli(form):
 
     Raises:
         ValueError: If any of module id, station name or jig name fails
-        lookup; the failing field names are joined into the message.
+            lookup; the failing field names are joined into the message.
     """
 
     top_csv_file = save_single_file(form.top_csv_file.data, sub_directory="needle_metrology_resources"),
@@ -1008,7 +1008,7 @@ def get_skeleton_test_form_data_cli(form):
 
     Raises:
         ValueError: If the skeleton id or station name fails lookup; the
-        failing field names are joined into the message.
+            failing field names are joined into the message.
     """
     arduino_yml_file_path = save_single_file(
         form.arduino_yml_file.data, sub_directory="skeleton_test_resources"
@@ -1330,8 +1330,9 @@ def get_hybrid_gluing_module_id(module_id):
 
     Raises:
         ValueError: If no row matches (``"No module found for ..."``) or
-        more than one valid row matches (``"Multiple modules found for
-        ..."``). The connection and cursor are always closed on exit.
+            more than one valid row matches (``"Multiple modules found
+            for ..."``). The connection and cursor are always closed on
+            exit.
     """
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
@@ -1464,8 +1465,8 @@ def get_noise_test_Gipht_form_data_cli(form):
 
     Raises:
         ValueError: If the module id, station, run type or test type fails
-        lookup/validation; the failing field names are joined into the
-        message.
+            lookup/validation; the failing field names are joined into
+            the message.
     """
     arduino_yml_file_path = save_single_file(
         form.arduino_yml_file.data, sub_directory="noise_test_resources"
