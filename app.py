@@ -658,6 +658,11 @@ def work_flow():
 @app.route("/workflow_viewer")
 @login_required
 def workflow_viewer_route():
+    """GET /workflow_viewer -- Delegate to the workflow viewer page.
+
+    Requires login. Thin wrapper: returns `workflow_viewer()` from
+    ``workflow_viewer.py``, which renders the workflow-viewer template.
+    """
     return workflow_viewer()
 
 
