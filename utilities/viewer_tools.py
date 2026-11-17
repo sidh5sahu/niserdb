@@ -1864,6 +1864,23 @@ def download_module_encapsulation_file(filename):
 
 
 def get_module_encapsulation_glue_height_tests():
+    """Fetch all module encapsulation glue-height test rows as viewer dicts.
+
+    Read-only: one joined ``SELECT`` over
+    ``ModuleEncapsulationGlueHeightTestTable`` (encapsulation step, the
+    hybrid-gluing module link, jig, user, environment, date/time joins),
+    newest working datetime first. The ``test_passed`` column is coerced
+    to a real bool. Rows get ``all_files`` link dicts for
+    ``/download_module_encapsulation_glue_height_file`` and
+    ``dca_logfiles`` link dicts for
+    ``/download_module_encapsulation_glue_height_dca_logs_file``. Never
+    writes. No except clause: an ``sqlite3.Error`` propagates to the
+    caller (cursor/connection still closed via ``finally``).
+
+    Returns:
+        List of row dicts, one per glue-height test row (including
+        invalidated ones, ``valid`` key included).
+    """
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     records = []
