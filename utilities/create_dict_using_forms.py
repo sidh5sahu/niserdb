@@ -715,6 +715,16 @@ def get_dict_sensor_gluing_form(form, exsiting_modules=[]):
 
 
 def get_dict_needle_metrology(form):
+    """Build the needle-metrology dict from a ``NeedleMetrologyForm``.
+
+    Consumed by the ``/add_data?workflow_name=Needle Metrology`` branch
+    with ``save_needle_data`` as the saver. All ids are database primary
+    keys; ``working_datetime`` is ``None`` when the form field is unset.
+
+    Side effects: saves the top/bottom CSV uploads via ``save_single_file``
+    and any image attachments via ``save_multi_files`` under
+    ``needle_metrology_resources``.
+    """
     data_dict = {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
