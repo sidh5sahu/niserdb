@@ -301,6 +301,28 @@ def save_datetime_to_db(working_datetime):
 
 
 def save_temp_humi_dew_to_db(temp_humi_dew_data: dict):
+    """Insert one TempHumiDewTable environmental-reading row and commit.
+
+    Keys not matching a TempHumiDewTable column are silently dropped, so
+    callers can pass extra keys. Callers typically pass ``temperature`` and
+    ``humidity`` plus ``dew_point`` (computed via
+    ``utilities.calculate_dew_point``); missing values default to 0.0
+    (workflow saves) or -999 (module encapsulation, noise GIPHT and
+    material receiving) at the call sites, indicating "not recorded".
+    Commits inside; on failure rolls back and re-raises.
+
+    Args:
+        temp_humi_dew_data: mapping of TempHumiDewTable column names to
+            values; unknown keys are ignored.
+
+    Returns:
+        int: id of the inserted row, stored as ``temp_humi_dew_id`` on
+        the calling workflow row.
+
+    Raises:
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     valid_fields = {column.name for column in TempHumiDewTable.__table__.columns}
     filtered_data = {k: v for k, v in temp_humi_dew_data.items() if k in valid_fields}
 
