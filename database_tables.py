@@ -2926,6 +2926,39 @@ class HybridGluingTable(db.Model):
 
 class WireBondingTable(db.Model):
     __tablename__ = "WireBondingTable"
+    """Workflow table: wire bonding; one row records the bonding of a hybrid-
+    glued module, using bond wire, wedge tool and top/bottom jigs.
+
+    Attributes:
+        id: Primary key (int).
+        comment: Free-text note (String, null).
+        files: Image/upload paths (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates "wire_bonding").
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "wire_bonding").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "wire_bonding").
+        hybrid_gluing_id: FK to HybridGluingTable (not null), the module
+            bonded.
+        hybrid_gluing: Related HybridGluingTable row (back_populates
+            "wire_bonding").
+        top_jig_id / top_jig: FK to the top JigTable used and its
+            relationship (back_populates "wire_bonding_top").
+        bottom_jig_id / bottom_jig: FK to the bottom JigTable used and its
+            relationship (back_populates "wire_bonding_bottom").
+        bond_wire_id / bond_wire: FK to the BondWireTable spool used and
+            its relationship.
+        wire_bonder_wedge_tool_id / wire_bonder_wedge_tool: FK to the
+            WireBonderWedgeToolTable used and its relationship.
+        station_id / station: FK to StationTable and its relationship
+            (back_populates "wire_bonding").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
