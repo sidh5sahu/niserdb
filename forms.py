@@ -749,6 +749,17 @@ class HybridGluingForm(FlaskForm):
 
 
 class PullTestForm(FlaskForm):
+    """Records the wire-bond pull test of a hybrid-glued module.
+
+    Posted to ``GET/POST /add_data`` when ``workflow_name`` is
+    ``"Pull Test"``. The route fills the choices for the module, the
+    ``smsp`` stations and jig, and the quadrant under test; the
+    pull-test results are uploaded as a CSV/Excel file in
+    ``excel_file``.
+
+    Temperature is in degrees Celsius and humidity in percent; extra
+    uploads and the comment are optional.
+    """
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField(
