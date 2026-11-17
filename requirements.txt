@@ -44,3 +44,5 @@ soupsieve
 typing_extensions
 urllib3
 mplhep
+pytest
+pytest-cov
