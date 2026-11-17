@@ -1646,6 +1646,20 @@ def burnin_test_start_form_dict(form):
 
 
 def burnin_test_stop_form_dict(form):
+    """Build the burn-in-test stop dict from a ``BurninTestStopForm``.
+
+    Consumed by the ``/burnin_test_stop/<primary_id>/<run_number>``
+    route with ``save_burnin_test_stop_data`` as the saver; marks the run
+    ``run_status="Stopped"``. The success body is currently unreachable
+    from the GUI (recorded wtforms bug on the bare-int ``run`` choices,
+    root AGENTS.md §12).
+
+    Side effects: saves the iteration list, module placement, and the
+    burn-in box / power supply / tracker / tracker-monitor ROOT files,
+    plus any attached images, all under ``burnin_test_resources`` inside
+    the per-run subdirectory ``run_<run>/<timestamp>`` created at call
+    time. ``run_stop_date_time`` is ``None`` when the form field is unset.
+    """
     time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
     run_directory = f"run_{form.run.data}/{time_stamp}"
     return {
