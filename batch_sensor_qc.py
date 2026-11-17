@@ -151,6 +151,12 @@ def _run_paginated_query(rh, sql, params, columns, page_size=PAGE_SIZE_DEFAULT):
 
 
 def _sanitize_for_filename(text):
+    """Make a sensor id safe for use as a filename component.
+
+    Replaces every run of characters outside ``[A-Za-z0-9_-]`` with an
+    underscore, strips leading/trailing underscores, and returns
+    ``"unknown"`` if nothing remains.
+    """
     text = str(text)
     text = re.sub(r'[^\w\-]+', '_', text)
     return text.strip('_') or 'unknown'
