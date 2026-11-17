@@ -53,6 +53,13 @@ This is the py file for making forms , it is based on wtforms module so visit th
 # < ------------------ Authentication forms ------------------------------
 # Create a form to register new users
 class RegisterForm(FlaskForm):
+    """Collects the credentials of a new user for self-registration.
+
+    All three fields are data-required. Not consumed by any current
+    route: no view imports this class, and the auth pages read
+    credentials directly from ``request.form`` (see ``login()`` in
+    ``app.py``).
+    """
     email = StringField("Email", validators=[DataRequired()])
     password = PasswordField("Password", validators=[DataRequired()])
     name = StringField("Name", validators=[DataRequired()])
