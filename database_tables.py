@@ -2744,7 +2744,6 @@ class SkeletonTestTable(db.Model):
 
 
 class HybridGluingTable(db.Model):
-    __tablename__ = "HybridGluingTable"
     """Workflow table: hybrid gluing; one row attaches a prepared skeleton
     to a sensor-gluing stack, forming a module — the hub every post-gluing
     module step (wire bonding, pull test, noise test, encapsulation, burnin
@@ -2797,6 +2796,7 @@ class HybridGluingTable(db.Model):
             where this module occupies burnin slot 1L-5L / 1R-5R
             (separate relationships per slot).
     """
+    __tablename__ = "HybridGluingTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     module_id: Mapped[str] = mapped_column(String, nullable=False)
