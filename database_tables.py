@@ -1299,6 +1299,37 @@ class GroundBalancerTable(db.Model):
 
 class GlueTable(db.Model):
     __tablename__ = "GlueTable"
+    """Inventory part: a two-part glue batch; one row per received batch,
+    referenced as part A / part B by every gluing workflow table.
+
+    Attributes:
+        id: Primary key (int).
+        glue_batch_id: Glue batch identifier (String(255), not null).
+        expiry_date: Expiry date of the glue (Date, not null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        used: Consumed flag (Boolean, not null, default False).
+        comment: Free-text note (String, null).
+        files: Attached file paths (String, null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null).
+        material_receiver_common: Related receiving row (back_populates
+            "glue").
+        sensor_gluing_part_A / sensor_gluing_part_B: SensorGluingTable rows
+            using this batch as part A / part B (``glue_part_A_id`` /
+            ``glue_part_B_id``).
+        kapton_gluing_part_A / kapton_gluing_part_B: KaptonGluingTable rows
+            using this batch as part A / part B.
+        module_encapsulation_part_A / module_encapsulation_part_B:
+            ModuleEncapsulationTable rows using this batch as part A /
+            part B.
+        sensor_hv_tail_encapsulation_part_A / sensor_hv_tail_encapsulation_part_B:
+            SensorHVTailEncapsulationTable rows using this batch as part A
+            / part B.
+        hybrid_gluing_part_A / hybrid_gluing_part_B: HybridGluingTable rows
+            using this batch as part A / part B.
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     glue_batch_id: Mapped[str] = mapped_column(
