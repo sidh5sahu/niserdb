@@ -1183,6 +1183,30 @@ def save_needle_data(data_dict):
 
 
 def save_skeleton_data(data_dict):
+    """Save a skeleton assembly workflow row, then propagate used flags.
+
+    Creates SkeletonTable (skeleton label ``skeleton_id``, FEH L/R, SEH,
+    VTRx, ground balancer, carrier, SEH/GB bending tools, files, comment,
+    date/time and environment rows) and commits it. Then calls
+    :func:`propagate_parent_lineage` with the new row, which marks the
+    linked child parts ``used`` True and appends to their
+    ``parent_history``; that helper commits itself. Finally appends an
+    ElogTable entry for the insert. ID fields are coerced with
+    ``int()``. Commits itself; on failure rolls back and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``temp``,
+            ``dew_point``, ``humidity``, ``working_datetime``,
+            ``skeleton_id``, ``comment``, ``feh_L_id``, ``feh_R_id``,
+            ``seh_id``, ``vtrx_id``, ``ground_balancer_id``,
+            ``carrier_id``, ``bending_tool_seh_id``,
+            ``bending_tool_gb_id``, ``files``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` or the ``int()`` coercion.
+        Exception: re-raised after ``db.session.rollback()`` on failure of
+            the row insert or a later step.
+    """
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temp", 0.0),
