@@ -1145,7 +1145,6 @@ class KaptonStripsTable(db.Model):
 
 
 class OtherTable(db.Model):
-    __tablename__ = "OtherTable"
     """Inventory part: catch-all for received items that do not fit a
     dedicated part table; one row per item.
 
@@ -1161,6 +1160,7 @@ class OtherTable(db.Model):
         material_receiver_common: Related receiving row (back_populates
             "other").
     """
+    __tablename__ = "OtherTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     status: Mapped[str] = mapped_column(String(255), nullable=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
