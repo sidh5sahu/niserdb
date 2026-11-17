@@ -1569,6 +1569,27 @@ class VSensorTable(db.Model):
 
 class VFEHTable(db.Model):
     __tablename__ = "VFEHTable"
+    """Visual-inspection (V-) record for an FEH; one row per inspection
+    performed, storing images and judgement for a FEHTable part.
+
+    Attributes:
+        id: Primary key (int).
+        files: Inspection image paths (String(2000), null).
+        comment: Observations/notes for the inspection (String(4000), null).
+        status: Resulting QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates "v_feh").
+        user_id: FK to UserTable (not null), the inspector.
+        user: Related UserTable row (back_populates "v_feh").
+        feh_id: FK to FEHTable (not null), the inspected FEH.
+        feh: Related FEHTable row (back_populates "v_feh").
+        station_id: FK to StationTable (not null).
+        station: Related StationTable row (back_populates "v_feh").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates "v_feh").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     files: Mapped[str] = mapped_column(
