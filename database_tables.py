@@ -2468,7 +2468,6 @@ class SensorGluingTable(db.Model):
 
 
 class NeedleMetrologyTable(db.Model):
-    __tablename__ = "NeedleMetrologyTable"
     """Workflow table: needle metrology; one row records the metrology
     (delta_x/delta_y/rotation) measurement of a glued sensor stack,
     attached to a SensorGluingTable row (orphaned when that FK is later
@@ -2510,6 +2509,7 @@ class NeedleMetrologyTable(db.Model):
         station_id / station: FK to StationTable and its relationship
             (back_populates "needle_metrology").
     """
+    __tablename__ = "NeedleMetrologyTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     user_id: Mapped[int] = mapped_column(Integer, nullable=False)
