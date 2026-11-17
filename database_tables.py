@@ -314,6 +314,28 @@ class StationTable(db.Model):
 
 class TempHumiDewTable(db.Model):
     __tablename__ = "TempHumiDewTable"
+    """Environmental conditions under which a workflow/gluing step was
+    performed; one row per ambient reading.
+
+    Gluing and testing steps are humidity/temperature sensitive, so workflow
+    and visual-inspection rows reference this via ``temp_humi_dew_id``.
+
+    Attributes:
+        id: Primary key.
+        temperature: Ambient temperature in degrees Celsius (Float, not
+            null); see ``utilities/calculate_dew_point.py``.
+        dew_point: Dew point in degrees Celsius (Float, not null); the
+            sentinel ``-999`` is stored when the calculation failed.
+        humidity: Relative humidity in percent (Float, not null).
+        material_receiver_common / hybrid_gluing / sensor_gluing /
+            module_encapsulation / module_encapsulation_glue_height_test /
+            pull_test / wire_bonding / noise_test / needle_metrology /
+            skeleton / skeleton_test / hv / iv / v_sensor / v_feh / v_seh /
+            v_main_bridge / v_stump_bridge / kapton_gluing /
+            sensor_hv_tail_bonding / sensor_hv_tail_pull_test /
+            sensor_hv_tail_encapsulation: Child rows recorded under these
+            conditions via their ``temp_humi_dew_id`` FK.
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # Fields
     temperature: Mapped[float] = mapped_column(Float, nullable=False)
