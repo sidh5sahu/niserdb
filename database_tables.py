@@ -32,6 +32,36 @@ db = SQLAlchemy(model_class=Base, metadata=metadata)
 # There are some unique field requirements in some database tables so later add something
 # so that it check it then return something without giving any error.
 class UserTable(UserMixin, db.Model):
+    """Application user; one row per login account.
+
+    Used by Flask-Login (``UserMixin``) for authentication and referenced by
+    nearly every workflow and visual-inspection table as the operator who
+    performed the recorded action.
+
+    Attributes:
+        id: Primary key.
+        username: Unique login name (String(100), unique).
+        password: PBKDF2-SHA256 password hash (String(100)); never plain text.
+        name: Display name of the user (String(100)).
+        created_at: Account creation timestamp; defaults to UTC now.
+        is_active: Login-allowed flag; defaults to True.
+        elog: Elog entries authored by this user (back_populates "user").
+        station / jig / material_receiver_common: Rows this user created in
+            the respective tables.
+        iv_cv_qc / v_sensor / v_feh / v_seh / v_main_bridge / v_stump_bridge:
+            IVCVQC and visual-inspection rows authored by this user.
+        kapton_gluing / sensor_hv_tail_bonding / sensor_hv_tail_pull_test /
+            sensor_hv_tail_encapsulation / hv / iv / sensor_gluing /
+            needle_metrology / skeleton / skeleton_test / hybrid_gluing /
+            ready_for_encapsulation / module_encapsulation /
+            module_encapsulation_glue_height_test / pull_test / wire_bonding /
+            noise_test / module_final / module_additional_comment: Workflow
+            rows authored by this user in the named table.
+        run_start_burnin_test: Burnin runs started by this user
+            (BurninTestTable.run_start_user_id).
+        run_stop_burnin_test: Burnin runs stopped by this user
+            (BurninTestTable.run_stop_user_id).
+    """
     __tablename__ = "UserTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # ---------------------------- Fields ------------------------------
