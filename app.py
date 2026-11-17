@@ -5197,7 +5197,7 @@ def cp_summary():
 
     Requires login. One raw-SQL query joins HybridGluingTable to its
     latest valid SkeletonTable/VTRxTable row per module. Each module's CP
-    number is parsed from the module name (``_18_(\d+)``) and the CP
+    number is parsed from the module name (``_18_(<digits>)``) and the CP
     length from the VTRx name; modules are grouped as
     ``<N>CP_<length>`` (``xx`` when unknown), sorted numerically with a
     guaranteed empty ``6CP_xx`` bucket. Renders ``cp_summary.html`` with
