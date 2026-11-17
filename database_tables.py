@@ -232,7 +232,6 @@ class DateTimeTable(db.Model):
 
 
 class StationTable(db.Model):
-    __tablename__ = "StationTable"
     """Physical workstation where a workflow step was performed; one row per
     distinct station (name + location combination).
 
@@ -261,6 +260,7 @@ class StationTable(db.Model):
             noise_test / burnin_test: Child rows performed at this station
             via their ``station_id`` FK.
     """
+    __tablename__ = "StationTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # ------------------------------- Fields ---------------------------
     station_name: Mapped[str] = mapped_column(String(100), nullable=False)
