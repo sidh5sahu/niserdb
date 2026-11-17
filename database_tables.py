@@ -50,12 +50,7 @@ class UserTable(UserMixin, db.Model):
             the respective tables.
         iv_cv_qc / v_sensor / v_feh / v_seh / v_main_bridge / v_stump_bridge:
             IVCVQC and visual-inspection rows authored by this user.
-        kapton_gluing / sensor_hv_tail_bonding / sensor_hv_tail_pull_test /
-            sensor_hv_tail_encapsulation / hv / iv / sensor_gluing /
-            needle_metrology / skeleton / skeleton_test / hybrid_gluing /
-            ready_for_encapsulation / module_encapsulation /
-            module_encapsulation_glue_height_test / pull_test / wire_bonding /
-            noise_test / module_final / module_additional_comment: Workflow
+        kapton_gluing / sensor_hv_tail_bonding / sensor_hv_tail_pull_test / sensor_hv_tail_encapsulation / hv / iv / sensor_gluing / needle_metrology / skeleton / skeleton_test / hybrid_gluing / ready_for_encapsulation / module_encapsulation / module_encapsulation_glue_height_test / pull_test / wire_bonding / noise_test / module_final / module_additional_comment: Workflow
             rows authored by this user in the named table.
         run_start_burnin_test: Burnin runs started by this user
             (BurninTestTable.run_start_user_id).
@@ -151,15 +146,17 @@ class DateTimeTable(db.Model):
             (DateTime, not null).
         record_insertion_datetime: When the row was written to the DB
             (DateTime, default ``datetime.now``).
-        station / elog / material_receiver_common / v_sensor / v_feh /
-            v_seh / v_main_bridge / v_stump_bridge / kapton_gluing /
-            sensor_hv_tail_bonding / sensor_hv_tail_pull_test /
-            sensor_hv_tail_encapsulation / hv / iv / sensor_gluing /
-            needle_metrology / skeleton / skeleton_test / hybrid_gluing /
+        relationships: Child rows pointing at this record via their
+            ``date_time_id`` FK, one ``back_populates "date_time"``
+            relationship per table: station / elog /
+            material_receiver_common / v_sensor / v_feh / v_seh /
+            v_main_bridge / v_stump_bridge / kapton_gluing /
+            sensor_hv_tail_encapsulation / hv / iv / needle_metrology /
+            skeleton / skeleton_test / hybrid_gluing /
             ready_for_encapsulation / module_encapsulation /
-            module_encapsulation_glue_height_test / pull_test / wire_bonding /
-            noise_test / module_final / module_additional_comment: Child
-            rows pointing at this record via their ``date_time_id`` FK.
+            module_encapsulation_glue_height_test / pull_test /
+            wire_bonding / noise_test / module_final /
+            module_additional_comment / kapton_gluing / iv_cv_qc.
         run_start_burnin_test: Burnin runs whose start timestamp is this row
             (``BurninTestTable.run_start_date_time_id``).
         run_stop_burnin_test: Burnin runs whose stop timestamp is this row
@@ -252,13 +249,15 @@ class StationTable(db.Model):
         user_id: FK to UserTable (not null), operator who registered the
             station.
         user: Related UserTable row (back_populates "station").
-        material_receiver_common / v_sensor / v_feh / v_seh / v_main_bridge /
-            v_stump_bridge / kapton_gluing / sensor_hv_tail_bonding /
+        relationships: Child rows performed at this station via their
+            ``station_id`` FK, one ``back_populates "station"``
+            relationship per table: material_receiver_common / v_sensor /
+            v_feh / v_seh / v_main_bridge / v_stump_bridge /
+            kapton_gluing / sensor_hv_tail_bonding /
             sensor_hv_tail_pull_test / sensor_hv_tail_encapsulation / hv /
             iv / sensor_gluing / needle_metrology / skeleton_test /
-            hybrid_gluing / module_encapsulation / pull_test / wire_bonding /
-            noise_test / burnin_test: Child rows performed at this station
-            via their ``station_id`` FK.
+            hybrid_gluing / module_encapsulation / pull_test /
+            wire_bonding / noise_test / burnin_test.
     """
     __tablename__ = "StationTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -326,14 +325,16 @@ class TempHumiDewTable(db.Model):
         dew_point: Dew point in degrees Celsius (Float, not null); the
             sentinel ``-999`` is stored when the calculation failed.
         humidity: Relative humidity in percent (Float, not null).
-        material_receiver_common / hybrid_gluing / sensor_gluing /
+        relationships: Child rows recorded under these conditions via
+            their ``temp_humi_dew_id`` FK, one ``back_populates
+            "temp_humi_dew"`` relationship per table:
+            material_receiver_common / hybrid_gluing / sensor_gluing /
             module_encapsulation / module_encapsulation_glue_height_test /
             pull_test / wire_bonding / noise_test / needle_metrology /
             skeleton / skeleton_test / hv / iv / v_sensor / v_feh / v_seh /
             v_main_bridge / v_stump_bridge / kapton_gluing /
             sensor_hv_tail_bonding / sensor_hv_tail_pull_test /
-            sensor_hv_tail_encapsulation: Child rows recorded under these
-            conditions via their ``temp_humi_dew_id`` FK.
+            sensor_hv_tail_encapsulation.
     """
     __tablename__ = "TempHumiDewTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -463,10 +464,11 @@ class MaterialReceivingCommonTable(db.Model):
         station_id: FK to StationTable (not null).
         station: Related StationTable row (back_populates
             "material_receiver_common").
-        sensor / feh / seh / main_bridge / stump_bridge / kapton_strips /
-            ground_balancer / vtrx / glue / bond_wire / wire_bonder_wedge_tool
-            / other / jig / module_carrier: The part rows received under this
-            record, via their ``material_receiver_common_id`` FK.
+        parts: The part rows received under this record, via their
+            ``material_receiver_common_id`` FK — one relationship per part
+            table: sensor / feh / seh / main_bridge / stump_bridge /
+            kapton_strips / ground_balancer / vtrx / glue / bond_wire /
+            wire_bonder_wedge_tool / other / jig / module_carrier.
     """
     __tablename__ = "MaterialReceivingCommonTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -567,12 +569,13 @@ class JigTable(db.Model):
             bending tool (``SkeletonTable.bending_tool_seh_id``).
         skeleton_bending_tool_gb: Skeleton rows where this jig is the ground
             balancer bending tool (``SkeletonTable.bending_tool_gb_id``).
-        hybrid_gluing / pull_test / wire_bonding_top / wire_bonding_bottom /
+        workflows: Workflow rows that used this jig, via their respective
+            jig FK — one relationship per table: hybrid_gluing /
+            pull_test / wire_bonding_top / wire_bonding_bottom /
             sensor_gluing / needle_metrology / kapton_gluing /
             sensor_hv_tail_bonding / sensor_hv_tail_pull_test /
             sensor_hv_tail_encapsulation / module_encapsulation /
-            module_encapsulation_glue_height_test: Workflow rows that used
-            this jig, via their respective jig FK.
+            module_encapsulation_glue_height_test.
     """
     __tablename__ = "JigTable"
 
@@ -744,9 +747,11 @@ class SensorTable(db.Model):
             null).
         material_receiver_common: Related receiving row (back_populates
             "sensor").
-        kapton_gluing / sensor_hv_tail_bonding / sensor_hv_tail_pull_test /
-            sensor_hv_tail_encapsulation / iv_cv_qc / hv / iv: Sensor-
-            pipeline workflow rows for this sensor (back_populates).
+        workflows: Sensor-pipeline workflow rows for this sensor
+            (back_populates "sensor") — one relationship per table:
+            kapton_gluing / sensor_hv_tail_bonding /
+            sensor_hv_tail_pull_test / sensor_hv_tail_encapsulation /
+            iv_cv_qc / hv / iv.
         sensor_gluing_top: SensorGluingTable rows where this sensor is the
             top sensor (``top_sensor_id``, back_populates "top_sensor").
         sensor_gluing_bottom: SensorGluingTable rows where this sensor is
@@ -2288,7 +2293,7 @@ class SensorGluingTable(db.Model):
         module_id: Human-readable module/stack identifier for this gluing
             (String(1000), not null); distinct from the row id.
         module_spacing: Spacing between sensors; stored via an Integer
-        column (not null).
+            column (not null).
         cooling_point: Cooling point reached after gluing (Integer, not
             null).
         glue_prepared_at: Date/time the glue was mixed (DateTime, not
@@ -2338,9 +2343,10 @@ class SensorGluingTable(db.Model):
         module_carrier_id / module_carrier: FK to the ModuleCarrierTable the
             stack was built on (nullable) and its relationship
             (back_populates "sensor_gluing").
-        needle_metrology / hybrid_gluing / module_final /
-            module_additional_comment: Child workflow rows that reference
-            this gluing via their ``sensor_gluing_id`` FK.
+        child_workflows: Child workflow rows that reference this gluing
+            via their ``sensor_gluing_id`` FK — one relationship per
+            table: needle_metrology / hybrid_gluing / module_final /
+            module_additional_comment.
     """
     __tablename__ = "SensorGluingTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -2789,9 +2795,10 @@ class HybridGluingTable(db.Model):
             (back_populates "hybrid_gluing").
         station_id / station: FK to StationTable and its relationship
             (back_populates "hybrid_gluing").
-        module_encapsulation / pull_test / wire_bonding / noise_test /
-            ready_for_encapsulation: Post-gluing module-step rows that
-            reference this module.
+        module_steps: Post-gluing module-step rows that reference this
+            module — one relationship per table: module_encapsulation /
+            pull_test / wire_bonding / noise_test /
+            ready_for_encapsulation.
         burnin_test_module1L ... burnin_test_module5R: BurninTestTable rows
             where this module occupies burnin slot 1L-5L / 1R-5R
             (separate relationships per slot).
