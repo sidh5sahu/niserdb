@@ -3120,6 +3120,45 @@ class ReadyForEncapsulationTable(db.Model):
 
 class ModuleEncapsulationTable(db.Model):
     __tablename__ = "ModuleEncapsulationTable"
+    """Workflow table: module encapsulation; one row records the
+    encapsulation of one side of a hybrid-glued module using a two-part
+    glue batch.
+
+    Attributes:
+        id: Primary key (int).
+        glue_prepared_at: Date/time the glue was mixed (DateTime, not
+            null).
+        comment: Free-text note (String, null).
+        files: Image paths (String, null).
+        encapsulation_side: Which module side was encapsulated (String,
+            not null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "module_encapsulation").
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates
+            "module_encapsulation").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "module_encapsulation").
+        hybrid_gluing_id: FK to HybridGluingTable (not null), the module
+            encapsulated.
+        hybrid_gluing: Related HybridGluingTable row (back_populates
+            "module_encapsulation").
+        jig_id / jig: FK to the JigTable used and its relationship
+            (back_populates "module_encapsulation").
+        glue_part_A_id / glue_part_A: FK to GlueTable part A and its
+            relationship (back_populates "module_encapsulation_part_A").
+        glue_part_B_id / glue_part_B: FK to GlueTable part B and its
+            relationship (back_populates "module_encapsulation_part_B").
+        station_id / station: FK to StationTable and its relationship
+            (back_populates "module_encapsulation").
+        module_encapsulation_glue_height_test: Glue-height test rows for
+            this encapsulation (back_populates "module_encapsulation").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     glue_prepared_at: Mapped[datetime.datetime] = mapped_column(
