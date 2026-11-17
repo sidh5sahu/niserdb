@@ -102,6 +102,16 @@ def hv_form_resources(filename):
 @endpoints_bp.route('/iv_form_resources/<filename>')
 @login_required
 def iv_form_resources(filename):
+    """GET /iv_form_resources/<filename>
+
+    Auth: ``@login_required`` (any authenticated user).
+
+    Inputs: ``filename`` URL segment naming the file to serve.
+
+    Serves a file uploaded for the "IV Form Resources" workflow step from
+    ``DATABASE/UPLOADS/iv_form_resources/``. Read-only; no database access.
+    Response: the file's contents, or 404 if absent.
+    """
     return serve_resource("iv_form_resources", filename)
 
 @endpoints_bp.route('/sensor_gluing_resources/<filename>')
