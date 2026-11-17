@@ -906,6 +906,19 @@ def get_dict_needle_metrology_cli(form):
 
 
 def get_skeleton_form_data(form):
+    """Build the skeleton-preparation dict from a ``SkeletonForm``.
+
+    Consumed by the ``/add_data?workflow_name=Skeleton Preparation``
+    branch with ``save_skeleton_data`` as the saver.
+
+    The composite ``skeleton_id`` is derived from the selected parts:
+    ground-balancer label + ``_FEHR`` + last 3 chars of the right FEH
+    label + ``_FEHL`` + last 3 chars of the left FEH label.
+
+    Side effects: saves attached images via ``save_multi_files`` under
+    ``skeleton_test_resources``. All part ids are database primary keys;
+    ``working_datetime`` is ``None`` when the form field is unset.
+    """
     skeleton_id = (
         dict(form.ground_balancer_id.choices)[int(form.ground_balancer_id.data)]
         + "_FEHR"
