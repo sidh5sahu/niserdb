@@ -15,6 +15,30 @@ SAVE_DIR = "DATABASE/UPLOADS"
 
 
 def save_single_file(file, sub_directory, date_time_directory=""):
+    """Save one Werkzeug file object under ``DATABASE/UPLOADS``.
+
+    The filename is sanitized with ``secure_filename``; when
+    ``date_time_directory`` is empty a timestamp
+    ``_YYYYmmdd_HHMMSS.ffffff`` is inserted before the extension to
+    avoid collisions between uploads of the same name.
+
+    Preconditions: ``file`` is a ``werkzeug.FileStorage`` whose filename
+    attribute may be mutated (sanitized) as a side effect.
+
+    Args:
+        file: The uploaded file object; ``None`` or an empty filename
+            means nothing is written.
+        sub_directory: Subdirectory of ``DATABASE/UPLOADS`` naming the
+            workflow step (created on demand).
+        date_time_directory: Optional date-like subdirectory passed by the
+            caller; when set, the saved filename is returned prefixed
+            with it and no timestamp is added.
+
+    Returns:
+        Filename relative to ``DATABASE/UPLOADS``, or ``None`` when there
+        was nothing to save or the write failed (the failure is printed
+        to stdout and swallowed).
+    """
     if not file or file.filename == "":
         return None
     time_stamp = ""
