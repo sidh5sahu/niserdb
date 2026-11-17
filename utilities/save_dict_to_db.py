@@ -2729,6 +2729,26 @@ def _write_lock_info(lock_fd, user, start_time):
 
 
 def import_potato_data():
+    """Import every not-yet-imported grader XML file into PotatoTable.
+
+    Runs inside the Flask app context (imported locally to avoid import
+    cycles) and is serialised across WSGI worker processes with a
+    non-blocking ``fcntl.flock`` on ``LOCK_FILE_PATH``; if another worker
+    holds the lock, flashes an info message naming the current holder and
+    returns None. Steps: rebuild the four module lookup tables
+    (:func:`refresh_lookup_tables`), scan ``DATA_DIRS`` for ``*.xml``,
+    and per file parse + match via :func:`file_from_which_test`, skip
+    exact duplicates via :func:`already_exists`, insert new rows one
+    commit each via :func:`save_potato_data`. Per-file failures are
+    caught, logged and counted, not fatal. The lock record is cleared
+    and the lock released in a ``finally`` block regardless of outcome.
+    No elog entry is written for imports.
+
+    Returns:
+        dict: summary with file lists (``existing_files``, ``new_files``,
+        ``failed_files``), counts, ``no_of_total_files`` and wall-clock
+        ``time_taken`` seconds; None when another worker holds the lock.
+    """
     user = get_current_username()
     from app import app
     with app.app_context():
