@@ -1,3 +1,13 @@
+"""NISER Tracker local-database Flask application.
+
+Single-file Flask app (no application factory): importing this module builds
+the app at module level with import-time side effects -- it creates
+`DATABASE/UPLOADS` for file storage and `.secret_key` if missing, opens the
+timed-rotating log at `logs/app.log`, initializes CKEditor/Bootstrap/SQLAlchemy/
+Migrate/Flask-Login, and registers the `endpoints_bp` blueprint from
+`routes/resources_endpoints`. All `@app.route` views are defined here in file
+order. The SQLite URI points at `DATABASE/DB/nisers.db`.
+"""
 import secrets
 from batch_sensor_qc import login_dca, process_batch
 import os
