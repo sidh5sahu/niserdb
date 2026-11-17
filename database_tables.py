@@ -3724,7 +3724,6 @@ class BurninTestTable(db.Model):
 
 
 class IVCVQCTable(db.Model):
-    __tablename__ = "IVCVQCTable"
     """QA/QC result set for one sensor from one batch QC download (the
     sensor QC pipeline, distinct from the workshop IVTable/HVTable steps);
     one row per sensor per batch, holding the pulled VQC/SQC IV and CV
@@ -3773,6 +3772,7 @@ class IVCVQCTable(db.Model):
             belongs to.
         sensor: Related SensorTable row (back_populates "iv_cv_qc").
     """
+    __tablename__ = "IVCVQCTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # Fields -------------------------------
     batch_id: Mapped[str] = mapped_column(
