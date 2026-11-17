@@ -426,6 +426,35 @@ def fetch_foreign_key_tuples(
     sort=True,
     include_empty=True,
 ):
+    """Fetch ``(foreign key value, related label)`` choice tuples.
+
+    Joins the model's foreign key column to the related model (aliased)
+    and returns one tuple per referencing row, suitable for value/label
+    dropdowns that must display the parent part's name instead of its ID.
+    Note the join assumes the related model's primary key column is
+    literally named ``id``. Read-only; commits nothing.
+
+    Args:
+        model: SQLAlchemy model class owning the foreign key.
+        foreign_key_field: Column name of the foreign key on ``model``.
+        related_field: Column of the related model to use as the label.
+        filters: Optional :func:`build_filters`-style filters on
+            ``model`` itself.
+        related_filters: Optional filters applied to the aliased related
+            model in the join.
+        sort: Sort results alphabetically by label before prefixing the
+            empty option.
+        include_empty: When True (default), prefix ``("", "---")``.
+
+    Returns:
+        ``[(foreign_key_value, related_field_value), ...]`` plus the
+        leading empty option when ``include_empty``.
+
+    Raises:
+        ValueError: when ``foreign_key_field`` is not a relationship FK
+            of ``model`` (via :func:`get_related_model`) or
+            ``related_field`` is missing on the related model.
+    """
 
     related_model = get_related_model(
         model,
