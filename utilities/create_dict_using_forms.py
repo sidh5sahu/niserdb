@@ -330,6 +330,17 @@ def get_dict_sensor_hv_tail_encapsulation_form(form):
 
 
 def get_dict_hv_form(form):
+    """Build the HV-isolation-test dict from a ``SensorKaptonHVIsolationTest`` form.
+
+    Consumed by the ``/add_data?workflow_name=Sensor-Kapton HV Isolation
+    Test`` branch with ``save_hv_data`` as the saver. All id fields are
+    already database primary keys.
+
+    Side effects: saves the HV CSV upload via ``save_single_file`` and any
+    attached images via ``save_multi_files`` under ``hv_form_resources``;
+    ``hv_csv`` is ``None`` when the CSV field is empty. ``station_id`` is
+    cast to ``int``.
+    """
     hv_csv_filename = save_single_file(
         form.hv_csv.data, sub_directory="hv_form_resources"
     )
