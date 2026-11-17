@@ -236,6 +236,17 @@ def get_dict_form_visual(form, filenames_cs, material_type):
 
 
 def get_dict_kapton_gluing_form(form):
+    """Build the sensor-kapton-gluing dict from a validated ``KaptonGluing`` form.
+
+    Consumed by the ``/add_data?workflow_name=Kapton Gluing`` branch with
+    ``save_kapton_gluing_data`` as the saver. The success body is currently
+    unreachable from the GUI (recorded wtforms bug on the raw-int
+    ``cooling_point`` choices, root AGENTS.md §12).
+
+    Side effect: saves uploaded images via ``save_multi_files`` to
+    ``kapton_gluing_resources``. ``cooling_point`` and ``station`` are cast
+    to ``int`` database keys.
+    """
     filenames_cs = save_multi_files(
         form.files.data, sub_directory="kapton_gluing_resources"
     )
