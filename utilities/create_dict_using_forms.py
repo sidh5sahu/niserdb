@@ -539,6 +539,16 @@ def get_dict_hv_form_cli(form):
     }
     return data_dict
 def get_dict_iv_form(form):
+    """Build the IV-test dict from a ``SensorIVTest`` form.
+
+    Consumed by the ``/add_data?workflow_name=Sensor IV Test`` branch with
+    ``save_iv_data`` as the saver. Id fields already hold database primary
+    keys.
+
+    Side effects: saves the IV CSV upload via ``save_single_file`` and any
+    images via ``save_multi_files`` under ``iv_form_resources``;
+    ``station`` is cast to ``int``.
+    """
     iv_csv_filename = save_single_file(
         form.iv_csv.data, sub_directory="iv_form_resources"
     )
