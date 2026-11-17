@@ -1,3 +1,27 @@
+"""WTForms form classes backing the NISER Tracker web application.
+
+Every HTML data-entry page of the app renders one of the ``FlaskForm``
+classes defined here.  The workflow-step forms are posted to the
+``GET/POST /add_data`` route in ``app.py``, which picks the form from
+the ``workflow_name`` query argument; the hidden command-line (CLI)
+variants have their own ``/CLI_*`` endpoints where part IDs are typed
+as strings instead of selected from a dropdown; the remaining forms
+(station creation, visual inspection, burn-in test stop, entry edit,
+status update, bulk detach) are served by dedicated URL endpoints.
+
+Conventions shared by most workflow-step forms:
+
+* ``temp``/``humidity`` label their units inline (degrees Celsius and
+  percent relative humidity); ``working_datetime`` is parsed with the
+  ``%Y-%m-%dT%H:%M`` format string.
+* ``submit`` ("Save") persists the step and ``view`` ("View") skips
+  saving and redirects to the workflow viewer page instead.
+* SelectField choices are usually not declared here in the class body;
+  each consuming route in ``app.py`` populates ``form.<field>.choices``
+  from database tables (e.g. only unused/valid parts are offered).
+* Optional uploads use ``MultipleFileField`` with no ``DataRequired``
+  validator; uploaded files are stored under ``DATABASE/UPLOADS``.
+"""
 from flask_wtf import FlaskForm
 from flask_wtf.file import FileField, FileAllowed, MultipleFileField
 from wtforms import (
