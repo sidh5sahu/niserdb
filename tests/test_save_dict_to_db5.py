@@ -79,6 +79,7 @@ MIN_CALLS = [
 
 
 def _boom(*a, **k):
+    """Helper that always raises RuntimeError, used to break db commits."""
     raise RuntimeError("db blow-up")
 
 
@@ -127,6 +128,16 @@ MATERIAL_TYPES = [
 
 
 def make_mr_dict(material_type):
+    """Build a material-receiving payload dict for a given material type.
+
+    Args:
+        material_type: Material type name from MATERIAL_TYPES to set on
+            the dict.
+
+    Returns:
+        Dict with ``common_data`` (a copy of MATERIAL_COMMON),
+        ``material_type`` and one seeded ``material_data`` entry.
+    """
     d = {
         "common_data": dict(MATERIAL_COMMON),
         "material_type": material_type,
@@ -163,12 +174,22 @@ def test_material_receiving_types(app_env, material_type, monkeypatch):
 
 
 def app_module_table(app_env, name):
+    """Resolve a table class by name from the database_tables module.
+
+    Args:
+        app_env: App env fixture (unused; kept for test-side symmetry).
+        name: Class name to look up in ``database_tables``.
+
+    Returns:
+        The SQLAlchemy table class registered under ``name``.
+    """
     import database_tables as dt
 
     return getattr(dt, name)
 
 
 def test_material_receiving_date_branches(app_env, monkeypatch):
+    """rejects malformed and missing received dates via ValueError."""
     d = make_mr_dict("Sensor")
     app_env.db.session.remove()
     monkeypatch.setattr(sdb, "get_current_user_id", lambda: 1)
@@ -313,6 +334,7 @@ def test_propagate_child_heritage_detach_and_disassemble(app_env):
 
 
 def test_propagate_child_heritage_commit_failure(app_env, monkeypatch):
+    """re-raises from propagate_child_heritage when the final commit fails."""
     from database_tables import SensorTable
     from tests import factories
 
@@ -378,6 +400,7 @@ def test_propagate_parent_lineage_none_child_id(app_env):
 
 
 def test_parse_ts_formats_and_none():
+    """parses fractional-second timestamps; None for garbage or None."""
     good = sdb._parse_ts("2025-01-01 10:00:00.5")
     assert good == sdb._parse_ts("2025-01-01 10:00:00") or good is not None
     assert sdb._parse_ts("garbage") is None
@@ -385,6 +408,7 @@ def test_parse_ts_formats_and_none():
 
 
 def test_noise_test_diff_array_matches(app_env):
+    """noise_test_diff_array matches same-module rows in the time window."""
     parsed = [
         {
             "working_datetime": datetime.datetime(2025, 1, 1, 12, 0),
@@ -411,6 +435,7 @@ def test_noise_test_diff_array_matches(app_env):
 
 
 def test_burnin_test_diff_array_matches():
+    """burnin_test_diff_array matches rows enclosing the parsed datetime."""
     parsed = [
         {
             "working_datetime": datetime.datetime(2025, 1, 1, 12, 0),
@@ -440,6 +465,7 @@ def test_burnin_test_diff_array_matches():
 
 
 def test_file_from_which_test_noise_and_burnin_lookup(app_env, monkeypatch, tmp_path):
+    """resolves a staged potato file to its noise or burn-in lookup row."""
     from tests.test_admin_and_misc import make_potato_xml, potato_filename
 
     fn = potato_filename(dt=datetime.datetime(2025, 5, 5, 6, 7, 8))
@@ -478,5 +504,6 @@ def test_extract_data_from_file_root_upload_branches(tmp_path):
 
 
 def test_read_lock_info_missing_file():
+    """returns None user/start_time when the lock file is missing."""
     sdb.LOCK_FILE_PATH = "/nonexistent/lock.json"
     assert sdb._read_lock_info() == {"user": None, "start_time": None}

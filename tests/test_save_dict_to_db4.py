@@ -31,6 +31,18 @@ from tests import factories
 
 
 def part(env, model, mrc_id, **kw):
+    """Create and flush one part row for the chain fixture.
+
+    Args:
+        env: App env fixture exposing ``db.session``.
+        model: SQLAlchemy model class to instantiate.
+        mrc_id: ``material_receiver_common_id`` to link the part to.
+        **kw: Extra column values; ``JigTable`` is special-cased to take
+            only ``user_id`` and ``name``.
+
+    Returns:
+        The flushed row with its id populated.
+    """
     row = model(material_receiver_common_id=mrc_id, **kw)
     if model is JigTable:
         row = model(
@@ -187,17 +199,20 @@ def chain(app_env):
 
 @pytest.fixture
 def user_id(chain, monkeypatch):
+    """Seeded user id, with get_current_user_id patched to return it."""
     app_env, ids = chain
     monkeypatch.setattr(sdb, "get_current_user_id", lambda: ids["user"])
     return ids["user"]
 
 
 def env_datetime():
+    """Saver-contract working-datetime string 'YYYY-MM-DDTHH:MM'."""
     # Saver contract: string "YYYY-MM-DDTHH:MM" (propagate does .replace("T", " "))
     return "2025-03-03T04:05"
 
 
 def test_save_sensor_gluing(chain, user_id):
+    """saves a SensorGluing row, stripping '1.6mm' spacing to 1.6."""
     app_env, ids = chain
     with app_env.app.test_request_context():
         sdb.save_sensor_gluing(
@@ -235,6 +250,7 @@ def test_save_sensor_gluing(chain, user_id):
 
 
 def test_save_skeleton_data(chain, user_id):
+    """saves a Skeleton row with a new skeleton_id and all FK parts."""
     app_env, ids = chain
     with app_env.app.test_request_context():
         sdb.save_skeleton_data(
@@ -266,6 +282,7 @@ def test_save_skeleton_data(chain, user_id):
 
 
 def test_save_skeleton_test_data(chain, user_id):
+    """saves exactly one SkeletonTest row for the seeded skeleton."""
     app_env, ids = chain
     with app_env.app.test_request_context():
         sdb.save_skeleton_test_data(
@@ -289,6 +306,7 @@ def test_save_skeleton_test_data(chain, user_id):
 
 
 def test_save_hybrid_gluing_data(chain, user_id):
+    """saves a HybridGluing row linked to seed gluing and skeleton."""
     app_env, ids = chain
     with app_env.app.test_request_context():
         sdb.save_hybrid_gluing_data(
@@ -320,6 +338,7 @@ def test_save_hybrid_gluing_data(chain, user_id):
 
 
 def test_save_module_encapsulation_data(chain, user_id):
+    """saves exactly one ModuleEncapsulation row for the seeded gluing."""
     app_env, ids = chain
     with app_env.app.test_request_context():
         sdb.save_module_encapsulation_data(
@@ -344,6 +363,7 @@ def test_save_module_encapsulation_data(chain, user_id):
 
 
 def test_save_glue_height_test_data(chain, user_id):
+    """saves one glue-height test row for the seeded encapsulation."""
     app_env, ids = chain
     me = ModuleEncapsulationTable(
         hybrid_gluing_id=ids["hybrid_gluing"],
@@ -384,6 +404,7 @@ def test_save_glue_height_test_data(chain, user_id):
 
 
 def test_save_pull_test_data(chain, user_id):
+    """saves a PullTest row with the submitted quadrant preserved."""
     app_env, ids = chain
     with app_env.app.test_request_context():
         sdb.save_pull_test_data(
@@ -407,6 +428,7 @@ def test_save_pull_test_data(chain, user_id):
 
 
 def test_save_sensor_hv_tail_pull_test_data(chain, user_id):
+    """saves exactly one sensor HV-tail pull-test row for the seeded sensor."""
     app_env, ids = chain
     with app_env.app.test_request_context():
         sdb.save_sensor_hv_tail_pull_test_data(
@@ -428,6 +450,7 @@ def test_save_sensor_hv_tail_pull_test_data(chain, user_id):
 
 
 def test_save_wire_bonding_data(chain, user_id):
+    """saves one WireBonding row with both jigs and the bond wire."""
     app_env, ids = chain
     with app_env.app.test_request_context():
         sdb.save_wire_bonding_data(
@@ -451,6 +474,7 @@ def test_save_wire_bonding_data(chain, user_id):
 
 
 def test_save_noise_Gipht_data(chain, user_id):
+    """saves a NoiseTestGipht row with the submitted run_type preserved."""
     app_env, ids = chain
     with app_env.app.test_request_context():
         sdb.save_noise_Gipht_data(
@@ -480,6 +504,7 @@ def test_save_noise_Gipht_data(chain, user_id):
 
 
 def test_save_burnin_test_start_and_stop(chain, user_id):
+    """burn-in start then stop set the row to 'stop' with cycle_count 3."""
     app_env, ids = chain
     with app_env.app.test_request_context():
         sdb.save_burnin_test_start_data(
@@ -532,6 +557,7 @@ def test_save_burnin_test_start_and_stop(chain, user_id):
 
 
 def test_save_burnin_test_stop_unknown_id(chain, user_id):
+    """raises ValueError for burn-in stop on an unknown primary_id."""
     app_env, ids = chain
     with app_env.app.test_request_context():
         with pytest.raises(ValueError):

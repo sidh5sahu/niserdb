@@ -31,6 +31,15 @@ from tests.test_admin_and_misc import make_potato_xml, potato_filename
 
 
 def _boom(*a, **k):
+    """Raise RuntimeError unconditionally, used as a failing db commit stub.
+
+    Args:
+        *a: Captured and ignored.
+        **k: Captured and ignored.
+
+    Returns:
+        Never returns; always raises RuntimeError("commit blow-up").
+    """
     raise RuntimeError("commit blow-up")
 
 
@@ -124,6 +133,11 @@ def world3(app_env, noop_bases):
 
 
 def dt():
+    """Fixed saver-contract working-datetime string for payload dicts.
+
+    Returns:
+        The string "2025-01-01T08:00".
+    """
     return "2025-01-01T08:00"
 
 
@@ -460,6 +474,7 @@ def test_saver_commit_failure_tail(world3, saver, payload, monkeypatch):
 
 
 def test_burnin_start_commit_failure_tail(app_env, noop_bases, monkeypatch):
+    """failing commit makes burn-in start save roll back and re-raise."""
     with app_env.app.app_context():
         factories.seed_parents(app_env)
     payload = {
@@ -488,6 +503,7 @@ def test_burnin_start_commit_failure_tail(app_env, noop_bases, monkeypatch):
 
 
 def test_burnin_stop_commit_failure_tail(app_env, noop_bases, monkeypatch):
+    """failing commit makes burn-in stop save roll back and re-raise."""
     from database_tables import BurninTestTable
 
     with app_env.app.app_context():
@@ -522,6 +538,7 @@ def test_burnin_stop_commit_failure_tail(app_env, noop_bases, monkeypatch):
 
 
 def test_material_receiving_commit_failure_tail(app_env, monkeypatch):
+    """failing commit makes material receiving roll back and re-raise."""
     with app_env.app.app_context():
         factories.seed_parents(app_env)
     form = {
@@ -551,6 +568,7 @@ def test_material_receiving_commit_failure_tail(app_env, monkeypatch):
 
 
 def test_save_visual_data_commit_failure_tail(app_env, monkeypatch):
+    """failing commit makes save_visual_data_to_db roll back and re-raise."""
     with app_env.app.app_context():
         factories.seed_parents(app_env)
     monkeypatch.setattr(sdb, "save_datetime_to_db", lambda *a, **k: 9)
@@ -570,6 +588,7 @@ def test_save_visual_data_commit_failure_tail(app_env, monkeypatch):
 
 
 def test_save_batch_results_commit_failure_tail(app_env, monkeypatch):
+    """failing commit makes save_batch_results_to_db roll back and re-raise."""
     from database_tables import UserTable
     from flask_login import login_user, logout_user
 
@@ -876,6 +895,7 @@ def test_save_needle_data_happy_path(app_env, monkeypatch):
 
 
 def test_refresh_lookup_tables_summary(app_env, tmp_path, monkeypatch):
+    """refresh_lookup_tables over an empty dir returns an all-zero summary."""
     monkeypatch.setattr(sdb, "DATA_DIRS", [str(tmp_path)])
     with app_env.app.app_context():
         out = sdb.refresh_lookup_tables()
