@@ -494,6 +494,20 @@ def get_station_id(station_name, editor):
  
 
 def get_dict_hv_form_cli(form):
+    """Build the HV-test dict from a ``SensorKaptonHVIsolationTestCLI`` form.
+
+    CLI variant of ``get_dict_hv_form``: the ``*CLI`` form class submits the
+    sensor label and station name as plain strings, which are resolved to
+    database primary keys here. Consumed by the ``/CLI_HV_form`` route
+    (``CLI_HV_form`` in ``app.py``) with ``save_hv_data`` as the saver.
+
+    Side effects: saves the HV CSV upload and any attached images under
+    ``hv_form_resources`` even if the subsequent id resolution fails.
+
+    Raises:
+        ValueError: If the sensor label or station name fails lookup; the
+        failing field names are joined into the message.
+    """
     hv_csv_filename = save_single_file(
         form.hv_csv.data, sub_directory="hv_form_resources"
     )
