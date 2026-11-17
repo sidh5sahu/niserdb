@@ -2207,7 +2207,6 @@ class HVTable(db.Model):
 
 
 class IVTable(db.Model):
-    __tablename__ = "IVTable"
     """Workflow table: sensor IV test; one row records one current-voltage
     scan of a sensor, storing the measured IV curve CSV. Supports DCA
     uploads (status flags + log output) and an additional DCA comment.
@@ -2235,6 +2234,7 @@ class IVTable(db.Model):
         temp_humi_dew_id: FK to TempHumiDewTable (not null).
         temp_humi_dew: Related TempHumiDewTable row (back_populates "iv").
     """
+    __tablename__ = "IVTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     iv_csv: Mapped[str] = mapped_column(
