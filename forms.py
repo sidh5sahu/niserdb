@@ -691,6 +691,19 @@ class SkeletonTestForm(FlaskForm):
     view = SubmitField("View")
 
 class SkeletonTestFormCLI(FlaskForm):
+    """CLI variant of :class:`SkeletonTestForm`.
+
+    Served by the ``GET/POST /CLI_skeleton_test_form`` route
+    (``CLI_Skeleton_test_form()`` in ``app.py``, hidden from the GUI
+    menu). Instead of SelectFields, the skeleton and station are
+    entered as free-form strings, which
+    ``get_skeleton_test_form_data_cli`` resolves against the database;
+    an unknown name raises ``ValueError``. Note the route accepts a
+    single ID per submission here, not a comma-separated list.
+
+    The environmental fields come from parsing the uploaded Arduino
+    YAML instead of being entered manually.
+    """
     skeleton_id = StringField("Skeleton ID", validators=[DataRequired()])
     station_id = StringField("Station ID", validators=[DataRequired()])
     gipht_version = FloatField("Gipht Version", validators=[DataRequired()])
