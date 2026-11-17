@@ -5270,6 +5270,17 @@ def cp_summary():
 @app.route("/inventory")
 @login_required
 def inventory():
+    """GET /inventory -- Spare-parts inventory dashboard.
+
+    Requires login. Runs many raw COUNT(*) queries (valid rows, per-status
+    breakdowns in STATUS_ORDER, used vs free, and LIKE-pattern subtypes
+    per part table) to build ``tiles``: total/used/free/usable-free counts
+    per part category with status and type breakdowns. An overall module
+    bottleneck is computed as the minimum usable-free count over the
+    module-production parts, naming the limiting part. Renders
+    ``inventory.html`` with the tiles, bottleneck and limiting part (a
+    second, unreachable ``return render_template`` follows, as coded).
+    """
     def count(sql):
         return db.session.execute(text(sql)).scalar() or 0
 
