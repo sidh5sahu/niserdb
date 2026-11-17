@@ -54,6 +54,7 @@ def hg_form():
 
 
 def test_get_hybrid_gluing_form_data(app_env):
+    """Hybrid-gluing dict: module id from choices; files saved to disk."""
     d = cdf.get_hybrid_gluing_form_data(hg_form())
     assert d["module_id"] == "2S_18_5_NIS-11111"
     assert d["sensor_gluing_id"] == "10"
@@ -98,8 +99,10 @@ class FakeConn:
 
 
 def test_get_hybrid_gluing_module_id(app_env, monkeypatch):
-    """get_hybrid_gluing_module_id resolves a single row, ValueError when absent."""
+    """Resolves a single module row; ValueError when none is found."""
+
     def fake_connect(path):
+        """Return a FakeConnProxy keyed on the last executed parameter."""
         return FakeConnProxy()
 
     class FakeConnProxy:
@@ -108,19 +111,26 @@ def test_get_hybrid_gluing_module_id(app_env, monkeypatch):
         captured = {}
 
         def cursor(self):
+            """Return a FakeCursorProbe sharing the capture dict."""
             return FakeCursorProbe(self.captured)
 
         def close(self):
+            """No-op close."""
             pass
 
     class FakeCursorProbe(FakeCursor):
+        """Cursor probe that captures the last executed parameter."""
+
         def __init__(self, captured):
+            """Store the dict used to capture the executed parameter."""
             self.captured = captured
 
         def execute(self, sql, params=()):
+            """Record the first parameter value for later assertion."""
             self.captured["last_param"] = params[0] if params else None
 
         def fetchall(self):
+            """Return [(1,)] when the last param was MOD1, else no rows."""
             if self.captured.get("last_param") == "MOD1":
                 return [(1,)]
             return []
@@ -136,7 +146,9 @@ def test_get_hybrid_gluing_module_id(app_env, monkeypatch):
 
 def test_get_hybrid_gluing_module_id_multiple(app_env, monkeypatch):
     """Raises ValueError when the module id lookup returns multiple rows."""
+
     def fake_connect(path):
+        """Return a FakeConn with two rows for the multiple-module check."""
         return FakeConn([(2,), (3,)])
 
     monkeypatch.setattr(
@@ -260,8 +272,9 @@ def noise_form():
         comment=A(""),
     )
 
+
 def write_arduino(path):
-    """Write a standard arduino env-yml payload at ``path``, creating the folder.
+    """Write a standard arduino env-yml payload at ``path``, making the dir.
 
     Args:
         path: filesystem path of the yml to write, e.g.
@@ -284,7 +297,7 @@ def write_arduino(path):
 
 
 def test_get_noise_test_Gipht_form_data(app_env):
-    """Builds noise-test dict reading environmental values from the uploaded arduino yml."""
+    """Noise-test dict reads environment values from the arduino yml."""
     # save_single_file stamps the filename; pre-save with a stamp via the
     # module path by patching to pass-through and writing the yml ourselves.
     write_arduino("DATABASE/UPLOADS/noise_test_resources/arduino.yml")
@@ -309,21 +322,21 @@ def test_get_noise_test_Gipht_form_data(app_env):
 
 
 def test_validate_run_type():
-    """validate_run_type accepts the run choice, None for empty or invalid run type."""
+    """Accepts the run choice; None for empty or invalid run type."""
     assert cdf.validate_run_type("mod_final") == "mod_final"
     assert cdf.validate_run_type("") is None
     assert cdf.validate_run_type("bogus") is None
 
 
 def test_validate_test_type():
-    """validate_test_type accepts the test choice, None for empty or invalid test type."""
+    """Accepts the test choice; None for empty or invalid test type."""
     assert cdf.validate_test_type("physics2s") == "physics2s"
     assert cdf.validate_test_type("") is None
     assert cdf.validate_test_type("bogus") is None
 
 
 def test_get_noise_test_Gipht_form_data_cli(app_env, monkeypatch):
-    """CLI noise-test dict resolves ids and takes working datetime from the arduino yml."""
+    """CLI noise-test dict resolves ids; datetime from the arduino yml."""
     write_arduino("DATABASE/UPLOADS/noise_test_resources/arduino.yml")
     monkeypatch.setattr(
         cdf,
@@ -349,7 +362,7 @@ def test_get_noise_test_Gipht_form_data_cli(app_env, monkeypatch):
 
 
 def test_get_noise_test_Gipht_form_data_cli_invalid(app_env, monkeypatch):
-    """CLI noise-test dict raises ValueError when the hybrid gluing id is unknown."""
+    """CLI noise-test dict raises ValueError for unknown hybrid gluing id."""
     write_arduino("DATABASE/UPLOADS/noise_test_resources/arduino.yml")
     monkeypatch.setattr(
         cdf,
@@ -372,7 +385,7 @@ def test_get_noise_test_Gipht_form_data_cli_invalid(app_env, monkeypatch):
 
 
 def test_get_module_final_form_data(app_env):
-    """Builds module-final dict mapping sensor_gluing_id choice to module_name and saves files."""
+    """Module-final dict maps sensor_gluing_id choice to module_name."""
     form = NS(
         working_datetime=env_datetime(),
         sensor_gluing_id=NS(data="10", choices=[(10, "2S_18_5_NIS-11111")]),
@@ -387,7 +400,7 @@ def test_get_module_final_form_data(app_env):
 
 
 def test_get_module_additional_comment_form_data(app_env):
-    """Builds module-additional-comment dict keeping sensor_gluing_id and saving files."""
+    """Module-additional-comment dict keeps sensor_gluing_id; saves files."""
     form = NS(
         sensor_gluing_id=A(10),
         files=NS(data=[f("mac.png")]),
@@ -402,7 +415,7 @@ def test_get_module_additional_comment_form_data(app_env):
 
 
 def test_wire_bonding_form_dict(app_env):
-    """Builds wire-bonding dict keeping ids, computed dewpoint and saved files."""
+    """Wire-bonding dict keeps ids, computed dewpoint and saved files."""
     form = NS(
         hybrid_gluing_id=A(8),
         station_id=A(4),
@@ -448,7 +461,7 @@ def burnin_start_form():
 
 
 def test_burnin_test_start_form_dict(app_env):
-    """Builds burnin-start dict with module ids, run name and a dated file path."""
+    """Burnin-start dict with module ids, run name, dated file path."""
     d = cdf.burnin_test_start_form_dict(burnin_start_form())
     assert d["run_status"] == "Started"
     assert d["run"] == "run_1"
@@ -458,7 +471,7 @@ def test_burnin_test_start_form_dict(app_env):
 
 
 def test_burnin_test_stop_form_dict(app_env):
-    """Builds burnin-stop dict marking run Stopped and nesting iteration_list under run."""
+    """Burnin-stop dict marks run Stopped; iteration_list nested under run."""
     form = NS(
         run_stop_date_time=env_datetime(),
         run=A("run_2"),
@@ -483,11 +496,17 @@ def test_get_hybrid_gluing_module_id_row_is_none(app_env, monkeypatch):
     practice — sqlite never returns None — but reachable via the stub)."""
 
     class NoneCursor(FakeCursor):
+        """FakeCursor whose fetchall returns None (sqlite never does this)."""
+
         def fetchall(self):
+            """Return None to cover the 'row is None' early-return branch."""
             return None
 
     class NoneConn(FakeConn):
+        """FakeConn that yields a NoneCursor."""
+
         def cursor(self):
+            """Return a NoneCursor with no rows."""
             return NoneCursor([])
 
     monkeypatch.setattr(
