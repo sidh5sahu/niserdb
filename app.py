@@ -921,7 +921,12 @@ CURRENT_COL_CANDIDATES = [CURRENT_COL, "Current", "CURRENT", "current"]
 
 @app.route("/get_image/<filename>")
 def get_image(filename):
-    """Serve images from the MATERIAL_UPLOAD_FOLDER."""
+    """GET /get_image/<filename> -- Serve a material-receiving image.
+
+    Public. Streams the named file from `MATERIAL_UPLOAD_FOLDER`
+    (``DATABASE/UPLOADS/material_receiver_resources/``); no login or
+    filename validation is applied.
+    """
     return send_from_directory(MATERIAL_UPLOAD_FOLDER, filename)
 
 
