@@ -1,3 +1,19 @@
+"""Workflow viewer pages: read-only browser for all workflow tables.
+
+This module implements the ``/workflow_viewer`` URL area (the Flask route in
+``app.py`` delegates here). It selects rows from the SQLite database passed to
+the ORM app (``DATABASE/DB/nisers.db``, the path baked into ``query_db`` and
+``DB_PATH``; the same file the SQLAlchemy app uses) via raw ``sqlite3``
+queries (``query_db``) and helpers from ``utilities/viewer_tools.py``, then
+renders one ``viewer_template/*.html`` page per workflow. Everything here is
+read-only: it only runs ``SELECT``s and never writes, inserts, or updates —
+the app writes exclusively through the form routes.
+
+The selected workflow arrives via the ``workflow_name`` query parameter and
+dispatches to a per-workflow branch (Material Receiver, Visual Inspection,
+Kapton Gluing, ..., elog); each branch applies optional id/user/sort filters
+and returns a paginated template render.
+"""
 import sqlite3
 from flask import render_template, request, redirect, url_for
 from utilities.viewer_tools import (
