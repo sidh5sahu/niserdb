@@ -1091,7 +1091,6 @@ class StumpBridgeTable(db.Model):
 
 
 class KaptonStripsTable(db.Model):
-    __tablename__ = "KaptonStripsTable"
     """Inventory part: a kapton strip; one row per received strip, used as
     long or short strips in KaptonGluing on top of a sensor.
 
@@ -1113,6 +1112,7 @@ class KaptonStripsTable(db.Model):
         kapton_gluing_short_strips: KaptonGluingTable rows where this strip
             is a short strip (``kapton_short_strips_id``).
     """
+    __tablename__ = "KaptonStripsTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     kapton_id: Mapped[str] = mapped_column(
