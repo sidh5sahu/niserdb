@@ -1520,6 +1520,11 @@ def get_skeleton_tests(fetch_only_skeleton=False):
 
 
 def download_skeleton_test_file(filename):
+    """Route to download files from the Skeleton Test upload folder.
+
+    Thin wrapper delegating to ``serve_uploaded_file`` with
+    ``SKELETON_TEST_UPLOAD_FOLDER``.
+    """
     return serve_uploaded_file(SKELETON_TEST_UPLOAD_FOLDER, filename)
 
 
