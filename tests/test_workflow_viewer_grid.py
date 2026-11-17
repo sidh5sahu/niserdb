@@ -45,6 +45,12 @@ def auth_client_seeded(app_env, auth_client):
     hg = ids["hybrid_gluing"]
 
     def run(sql, args=()):
+        """Execute one raw SQL statement against the seeded DB.
+
+        Args:
+            sql: SQL statement to execute.
+            args: optional bind parameters.
+        """
         conn.execute(sql, args)
 
     run(
@@ -368,6 +374,15 @@ def auth_client_seeded(app_env, auth_client):
 
 
 def url(workflow_name, **params):
+    """Build a /workflow_viewer query string.
+
+    Args:
+        workflow_name: workflow_name query parameter value.
+        **params: extra query parameters to append.
+
+    Returns:
+        The URL path with urlencoded query string.
+    """
     from urllib.parse import urlencode
 
     qs = urlencode({"workflow_name": workflow_name, **params})
@@ -375,12 +390,21 @@ def url(workflow_name, **params):
 
 
 def get_body(client, workflow_name, **params):
+    """GET /workflow_viewer for a workflow and return the body text.
+
+    Args:
+        client: auth test client to issue the request with.
+        workflow_name: workflow_name query parameter value.
+        **params: extra query parameters for the request.
+
+    Returns:
+        The rendered response body as text (asserts status 200).
+    """
     resp = client.get(url(workflow_name, **params), follow_redirects=False)
     assert resp.status_code == 200
     return resp.get_data(as_text=True)
 
 
-# per-template empty-list markers (the templates' own no-records text)
 MISSING = {
     "Material Receiver": "No Material Receiver Records Found",
     "Visual Inspection": None,
@@ -418,10 +442,18 @@ def miss(client, workflow_name, **params):
 
 
 def hit(body, text):
+    """Assert the workflow grid body contains a substring.
+
+    Args:
+        body: rendered workflow_viewer response body text.
+        text: expected substring to look for.
+    """
     assert text in body, f"expected {text!r} in body"
 
 
 def test_material_receiver_grid(auth_client_seeded):
+    """Material Receiver grid renders under every filter, sort and page leg."""
+
     client, ids = auth_client_seeded
     # user match keeps the seeded rows (username 'worker')
     body = get_body(client, "Material Receiver", user="worker")
@@ -450,6 +482,7 @@ def test_material_receiver_grid(auth_client_seeded):
 
 
 def test_visual_inspection_grid(auth_client_seeded):
+    """Visual Inspection grid filters V-rows by raw id, one or four."""
     client, ids = auth_client_seeded
     # unfiltered: all five V-rows render, one page each
     body = get_body(client, "Visual Inspection", per_page=1, page=5)
@@ -470,6 +503,7 @@ def test_visual_inspection_grid(auth_client_seeded):
 
 
 def test_kapton_gluing_grid(auth_client_seeded):
+    """Kapton Gluing grid renders or empties per sensor/module/id filter."""
     client, ids = auth_client_seeded
     hit(get_body(client, "Kapton Gluing"), MODULE_A)
     hit(get_body(client, "Kapton Gluing", sensor_id="S-TOP"), "S-TOP")
@@ -488,6 +522,7 @@ def test_kapton_gluing_grid(auth_client_seeded):
 
 
 def test_sensor_hv_tail_bonding_grid(auth_client_seeded):
+    """Sensor HV Tail Bonding grid filters, sorts and paginates rows."""
     client, ids = auth_client_seeded
     hit(get_body(client, "Sensor HV Tail Bonding"), "S-TOP")
     hit(get_body(client, "Sensor HV Tail Bonding", sensor_id="S-TOP"), "S-TOP")
@@ -516,6 +551,7 @@ def test_sensor_hv_tail_bonding_grid(auth_client_seeded):
 
 
 def test_sensor_hv_tail_encapsulation_grid(auth_client_seeded):
+    """Sensor HV Tail Encapsulation grid filters, sorts and paginates rows."""
     client, ids = auth_client_seeded
     hit(get_body(client, "Sensor HV Tail Encapsulation"), "S-TOP")
     hit(get_body(client, "Sensor HV Tail Encapsulation", sensor_id="S-TOP"), "S-TOP")
@@ -544,6 +580,7 @@ def test_sensor_hv_tail_encapsulation_grid(auth_client_seeded):
 
 
 def test_sensor_hv_tail_pull_test_grid(auth_client_seeded):
+    """Sensor HV Tail Pull Test grid keeps rows through filters and paging."""
     client, ids = auth_client_seeded
     hit(get_body(client, "Sensor HV Tail Pull Test"), "hvpt.png")
     hit(get_body(client, "Sensor HV Tail Pull Test", sensor_id="S-TOP"), "S-TOP")
@@ -569,6 +606,7 @@ def test_sensor_hv_tail_pull_test_grid(auth_client_seeded):
 
 
 def test_sensor_hv_isolation_grid(auth_client_seeded):
+    """Sensor-Kapton HV Isolation grid filters, sorts and paginates rows."""
     client, ids = auth_client_seeded
     hit(get_body(client, "Sensor-Kapton HV Isolation Test"), "hv.csv")
     hit(
@@ -603,6 +641,7 @@ def test_sensor_hv_isolation_grid(auth_client_seeded):
 
 
 def test_sensor_iv_grid(auth_client_seeded):
+    """Sensor IV grid module filter keeps only the first gluing's module."""
     client, ids = auth_client_seeded
     hit(get_body(client, "Sensor IV Test"), "iv.csv")
     hit(get_body(client, "Sensor IV Test", sensor_id="S-TOP"), "S-TOP")
@@ -634,6 +673,7 @@ def test_sensor_iv_grid(auth_client_seeded):
 
 
 def test_sensor_gluing_grid(auth_client_seeded):
+    """Sensor Gluing grid matches both sensors and modules, sorts, pages."""
     client, ids = auth_client_seeded
     hit(get_body(client, "Sensor Gluing"), "11111")
     # top and bottom sensor filters both keep the module-A row
@@ -663,6 +703,7 @@ def test_sensor_gluing_grid(auth_client_seeded):
 
 
 def test_needle_metrology_grid(auth_client_seeded):
+    """Needle Metrology grid: module join keeps; unknown module leaves all."""
     client, ids = auth_client_seeded
     hit(get_body(client, "Needle Metrology"), "t.csv")
     # module_id resolves through SensorGluingTable -> keeps the row
@@ -685,6 +726,7 @@ def test_needle_metrology_grid(auth_client_seeded):
 
 
 def test_skeleton_preparation_grid(auth_client_seeded):
+    """Skeleton Preparation grid module filter drops the second skeleton."""
     client, ids = auth_client_seeded
     hit(get_body(client, "Skeleton Preparation", per_page=0), "SKEL_FREE_1")
     hit(get_body(client, "Skeleton Preparation", per_page=0), "SKEL_FREE_2")
@@ -708,6 +750,7 @@ def test_skeleton_preparation_grid(auth_client_seeded):
 
 
 def test_skeleton_test_grid(auth_client_seeded):
+    """Skeleton Test grid uses skeleton_id when module_id is absent."""
     client, ids = auth_client_seeded
     hit(get_body(client, "Skeleton Test"), "r.root")
     hit(get_body(client, "Skeleton Test", module_id=MODULE_A), "r.root")
@@ -726,6 +769,7 @@ def test_skeleton_test_grid(auth_client_seeded):
 
 
 def test_hybrid_gluing_grid(auth_client_seeded):
+    """Hybrid Gluing grid filters by module and gluing id, sorts and pages."""
     client, ids = auth_client_seeded
     hit(get_body(client, "Hybrid Gluing"), MODULE_A)
     hit(get_body(client, "Hybrid Gluing", module_id=MODULE_A), MODULE_A)
@@ -750,6 +794,7 @@ def test_hybrid_gluing_grid(auth_client_seeded):
 
 
 def test_pull_test_grid(auth_client_seeded):
+    """Pull Test grid filters, sorts and paginates the seeded pull-test row."""
     client, ids = auth_client_seeded
     hit(get_body(client, "Pull Test"), "pt.xlsx")
     hit(get_body(client, "Pull Test", module_id=MODULE_A), "pt.xlsx")
@@ -769,6 +814,7 @@ def test_pull_test_grid(auth_client_seeded):
 
 
 def test_wire_bonding_grid(auth_client_seeded):
+    """Wire Bonding grid record_id filter matches on str(test_id)."""
     client, ids = auth_client_seeded
     hit(get_body(client, "Wire Bonding"), "wbf_top_jig_1")
     hit(
@@ -791,6 +837,7 @@ def test_wire_bonding_grid(auth_client_seeded):
 
 
 def test_module_encapsulation_grid(auth_client_seeded):
+    """Module Encapsulation grid filters, sorts and paginates rows."""
     client, ids = auth_client_seeded
     hit(get_body(client, "Module Encapsulation"), MODULE_A)
     hit(get_body(client, "Module Encapsulation", module_id=MODULE_A), MODULE_A)
@@ -807,6 +854,7 @@ def test_module_encapsulation_grid(auth_client_seeded):
 
 
 def test_module_encapsulation_glue_height_grid(auth_client_seeded):
+    """Module Glue Height grid id filter empties nonmatching rows."""
     client, ids = auth_client_seeded
     hit(get_body(client, "Module Encapsulation Glue Height Test"), "0.1")
     hit(
@@ -854,6 +902,7 @@ def test_module_encapsulation_glue_height_grid(auth_client_seeded):
 
 
 def test_noise_test_grid(auth_client_seeded):
+    """Noise Test GIPHT grid filters rows; record_id hits the KeyError leg."""
     client, ids = auth_client_seeded
     hit(get_body(client, "Noise Test GIPHT"), "n.root")
     hit(get_body(client, "Noise Test GIPHT", module_id=MODULE_A), "n.root")
@@ -875,6 +924,7 @@ def test_noise_test_grid(auth_client_seeded):
 
 
 def test_module_additional_comment_grid(auth_client_seeded):
+    """Module Additional Comment grid filters, sorts and page-clamps rows."""
     client, ids = auth_client_seeded
     hit(get_body(client, "Module Additional Comment"), "extra comment")
     hit(
@@ -905,6 +955,7 @@ def test_module_additional_comment_grid(auth_client_seeded):
 
 
 def test_module_final_grid(auth_client_seeded):
+    """Module Final grid renders under filters; sort_by=date hits KeyError."""
     client, ids = auth_client_seeded
     hit(get_body(client, "Module Final"), "final comment")
     hit(get_body(client, "Module Final", module_id=MODULE_A), "final comment")
@@ -925,6 +976,7 @@ def test_module_final_grid(auth_client_seeded):
 
 
 def test_burnin_test_grid(auth_client_seeded):
+    """Burnin grid module filter keeps only run 77; user/sort legs covered."""
     client, ids = auth_client_seeded
     body = get_body(client, "Burnin Test", per_page=0)
     assert "Run 77" in body
@@ -952,6 +1004,7 @@ def test_burnin_test_grid(auth_client_seeded):
 
 
 def test_elog_grid(auth_client_seeded):
+    """elog grid renders each viewer_url leg and honors id and user filters."""
     client, ids = auth_client_seeded
     # all five entries on one page; each renders its own viewer_url:
     # invalidated -> show_database_table link, model-mapped -> workflow
@@ -982,6 +1035,7 @@ def test_elog_grid(auth_client_seeded):
 
 
 def test_workflow_viewer_unknown_branch(auth_client):
+    """unknown workflow lands on 200 or a redirect."""
     resp = auth_client.get(url("No Such Workflow"))
     assert resp.status_code in (200, 302)
 

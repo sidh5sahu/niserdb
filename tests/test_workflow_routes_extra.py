@@ -14,6 +14,7 @@ PARENT_HISTORY_CATEGORIES = ["sensor", "feh", "seh", "main bridge", "stump bridg
 
 @pytest.mark.parametrize("category", PARENT_HISTORY_CATEGORIES)
 def test_parent_history_categories(auth_client, category):
+    """parent-history renders 200 for every known category."""
     resp = auth_client.get(f"/parent-history/{category}")
     assert resp.status_code == 200
 
@@ -22,6 +23,7 @@ def test_parent_history_categories(auth_client, category):
 
 
 def test_module_enotes(app_env, auth_client):
+    """module_enotes renders 200 with seeded parents."""
     with app_env.app.app_context():
         factories.seed_parents(app_env)
     resp = auth_client.get("/module_enotes")
@@ -29,6 +31,7 @@ def test_module_enotes(app_env, auth_client):
 
 
 def test_module_enotes_with_id(app_env, auth_client):
+    """module_enotes renders 200 for a module_id query param."""
     resp = auth_client.get("/module_enotes?module_id=2S_18_5_NIS-00001")
     assert resp.status_code == 200
 
@@ -37,6 +40,7 @@ def test_module_enotes_with_id(app_env, auth_client):
 
 
 def test_sensor_qc_dashboard(app_env, auth_client):
+    """sensor_qc_dashboard renders 200."""
     resp = auth_client.get("/sensor_qc_dashboard")
     assert resp.status_code == 200
 
@@ -54,6 +58,7 @@ def test_create_batch_missing_batch_id(app_env, auth_client):
 
 
 def test_create_batch_already_exists(app_env, auth_client):
+    """duplicate batch_number gets 409 with already_exists flag set."""
     with app_env.app.app_context():
         from database_tables import IVCVQCTable
 
@@ -78,6 +83,7 @@ def test_create_batch_already_exists(app_env, auth_client):
 
 
 def test_api_fetch_local_db_no_batch(app_env, auth_client):
+    """/api/fetch-local-db for an unknown batch lands on 200 or 404."""
     resp = auth_client.post("/api/fetch-local-db", data={"batch_id": "NOPE-1"})
     assert resp.status_code in (200, 404)
 
@@ -86,5 +92,6 @@ def test_api_fetch_local_db_no_batch(app_env, auth_client):
 
 
 def test_visual_inspection_upload_requires_fields(app_env, auth_client):
+    """visual-inspection upload with no fields lands on 200/400/302."""
     resp = auth_client.post("/api/visual-inspection/upload", data={})
     assert resp.status_code in (200, 400, 302)

@@ -143,6 +143,15 @@ WORKFLOWS = [
 
 
 def url(workflow_name, **params):
+    """Build a /workflow_viewer query string.
+
+    Args:
+        workflow_name: workflow_name query parameter value.
+        **params: extra query parameters to append.
+
+    Returns:
+        The URL path with urlencoded query string.
+    """
     from urllib.parse import urlencode
 
     qs = urlencode({"workflow_name": workflow_name, **params})
@@ -151,12 +160,14 @@ def url(workflow_name, **params):
 
 @pytest.mark.parametrize("workflow_name", WORKFLOWS)
 def test_workflow_viewer_empty(auth_client, workflow_name):
+    """each workflow branch renders 200 on an empty DB."""
     resp = auth_client.get(url(workflow_name), follow_redirects=False)
     assert resp.status_code == 200
 
 
 @pytest.mark.parametrize("workflow_name", WORKFLOWS)
 def test_workflow_viewer_seeded(auth_client_seeded, workflow_name):
+    """each workflow branch renders 200 with the seeded graph."""
     resp = auth_client_seeded.get(url(workflow_name), follow_redirects=False)
     assert resp.status_code == 200
 
@@ -180,6 +191,7 @@ def test_workflow_viewer_seeded(auth_client_seeded, workflow_name):
     ],
 )
 def test_material_receiver_combos(auth_client_seeded, params):
+    """Material Receiver renders 200 for every filter/sort/page combo."""
     resp = auth_client_seeded.get(
         url("Material Receiver", **params), follow_redirects=False
     )
@@ -187,6 +199,7 @@ def test_material_receiver_combos(auth_client_seeded, params):
 
 
 def test_material_receiver_filter_by_category(auth_client_seeded):
+    """Material Receiver renders 200 under the category filter."""
     resp = auth_client_seeded.get(
         url("Material Receiver", category="sensor"), follow_redirects=False
     )
@@ -202,6 +215,7 @@ def test_material_receiver_filter_by_category(auth_client_seeded):
     ],
 )
 def test_kapton_gluing_combos(auth_client_seeded, params):
+    """Kapton Gluing renders 200 for page/sort and ghost-user combos."""
     resp = auth_client_seeded.get(
         url("Kapton Gluing", **params), follow_redirects=False
     )
@@ -212,6 +226,7 @@ def test_kapton_gluing_combos(auth_client_seeded, params):
     "params", [{"sort_by": "date", "order": "desc"}, {"user": "nobody"}, {"id": "1"}]
 )
 def test_sensor_gluing_combos(auth_client_seeded, params):
+    """Sensor Gluing renders 200 for sort, unknown-user and id combos."""
     resp = auth_client_seeded.get(
         url("Sensor Gluing", **params), follow_redirects=False
     )
@@ -222,6 +237,7 @@ def test_sensor_gluing_combos(auth_client_seeded, params):
     "params", [{"sort_by": "date", "order": "desc"}, {"id": "nope"}]
 )
 def test_hybrid_gluing_combos(auth_client_seeded, params):
+    """Hybrid Gluing renders 200 for sort and non-int id combos."""
     resp = auth_client_seeded.get(
         url("Hybrid Gluing", **params), follow_redirects=False
     )
@@ -230,11 +246,13 @@ def test_hybrid_gluing_combos(auth_client_seeded, params):
 
 @pytest.mark.parametrize("params", [{"id": "1"}, {"user": "worker"}])
 def test_burnin_test_combos(auth_client_seeded, params):
+    """Burnin Test renders 200 for id and user filter combos."""
     resp = auth_client_seeded.get(url("Burnin Test", **params), follow_redirects=False)
     assert resp.status_code == 200
 
 
 def test_visual_inspection_selected_material(auth_client_seeded):
+    """Visual Inspection renders 200 with the selected-material id."""
     resp = auth_client_seeded.get(
         url("Visual Inspection", id="S-TOP"), follow_redirects=False
     )
@@ -242,6 +260,7 @@ def test_visual_inspection_selected_material(auth_client_seeded):
 
 
 def test_workflow_viewer_unknown_branch(auth_client):
+    """unknown workflow lands on 200 or a redirect."""
     resp = auth_client.get(url("No Such Workflow"))
     assert resp.status_code in (200, 302)
 
@@ -250,6 +269,7 @@ def test_workflow_viewer_unknown_branch(auth_client):
 
 
 def test_sort_by_datetime_variants():
+    """sort_by_datetime orders by both formats and skips dirty data."""
     import workflow_viewer as wv
 
     clean = [
@@ -270,6 +290,7 @@ def test_sort_by_datetime_variants():
 
 
 def test_sort_by_insertion_datetime():
+    """sort_by_insertion_datetime sorts unparseable values first."""
     import workflow_viewer as wv
 
     data = [
@@ -284,6 +305,7 @@ def test_sort_by_insertion_datetime():
 
 
 def test_sort_by_field_tiebreaker():
+    """sort_by_field falls back to the insertion tiebreaker."""
     import workflow_viewer as wv
 
     data = [
@@ -299,6 +321,7 @@ def test_sort_by_field_tiebreaker():
 
 
 def test_query_db_sql_error(app_env):
+    """query_db swallows SQL errors and returns an empty list."""
     import workflow_viewer as wv
 
     with app_env.app.app_context():
