@@ -1,5 +1,6 @@
 *.xml
 logs/
+plans/
 DATABASE
 nisers.db
 static/uploads/*
