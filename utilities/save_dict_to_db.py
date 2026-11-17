@@ -1119,6 +1119,28 @@ def save_sensor_gluing(data_dict):
 
 
 def save_needle_data(data_dict):
+    """Save a needle-metrology workflow row and commit.
+
+    Creates NeedleMetrologyTable (delta_x/delta_y in parsed floats,
+    rotation, top/bottom CSV file references, optional files, comment,
+    date/time and environment rows) and commits it, then appends an
+    ElogTable entry. Note the form key ``module_id`` is stored into the
+    ``sensor_gluing_id`` column. Commits itself; on failure rolls back
+    and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``temp``,
+            ``dew_point``, ``humidity``, ``working_datetime``,
+            ``delta_x``, ``delta_y``, ``rotation``, ``top_csv_file``,
+            ``bottom_csv_file``, ``files``, ``comment``, ``module_id``
+            (stored as ``sensor_gluing_id``), ``jig_id``, ``station_id``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` or the ``float()``/``int()``
+            coercion.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temp", 0.0),
