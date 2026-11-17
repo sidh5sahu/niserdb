@@ -25,7 +25,7 @@ Run everything:
 ```bash
 # from the repo root
 source setup.sh
-/opt/omp-venv/bin/python3 -m pytest tests -q   # 958 passed / 2 skipped (~12 min)
+python3 -m pytest tests -q   # 958 passed / 2 skipped (~12 min)
 ```
 
 Because `pyproject.toml` addopts contain `--cov-fail-under=100`, a plain run
