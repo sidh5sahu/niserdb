@@ -1179,7 +1179,6 @@ class OtherTable(db.Model):
 
 
 class VTRxTable(db.Model):
-    __tablename__ = "VTRxTable"
     """Inventory part: a VTRx (optical transceiver); one row per received
     VTRx, optionally mounted on a skeleton (see SkeletonTable.vtrx_id).
 
@@ -1209,6 +1208,7 @@ class VTRxTable(db.Model):
             "vtrx").
         skeleton: Skeleton rows using this VTRx (back_populates "vtrx").
     """
+    __tablename__ = "VTRxTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields ------------------
     vtrx_id: Mapped[str] = mapped_column(
