@@ -431,6 +431,14 @@ login_manager.login_message_category = "info"
 
 @login_manager.user_loader
 def load_user(username):
+    """Load the logged-in user from `UserTable` for Flask-Login.
+
+    Args:
+        username: Primary-key username from the session cookie.
+
+    Returns:
+        The `UserTable` row, or aborts with 404 if it no longer exists.
+    """
     return db.get_or_404(UserTable, username)
 
 
