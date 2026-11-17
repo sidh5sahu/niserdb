@@ -700,6 +700,16 @@ category_display_names = {
 @app.route("/material-viewer/<category>")
 @login_required
 def material_receiver_category_route(category):
+    """GET /material-viewer/<category> -- Browse received parts of one category.
+
+    Requires login. `category` (case-insensitive) is looked up in
+    `material_category_model_mapping`; unknown categories render
+    ``error.html``. Valid (`valid=True`) rows are eagerly loaded with their
+    material-receiver parent and rendered in
+    ``viewer_template/category_material_viewer.html`` together with the part
+    history table from `get_part_history_table`. Per-category name field
+    (e.g. ``glue_batch_id``, ``spool_id``) is chosen via `category_id_fields`.
+    """
     category_lower = category.lower()
     model = material_category_model_mapping.get(category_lower)
     category_display_name = category_display_names.get(
