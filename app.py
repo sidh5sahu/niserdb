@@ -3911,6 +3911,18 @@ def mark_uploaded_burnin_module(entry_id, slot):
 @app.route("/mark_uploaded_burnin_all_modules/<int:entry_id>", methods=["POST"])
 @login_required
 def mark_uploaded_burnin_all_modules(entry_id):
+    """POST /mark_uploaded_burnin_all_modules/<entry_id> -- Flag multiple burn-in slots uploaded.
+
+    Requires login. Form field ``selected_slots`` (repeated) selects slots
+    from module1L..5L/module1R..5R; only slots that hold a module and are
+    not yet uploaded are processed. Missing rows flash danger; a burn-in
+    without ``run_stop_date_time_id`` flashes a warning (must be stopped
+    first); no pending slots flashes a warning. Flags are set and committed
+    (rollback + re-raise on error), one combined "Marked DCA uploaded"
+    elog entry is written, and unless a ``next`` form value redirects
+    first, `full_reset_potato_table()` runs before redirecting to the
+    "Burnin Test" viewer.
+    """
     valid_slots = {
         "module1L": "module1L_dca_upload_flag",
         "module2L": "module2L_dca_upload_flag",
