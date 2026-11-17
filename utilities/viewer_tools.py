@@ -1529,6 +1529,24 @@ def download_skeleton_test_file(filename):
 
 
 def get_hybrid_gluing():
+    """Fetch all hybrid gluing workflow rows as viewer row dicts.
+
+    Read-only: one joined ``SELECT`` over ``HybridGluingTable`` resolving
+    the module tree (sensor gluing -> top/bottom sensors, skeleton with
+    its FEHs/SEH/VTRx/ground balancer, module carrier, jigs), glue
+    batches, station, user, environment and date/time joins; unknown names
+    coalesce to ``"Unknown ..."`` labels, ordered newest working datetime
+    first. Rows get ``all_files`` link dicts for
+    ``/download_hybrid_gluing_file``, and a non-empty ``dca_logfiles``
+    value is converted to link dicts for
+    ``/download_hybrid_gluing_dca_logs_file``. Never writes. Unlike most
+    siblings there is no try/except: an ``sqlite3.Error`` propagates to
+    the caller.
+
+    Returns:
+        List of row dicts, one per HybridGluingTable row (including
+        invalidated ones, ``valid`` key included).
+    """
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     hybrid_gluing = []
