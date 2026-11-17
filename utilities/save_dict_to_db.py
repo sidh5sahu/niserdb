@@ -2221,9 +2221,32 @@ def save_burnin_test_start_data(data_dict):
 
 def save_burnin_test_stop_data(data_dict):
     """
-    Updates the BurninTestTable row that was created when the run started.
-    The primary key (id) must be supplied in the incoming ``data_dict`` under
-    the key ``run_id`` (or any name you prefer).
+    Fill the stop-of-run fields on the BurninTestTable row created at start.
+
+    Loads the run row by its PK — taken from ``data_dict["primary_id"]``
+    (the earlier commit history called this key ``run_id``; the code and
+    callers use ``primary_id``) — and, after saving a fresh DateTimeTable
+    row for the stop time, sets ``run_stop_date_time_id``,
+    ``run_stop_user_id``, cycle count, iteration list, module placement,
+    the burn-in box / power supply / tracker / tracker-monitor ROOT file
+    references, run status, files and comment, then commits. Appends an
+    ElogTable entry with the run status string as action. Commits itself;
+    on failure rolls back and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``primary_id`` (PK of
+            the start row), ``run_stop_date_time``, ``cycle_count``,
+            ``iteration_list``, ``module_placement``,
+            ``burnin_box_root_file``, ``power_supply_root_file``,
+            ``tracker_root_file``, ``tracker_monitor_root_file``,
+            ``run_status``, ``files``, ``comment``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` (missing/malformed
+            ``run_stop_date_time``), or when no row with the given
+            ``primary_id`` exists.
+        Exception: re-raised after ``db.session.rollback()`` on commit
+            failure.
     """
     # the supplied datetime and get the current user id
     run_stop_date_time_id = save_datetime_to_db(data_dict.get("run_stop_date_time"))
