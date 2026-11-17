@@ -626,6 +626,10 @@ def logout():
 
 @app.route("/nologin")
 def nologin():
+    """GET /nologin -- Anonymous landing that bounces to the login page.
+
+    Public. Logs a warning via `logger_add` and 302-redirects to ``login``.
+    """
     logger_add(message="user not logged in, redirecting to login page")
     return redirect(url_for("login"))
 
