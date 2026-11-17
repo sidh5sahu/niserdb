@@ -931,6 +931,17 @@ class NoiseTestGiphtFormCLI(FlaskForm):
     view = SubmitField("View")
 
 class ModuleFinalForm(FlaskForm):
+    """Records the final QC status decision of a module.
+
+    Posted to ``GET/POST /add_data`` when ``workflow_name`` is
+    ``"Module Final"``. The route fills ``sensor_gluing_id`` with
+    module IDs that have not yet received a Module Final entry and
+    fixes ``status`` choices to ``""``, ``Damaged``, ``Under test``,
+    ``Needs repair``, ``Needs retest``, ``Good``, ``Bad`` and
+    ``Not Usable``.
+
+    Uploads and the comment are optional.
+    """
     working_datetime = DateTimeLocalField(
         "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
