@@ -779,6 +779,16 @@ class PullTestForm(FlaskForm):
 
 
 class WireBondingForm(FlaskForm):
+    """Records the wire-bonding step of a hybrid-glued module.
+
+    Posted to ``GET/POST /add_data`` when ``workflow_name`` is
+    ``"Wire Bonding"``. The route fills the choices for the module,
+    station, bond wire, wire-bonder wedge tool and the top/bottom
+    bonding jigs.
+
+    Temperature is in degrees Celsius and humidity in percent; uploads
+    and the comment are optional.
+    """
     temperature = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField(
