@@ -1821,6 +1821,21 @@ def save_module_final_data(data_dict):
 
 
 def save_module_additional_comment_data(data_dict):
+    """Save a free-form module comment row and commit.
+
+    Creates ModuleAdditionalCommentTable (sensor gluing, comment, files)
+    and commits it, then appends an ElogTable entry. The timestamp is
+    always "now" (server time), not a form-supplied datetime. Commits
+    itself; on failure rolls back and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``sensor_gluing_id``,
+            ``comment``, ``files``.
+
+    Raises:
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     date_time_id = save_datetime_to_db(
         datetime.datetime.now().strftime("%Y-%m-%dT%H:%M")
     )
