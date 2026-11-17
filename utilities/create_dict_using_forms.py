@@ -836,6 +836,25 @@ def get_jig_id(jig_id, editor):
  
 
 def get_dict_needle_metrology_cli(form):
+    """Build the needle-metrology dict from a ``NeedleMetrologyFormCLI`` form.
+
+    CLI variant of ``get_dict_needle_metrology``: resolves the string
+    module id, station name and jig name to primary keys via
+    ``get_module_id``, ``get_station_id`` and ``get_jig_id`` (editor
+    ``"needle metrology"``). Consumed by the ``/CLI_Needle_Metrology``
+    route (``CLI_needle_metrology_form`` in ``app.py``) with
+    ``save_needle_data`` as the saver.
+
+    Side effects: saves the top/bottom CSV and image uploads under
+    ``needle_metrology_resources``. Note that each upload is saved twice
+    (once into locals before the id lookups, once again when building the
+    returned dict), so the files are written twice and the dict holds the
+    filenames from the second save, not the locals.
+
+    Raises:
+        ValueError: If any of module id, station name or jig name fails
+        lookup; the failing field names are joined into the message.
+    """
 
     top_csv_file = save_single_file(form.top_csv_file.data, sub_directory="needle_metrology_resources"),
     bottom_csv_file =save_single_file(form.bottom_csv_file.data, sub_directory="needle_metrology_resources"),
