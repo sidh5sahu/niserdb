@@ -115,12 +115,32 @@ def get_current_username():
 
 def save_batch_results_to_db(result):
     """
-    result  : output of process_batch(), e.g. {"48252": [ {...}, {...}, ... ]}
-    user_id : UserTable.id to attach to every row inserted/updated
-    db      : the SQLAlchemy db instance (flask_sqlalchemy) — must expose
-              db.session, with SensorTable / IVCVQCTable already registered.
+    Persist the output of one DCA batch sensor-QC run into IVCVQCTable.
 
-    Returns: {"batch_id": str, "inserted": int, "updated": int, "skipped": [sensor_label, ...]}
+    Input is the dict returned by ``batch_sensor_qc.process_batch()``, keyed
+    by a single batch id mapping to a list of per-sensor record dicts. For
+    each record the sensor is resolved by its string label against
+    ``SensorTable.sensor_id``; records with no label or an unknown label are
+    skipped (and reported as such). A matching IVCVQCTable row (same
+    ``batch_id`` and sensor FK) is updated in place, otherwise a new row is
+    inserted. Assembly IV columns, comments, statuses and validity are never
+    touched here. The id of the currently logged-in user (or None) from
+    :func:`get_current_user_id` is stamped on every row. This function
+    commits the transaction itself (rollback-and-raise on failure).
+
+    Args:
+        result: mapping ``{batch_id: [record, ...]}``; each record carries
+            CSV/plot paths, VQC/SQC max voltage/current, depletion voltage
+            and received time for one sensor.
+
+    Returns:
+        dict: ``{"batch_id", "inserted", "updated", "skipped"}`` where
+        ``skipped`` lists sensor labels whose records were not saved. For a
+        falsy input the counts are zero and ``batch_id`` is None.
+
+    Raises:
+        Exception: re-raised after ``db.session.rollback()`` if the final
+            commit fails.
     """
     user_id = get_current_user_id()
     if not result:
