@@ -254,6 +254,28 @@ def update_record(model, primary_id, field_name, new_value):
 
 
 def save_datetime_to_db(working_datetime):
+    """Insert one DateTimeTable row for a workflow timestamp and commit.
+
+    Called at the start of nearly every ``save_*`` function; the returned
+    id is stored as the ``date_time_id`` foreign key of the workflow row.
+    A string is parsed strictly as ``YYYY-MM-DDTHH:MM``; other formats
+    raise ValueError. Commits inside, so when a later part of the
+    surrounding save function fails, this row stays in the DB (there is
+    no cleanup of already-committed companion rows).
+
+    Args:
+        working_datetime: workflow timestamp as a ``YYYY-MM-DDTHH:MM``
+            string or a ``datetime.datetime`` object. Must be truthy.
+
+    Returns:
+        int: id of the inserted DateTimeTable row.
+
+    Raises:
+        ValueError: when ``working_datetime`` is falsy or the string is
+            not in the expected format.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     working_datetime_value = working_datetime
     if not working_datetime_value:
         raise ValueError("The 'working_datetime' field is required.")
