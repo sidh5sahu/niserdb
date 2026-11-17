@@ -147,6 +147,16 @@ def needle_metrology_resources(filename):
 @endpoints_bp.route('/skeleton_test_resources/<filename>')
 @login_required
 def skeleton_test_resources(filename):
+    """GET /skeleton_test_resources/<filename>
+
+    Auth: ``@login_required`` (any authenticated user).
+
+    Inputs: ``filename`` URL segment naming the file to serve.
+
+    Serves a file uploaded for the "Skeleton Test Resources" workflow step
+    from ``DATABASE/UPLOADS/skeleton_test_resources/``. Read-only; no
+    database access. Response: the file's contents, or 404 if absent.
+    """
     return serve_resource("skeleton_test_resources", filename)
 
 @endpoints_bp.route('/hybrid_gluing_resources/<filename>')
