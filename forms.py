@@ -68,6 +68,12 @@ class RegisterForm(FlaskForm):
 
 # Create a form to login existing users
 class LoginForm(FlaskForm):
+    """Collects credentials for logging in an existing user.
+
+    Both fields are data-required. Not consumed by any current route:
+    the ``GET/POST /login`` page posts plain HTML fields and reads them
+    via ``request.form`` rather than this class.
+    """
     email = StringField("Email", validators=[DataRequired()])
     password = PasswordField("Password", validators=[DataRequired()])
     submit = SubmitField("Let Me In!")
