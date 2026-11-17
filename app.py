@@ -5897,6 +5897,13 @@ def skeleton_pipeline():
 
 
 def get_port():
+    """Look up this user's dev-server port from ``utilities/user_port.json``.
+
+    Returns:
+        The port mapped to the current OS username (via ``whoami``), or
+        the default 8080 when the user is not listed. Raises if the JSON
+        file is missing/unreadable.
+    """
     default_port = 8080
     port_file = "utilities/user_port.json"
     username = os.popen(f"whoami").read().strip()
