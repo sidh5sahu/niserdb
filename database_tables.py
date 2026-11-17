@@ -713,6 +713,48 @@ class ModuleCarrierTable(db.Model):
 
 class SensorTable(db.Model):
     __tablename__ = "SensorTable"
+    """Inventory part: a silicon sensor; one row per received sensor, the
+    root of the sensor pipeline (kapton gluing, HV tail work, HV/IV tests,
+    QC).
+
+    Attributes:
+        id: Primary key (int); distinct from the human-readable
+            ``sensor_id`` label.
+        sensor_id: Human-readable sensor identifier string, e.g. the QC
+            NAME_LABEL (String(255), not null).
+        sensor_position: Position assigned to this sensor (String(255),
+            null).
+        sensor_orientation: Orientation assigned to this sensor (String(255),
+            null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        comment: Free-text note (String, null).
+        used: Consumed flag; True once glued into an assembly (Boolean, not
+            null, default False).
+        parent_history: Human-readable log of parent steps this sensor took
+            part in (String, null).
+        dca_upload_flag: DCA (RestHub) upload state for this part
+            (Boolean, not null, default False).
+        dca_logfiles: DCA upload log output (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Human-readable log of status changes (String, null).
+        status_dca_upload_flag: DCA upload state for status uploads
+            (Boolean, not null, default False).
+        status_dca_logfiles: DCA status upload log output (String, null).
+        files: Attached file paths (String, null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null).
+        material_receiver_common: Related receiving row (back_populates
+            "sensor").
+        kapton_gluing / sensor_hv_tail_bonding / sensor_hv_tail_pull_test /
+            sensor_hv_tail_encapsulation / iv_cv_qc / hv / iv: Sensor-
+            pipeline workflow rows for this sensor (back_populates).
+        sensor_gluing_top: SensorGluingTable rows where this sensor is the
+            top sensor (``top_sensor_id``, back_populates "top_sensor").
+        sensor_gluing_bottom: SensorGluingTable rows where this sensor is
+            the bottom sensor (``bottom_sensor_id``).
+        v_sensor: Visual-inspection rows for this sensor (VSensorTable,
+            back_populates "sensor").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # Fields
     sensor_id: Mapped[str] = mapped_column(
