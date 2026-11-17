@@ -13,18 +13,22 @@ import utilities.create_dict_using_forms as cdf
 
 
 def f(name, content=b"data"):
+    """Return a FileStorage wrapping ``content`` under filename ``name``."""
     return FileStorage(stream=io.BytesIO(content), filename=name)
 
 
 def A(value):
+    """Return a form-field-like object exposing ``.data``."""
     return NS(data=value)
 
 
 def saved(sub, name):
+    """Return True if truthy ``name`` exists under DATABASE/UPLOADS/<sub>."""
     return name and os.path.exists(os.path.join("DATABASE/UPLOADS", sub, name))
 
 
 def env_datetime():
+    """Form-field-like object carrying the standard test working datetime."""
     return A(datetime(2025, 9, 9, 1, 2))
 
 
@@ -32,6 +36,7 @@ def env_datetime():
 
 
 def hg_form():
+    """Form namespace for the hybrid-gluing builder tests."""
     return NS(
         temp=A("20"),
         humidity=A("40"),
@@ -57,31 +62,43 @@ def test_get_hybrid_gluing_form_data(app_env):
 
 
 class FakeCursor:
+    """Minimal sqlite cursor stub returning preset rows."""
+
     def __init__(self, rows):
+        """Store the preset rows returned by ``fetchall``."""
         self.rows = rows
 
     def execute(self, *a, **k):
+        """No-op: the stub performs no SQL."""
         pass
 
     def fetchall(self):
+        """Return the rows supplied at construction."""
         return self.rows
 
     def close(self):
+        """No-op close."""
         pass
 
 
 class FakeConn:
+    """Minimal sqlite connection stub exposing a FakeCursor."""
+
     def __init__(self, rows):
+        """Store rows to hand to the cursor."""
         self.rows = rows
 
     def cursor(self):
+        """Return a FakeCursor over the preset rows."""
         return FakeCursor(self.rows)
 
     def close(self):
+        """No-op close."""
         pass
 
 
 def test_get_hybrid_gluing_module_id(app_env, monkeypatch):
+    """get_hybrid_gluing_module_id resolves a single row, ValueError when absent."""
     def fake_connect(path):
         return FakeConnProxy()
 
@@ -118,6 +135,7 @@ def test_get_hybrid_gluing_module_id(app_env, monkeypatch):
 
 
 def test_get_hybrid_gluing_module_id_multiple(app_env, monkeypatch):
+    """Raises ValueError when the module id lookup returns multiple rows."""
     def fake_connect(path):
         return FakeConn([(2,), (3,)])
 
@@ -132,6 +150,7 @@ def test_get_hybrid_gluing_module_id_multiple(app_env, monkeypatch):
 
 
 def me_form():
+    """Form namespace for the module-encapsulation builder tests."""
     return NS(
         temp=A("20"),
         humidity=A("40"),
@@ -149,12 +168,14 @@ def me_form():
 
 
 def test_get_module_encapsulation_form_data(app_env):
+    """Builds module-encapsulation dict and saves uploaded files to disk."""
     d = cdf.get_module_encapsulation_form_data(me_form())
     assert d["encapsulation_side"] == "top"
     assert saved("module_encapsulation_resources", d["files"])
 
 
 def test_get_module_encapsulation_glue_height_test_form_data(app_env):
+    """Glue-height dict flags test_passed True below 1000µm, False above."""
     form = NS(
         temp=A("20"),
         humidity=A("40"),
@@ -178,6 +199,7 @@ def test_get_module_encapsulation_glue_height_test_form_data(app_env):
 
 
 def pt_form():
+    """Form namespace for the pull-test builder tests."""
     return NS(
         temp=A("20"),
         humidity=A("40"),
@@ -193,12 +215,14 @@ def pt_form():
 
 
 def test_get_pull_test_form_data(app_env):
+    """Builds pull-test dict keeping quadrant and saving the excel file."""
     d = cdf.get_pull_test_form_data(pt_form())
     assert d["quadrant"] == "Q1"
     assert saved("pull_test_resources", d["excel_file"])
 
 
 def test_get_sensor_hv_tail_pull_test_form_data(app_env):
+    """Builds hv-tail pull-test dict and saves uploaded files to disk."""
     form = NS(
         temp=A("20"),
         humidity=A("40"),
@@ -219,6 +243,7 @@ def test_get_sensor_hv_tail_pull_test_form_data(app_env):
 
 
 def noise_form():
+    """Form namespace for the noise-test GIPHT builder tests."""
     return NS(
         hybrid_gluing_id=A(8),
         station_id=A("4"),
@@ -235,8 +260,16 @@ def noise_form():
         comment=A(""),
     )
 
-
 def write_arduino(path):
+    """Write a standard arduino env-yml payload at ``path``, creating the folder.
+
+    Args:
+        path: filesystem path of the yml to write, e.g.
+            ``DATABASE/UPLOADS/noise_test_resources/arduino.yml``.
+
+    Returns:
+        None; the payload is written to disk via yaml.safe_dump.
+    """
     os.makedirs(os.path.dirname(path), exist_ok=True)
     payload = [
         {
@@ -251,6 +284,7 @@ def write_arduino(path):
 
 
 def test_get_noise_test_Gipht_form_data(app_env):
+    """Builds noise-test dict reading environmental values from the uploaded arduino yml."""
     # save_single_file stamps the filename; pre-save with a stamp via the
     # module path by patching to pass-through and writing the yml ourselves.
     write_arduino("DATABASE/UPLOADS/noise_test_resources/arduino.yml")
@@ -275,18 +309,21 @@ def test_get_noise_test_Gipht_form_data(app_env):
 
 
 def test_validate_run_type():
+    """validate_run_type accepts the run choice, None for empty or invalid run type."""
     assert cdf.validate_run_type("mod_final") == "mod_final"
     assert cdf.validate_run_type("") is None
     assert cdf.validate_run_type("bogus") is None
 
 
 def test_validate_test_type():
+    """validate_test_type accepts the test choice, None for empty or invalid test type."""
     assert cdf.validate_test_type("physics2s") == "physics2s"
     assert cdf.validate_test_type("") is None
     assert cdf.validate_test_type("bogus") is None
 
 
 def test_get_noise_test_Gipht_form_data_cli(app_env, monkeypatch):
+    """CLI noise-test dict resolves ids and takes working datetime from the arduino yml."""
     write_arduino("DATABASE/UPLOADS/noise_test_resources/arduino.yml")
     monkeypatch.setattr(
         cdf,
@@ -312,6 +349,7 @@ def test_get_noise_test_Gipht_form_data_cli(app_env, monkeypatch):
 
 
 def test_get_noise_test_Gipht_form_data_cli_invalid(app_env, monkeypatch):
+    """CLI noise-test dict raises ValueError when the hybrid gluing id is unknown."""
     write_arduino("DATABASE/UPLOADS/noise_test_resources/arduino.yml")
     monkeypatch.setattr(
         cdf,
@@ -334,6 +372,7 @@ def test_get_noise_test_Gipht_form_data_cli_invalid(app_env, monkeypatch):
 
 
 def test_get_module_final_form_data(app_env):
+    """Builds module-final dict mapping sensor_gluing_id choice to module_name and saves files."""
     form = NS(
         working_datetime=env_datetime(),
         sensor_gluing_id=NS(data="10", choices=[(10, "2S_18_5_NIS-11111")]),
@@ -348,6 +387,7 @@ def test_get_module_final_form_data(app_env):
 
 
 def test_get_module_additional_comment_form_data(app_env):
+    """Builds module-additional-comment dict keeping sensor_gluing_id and saving files."""
     form = NS(
         sensor_gluing_id=A(10),
         files=NS(data=[f("mac.png")]),
@@ -362,6 +402,7 @@ def test_get_module_additional_comment_form_data(app_env):
 
 
 def test_wire_bonding_form_dict(app_env):
+    """Builds wire-bonding dict keeping ids, computed dewpoint and saved files."""
     form = NS(
         hybrid_gluing_id=A(8),
         station_id=A(4),
@@ -385,6 +426,7 @@ def test_wire_bonding_form_dict(app_env):
 
 
 def burnin_start_form():
+    """Form namespace for the burnin-start builder tests."""
     return NS(
         run_start_date_time=env_datetime(),
         station_id=A("4"),
@@ -406,6 +448,7 @@ def burnin_start_form():
 
 
 def test_burnin_test_start_form_dict(app_env):
+    """Builds burnin-start dict with module ids, run name and a dated file path."""
     d = cdf.burnin_test_start_form_dict(burnin_start_form())
     assert d["run_status"] == "Started"
     assert d["run"] == "run_1"
@@ -415,6 +458,7 @@ def test_burnin_test_start_form_dict(app_env):
 
 
 def test_burnin_test_stop_form_dict(app_env):
+    """Builds burnin-stop dict marking run Stopped and nesting iteration_list under run."""
     form = NS(
         run_stop_date_time=env_datetime(),
         run=A("run_2"),
@@ -454,6 +498,7 @@ def test_get_hybrid_gluing_module_id_row_is_none(app_env, monkeypatch):
 
 
 def test_get_skeleton_test_form_data_non_cli(app_env):
+    """Non-CLI skeleton dict reads env values from the uploaded arduino yml."""
     # Non-CLI variant: env values come from the arduino yml file.
     import yaml
 
@@ -483,6 +528,7 @@ def test_get_skeleton_test_form_data_non_cli(app_env):
 
 
 def test_get_skeleton_test_form_data_cli_errors(app_env, monkeypatch):
+    """CLI skeleton dict re-raises ValueError for an unknown skeleton id."""
     # Valid yml but unknown skeleton id -> ValueError raised and re-raised
     import yaml
 

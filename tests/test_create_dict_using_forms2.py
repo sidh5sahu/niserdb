@@ -13,14 +13,17 @@ import utilities.create_dict_using_forms as cdf
 
 
 def f(name, content=b"data"):
+    """Return a FileStorage wrapping ``content`` under filename ``name``."""
     return FileStorage(stream=io.BytesIO(content), filename=name)
 
 
 def A(value):
+    """Return a form-field-like object exposing ``.data``."""
     return NS(data=value)
 
 
 def saved(sub, name):
+    """Return True if truthy ``name`` exists under DATABASE/UPLOADS/<sub>."""
     return name and os.path.exists(os.path.join("DATABASE/UPLOADS", sub, name))
 
 
@@ -45,6 +48,7 @@ def write_arduino_yml(folder="noise_test_resources"):
 
 
 def nm_form():
+    """Form namespace for the needle-metrology builder tests."""
     return NS(
         temp=A("20"),
         humidity=A("40"),
@@ -63,6 +67,7 @@ def nm_form():
 
 
 def test_get_dict_needle_metrology(app_env):
+    """Builds needle-metrology dict with stamped csv filenames and saved files."""
     d = cdf.get_dict_needle_metrology(nm_form())
     assert d["module_id"] == "M1"
     assert d["station_id"] == 3
@@ -73,6 +78,7 @@ def test_get_dict_needle_metrology(app_env):
 
 @pytest.fixture
 def nm_lookup(app_env, monkeypatch):
+    """Monkeypatched module/station/jig id lookups inside a request context."""
     monkeypatch.setattr(
         cdf, "get_module_id", lambda mid, editor: 77 if mid == "M1" else None
     )
@@ -89,6 +95,7 @@ def nm_lookup(app_env, monkeypatch):
 
 
 def test_get_dict_needle_metrology_cli_valid(app_env, nm_lookup):
+    """CLI needle-metrology dict resolves module/station/jig ids and keeps csv names."""
     d = cdf.get_dict_needle_metrology_cli(nm_form())
     assert d["module_id"] == 77
     assert d["station_id"] == 7
@@ -97,12 +104,14 @@ def test_get_dict_needle_metrology_cli_valid(app_env, nm_lookup):
 
 
 def test_get_dict_needle_metrology_cli_invalid_module(app_env, nm_lookup, monkeypatch):
+    """CLI needle-metrology dict raises ValueError on an unknown module id."""
     monkeypatch.setattr(cdf, "get_module_id", lambda mid, editor: None)
     with pytest.raises(ValueError, match="module_id"):
         cdf.get_dict_needle_metrology_cli(nm_form())
 
 
 def test_get_module_id_lookup_paths(app_env, monkeypatch):
+    """get_module_id resolves db id, None for missing name or wrong editor."""
     # fetch_tuples is the seam; a real DB graph for SensorGluingTable is huge.
     monkeypatch.setattr(
         cdf,
@@ -116,6 +125,7 @@ def test_get_module_id_lookup_paths(app_env, monkeypatch):
 
 
 def test_get_jig_id_lookup_paths(app_env, monkeypatch):
+    """get_jig_id resolves db id, None for missing name or wrong editor."""
     monkeypatch.setattr(
         cdf,
         "fetch_tuples",
@@ -131,6 +141,7 @@ def test_get_jig_id_lookup_paths(app_env, monkeypatch):
 
 
 def skel_form():
+    """Form namespace for the skeleton-builder tests."""
     return NS(
         temp=A("20"),
         humidity=A("40"),
@@ -149,6 +160,7 @@ def skel_form():
 
 
 def test_get_skeleton_form_data(app_env):
+    """Builds skeleton dict composing skeleton_id from GB/FEH choices and saves files."""
     d = cdf.get_skeleton_form_data(skel_form())
     # skeleton_id = gb + "_FEHR" + fehR[-3:] + "_FEHL" + fehL[-3:]
     assert d["skeleton_id"] == "GB001_FEHR1_R_FEHL1_L"
@@ -156,6 +168,7 @@ def test_get_skeleton_form_data(app_env):
 
 
 def test_get_skeleton_id_lookup(app_env, monkeypatch):
+    """get_skeleton_id resolves db id for a fetched skeleton, None for unknown."""
     monkeypatch.setattr(cdf, "fetch_available_ids", lambda *a, **k: [1, 2])
     monkeypatch.setattr(
         cdf,
@@ -167,6 +180,7 @@ def test_get_skeleton_id_lookup(app_env, monkeypatch):
 
 
 def test_get_skeleton_test_form_data_cli(app_env, monkeypatch):
+    """CLI skeleton dict resolves ids and reads env values from the arduino yml."""
     # save_single_file is patched to pass through filenames; the arduino
     # yml must therefore exist at the pass-through location.
     os.makedirs("DATABASE/UPLOADS/skeleton_test_resources", exist_ok=True)

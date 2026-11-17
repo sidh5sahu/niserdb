@@ -20,6 +20,7 @@ from utilities.calculate_dew_point import calculate_dew_point
 
 
 def f(name, content=b"data"):
+    """Return a FileStorage wrapping ``content`` under filename ``name``."""
     return FileStorage(stream=io.BytesIO(content), filename=name)
 
 
@@ -34,6 +35,7 @@ def OE(value):
 
 
 def saved(sub, name):
+    """Return True if ``name`` was saved under DATABASE/UPLOADS/<sub>."""
     return os.path.exists(os.path.join("DATABASE/UPLOADS", sub, name))
 
 
@@ -41,6 +43,7 @@ def saved(sub, name):
 
 
 def test_get_env_conditions_arduino_yml(tmp_path):
+    """Parses an arduino env yml into rounded datetime/temperature/humidity/dewpoint."""
     yml = tmp_path / "env.yml"
     payload = [
         {
@@ -62,6 +65,7 @@ def test_get_env_conditions_arduino_yml(tmp_path):
 
 
 def test_get_add_station_form_data(app_env):
+    """Builds station dict with renamed remark field, ISO datetime, stamped image name."""
     form = NS(
         station_name=A("MyStation"),
         station_img=A(f("img.png")),
@@ -79,6 +83,7 @@ def test_get_add_station_form_data(app_env):
 
 
 def test_get_add_station_form_data_no_datetime_no_img(app_env):
+    """Yields station dict with null files and working_datetime when both are absent."""
     form = NS(
         station_name=A("S2"),
         station_img=A(None),
@@ -95,6 +100,16 @@ def test_get_add_station_form_data_no_datetime_no_img(app_env):
 
 
 def mr_form(material_type, **over):
+    """Build a material-receiver ImmutableMultiDict, overriding fields via ``over``.
+
+    Args:
+        material_type: value for the ``material_type[]`` form key.
+        **over: extra form pairs appended after the defaults (overriding
+            same-named default keys is the caller's responsibility).
+
+    Returns:
+        An ImmutableMultiDict of receiver-form field pairs.
+    """
     pairs = [
         ("received_from", "CERN"),
         ("po_number", "PO1"),
@@ -110,6 +125,7 @@ def mr_form(material_type, **over):
 
 
 def test_material_receiver_form_dict_basic(app_env):
+    """Accepts multi-id form with any separator, files a stamped image and derived dew point."""
     out = cdf.material_receiver_form_dict(
         mr_form("Sensor", material_ids_raw="S1, S2\tS3"),
         ImmutableMultiDict([("img", f("a.png"))]),
@@ -126,6 +142,7 @@ def test_material_receiver_form_dict_basic(app_env):
 
 
 def test_material_receiver_form_dict_glue_expiry(app_env):
+    """Copies a single glue expiry date to every material id in the list."""
     out = cdf.material_receiver_form_dict(
         mr_form("Glue", material_ids_raw="G1 G2", expiry_date="2026-01-01"),
         ImmutableMultiDict(),
@@ -136,6 +153,7 @@ def test_material_receiver_form_dict_glue_expiry(app_env):
 
 
 def test_material_receiver_form_dict_bond_wire_expiry(app_env):
+    """Records the expiry date once for a single bond-wire material id."""
     out = cdf.material_receiver_form_dict(
         mr_form("Bond Wire", material_ids_raw="BW1", expiry_date="2027-01-01"),
         ImmutableMultiDict(),
@@ -146,6 +164,7 @@ def test_material_receiver_form_dict_bond_wire_expiry(app_env):
 
 
 def test_material_receiver_form_dict_missing_type(app_env):
+    """Raises ValueError for a form without any material_type[] key."""
     # No material_type[] key at all -> getlist returns [] -> ValueError
     form = ImmutableMultiDict([("received_from", "X"), ("station_name", "1")])
     with pytest.raises(ValueError, match="Material type"):
@@ -153,11 +172,13 @@ def test_material_receiver_form_dict_missing_type(app_env):
 
 
 def test_material_receiver_form_dict_other_removed(app_env):
+    """Raises ValueError because the "Other" material type is not accepted."""
     with pytest.raises(ValueError, match="removed"):
         cdf.material_receiver_form_dict(mr_form("Other"), ImmutableMultiDict(), {})
 
 
 def test_material_receiver_form_dict_intra_duplicates(app_env):
+    """Raises ValueError when the same material id appears more than once."""
     with pytest.raises(ValueError, match="more than once"):
         cdf.material_receiver_form_dict(
             mr_form("Sensor", material_ids_raw="S1, S1"),
@@ -167,6 +188,7 @@ def test_material_receiver_form_dict_intra_duplicates(app_env):
 
 
 def test_material_receiver_form_dict_colliding_ids(app_env):
+    """Raises ValueError when a received id already exists in the database."""
     with pytest.raises(ValueError, match="already exist"):
         cdf.material_receiver_form_dict(
             mr_form("Sensor", material_ids_raw="EXISTING"),
@@ -179,6 +201,7 @@ def test_material_receiver_form_dict_colliding_ids(app_env):
 
 
 def test_get_dict_form_visual(app_env):
+    """Builds visual-inspection dict with parsed ids, ISO datetime, files and dew point."""
     form = NS(
         material_id=A("5"),
         station=A("2"),
@@ -200,6 +223,7 @@ def test_get_dict_form_visual(app_env):
 
 
 def test_get_dict_kapton_gluing_form(app_env):
+    """Builds kapton-gluing dict with int cooling point, station id, saved files."""
     form = NS(
         temp=A("21"),
         humidity=A("41"),
@@ -225,6 +249,7 @@ def test_get_dict_kapton_gluing_form(app_env):
 
 
 def test_get_dict_sensor_hv_tail_bonding_form(app_env):
+    """Builds hv-tail bonding dict keeping numeric ids and saving uploaded files."""
     form = NS(
         temp=A("21"),
         humidity=A("41"),
@@ -243,6 +268,7 @@ def test_get_dict_sensor_hv_tail_bonding_form(app_env):
 
 
 def test_get_dict_sensor_hv_tail_encapsulation_form(app_env):
+    """Builds hv-tail encapsulation dict and saves uploaded files to disk."""
     form = NS(
         temp=A("21"),
         humidity=A("41"),
@@ -261,6 +287,7 @@ def test_get_dict_sensor_hv_tail_encapsulation_form(app_env):
 
 
 def test_get_dict_hv_form(app_env):
+    """Builds HV dict with int station id and a timestamp-stamped csv filename."""
     form = NS(
         temp=A("20"),
         humidity=A("30"),
@@ -278,6 +305,7 @@ def test_get_dict_hv_form(app_env):
 
 
 def test_get_dict_iv_form(app_env):
+    """Builds IV dict with int station id and a timestamp-stamped csv filename."""
     form = NS(
         temp=A("20"),
         humidity=A("30"),
@@ -299,6 +327,7 @@ def test_get_dict_iv_form(app_env):
 
 @pytest.fixture
 def lookup_ctx(monkeypatch):
+    """Monkeypatched sensor/station choice lookups inside a request context."""
     monkeypatch.setattr(cdf, "_get_available_sensor_choices", lambda: {"S1": 42})
     monkeypatch.setattr(
         cdf, "_get_available_station_choices", lambda keyword: {"st_name": 7}
@@ -310,6 +339,7 @@ def lookup_ctx(monkeypatch):
 
 
 def test_get_sensor_id_paths(lookup_ctx):
+    """Resolves sensor ids via choice lookups for known editors, None otherwise."""
     assert cdf.get_sensor_id("S1", "sensor-kapton hv isolation test") == 42
     assert cdf.get_sensor_id("S1", "sensor iv test") == 42
     assert cdf.get_sensor_id("SXX", "sensor iv test") is None
@@ -317,6 +347,7 @@ def test_get_sensor_id_paths(lookup_ctx):
 
 
 def test_get_station_id_paths(lookup_ctx):
+    """Resolves station ids via choice lookups for known editors, None otherwise."""
     assert cdf.get_station_id("st_name", "needle metrology") == 7
     assert cdf.get_station_id("nope", "needle metrology") is None
     assert cdf.get_station_id("x", "unknown editor") is None
@@ -326,6 +357,7 @@ def test_get_station_id_paths(lookup_ctx):
 
 
 def cli_form():
+    """Form namespace for the shared HV/IV CLI builder tests."""
     return NS(
         temp=A("20"),
         humidity=A("40"),
@@ -340,6 +372,7 @@ def cli_form():
 
 
 def test_get_dict_hv_form_cli_valid(app_env, lookup_ctx):
+    """CLI HV dict resolves sensor and station names to db ids and stamps csv name."""
     d = cdf.get_dict_hv_form_cli(cli_form())
     assert d["sensor_id"] == 42
     assert d["station_id"] == 7
@@ -347,12 +380,14 @@ def test_get_dict_hv_form_cli_valid(app_env, lookup_ctx):
 
 
 def test_get_dict_hv_form_cli_invalid_sensor(app_env, monkeypatch, lookup_ctx):
+    """CLI HV dict raises ValueError when the sensor name is not a known choice."""
     monkeypatch.setattr(cdf, "_get_available_sensor_choices", lambda: {})
     with pytest.raises(ValueError, match="sensor_id"):
         cdf.get_dict_hv_form_cli(cli_form())
 
 
 def test_get_dict_iv_form_cli_valid(app_env, lookup_ctx):
+    """CLI IV dict resolves sensor and station names to db ids and stamps csv name."""
     d = cdf.get_dict_iv_form_cli(cli_form())
     assert d["sensor_id"] == 42
     assert d["station_id"] == 7
@@ -360,6 +395,7 @@ def test_get_dict_iv_form_cli_valid(app_env, lookup_ctx):
 
 
 def test_get_dict_iv_form_cli_invalid_station(app_env, monkeypatch, lookup_ctx):
+    """CLI IV dict raises ValueError when the station name is not a known choice."""
     monkeypatch.setattr(cdf, "_get_available_station_choices", lambda keyword: {})
     with pytest.raises(ValueError, match="station_id"):
         cdf.get_dict_iv_form_cli(cli_form())
@@ -375,6 +411,18 @@ def sg_form(
     main_bridge_R_id="MBR",
     stump_bridge_gb_id="",
 ):
+    """Form namespace for sensor-gluing tests, with overridable key fields.
+
+    Args:
+        module_id: module id string; defaults to a valid ``2S_18_5_NIS-*`` id.
+        cooling_point: cooling point digit as a string ("5" or "6").
+        main_bridge_L_id: left main-bridge id value.
+        main_bridge_R_id: right main-bridge id value.
+        stump_bridge_gb_id: stump-bridge GB id value ("" = none given).
+
+    Returns:
+        A SimpleNamespace mimicking the sensor-gluing WTForm.
+    """
     return NS(
         module_id=OE(module_id),
         main_bridge_L_id=OE(main_bridge_L_id),
@@ -401,6 +449,7 @@ def sg_form(
 
 
 def test_get_dict_sensor_gluing_form_valid(app_env):
+    """Accepts a well-formed cp5 form and returns dict with int cooling point."""
     d = cdf.get_dict_sensor_gluing_form(sg_form())
     assert d is not None
     assert d["module_id"] == "2S_18_5_NIS-12345"
@@ -410,6 +459,7 @@ def test_get_dict_sensor_gluing_form_valid(app_env):
 
 
 def test_get_dict_sensor_gluing_form_bad_module_id(app_env):
+    """Returns None and flags module_id error for a regex-invalid module id."""
     # Regex-invalid but well-partitioned id -> validation error path
     form = sg_form(module_id="2S_18_9_INVALID-XY12")
     assert cdf.get_dict_sensor_gluing_form(form) is None
@@ -417,6 +467,7 @@ def test_get_dict_sensor_gluing_form_bad_module_id(app_env):
 
 
 def test_get_dict_sensor_gluing_form_short_module_id_indexerror(app_env):
+    """Short module ids crash with IndexError on split, before the regex check (recorded)."""
     # Truth per code: ids without 3 underscore parts crash on
     # module_id.split("_")[2] before the regex check (recorded, not fixed).
     with pytest.raises(IndexError):
@@ -424,6 +475,7 @@ def test_get_dict_sensor_gluing_form_short_module_id_indexerror(app_env):
 
 
 def test_get_dict_sensor_gluing_form_cp6_gb_zero(app_env):
+    """Returns None for cp6 with stump_bridge_gb_id == "0"."""
     form = sg_form(
         module_id="2S_18_6_NIS-12345", cooling_point="6", stump_bridge_gb_id="0"
     )
@@ -431,6 +483,7 @@ def test_get_dict_sensor_gluing_form_cp6_gb_zero(app_env):
 
 
 def test_get_dict_sensor_gluing_form_cp6_valid(app_env):
+    """Accepts cp6 form when a stump-bridge GB id is supplied."""
     form = sg_form(
         module_id="2S_18_6_NIS-12345", cooling_point="6", stump_bridge_gb_id="GB9"
     )
@@ -440,28 +493,33 @@ def test_get_dict_sensor_gluing_form_cp6_valid(app_env):
 
 
 def test_get_dict_sensor_gluing_form_existing_module(app_env):
+    """Returns None when the module id is already in the existing module list."""
     form = sg_form()
     assert cdf.get_dict_sensor_gluing_form(form, ["2S_18_5_NIS-12345"]) is None
 
 
 def test_get_dict_sensor_gluing_form_same_bridge_ids(app_env):
+    """Returns None and flags an error when both main bridge ids are identical."""
     form = sg_form(main_bridge_L_id="SAME", main_bridge_R_id="SAME")
     assert cdf.get_dict_sensor_gluing_form(form) is None
     assert form.main_bridge_L_id.errors
 
 
 def test_get_dict_sensor_gluing_form_cooling_mismatch(app_env):
+    """Returns None and flags cooling_point when it disagrees with the module id."""
     form = sg_form(module_id="2S_18_5_NIS-12345", cooling_point="6")
     assert cdf.get_dict_sensor_gluing_form(form) is None
     assert form.cooling_point.errors
 
 
 def test_get_dict_sensor_gluing_form_cp5_with_gb(app_env):
+    """Returns None when a stump-bridge GB id is given for a cp5 module."""
     form = sg_form(stump_bridge_gb_id="GB1")
     assert cdf.get_dict_sensor_gluing_form(form) is None
 
 
 def test_get_dict_sensor_gluing_form_cp6_missing_gb(app_env):
+    """cp6 with empty stump id records the error and returns None (early return)."""
     # cp6 with empty stump id: error recorded and None returned
     # (early return fixed per DOCSTRING_ANSWERS).
     form = sg_form(
