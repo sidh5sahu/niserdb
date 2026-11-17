@@ -3720,6 +3720,26 @@ def get_elog_data():
             return ", ".join(filtered) if filtered else module_names
 
         def format_burnin_dca_action(action):
+            """Rewrite a burn-in DCA elog action into a slot summary line.
+
+            Private helper of ``get_elog_data`` for BurninTestTable rows
+            whose action mentions a DCA upload. Collects the slot tokens
+            (``module1L`` … ``module5R``) appearing in ``action``,
+            case-preserved and deduplicated in first-occurrence order, and
+            replaces the raw action text with the fixed summary
+            ``"Marked DCA uploaded: <slots>"``.
+
+            Args:
+                action: elog action string; expected to contain ``"dca"``
+                    (case-insensitive). The falsy/no-DCA/no-slot cases
+                    return the input unchanged but are unreachable via
+                    the only caller, which pre-checks for ``"dca"``.
+
+            Returns:
+                The formatted ``"Marked DCA uploaded: ..."`` string, or
+                the input unchanged when it is falsy, lacks ``"dca"`` (the
+                input's original case), or names no slots.
+            """
             # Caller (line 3283) pre-checks "dca" in action, so this guard's
             # False arc is unreachable (root AGENTS.md §12, Unreachable Code).
             if not action or "dca" not in str(action).lower():  # pragma: no cover
