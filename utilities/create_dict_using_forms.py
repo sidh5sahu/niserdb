@@ -406,6 +406,17 @@ def _get_available_sensor_choices():
 
 
 def get_sensor_id(sensor_id, editor):
+    """Resolve a CLI-submitted sensor label to its ``SensorTable`` primary key.
+
+    Accepts only the editors ``"sensor-kapton hv isolation test"`` and
+    ``"sensor iv test"`` (case-insensitive); for any other editor name
+    returns ``None`` after printing a diagnostic. The label must appear in
+    the eligible lookup built by ``_get_available_sensor_choices``.
+
+    Returns:
+        int or None: Primary key of the sensor, or ``None`` when the editor
+        is unknown or the label is not an eligible sensor.
+    """
     editor = editor.lower()
 
     if editor not in ("sensor-kapton hv isolation test", "sensor iv test"):
