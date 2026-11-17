@@ -1017,6 +1017,17 @@ class StatusUpdateForm(FlaskForm):
 
 
 class BurninTestStartForm(FlaskForm):
+    """Registers the start of a burn-in test run.
+
+    Posted to ``GET/POST /add_data`` when ``workflow_name`` is
+    ``"Burnin Test"``. All ten ``module*N[L|R]_id`` slots share the
+    same choice list of hybrid-glued module IDs and are not
+    individually required, so a partly filled burn-in box can be
+    registered; the station is limited to ``burnin`` stations.
+
+    ``run`` is the run number and ``iteration_plan`` describes the
+    planned cycle iterations; uploads and the comment are optional.
+    """
     run_start_date_time = DateTimeLocalField(
         "Run Start Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
