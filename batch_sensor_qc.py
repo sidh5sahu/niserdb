@@ -120,6 +120,16 @@ def login_dca():
     Same interactive pattern used by p1120_sensor_report.py and
     download_sensor_iv_bulk.py, so it's a drop-in replacement if you were
     calling one of those scripts' login() before.
+
+    Constructs ``RhApi(RHAPI_URL, debug=False, sso='login',
+    cred_file="credential_dca.txt")`` — i.e. SSO login with credentials
+    read from ``credential_dca.txt`` in the working directory — then
+    prints the folder list from the API as a login sanity check and returns
+    the authenticated instance. Callers (e.g. the ``/create_batch`` route
+    in ``app.py``) pass this instance to ``process_batch``. Tests never
+    hit the network: ``tests/test_batch_sensor_qc.py`` monkeypatches
+    ``RhApi`` in this module with a paging fake at that boundary (the
+    vendored ``rhapi.py`` itself is never documented or executed here).
     """
     #two_fa = input("Do you have TWO FACTOR AUTH enabled Y/N: ").strip().lower()
     sso = 'login'
