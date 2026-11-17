@@ -2481,8 +2481,7 @@ class NeedleMetrologyTable(db.Model):
 
     Attributes:
         id: Primary key (int).
-        user_id: Raw Integer user id (not null); shadowed below by the
-            ForeignKey of the same name (see DOCSTRING_QUESTIONS).
+        user_id: FK to UserTable (not null), operator.
         delta_x: X displacement measured (Float, not null).
         delta_y: Y displacement measured (Float, not null).
         rotation: Rotation measured (Float, not null).
@@ -2498,9 +2497,7 @@ class NeedleMetrologyTable(db.Model):
             (Boolean, not null, default False).
         dca_logfiles: DCA upload log output (String(2000), null).
         dca_comment: Additional DCA-upload note (Text, null).
-        user_id (redeclared): FK to UserTable (not null), operator.
         user: Related UserTable row (back_populates "needle_metrology").
-        date_time_id: FK to DateTimeTable (not null).
         date_time: Related DateTimeTable row (back_populates
             "needle_metrology").
         temp_humi_dew_id: FK to TempHumiDewTable (not null).
@@ -2518,7 +2515,6 @@ class NeedleMetrologyTable(db.Model):
     __tablename__ = "NeedleMetrologyTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
-    user_id: Mapped[int] = mapped_column(Integer, nullable=False)
     delta_x: Mapped[float] = mapped_column(Float, nullable=False)
     delta_y: Mapped[float] = mapped_column(Float, nullable=False)
     rotation: Mapped[float] = mapped_column(Float, nullable=False)
@@ -3392,9 +3388,7 @@ class NoiseTestGiphtTable(db.Model):
 
 class ModuleFinalTable(db.Model):
     """Workflow table: module final; one row declares a fully assembled
-    module complete, recording its final name and production date. The
-    status/status_history pair is declared twice in the class body (kept
-    as-is); see DOCSTRING_QUESTIONS-dbtables.md.
+    module complete, recording its final name and production date.
 
     Attributes:
         id: Primary key (int).
@@ -3402,11 +3396,8 @@ class ModuleFinalTable(db.Model):
         production_date: Production completion date (Date, not null).
         files: Image/upload paths (String, null).
         comment: Free-text note (String, null).
-        status: QC status from STATUS_LIST (String(255), null). Declared
-            twice — the second declaration overrides the first in the
-            mapper.
-        status_history: Log of status changes (String, null). Declared
-            twice, like status.
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
         valid: Soft-delete flag (Boolean, not null, default True).
         dca_upload_flag: DCA (RestHub) upload state for this step
             (Boolean, not null, default False).
@@ -3438,8 +3429,6 @@ class ModuleFinalTable(db.Model):
         Boolean, nullable=False, default=False
     )
     dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
-    status: Mapped[str] = mapped_column(String(255), nullable=True)
-    status_history: Mapped[str] = mapped_column(String, nullable=True)
     status_dca_upload_flag: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False
     )
