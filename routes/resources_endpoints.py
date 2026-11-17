@@ -208,6 +208,16 @@ def bondwire_resources(filename):
 @endpoints_bp.route('/noise_test_resources/<filename>')
 @login_required
 def noise_test_resources(filename):
+    """GET /noise_test_resources/<filename>
+
+    Auth: ``@login_required`` (any authenticated user).
+
+    Inputs: ``filename`` URL segment naming the file to serve.
+
+    Serves a file uploaded for the "Noise Test Resources" workflow step from
+    ``DATABASE/UPLOADS/noise_test_resources/``. Read-only; no database
+    access. Response: the file's contents, or 404 if absent.
+    """
     return serve_resource("noise_test_resources", filename)
 
 @endpoints_bp.route('/burnin_test_resources/<filename>')
