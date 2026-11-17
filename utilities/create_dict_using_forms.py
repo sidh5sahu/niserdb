@@ -991,6 +991,25 @@ def get_skeleton_id(skeleton_id):
     return None
 
 def get_skeleton_test_form_data_cli(form):
+    """Build the skeleton-test dict from a ``SkeletonTestFormCLI`` form.
+
+    CLI variant of ``get_skeleton_test_form_data``: resolves the string
+    skeleton id and station name via ``get_skeleton_id`` and
+    ``get_station_id`` (editor ``"skeleton test"``). Consumed by the
+    ``/CLI_skeleton_test_form`` route (``CLI_Skeleton_test_form`` in
+    ``app.py``) with ``save_skeleton_test_data`` as the saver.
+
+    Environment ``(temp, humidity, dew_point, working_datetime)`` values
+    are read from the uploaded Arduino YAML log via
+    ``get_env_conditions_arduino_yml`` instead of form fields.
+
+    Side effects: saves the Arduino YAML, LV YAML, ROOT file and image
+    uploads under ``skeleton_test_resources``.
+
+    Raises:
+        ValueError: If the skeleton id or station name fails lookup; the
+        failing field names are joined into the message.
+    """
     arduino_yml_file_path = save_single_file(
         form.arduino_yml_file.data, sub_directory="skeleton_test_resources"
     )
