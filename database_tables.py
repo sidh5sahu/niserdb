@@ -1030,6 +1030,33 @@ class MainBridgeTable(db.Model):
 
 class StumpBridgeTable(db.Model):
     __tablename__ = "StumpBridgeTable"
+    """Inventory part: a stump bridge connecting a sensor stack to the SEH or
+    ground balancer; one row per received bridge, glued in SensorGluing
+    (stump_bridge_seh_id / stump_bridge_gb_id).
+
+    Attributes:
+        id: Primary key (int).
+        stump_bridge_id: Human-readable bridge identifier (String(255), not
+            null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        comment: Free-text note (String, null).
+        used: Consumed flag (Boolean, not null, default False).
+        parent_history: Log of parent assemblies this bridge took part in
+            (String, null).
+        files: Attached file paths (String, null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null).
+        material_receiver_common: Related receiving row (back_populates
+            "stump_bridge").
+        sensor_gluing_bridge_seh: SensorGluingTable rows where this bridge
+            serves the SEH side (``stump_bridge_seh_id``).
+        sensor_gluing_bridge_gb: SensorGluingTable rows where this bridge
+            serves the ground balancer side (``stump_bridge_gb_id``).
+        v_stump_bridge: Visual-inspection rows for this bridge
+            (VStumpBridgeTable, back_populates "stump_bridge").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # Fields
     stump_bridge_id: Mapped[str] = mapped_column(
