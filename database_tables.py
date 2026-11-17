@@ -2208,6 +2208,33 @@ class HVTable(db.Model):
 
 class IVTable(db.Model):
     __tablename__ = "IVTable"
+    """Workflow table: sensor IV test; one row records one current-voltage
+    scan of a sensor, storing the measured IV curve CSV. Supports DCA
+    uploads (status flags + log output) and an additional DCA comment.
+
+    Attributes:
+        id: Primary key (int).
+        iv_csv: Path to the IV measurement CSV (String(1000), null).
+        files: Other attached file paths (String(2000), null).
+        comment: Free-text note (Text, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        dca_upload_flag: DCA (RestHub) upload state for this step
+            (Boolean, not null, default False).
+        dca_logfiles: DCA upload log output (String(2000), null).
+        dca_comment: Additional DCA-upload note (Text, null).
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates "iv").
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates "iv").
+        sensor_id: FK to SensorTable (not null), the tested sensor.
+        sensor: Related SensorTable row (back_populates "iv").
+        station_id: FK to StationTable (not null).
+        station: Related StationTable row (back_populates "iv").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates "iv").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     iv_csv: Mapped[str] = mapped_column(
