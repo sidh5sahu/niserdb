@@ -649,6 +649,35 @@ def propagate_parent_lineage(model, parent_id, action="Attach", date_time_str=da
 
 
 def save_visual_data_to_db(form_dict, material_list):
+    """Insert one visual-inspection (V-) row for a part and commit.
+
+    Called by the visual-inspection routes with the
+    ``FORM_MAPPING_VISUAL_INSPECTION`` entry for the material type. Saves a
+    DateTimeTable row, a TempHumiDewTable row (dew point computed here),
+    and then a row in the V-table ``material_list[3]`` linking the part id
+    via column ``material_list[1]``, with ``valid`` True. Unknown keys are
+    filtered against the V-table columns. Debug leftover: the working
+    datetime is saved a second time inside a ``print()`` call, inserting a
+    duplicate DateTimeTable row per save (see
+    DOCSTRING_QUESTIONS-savedict.md). Commits itself; on failure rolls
+    back and re-raises. No elog entry is written here.
+
+    Args:
+        form_dict: form data dict; expected keys include ``files``,
+            ``comment``, ``working_datetime``, ``material_id``,
+            ``station``, ``temp``, ``humidity``.
+        material_list: ``[form_class, part_id_column_name, part_model,
+            v_model]`` entry of ``FORM_MAPPING_VISUAL_INSPECTION``.
+
+    Returns:
+        The inserted V-table model instance.
+
+    Raises:
+        ValueError: when ``material_list[1]`` is not a column of
+            ``material_list[3]``.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     visual_data = {
         "files": form_dict.get("files", None),
         "comment": form_dict.get("comment", ""),
