@@ -2827,6 +2827,17 @@ def burnin_test_stop(primary_id, run_number):
 @app.route("/visual_inspection_data", methods=["GET", "POST"])
 @login_required
 def visual_inspection_data():
+    """GET/POST /visual_inspection_data -- Visual-inspection (V-table) entry form.
+
+    Requires login. Query arg ``material_type`` keys
+    `FORM_MAPPING_VISUAL_INSPECTION` (sensor_visual, FEH_visual,
+    seh_visual, main_bridge_visual, stump_bridge_visual); each maps to
+    [form class, id column, part table, V-table]. Unknown keys KeyError.
+    The POST save body is unreachable as coded (NameError on undefined
+    `get_dict_form_visual`); by design it saves uploaded files and
+    `save_visual_data_to_db` would write the V-table row. Renders
+    ``visual_inspection.html``.
+    """
     material_type = request.args.get("material_type")
     material_list = FORM_MAPPING_VISUAL_INSPECTION[material_type]
     visual_material_form = material_list[0]()
