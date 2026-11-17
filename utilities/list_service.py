@@ -241,6 +241,26 @@ def fetch_array(
     field,
     filters=None,
 ):
+    """Fetch a flat list of one column's values.
+
+    Read-only ``SELECT`` on a single column; app.py uses this for the
+    lists of valid (not invalidated) part IDs fed to choice validators.
+
+    Args:
+        model: SQLAlchemy model class to query.
+        field: Column name to select.
+        filters: Optional :func:`build_filters`-style filter dict
+            (typically ``{"valid": True}``).
+
+    Returns:
+        Flat list of the column's values, one per matching row, in
+        database order. Never prefixed with an empty option.
+
+    Raises:
+        ValueError: raised with the literal ``...`` Ellipsis placeholder
+            as its message when ``field`` does not exist on the model
+            (see DOCSTRING_QUESTIONS).
+    """
     if not hasattr(model, field):
         raise ValueError(...)
 
