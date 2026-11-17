@@ -432,4 +432,5 @@ def test_enotes_selected_unknown_module_empty(enoted_world):
 
 
 def test_enotes_selected_module_and_logo_gap():
+    """Placeholder for selected-module and logo gap; asserts nothing yet."""
     pass
