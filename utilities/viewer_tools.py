@@ -3636,6 +3636,26 @@ def get_elog_data():
             return mapping
 
         def shorten_burnin_module_names(module_names):
+            """Shorten a burn-in slot list to bare module serial suffixes.
+
+            Private helper of ``get_elog_data`` for BurninTestTable rows.
+            Takes the comma-separated module-name string produced by the
+            burn-in map builder (slot-labelled entries like
+            ``"module1L=2S_18_C_NIS-101, module2R=..."`` or plain module
+            names) and replaces each full module name with the serial
+            suffix from ``split_module_name`` (e.g. ``"101"`` for
+            ``"2S_18_C_NIS-101"``), dropping slot labels. Empty entries
+            are skipped.
+
+            Args:
+                module_names: comma-separated slot-labelled or plain
+                    module names, or None/empty.
+
+            Returns:
+                Comma-joined string of bare serial suffixes; the input
+                unchanged when it is falsy or yields no parsable entries
+                (so None stays None).
+            """
             if not module_names:
                 return module_names
 
