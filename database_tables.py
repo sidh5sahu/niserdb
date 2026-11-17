@@ -1245,7 +1245,6 @@ class VTRxTable(db.Model):
 
 
 class GroundBalancerTable(db.Model):
-    __tablename__ = "GroundBalancerTable"
     """Inventory part: a ground balancer; one row per received unit, mounted
     on a skeleton (see SkeletonTable.ground_balancer_id) or joined via a
     stump bridge.
@@ -1271,6 +1270,7 @@ class GroundBalancerTable(db.Model):
         skeleton: Skeleton rows using this ground balancer (back_populates
             "ground_balancer").
     """
+    __tablename__ = "GroundBalancerTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     ground_balancer_id: Mapped[str] = mapped_column(
