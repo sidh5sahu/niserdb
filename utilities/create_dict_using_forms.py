@@ -200,6 +200,28 @@ def material_receiver_form_dict(form, request_files, existing_ids_map):
     return materials
 
 def get_dict_form_visual(form, filenames_cs, material_type):
+    """Build the visual-inspection dict from one of the ``*VisualForm`` classes.
+
+    Consumed by the ``/visual_inspection_data`` route; the resulting dict is
+    passed to ``save_visual_data_to_db`` together with the material-specific
+    model mapping from ``FORM_MAPPING_VISUAL_INSPECTION``.
+
+    Args:
+        form: One of the per-material visual inspection forms (e.g.
+            ``SensorVisualForm``, ``FEHVisualForm``, ``SEHVisualForm``,
+            ``MainBridgeVisualForm``, ``StumpBridgeVisualForm``) with
+            ``material_id`` and ``station`` holding database primary keys.
+        filenames_cs: Comma-separated string of filenames already saved by
+            the caller under ``visual_inspection_resources``.
+        material_type: Material type key selecting the form/model (e.g.
+            ``"Sensor"``); stored verbatim as ``material_type``.
+
+    Returns:
+        dict: Keys ``material_type``, ``material_id`` (int PK),
+        ``station`` (int PK), ``temp``, ``humidity``, ``dew_point``
+        (computed from temp/humidity), ``working_datetime`` formatted as
+        ``"%Y-%m-%dT%H:%M"``, ``files`` and ``comment``.
+    """
     return {
         "material_type": material_type,
         "material_id": int(form.material_id.data),
