@@ -2469,6 +2469,30 @@ def refresh_lookup_tables():
     }
 
 def extract_data_from_file_name(filename: str):
+    """Parse a single grader XML file's NAME into a PotatoTable-shaped dict.
+
+    Expected file-name layout (underscore-separated): first 4 tokens are
+    the module name, then ``YYYY-MM-DD``, ``HhMmSs`` timestamp parsed as
+    ``%Y-%m-%d_%Hh%MmSs``, temperature token with a stripped unit suffix
+    (e.g. ``"-15C"`` becomes -15), test type, ph2acf version, analysis
+    token (index 9 is skipped), analysis version, grade (index 11) and
+    grader version (index 12). Missing ``run_type`` / ``problem_type`` /
+    ``comment`` / ``workflow_table`` / ``workflow_row`` default to
+    None, ``dca_upload_flag`` to False, ``status`` to "" and ``valid`` to
+    True — the deeper values come from :func:`extract_data_from_file`.
+    No DB access and no file read: the name alone is metadata.
+
+    Args:
+        filename: path or name of the grader XML file; only the stem is
+            used.
+
+    Returns:
+        dict with keys matching PotatoTable columns.
+
+    Raises:
+        ValueError: if the timestamp segment is malformed or the name has
+            fewer than 13 underscore-separated tokens.
+    """
     name = Path(filename).stem
     parts = name.split("_")
     parsed_data= {
