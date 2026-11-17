@@ -193,6 +193,16 @@ def module_encapsulation_resources(filename):
 @endpoints_bp.route('/bondwire_resources/<filename>')
 @login_required
 def bondwire_resources(filename):
+    """GET /bondwire_resources/<filename>
+
+    Auth: ``@login_required`` (any authenticated user).
+
+    Inputs: ``filename`` URL segment naming the file to serve.
+
+    Serves a file uploaded for the "Bondwire Resources" workflow step from
+    ``DATABASE/UPLOADS/bondwire_resources/``. Read-only; no database access.
+    Response: the file's contents, or 404 if absent.
+    """
     return serve_resource("bondwire_resources", filename)
 
 @endpoints_bp.route('/noise_test_resources/<filename>')
