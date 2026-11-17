@@ -1917,7 +1917,6 @@ class KaptonGluingTable(db.Model):
 
 
 class SensorHVTailBondingTable(db.Model):
-    __tablename__ = "SensorHVTailBondingTable"
     """Workflow table: sensor HV tail bonding; one row records the wire
     bonding of a sensor's HV tail, using a bond wire spool and a wedge tool.
 
@@ -1949,6 +1948,7 @@ class SensorHVTailBondingTable(db.Model):
         station_id / station: FK to StationTable and its relationship
             (back_populates "sensor_hv_tail_bonding").
     """
+    __tablename__ = "SensorHVTailBondingTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
