@@ -72,17 +72,29 @@ def world(app_env):
 
 
 def ctx(env):
+    """Builds a context-manager that yields a Flask test request context.
+
+    Args:
+        env: The app_env fixture whose app provides the request context.
+
+    Returns:
+        A _Ctx class whose __enter__ returns an active request context.
+    """
+
     class _Ctx:
         def __enter__(self_inner):
+            """Returns the entered Flask test request context."""
             return env.app.test_request_context().__enter__()
 
         def __exit__(self_inner, *a):
+            """Returns None so exceptions propagate unhandled."""
             return None
 
     return _Ctx()
 
 
 def test_save_visual_data_to_db_attribute_error(world, monkeypatch):
+    """Raises ValueError for a malformed visual-data payload or field list."""
     app_env, ids = world
     monkeypatch.setattr(sdb, "get_current_user_id", lambda: 1)
     with app_env.app.app_context():
@@ -94,6 +106,7 @@ def test_save_visual_data_to_db_attribute_error(world, monkeypatch):
 
 
 def test_save_kapton_gluing_data(world, monkeypatch):
+    """Persists a full kapton gluing payload incl. cooling_point."""
     app_env, ids = world
     monkeypatch.setattr(sdb, "get_current_user_id", lambda: ids["user"])
     with app_env.app.app_context():
@@ -125,6 +138,7 @@ def test_save_kapton_gluing_data(world, monkeypatch):
 
 
 def test_save_hv_tail_bonding(world, monkeypatch):
+    """Inserts an HV tail bonding row; sensor_id persists with its FK links."""
     app_env, ids = world
     monkeypatch.setattr(sdb, "get_current_user_id", lambda: ids["user"])
     with app_env.app.app_context():
@@ -159,6 +173,7 @@ def test_save_hv_tail_bonding(world, monkeypatch):
 
 
 def test_save_hv_tail_encapsulation(world, monkeypatch):
+    """Inserts an HV tail encapsulation row with glue part A/B FKs."""
     app_env, ids = world
     monkeypatch.setattr(sdb, "get_current_user_id", lambda: ids["user"])
     with app_env.app.app_context():
@@ -182,6 +197,7 @@ def test_save_hv_tail_encapsulation(world, monkeypatch):
 
 
 def test_save_hv_data(world, monkeypatch):
+    """Inserts an HVTable row from the hv_csv payload."""
     app_env, ids = world
     monkeypatch.setattr(sdb, "get_current_user_id", lambda: ids["user"])
     with app_env.app.app_context():
@@ -204,6 +220,7 @@ def test_save_hv_data(world, monkeypatch):
 
 
 def test_save_iv_data(world, monkeypatch):
+    """Inserts an IVTable row from the iv_csv payload."""
     app_env, ids = world
     monkeypatch.setattr(sdb, "get_current_user_id", lambda: ids["user"])
     with app_env.app.app_context():
@@ -226,6 +243,7 @@ def test_save_iv_data(world, monkeypatch):
 
 
 def test_save_batch_results_to_db(world):
+    """Logged-in run inserts one row, skips missing sensors; rerun updates."""
     app_env, ids = world
     with app_env.app.app_context():
         result = {
@@ -271,6 +289,7 @@ def test_save_batch_results_to_db(world):
 
 
 def test_save_batch_results_empty(world, monkeypatch):
+    """Empty result dict yields an all-zero summary with batch_id None."""
     app_env, ids = world
     monkeypatch.setattr(sdb, "get_current_user_id", lambda: None)
     out = sdb.save_batch_results_to_db({})
@@ -283,6 +302,7 @@ def test_save_batch_results_empty(world, monkeypatch):
 
 
 def test_save_module_final_data(world, monkeypatch):
+    """Inserts a ModuleFinal row with the module name persisted."""
     app_env, ids = world
     monkeypatch.setattr(sdb, "get_current_user_id", lambda: ids["user"])
     with app_env.app.app_context():
@@ -303,6 +323,7 @@ def test_save_module_final_data(world, monkeypatch):
 
 
 def test_save_module_additional_comment_data(world, monkeypatch):
+    """Inserts a ModuleAdditionalComment row for the given sensor gluing id."""
     app_env, ids = world
     monkeypatch.setattr(sdb, "get_current_user_id", lambda: ids["user"])
     with app_env.app.app_context():
@@ -315,6 +336,7 @@ def test_save_module_additional_comment_data(world, monkeypatch):
 
 
 def test_save_station_to_db(world, monkeypatch):
+    """Inserts a Station row; probe_station_9 lands at location L9."""
     app_env, ids = world
     monkeypatch.setattr(sdb, "get_current_user_id", lambda: ids["user"])
     with app_env.app.app_context():

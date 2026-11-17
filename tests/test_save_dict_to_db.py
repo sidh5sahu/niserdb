@@ -17,6 +17,7 @@ from database_tables import (
 
 @pytest.fixture
 def user_row(app_env):
+    """Seeds one active user row via app context; returns its id."""
     with app_env.app.app_context():
         u = UserTable(
             username="eloguser",
@@ -33,6 +34,7 @@ def user_row(app_env):
 
 
 def test_save_datetime_to_db_from_string(app_env):
+    """Parses an ISO string into a DateTimeTable row at the right time."""
     with app_env.app.app_context():
         dt_id = sdb.save_datetime_to_db("2025-01-01T10:00")
         assert dt_id is not None
@@ -41,18 +43,21 @@ def test_save_datetime_to_db_from_string(app_env):
 
 
 def test_save_datetime_to_db_from_datetime(app_env):
+    """Accepts a datetime object and inserts a row, returning an id."""
     with app_env.app.app_context():
         dt_id = sdb.save_datetime_to_db(datetime(2025, 2, 2, 8, 30))
         assert dt_id is not None
 
 
 def test_save_datetime_to_db_missing(app_env):
+    """Raises ValueError for a missing (None) working datetime."""
     with app_env.app.app_context():
         with pytest.raises(ValueError, match="required"):
             sdb.save_datetime_to_db(None)
 
 
 def test_save_datetime_to_db_bad_format(app_env):
+    """Raises ValueError with 'format' for an unparseable datetime string."""
     with app_env.app.app_context():
         with pytest.raises(ValueError, match="format"):
             sdb.save_datetime_to_db("01/01/2025 10:00")
@@ -62,6 +67,7 @@ def test_save_datetime_to_db_bad_format(app_env):
 
 
 def test_save_temp_humi_dew_to_db(app_env):
+    """Inserts a TempHumiDew row from known keys and filters unknown ones."""
     with app_env.app.app_context():
         thd_id = sdb.save_temp_humi_dew_to_db(
             {"temperature": 20.0, "humidity": 40.0, "dew_point": 10.0, "bogus": "x"}
@@ -77,6 +83,7 @@ def test_save_temp_humi_dew_to_db(app_env):
 
 
 def test_save_elog_to_db(app_env, user_row):
+    """Inserts an Elog row carrying action, table_name and remarks verbatim."""
     with app_env.app.app_context():
         dt_id = sdb.save_datetime_to_db(datetime(2025, 3, 3, 9, 0))
         elog_id = sdb.save_elog_to_db(
@@ -92,6 +99,7 @@ def test_save_elog_to_db(app_env, user_row):
 
 
 def test_update_record(app_env, user_row):
+    """Updates a field, returns None for missing, raises for unknown."""
     with app_env.app.app_context():
         rec = sdb.update_record(UserTable, user_row, "name", "Renamed")
         assert rec.name == "Renamed"
@@ -106,6 +114,7 @@ def test_update_record(app_env, user_row):
 
 
 def test_get_current_user_id_anonymous(app_env):
+    """Anonymous request context yields None for user id and username."""
     with app_env.app.test_request_context():
         assert sdb.get_current_user_id() is None
         assert sdb.get_current_username() is None
@@ -138,12 +147,14 @@ def sensor_and_user(app_env):
 
 
 def test_propagate_child_heritage_bad_action(app_env):
+    """Raises ValueError for an unknown propagation action."""
     with app_env.app.app_context():
         with pytest.raises(ValueError):
             sdb.propagate_child_heritage(SensorTable, 1, action="BadAction")
 
 
 def test_propagate_child_heritage_missing_child(app_env):
+    """Nonexistent child id returns without exception or changes."""
     with app_env.app.test_request_context():
         # valid filter excludes; nonexistent id -> flash + return
         sdb.propagate_child_heritage(SensorTable, 9999)
@@ -151,12 +162,14 @@ def test_propagate_child_heritage_missing_child(app_env):
 
 
 def test_propagate_parent_lineage_bad_action(app_env):
+    """Raises ValueError for an unknown lineage action."""
     with app_env.app.app_context():
         with pytest.raises(ValueError):
             sdb.propagate_parent_lineage(SensorTable, 1, action="Nonsense")
 
 
 def test_propagate_parent_lineage_missing_parent(app_env):
+    """Nonexistent parent id returns silently without exception."""
     with app_env.app.test_request_context():
         sdb.propagate_parent_lineage(SensorTable, 9999)
 
