@@ -1799,6 +1799,47 @@ class VStumpBridgeTable(db.Model):
 # ------------------------- Kapton Gluing Tables ----------------------------
 class KaptonGluingTable(db.Model):
     __tablename__ = "KaptonGluingTable"
+    """Workflow table: kapton gluing on a sensor; one row records one gluing
+    of long and short kapton strips (from KaptonStripsTable) onto a sensor
+    using a two-part glue batch.
+
+    Attributes:
+        id: Primary key (int).
+        glue_prepared_at: Date/time the glue was mixed (DateTime, not
+            null).
+        cooling_point: Cooling point reached after gluing (Integer, not
+            null).
+        files: Image paths of the step result (String(2000), null).
+        comment: Free-text note (Text, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        dca_upload_flag: DCA (RestHub) upload state for this step
+            (Boolean, not null, default False).
+        dca_logfiles: DCA upload log output (String(2000), null).
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "kapton_gluing").
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates "kapton_gluing").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "kapton_gluing").
+        sensor_id: FK to SensorTable (not null), the sensor glued.
+        sensor: Related SensorTable row (back_populates "kapton_gluing").
+        glue_part_A_id / glue_part_A: FK to GlueTable part A and its
+            relationship (back_populates "kapton_gluing_part_A").
+        glue_part_B_id / glue_part_B: FK to GlueTable part B and its
+            relationship (back_populates "kapton_gluing_part_B").
+        kapton_long_strips_id / kapton_long_strips: FK to the long-strip
+            KaptonStripsTable row and its relationship.
+        kapton_short_strips_id / kapton_short_strips: FK to the short-strip
+            KaptonStripsTable row and its relationship.
+        jig_id / jig: FK to JigTable used for this step and its
+            relationship (back_populates "kapton_gluing").
+        station_id / station: FK to StationTable and its relationship
+            (back_populates "kapton_gluing").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     glue_prepared_at: Mapped[datetime.datetime] = mapped_column(
