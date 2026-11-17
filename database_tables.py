@@ -3301,7 +3301,6 @@ class ModuleEncapsulationGlueHeightTestTable(db.Model):
 
 
 class NoiseTestGiphtTable(db.Model):
-    __tablename__ = "NoiseTestGiphtTable"
     """Workflow table: noise test (GIPHT); one row records one GIPHT noise
     test run on a hybrid-glued module, storing the test configuration files,
     ROOT output and DCA upload state. Referenced by PotatoTable rows via
@@ -3341,6 +3340,7 @@ class NoiseTestGiphtTable(db.Model):
         station_id / station: FK to StationTable and its relationship
             (back_populates "noise_test").
     """
+    __tablename__ = "NoiseTestGiphtTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     arduino_yml_file: Mapped[str] = mapped_column(String, nullable=True)
