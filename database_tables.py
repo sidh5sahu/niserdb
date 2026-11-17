@@ -890,7 +890,6 @@ class FEHTable(db.Model):
 
 
 class SEHTable(db.Model):
-    __tablename__ = "SEHTable"
     """Inventory part: a Sensor End Hybrid (SEH); one row per received SEH,
     mounted centrally on a skeleton (see SkeletonTable.seh_id).
 
@@ -927,6 +926,7 @@ class SEHTable(db.Model):
             back_populates "seh").
         skeleton: Skeleton rows using this SEH (back_populates "seh").
     """
+    __tablename__ = "SEHTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     seh_id: Mapped[str] = mapped_column(String(255), nullable=False)
