@@ -5580,6 +5580,16 @@ def secret():
 @app.route("/sensor_pipeline")
 @login_required
 def sensor_pipeline():
+    """GET /sensor_pipeline -- Sensor-assembly pipeline dashboard.
+
+    Requires login. One raw-SQL query per sensor workflow step (kapton
+    gluing, HV-tail bonding/encapsulation, HV isolation, IV test, sensor
+    gluing) collects per-sensor dates and `dca_upload_flag`s into a
+    ``data`` map plus DCA status tracking; damaged/bad/not-usable sensors
+    are listed separately. Renders ``sensor_pipeline.html`` with the
+    ordered steps, sorted per-sensor data, DCA map, damaged list and per
+    step totals. No writes.
+    """
     workflow_steps = [
         "Kapton Gluing",
         "Sensor HV Tail Bonding",
