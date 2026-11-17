@@ -1517,6 +1517,24 @@ def save_module_encapsulation_glue_height_test_data(data_dict):
 
 
 def save_pull_test_data(data_dict):
+    """Save a hybrid pull-test workflow row and commit.
+
+    Creates PullTestTable (hybrid gluing, station, jig, quadrant, Excel
+    file reference, optional files, comment, date/time and environment
+    rows) and commits it, then appends an ElogTable entry. No lineage
+    propagation. Commits itself; on failure rolls back and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``temp``,
+            ``dew_point``, ``humidity``, ``working_datetime``,
+            ``hybrid_gluing_id``, ``station_id``, ``jig_id``,
+            ``comment``, ``quadrant``, ``excel_file``, ``files``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` or the ``int()`` coercion.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temp", 0.0),
