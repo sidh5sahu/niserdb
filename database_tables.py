@@ -812,7 +812,6 @@ class SensorTable(db.Model):
 
 
 class FEHTable(db.Model):
-    __tablename__ = "FEHTable"
     """Inventory part: a Front-End Hybrid (FEH); one row per received FEH,
     mounted left/right on a skeleton (see SkeletonTable.feh_L_id/feh_R_id).
 
@@ -849,6 +848,7 @@ class FEHTable(db.Model):
         skeleton_R: Skeleton rows where this FEH is the right FEH
             (``SkeletonTable.feh_R_id``, back_populates "feh_R").
     """
+    __tablename__ = "FEHTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     feh_id: Mapped[str] = mapped_column(String(255), nullable=False)
