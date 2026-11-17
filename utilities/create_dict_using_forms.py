@@ -1265,6 +1265,18 @@ def get_sensor_hv_tail_pull_test_form_data(form):
     }
 
 def get_noise_test_Gipht_form_data(form):
+    """Build the noise-test dict from a ``NoiseTestGiphtForm``.
+
+    Consumed by the ``/add_data?workflow_name=Noise Test Gipht`` branch
+    with ``save_noise_Gipht_data`` as the saver. The ``hybrid_gluing_id``
+    is the primary key of the hybrid-gluing row under test. Environment
+    ``(temp, humidity, dew_point, working_datetime)`` values are read from
+    the uploaded Arduino YAML log via ``get_env_conditions_arduino_yml``
+    instead of form fields.
+
+    Side effects: saves the Arduino/LV/HV/IV YAML, ROOT and image uploads
+    under ``noise_test_resources``.
+    """
     arduino_yml_file_path = save_single_file(
         form.arduino_yml_file.data, sub_directory="noise_test_resources"
     )
