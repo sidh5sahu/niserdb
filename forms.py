@@ -668,6 +668,17 @@ class SkeletonForm(FlaskForm):
 
 
 class SkeletonTestForm(FlaskForm):
+    """Records the electrical skeleton test of an assembled skeleton.
+
+    Posted to ``GET/POST /add_data`` when ``workflow_name`` is
+    ``"Skeleton Test"``. The route fills the choices for the skeleton
+    and ``system_test`` stations. The Arduino and LV YAML configuration
+    uploads are mandatory and are parsed to obtain the working
+    datetime and environmental conditions; the ROOT output file of the
+    test must also be uploaded.
+
+    ``gipht_version`` records the GIPHT software version used.
+    """
     skeleton_id = SelectField("Skeleton ID", validators=[DataRequired()])
     station_id = SelectField("Station ID", validators=[DataRequired()])
     gipht_version = FloatField("Gipht Version", validators=[DataRequired()])
