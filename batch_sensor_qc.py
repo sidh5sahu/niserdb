@@ -226,6 +226,17 @@ def _group_by_sensor(df):
 # scatter, VQC = green circle line — just generalized for IV or CV axes)
 # ============================================================================
 def _xy_from_df(df, x_col, y_col):
+    """Extract x/y arrays from a DataFrame sorted by ascending x.
+
+    Args:
+        df: DataFrame holding the curve points.
+        x_col: Column name for the x axis (e.g. ``"VOLTS"``).
+        y_col: Column name for the y axis (e.g. ``"CURRNT_NAMP"`` or
+            ``"CAPCTNC_PFRD"``).
+
+    Returns:
+        tuple: ``(x, y)`` float arrays reordered by ascending x.
+    """
     x = df[x_col].values.astype(float)
     y = df[y_col].values.astype(float)
     idx = np.argsort(x)
