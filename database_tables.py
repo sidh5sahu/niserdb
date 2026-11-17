@@ -1180,6 +1180,35 @@ class OtherTable(db.Model):
 
 class VTRxTable(db.Model):
     __tablename__ = "VTRxTable"
+    """Inventory part: a VTRx (optical transceiver); one row per received
+    VTRx, optionally mounted on a skeleton (see SkeletonTable.vtrx_id).
+
+    Attributes:
+        id: Primary key (int).
+        vtrx_id: VTRx identifier (String(255), not null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        comment: Free-text note (String, null).
+        used: Consumed flag (Boolean, not null, default False).
+        parent_history: Log of parents this VTRx took part in (String,
+            null).
+        dca_upload_flag: DCA upload state for this part (Boolean, not null,
+            default False).
+        dca_logfiles: DCA upload log output (String, null).
+        detach_dca_upload_flag: DCA upload state for the detach operation
+            (Boolean, not null, default False).
+        detach_dca_logfiles: DCA detach upload log output (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        status_dca_upload_flag: DCA upload state for status uploads
+            (Boolean, not null, default False).
+        status_dca_logfiles: DCA status upload log output (String, null).
+        files: Attached file paths (String, null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null).
+        material_receiver_common: Related receiving row (back_populates
+            "vtrx").
+        skeleton: Skeleton rows using this VTRx (back_populates "vtrx").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields ------------------
     vtrx_id: Mapped[str] = mapped_column(
