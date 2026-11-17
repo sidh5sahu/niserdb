@@ -1,3 +1,16 @@
+"""Endpoints serving uploaded station resources.
+
+This module defines the app's single registered blueprint, ``endpoints_bp``
+(name ``endpoints``, no URL prefix), registered in ``app.py`` via
+``app.register_blueprint(endpoints_bp)`` so its routes are served at their
+literal URLs (e.g. ``/station_resources/<filename>``).
+
+Domain: read-only file serving for per-station resource uploads. Each route
+streams a single file from a station-specific subdirectory of the uploads root
+``app.config["UPLOADS"]`` (``DATABASE/UPLOADS``). Every route requires an
+authenticated user (``@login_required``); none of them query or modify the
+database.
+"""
 import os
 from flask import Blueprint, send_from_directory
 from flask_login import login_required
