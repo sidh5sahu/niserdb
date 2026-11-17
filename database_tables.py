@@ -2677,7 +2677,6 @@ class SkeletonTable(db.Model):
 
 
 class SkeletonTestTable(db.Model):
-    __tablename__ = "SkeletonTestTable"
     """Workflow table: skeleton test; one row records one GIPHT test run on
     an assembled skeleton, storing the test configuration files and ROOT
     output.
@@ -2708,6 +2707,7 @@ class SkeletonTestTable(db.Model):
         station_id / station: FK to StationTable and its relationship
             (back_populates "skeleton_test").
     """
+    __tablename__ = "SkeletonTestTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     gipht_version: Mapped[str] = mapped_column(String, nullable=False)
     lv_yml_file: Mapped[str] = mapped_column(String, nullable=True)
