@@ -1029,7 +1029,6 @@ class MainBridgeTable(db.Model):
 
 
 class StumpBridgeTable(db.Model):
-    __tablename__ = "StumpBridgeTable"
     """Inventory part: a stump bridge connecting a sensor stack to the SEH or
     ground balancer; one row per received bridge, glued in SensorGluing
     (stump_bridge_seh_id / stump_bridge_gb_id).
@@ -1057,6 +1056,7 @@ class StumpBridgeTable(db.Model):
         v_stump_bridge: Visual-inspection rows for this bridge
             (VStumpBridgeTable, back_populates "stump_bridge").
     """
+    __tablename__ = "StumpBridgeTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # Fields
     stump_bridge_id: Mapped[str] = mapped_column(
