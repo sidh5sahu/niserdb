@@ -247,3 +247,13 @@ For every route group, test:
   opaque external components.
 - **rhapi.py Exclusion**: Borrowed code excluded from testing and
   refactoring; mocked at the consumer boundary (`batch_sensor_qc`).
+
+- **Docstring Campaign (agent/docstring, 2026-11)**: Google-style docstrings
+  added repo-wide (381 docs commits), one commit per object, docstrings only
+  (docstring-only verified via AST diff vs develop). Model class docstrings
+  must sit above `__tablename__` (PEP 257) or they are not real docstrings.
+  Open questions logged in `DOCSTRING_QUESTIONS.md`; per-module status in
+  `DOCSTRING_PROGRESS.md`. `mkdocs.yml` + `docs/` added for mkdocstrings
+  (`mkdocs build --strict` passes on mkdocstrings-python 2.x with
+  `docstring_options:` nesting; install mkdocs+mkdocstrings[python] in the
+  venv to build).
