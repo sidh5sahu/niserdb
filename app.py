@@ -5761,6 +5761,16 @@ def sensor_pipeline():
 @app.route("/skeleton_pipeline")
 @login_required
 def skeleton_pipeline():
+    """GET /skeleton_pipeline -- Skeleton production dashboard.
+
+    Requires login. Raw-SQL queries over SkeletonTable/SkeletonTestTable/
+    HybridGluingTable (joined to DateTimeTable) build per-skeleton records
+    for the Skeleton Preparation, Skeleton Test and Hybrid Gluing steps,
+    including status, used flag, parent history and flagging for
+    Damaged/Bad/Not Usable/Disassemble statuses. Renders
+    ``skeleton_pipeline.html`` with the steps, sorted per-skeleton data,
+    skeleton and module totals and per-step stats. No writes.
+    """
     workflow_steps = [
         "Skeleton Preparation",
         "Skeleton Test",
