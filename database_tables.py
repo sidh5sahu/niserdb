@@ -2678,6 +2678,36 @@ class SkeletonTable(db.Model):
 
 class SkeletonTestTable(db.Model):
     __tablename__ = "SkeletonTestTable"
+    """Workflow table: skeleton test; one row records one GIPHT test run on
+    an assembled skeleton, storing the test configuration files and ROOT
+    output.
+
+    Attributes:
+        id: Primary key (int).
+        gipht_version: GIPHT software version used for the test (String,
+            not null).
+        lv_yml_file: Low-voltage YML config path (String, null).
+        arduino_yml_file: Arduino YML config path (String, null).
+        root_file: ROOT output file path (String, null).
+        files: Other attached file paths (String, null).
+        comment: Free-text note (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates "skeleton_test").
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "skeleton_test").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "skeleton_test").
+        skeleton_id: FK to SkeletonTable (not null), the tested skeleton.
+        skeleton: Related SkeletonTable row (back_populates
+            "skeleton_test").
+        station_id / station: FK to StationTable and its relationship
+            (back_populates "skeleton_test").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     gipht_version: Mapped[str] = mapped_column(String, nullable=False)
     lv_yml_file: Mapped[str] = mapped_column(String, nullable=True)
