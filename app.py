@@ -2947,6 +2947,15 @@ def edit_entry(workflow_name, entry_id):
 )
 @login_required
 def preview_sensor_iv(entry_id, date_time, sensor_name, temp, rh):
+    """GET/POST /preview_sensor_iv/<entry_id>/<date_time>/<sensor_name>/<temp>/<rh> -- DCA-upload preview for a sensor IV test.
+
+    Requires login. Loads the IVTable row and builds a RestHub upload
+    payload from its stored CSV via ``format_py4db.IVcsvProbeStation``
+    (DCA logs written under `DCA_LOGS_SENSOR_IV`). Stashes upload info in
+    ``session["pending_upload_sensor_iv"]`` and renders
+    ``confirm_dca_upload_with_comment.html`` with the generated dict and
+    CSV preview; confirmation posts to ``confirm_sensor_iv_upload``.
+    """
     from format_py4db.IVcsvProbeStation import IVcsvProbeStation
 
     entry = db.session.get(IVTable, entry_id)
