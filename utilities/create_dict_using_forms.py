@@ -1521,6 +1521,17 @@ def get_noise_test_Gipht_form_data_cli(form):
     
 
 def get_module_final_form_data(form):
+    """Build the module-final dict from a ``ModuleFinalForm``.
+
+    Consumed by the ``/add_data?workflow_name=Module Final`` branch with
+    ``save_module_final_data`` as the saver. ``module_name`` is the
+    sensor-gluing row label resolved from the form choice; ``status`` is
+    the final assembly status. ``working_datetime`` is ``None`` when the
+    form field is unset.
+
+    Side effects: saves attached images via ``save_multi_files`` under
+    ``module_final_resources``.
+    """
     module_name = dict(form.sensor_gluing_id.choices)[int(form.sensor_gluing_id.data)]
     return {
         "working_datetime": (
