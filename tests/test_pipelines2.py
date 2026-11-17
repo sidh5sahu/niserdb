@@ -292,7 +292,7 @@ def seed_module_pipeline_graph(env, ids):
 
 def seed_vtrx_second_module(env, ids):
     """A vtrx_18_5 skeleton enables derive_module_type's non-None branch
-    (vtrx name contract: parts[1][:2] -> '18' CP length)."""
+    (vtrx name contract: first two chars of the second part -> CP length '18')."""
     from database_tables import VTRxTable
 
     with env.app.app_context():
@@ -337,7 +337,7 @@ def test_module_pipeline_vtrx_module_type_and_dca_map(world, auth_client):
     """Full-graph module renders with the vtrx_18_5 skeleton attached:
     derive_module_type('2S_18_6_NIS-33333', 'vtrx_18_5') yields '6CP_18'
     (module CP number from the name, CP length 18 from the vtrx name
-    parts[1][:2] contract)."""
+    second-part first-two-chars contract)."""
     env, ids = world
     seed_module_pipeline_graph(env, ids)
     seed_vtrx_second_module(env, ids)

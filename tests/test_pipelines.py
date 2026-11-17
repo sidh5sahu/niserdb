@@ -170,8 +170,8 @@ def test_cp_summary(world, auth_client):
 
 def test_cp_summary_with_cp_length_vtrx(app_env, auth_client):
     """HybridGluing module 2S_18_6 with a vtrx named vtrx_18_5 yields the
-    CP-length parse branch (derive type '5CP_18'? parts[1][:2] of
-    'vtrx_18_5' -> '18')."""
+    CP-length parse branch (derive type from the vtrx name's second part,
+    first two chars of 'vtrx_18_5' -> '18')."""
     with app_env.app.app_context():
         ids = factories.seed_full_chain(app_env)
         from database_tables import VTRxTable
