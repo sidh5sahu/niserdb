@@ -505,6 +505,26 @@ def fetch_foreign_key_tuples(
 
 
 def get_table_data_dict_with_parent(model, session):
+    """Build per-foreign-key column arrays of parent (related) row values.
+
+    Loads all rows of ``model`` and, for every non-primary-key foreign
+    key, collects the parent object's column values positionally aligned
+    with the child rows. ``app.py`` uses this to render the parent-part
+    columns shown next to each entry in table detail pages.
+
+    Read-only via the ``session`` passed in (the caller's session); never
+    commits or flushes.
+
+    Args:
+        model: SQLAlchemy model class to walk.
+        session: SQLAlchemy session to query through (``db.session``).
+
+    Returns:
+        Dict ``{fk_column_name: {parent_column_name: [values...]}}`` where
+        each list has one entry per row of ``model``, in query order;
+        ``None`` fills positions whose row has no related parent object
+        (or a NULL foreign key).
+    """
     # Fetch all rows for the given model
     rows = session.query(model).all()
 
