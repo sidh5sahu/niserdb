@@ -1,3 +1,5 @@
+"""Password validation and hashing helpers for user management scripts."""
+
 def password_checks(name, username, plain_password, plain_password2):
     from werkzeug.security import generate_password_hash
     if plain_password != plain_password2:
