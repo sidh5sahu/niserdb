@@ -967,7 +967,6 @@ class SEHTable(db.Model):
 
 
 class MainBridgeTable(db.Model):
-    __tablename__ = "MainBridgeTable"
     """Inventory part: a main bridge joining the two sensors of a module
     stack; one row per received bridge, glued left/right in SensorGluing.
 
@@ -995,6 +994,7 @@ class MainBridgeTable(db.Model):
         v_main_bridge: Visual-inspection rows for this bridge
             (VMainBridgeTable, back_populates "main_bridge").
     """
+    __tablename__ = "MainBridgeTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     main_bridge_id: Mapped[str] = mapped_column(
