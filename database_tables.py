@@ -1406,6 +1406,29 @@ class GlueTable(db.Model):
 
 class BondWireTable(db.Model):
     __tablename__ = "BondWireTable"
+    """Inventory part: a spool of bond wire; one row per received spool, used
+    by wire bonding and sensor HV tail bonding steps.
+
+    Attributes:
+        id: Primary key (int).
+        spool_id: Spool identifier (String(255), not null).
+        expiry_date: Expiry date of the wire bond material (Date, not
+            null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        used: Consumed flag (Boolean, not null, default False).
+        comment: Free-text note (String, null).
+        files: Attached file paths (String, null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null).
+        material_receiver_common: Related receiving row (back_populates
+            "bond_wire").
+        wire_bonding: WireBondingTable rows that used this spool
+            (back_populates "bond_wire").
+        sensor_hv_tail_bonding: SensorHVTailBondingTable rows that used this
+            spool (back_populates "bond_wire").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     spool_id: Mapped[str] = mapped_column(
