@@ -1918,6 +1918,37 @@ class KaptonGluingTable(db.Model):
 
 class SensorHVTailBondingTable(db.Model):
     __tablename__ = "SensorHVTailBondingTable"
+    """Workflow table: sensor HV tail bonding; one row records the wire
+    bonding of a sensor's HV tail, using a bond wire spool and a wedge tool.
+
+    Attributes:
+        id: Primary key (int).
+        comment: Free-text note (String, null).
+        files: Image/upload paths (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates
+            "sensor_hv_tail_bonding").
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "sensor_hv_tail_bonding").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "sensor_hv_tail_bonding").
+        sensor_id: FK to SensorTable (not null), the sensor worked on.
+        sensor: Related SensorTable row (back_populates
+            "sensor_hv_tail_bonding").
+        jig_id / jig: FK to the JigTable used and its relationship
+            (back_populates "sensor_hv_tail_bonding").
+        bond_wire_id / bond_wire: FK to the BondWireTable spool used and its
+            relationship.
+        wire_bonder_wedge_tool_id / wire_bonder_wedge_tool: FK to the
+            WireBonderWedgeToolTable used and its relationship.
+        station_id / station: FK to StationTable and its relationship
+            (back_populates "sensor_hv_tail_bonding").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
