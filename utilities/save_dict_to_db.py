@@ -2419,6 +2419,22 @@ def refresh_lookup_tables():
     of every import run (and anywhere else that relies on fresh matches)
     so stale, process-lifetime-scoped snapshots can't cause silently-missed
     workflow_table/workflow_row matches.
+
+    Scans ``DATA_DIRS`` for ``*.xml`` files and parses file NAMES only
+    (full XML parsing happens later per file in
+    ``extract_data_from_file``). Reads current NoiseTestGiphtTable and
+    BurninTestTable state through raw-sqlite helpers
+    ``viewer_tools.get_noise_test`` / ``get_burnin_test_data``, matches
+    them with :func:`noise_test_diff_array` (time window plus-or-minus
+    300 s) and :func:`burnin_test_diff_array` (run start-to-stop span),
+    then swaps all four module globals at once so readers never observe
+    a half-rebuilt state. No DB writes; the new NOISE_LOOKUP maps parsed
+    file index to NoiseTestGiphtTable id, BURNIN_LOOKUP to BurninTestTable
+    id (later match wins if a file matches several runs).
+
+    Returns:
+        dict: ``{"no_of_parsed_files", "no_of_noise_matches",
+        "no_of_burnin_matches"}`` counts.
     """
     global parsed_data, PARSED_LOOKUP, NOISE_LOOKUP, BURNIN_LOOKUP
 
