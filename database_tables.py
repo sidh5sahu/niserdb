@@ -3008,7 +3008,6 @@ class WireBondingTable(db.Model):
 
 
 class PullTestTable(db.Model):
-    __tablename__ = "PullTestTable"
     """Workflow table: pull test; one row records a pull test of wires for a
     module's quadrant, attaching the tester's data file.
 
@@ -3041,6 +3040,7 @@ class PullTestTable(db.Model):
         jig_id / jig: FK to the JigTable used and its relationship
             (back_populates "pull_test").
     """
+    __tablename__ = "PullTestTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     quadrant: Mapped[str] = mapped_column(String, nullable=False)
