@@ -466,6 +466,20 @@ def compress_consecutive(entries):
 
 
 def get_id_and_name_and_parent_history(table, ids):
+    """Fetch ``id``, name column and ``parent_history`` for given row ids.
+
+    Read-only: one ``SELECT ... WHERE id IN (...)`` against ``table`` on
+    ``DB_PATH``; never writes. The name column is taken from
+    ``TABLE_ID_COLUMNS`` (default ``"id"``).
+
+    Args:
+        table: Inventory table name (a key of ``TABLE_ID_COLUMNS``).
+        ids: Row ids to fetch; empty/None returns ``[]`` without querying.
+
+    Returns:
+        List of ``(id, name_value, parent_history)`` tuples as fetched
+        (order unspecified).
+    """
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
 
