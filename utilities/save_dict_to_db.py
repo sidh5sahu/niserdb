@@ -1863,6 +1863,23 @@ def save_module_additional_comment_data(data_dict):
 
 
 def save_station_to_db(form_dict):
+    """Insert a new test station row and commit.
+
+    Creates StationTable (station name, location, files, comment, user,
+    date/time row) and commits it, then appends an ElogTable entry. No
+    environment row. Commits itself; on failure rolls back and re-raises.
+
+    Args:
+        form_dict: form data dict that must carry ``working_datetime``,
+            ``station_name``, ``station_location``, ``files`` and
+            ``comment`` (direct indexing, so missing keys raise KeyError).
+
+    Raises:
+        KeyError: when a required key is absent from ``form_dict``.
+        ValueError: from ``save_datetime_to_db`` on a malformed timestamp.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     date_time_id = save_datetime_to_db(form_dict["working_datetime"])
     user_id = get_current_user_id()
     station_record = StationTable(
