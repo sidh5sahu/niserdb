@@ -3448,7 +3448,6 @@ class ModuleFinalTable(db.Model):
 
 
 class ModuleAdditionalCommentTable(db.Model):
-    __tablename__ = "ModuleAdditionalCommentTable"
     """Workflow table: module additional comment; one row attaches extra
     remarks or files to a finished module's sensor-gluing stack, after the
     module was finalized.
@@ -3471,6 +3470,7 @@ class ModuleAdditionalCommentTable(db.Model):
         sensor_gluing: Related SensorGluingTable row (back_populates
             "module_additional_comment").
     """
+    __tablename__ = "ModuleAdditionalCommentTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     comment: Mapped[str] = mapped_column(String, nullable=True)
     files: Mapped[str] = mapped_column(String, nullable=True)
