@@ -1036,6 +1036,35 @@ def save_iv_data(data_dict):
 
 
 def save_sensor_gluing(data_dict):
+    """Save a sensor-gluing workflow row, then propagate used flags.
+
+    Creates SensorGluingTable (module, module spacing in mm parsed by
+    stripping the ``"mm"`` suffix, cooling point, bottom/top sensors, main
+    bridges L/R, stump bridges SEH/GB, jig, module carrier, station, glue
+    batch ids, comment, files) and commits it. Then calls
+    :func:`propagate_parent_lineage` with the new row, which marks the
+    linked child parts (sensors, bridges, jig, carrier) ``used`` True and
+    appends to their ``parent_history``; that helper commits itself too.
+    Finally appends an ElogTable entry for the insert. A stump-bridge GB
+    id of None is stored as 0. Commits itself; on failure rolls back and
+    re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``module_spacing``,
+            ``temp``, ``dew_point``, ``humidity``, ``working_datetime``,
+            ``module_id``, ``cooling_point``, ``files``, ``comment``,
+            ``bottom_sensor_id``, ``top_sensor_id``, ``main_bridge_L_id``,
+            ``main_bridge_R_id``, ``stump_bridge_seh_id``,
+            ``stump_bridge_gb_id``, ``jig_id``, ``module_carrier_id``,
+            ``station_id``, ``part_A_batch_no``, ``part_B_batch_no``,
+            ``glue_prepared_at``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db``, ``float()``/``int()``
+            coercion, or lineage action validation.
+        Exception: re-raised after ``db.session.rollback()`` on failure of
+            the row insert or a later step.
+    """
     module_spacing = float(data_dict.get("module_spacing").replace("mm", ""))
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
