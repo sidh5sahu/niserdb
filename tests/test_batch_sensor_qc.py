@@ -16,6 +16,7 @@ class FakeRhApi:
     """
 
     def __init__(self, pages=None, raise_on_qid=None):
+        """Store paging tables, error markers, and call-tracking state."""
         self.pages = pages or {}
         self.raise_on_qid = raise_on_qid or []
         self.calls = []
@@ -23,24 +24,29 @@ class FakeRhApi:
         self.joined_sql = ""
 
     def qid(self, sql):
+        """Record the SQL and return an incrementing query id."""
         self.joined_sql = sql
         self.calls.append(sql)
         self._qid += 1
         return self._qid
 
     def count(self, qid, params=None):
+        """Raise on configured error markers, else report the matched key's
+        row count."""
         if any(m in self.joined_sql for m in self.raise_on_qid):
             raise RuntimeError("rhapi exploded")
         key = self._match_key(self.joined_sql)
         return len(self.pages.get(key, []))
 
     def data(self, qid, form=None, page=None, pagesize=None, params=None):
+        """Return the requested page slice of rows for the matched key."""
         key = self._match_key(self.joined_sql)
         rows = self.pages.get(key, [])
         start = (page - 1) * pagesize
         return {"data": rows[start : start + pagesize]}
 
     def _match_key(self, sql):
+        """Classify a joined SQL string into its paging-table key."""
         if "BATCH_NUMBER" in sql and "DEPLETION" in sql:
             return "depletion"
         if "c1700" in sql:
@@ -51,6 +57,17 @@ class FakeRhApi:
 
 
 def make_rh(sensors, iv_rows=(), cv_rows=(), depletion_rows=()):
+    """Build a FakeRhApi serving two sensors plus the given QC rows.
+
+    Args:
+        sensors: Unused; the fake always serves S1/S2 sensor rows.
+        iv_rows: c1700 (IV) result rows.
+        cv_rows: c1720 (CV) result rows.
+        depletion_rows: DEPLETION result rows (first duplicate kept).
+
+    Returns:
+        A FakeRhApi instance with all paging tables populated.
+    """
     return FakeRhApi(
         pages={
             "sensors": [("S1", "2025-01-01"), ("S2", "2025-01-02")],
@@ -71,6 +88,9 @@ DEPL_ROWS = [("S1", 300.0), ("S1", 999.0)]  # duplicate: first kept
 
 
 def test_process_batch_local(tmp_path):
+    """process_batch with faked IV/CV/depletion rows writes per-sensor CSVs
+    and plots, keeps the first duplicate depletion row, and fills
+    received_time and VQC_MAX_VOL."""
     rh = make_rh(None, IV_ROWS, CV_ROWS, DEPL_ROWS)
     out = tmp_path / "qc"
     result = bsq.process_batch(rh, "B0001", str(out))
@@ -91,6 +111,8 @@ def test_process_batch_local(tmp_path):
 
 
 def test_process_batch_empty(tmp_path):
+    """process_batch with zero sensor rows returns an empty list for the
+    batch key."""
     result = bsq.process_batch(
         FakeRhApi(pages={"sensors": []}), "BEMPTY", str(tmp_path)
     )
@@ -116,6 +138,8 @@ def test_process_batch_rh_error_paths(tmp_path):
 
 
 def test_process_batch_pagination(tmp_path):
+    """_run_paginated_query walks every count-derived page: 5 IV rows at
+    pagesize 2 exercise pages 1 through 3 (one page of data each)."""
     # 5 IV rows, page size 2 -> 3 pages
     iv_rows = [("S1", float(v), float(v) * 10) for v in range(5)]
     rh = FakeRhApi(
@@ -130,6 +154,7 @@ def test_process_batch_pagination(tmp_path):
     seen_pages = []
 
     def tracking_data(qid, **kw):
+        """Record each requested page number, then delegate to real paging."""
         seen_pages.append(kw.get("page"))
         return orig_data(qid, **kw)
 
@@ -142,21 +167,28 @@ def test_process_batch_pagination(tmp_path):
 
 
 def test_run_paginated_query_empty(rh=None):
+    """_run_paginated_query with zero matching rows returns an empty
+    DataFrame."""
     rh = FakeRhApi(pages={"sensors": []})
     df = bsq._run_paginated_query(rh, "SELECT x", {}, ["A", "B"])
     assert isinstance(df, pd.DataFrame)
 
 
 def test_sanitize_for_filename():
+    """_sanitize_for_filename replaces unsafe characters with underscores and
+    falls back to 'unknown' when nothing remains."""
     assert bsq._sanitize_for_filename("a b/c") == "a_b_c"
     assert bsq._sanitize_for_filename("###") == "unknown"
 
 
 def test_group_by_sensor_empty():
+    """_group_by_sensor on an empty frame returns an empty dict."""
     assert bsq._group_by_sensor(pd.DataFrame(columns=["PART_NAME_LABEL"])) == {}
 
 
 def test_process_sensor_no_data(tmp_path):
+    """_process_sensor with no QC data returns a record with null paths and
+    depletion voltage."""
     rec = bsq._process_sensor("S9", None, str(tmp_path), {}, {}, {})
     assert rec["sensor_id"] == "S9"
     assert rec["vqc_csv_path"] is None
@@ -165,6 +197,7 @@ def test_process_sensor_no_data(tmp_path):
 
 
 def test_plot_combined_none(tmp_path):
+    """_plot_combined with both series None returns None and writes no file."""
     assert (
         bsq._plot_combined("s", {"VQC": None, "SQC": None}, "x", "y", str(tmp_path))
         is None
@@ -172,18 +205,24 @@ def test_plot_combined_none(tmp_path):
 
 
 def test_login_dca(monkeypatch, capsys):
+    """login_dca builds RhApi with the DCA credential file and prints the
+    folder list."""
+
     class FakeRh:
         def __init__(self, url, debug=False, sso=None, cred_file=None):
+            """Capture constructor args; the stub needs no state."""
             self.url = url
             self.sso = sso
             self.cred_file = cred_file
 
         def folders(self):
+            """Report one fake folder so login_dca prints it."""
             return ["f"]
 
     captured = {}
 
     def fake_cls(url, debug=False, sso=None, cred_file=None):
+        """Capture login_dca's constructor args and return the FakeRh stub."""
         captured.update(url=url, sso=sso, cred_file=cred_file)
         return FakeRh(url, debug, sso, cred_file)
 
@@ -195,6 +234,8 @@ def test_login_dca(monkeypatch, capsys):
 
 
 def test_main_block_cli(tmp_path, monkeypatch, capsys):
+    """Running batch_sensor_qc as __main__ with CLI batch/path args writes
+    batch_<name>_result.json and logs the save."""
     import sys
 
     # runpy re-executes the module, so patch RhApi in the cached `rhapi`
@@ -203,6 +244,7 @@ def test_main_block_cli(tmp_path, monkeypatch, capsys):
 
     class _Rh(FakeRhApi):
         def __init__(self, url, debug=False, sso=None, cred_file=None):
+            """Seed the fake paging tables used by the __main__ run."""
             super().__init__(
                 pages={
                     "sensors": [("S1", "2025-01-01"), ("S2", "2025-01-02")],
@@ -212,6 +254,7 @@ def test_main_block_cli(tmp_path, monkeypatch, capsys):
             )
 
         def folders(self):
+            """Report one fake folder so the CLI run prints it."""
             return ["f"]
 
     monkeypatch.setattr(rhapi, "RhApi", _Rh)
@@ -225,6 +268,8 @@ def test_main_block_cli(tmp_path, monkeypatch, capsys):
 
 
 def test_plot_combined_single_series(tmp_path):
+    """_plot_combined writes the output file when exactly one of the
+    VQC/SQC series is present (each single-series if-branch)."""
     # sqc-only and vqc-only series: exercise each `if` branch one way
     sqc_only = {"VQC": None, "SQC": ([1.0, 2.0], [3.0, 4.0])}
     out = tmp_path / "sqc.png"
@@ -237,7 +282,11 @@ def test_plot_combined_single_series(tmp_path):
 
 
 def test_process_batch_sensor_error(tmp_path, monkeypatch, capsys):
+    """A per-sensor exception still yields the sensor's record with null
+    paths and logs an ERROR line."""
+
     def boom(*a, **k):
+        """Raise to simulate an unexpected per-sensor processing failure."""
         raise RuntimeError("sensor exploded")
 
     monkeypatch.setattr(bsq, "_process_sensor", boom)

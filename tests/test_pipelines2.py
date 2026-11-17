@@ -24,6 +24,16 @@ DT = "2025-06-06T07:08"
 
 
 def fh(name="f.txt", content=b"data"):
+    """Build a three-tuple upload field for a single plain-text file.
+
+    Args:
+        name: Filename to attach.
+        content: Raw file bytes.
+
+    Returns:
+        (BytesIO, name, "text/plain") suitable as a Werkzeug FileStorage
+        test double.
+    """
     return (io.BytesIO(content), name, "text/plain")
 
 
@@ -33,6 +43,7 @@ def fake_update_attribute(monkeypatch, returncode=0):
     import types
 
     def make(**kw):
+        """Create the dca log dir and report a zero returncode."""
         log_dir = "DATABASE/UPLOADS/dca_logs/attribute/"
         os.makedirs(log_dir, exist_ok=True)
         return {"returncode": returncode, "logFile": os.path.join(log_dir, "a.txt")}
@@ -68,6 +79,18 @@ def insert_rows(rows):
 
 
 def _pull_rows(hg, ids, flags=(0,), quadrants=("Top Left",)):
+    """Build raw-sqlite PullTestTable insert rows for the given hybrid
+    gluing, flags, and quadrants.
+
+    Args:
+        hg: HybridGluingTable id to attach rows to.
+        ids: Seeded-chain ids dict (user, dt, thd).
+        flags: dca_upload_flag value per row.
+        quadrants: Quadrant label per row.
+
+    Returns:
+        List of (sql, args) pairs ready for insert_rows().
+    """
     return [
         (
             "INSERT INTO PullTestTable (date_time_id, user_id,"
@@ -1017,15 +1040,18 @@ def test_get_port_known_and_unknown_user(monkeypatch):
     real_open = builtins.open
 
     def fake_open(file, *a, **k):
+        """Serve user_port.json contents, pass all other opens through."""
         if "user_port.json" in str(file):
             return _io.StringIO(json.dumps(payload))
         return real_open(file, *a, **k)
 
     def fake_popen(cmd, *a, **k):
+        """Return a stub process whose stdout reads as the OS user."""
         import subprocess as _sp
 
         class _P:
             def read(self):
+                """Return the stubbed whoami username."""
                 return "root\n"
 
         return _P()

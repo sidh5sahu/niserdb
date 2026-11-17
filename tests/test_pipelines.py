@@ -23,10 +23,29 @@ def world(app_env):
 
 
 def fh(name="f.txt", content=b"data"):
+    """Build a three-tuple upload field for a single plain-text file.
+
+    Args:
+        name: Filename to attach.
+        content: Raw file bytes.
+
+    Returns:
+        (BytesIO, name, "text/plain") suitable as a Werkzeug FileStorage
+        test double.
+    """
     return (io.BytesIO(content), name, "text/plain")
 
 
 def file_field(name="bb.root", content=b"root"):
+    """Build a three-tuple upload field for a single binary ROOT file.
+
+    Args:
+        name: Filename to attach.
+        content: Raw file bytes.
+
+    Returns:
+        (BytesIO, name, "application/octet-stream") test double.
+    """
     return (io.BytesIO(content), name, "application/octet-stream")
 
 
@@ -34,6 +53,15 @@ def file_field(name="bb.root", content=b"root"):
 
 
 def make_started_burnin(app_env, run="42"):
+    """Save a burnin run-start row and return its BurninTestTable id.
+
+    Args:
+        app_env: App harness providing app, db, and request contexts.
+        run: Run number stored on the burned-in row.
+
+    Returns:
+        The id of the single BurninTestTable row this helper created.
+    """
     import utilities.save_dict_to_db as sdb
 
     with app_env.app.test_request_context():
@@ -94,6 +122,8 @@ def test_burnin_test_stop_post_wtforms_int_choice_bug(
 
 
 def test_burnin_test_stop_run_mismatch(app_env, auth_client, monkeypatch):
+    """burnin_test_stop with a URL run differing from the stored row re-checks
+    the run exists and then raises ValueError (run not found for this id)."""
     import utilities.save_dict_to_db as sdb
 
     monkeypatch.setattr(sdb, "get_current_user_id", lambda: 1)
@@ -108,6 +138,8 @@ def test_burnin_test_stop_run_mismatch(app_env, auth_client, monkeypatch):
 
 
 def test_module_enotes_selected(world, auth_client):
+    """module_enotes with a selected module_id renders 200 and shows the
+    module id in the page."""
     app_env, ids = world
     resp = auth_client.get(
         "/module_enotes?module_id=2S_18_5_NIS-11111", follow_redirects=False
@@ -117,6 +149,8 @@ def test_module_enotes_selected(world, auth_client):
 
 
 def test_module_enotes_no_selection(world, auth_client):
+    """module_enotes without a module_id renders the default selection page
+    with HTTP 200."""
     app_env, ids = world
     resp = auth_client.get("/module_enotes", follow_redirects=False)
     assert resp.status_code == 200
@@ -126,6 +160,8 @@ def test_module_enotes_no_selection(world, auth_client):
 
 
 def test_cp_summary(world, auth_client):
+    """cp_summary on the seeded full chain renders 200 and shows the module
+    id."""
     app_env, ids = world
     resp = auth_client.get("/cp_summary", follow_redirects=False)
     assert resp.status_code == 200
@@ -195,12 +231,14 @@ def test_cp_summary_with_cp_length_vtrx(app_env, auth_client):
 
 
 def test_inventory_seeded(world, auth_client):
+    """inventory with the seeded full chain renders 200."""
     app_env, ids = world
     resp = auth_client.get("/inventory", follow_redirects=False)
     assert resp.status_code == 200
 
 
 def test_inventory_empty(app_env, auth_client):
+    """inventory on an empty database still renders HTTP 200."""
     resp = auth_client.get("/inventory", follow_redirects=False)
     assert resp.status_code == 200
 
@@ -257,6 +295,8 @@ def seed_sensor_chain(app_env, ids):
 
 
 def test_sensor_pipeline_seeded(world, auth_client):
+    """sensor_pipeline with the seeded sensor chain renders 200 and shows
+    the S-TOP sensor."""
     app_env, ids = world
     seed_sensor_chain(app_env, ids)
     resp = auth_client.get("/sensor_pipeline", follow_redirects=False)
@@ -265,6 +305,8 @@ def test_sensor_pipeline_seeded(world, auth_client):
 
 
 def test_sensor_pipeline_damaged(world, auth_client):
+    """sensor_pipeline renders 200 when the S-TOP sensor row is flipped to
+    the Damaged status."""
     app_env, ids = world
     seed_sensor_chain(app_env, ids)
     with app_env.app.app_context():
@@ -278,6 +320,8 @@ def test_sensor_pipeline_damaged(world, auth_client):
 
 
 def test_skeleton_pipeline_seeded(world, auth_client):
+    """skeleton_pipeline with a raw-inserted SkeletonTest row for
+    SKEL_FREE_1 renders 200 and shows the skeleton id."""
     app_env, ids = world
     # SkeletonTest row for SKEL_FREE_1
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
@@ -427,5 +471,6 @@ def test_module_pipeline_full_chain(world, auth_client):
 
 
 def test_module_pipeline_empty(app_env, auth_client):
+    """module_pipeline on an empty database still renders HTTP 200."""
     resp = auth_client.get("/module_pipeline", follow_redirects=False)
     assert resp.status_code == 200
