@@ -16,6 +16,16 @@ from database_tables import (
 
 
 def seed_user(env, username="worker", is_active=True):
+    """Seed one user row and return it.
+
+    Args:
+        env: app_env fixture module with an active db session.
+        username: unique username for the row.
+        is_active: whether the user can log in.
+
+    Returns:
+        The persisted UserTable instance.
+    """
     u = UserTable(
         username=username,
         password=generate_password_hash("pw"),
@@ -60,6 +70,18 @@ def seed_parents(env):
 
 
 def seed_sensor(env, mrc_id, sensor_id="S-0001", used=False, valid=True):
+    """Seed one sensor part row and return it.
+
+    Args:
+        env: app_env fixture module with an active db session.
+        mrc_id: material-receiving parent row id.
+        sensor_id: business sensor identifier string.
+        used: whether the sensor is already consumed downstream.
+        valid: whether the row counts as live data.
+
+    Returns:
+        The persisted SensorTable instance.
+    """
     s = SensorTable(
         sensor_id=sensor_id,
         used=used,
@@ -72,6 +94,17 @@ def seed_sensor(env, mrc_id, sensor_id="S-0001", used=False, valid=True):
 
 
 def seed_jig(env, mrc_id, user_id, name="nmf_jig_1"):
+    """Seed one jig row and return it.
+
+    Args:
+        env: app_env fixture module with an active db session.
+        mrc_id: material-receiving parent row id.
+        user_id: creating user row id.
+        name: jig business name.
+
+    Returns:
+        The persisted JigTable instance.
+    """
     j = JigTable(
         name=name,
         material_receiver_common_id=mrc_id,

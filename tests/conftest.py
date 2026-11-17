@@ -1,3 +1,5 @@
+"""Shared fixtures: isolated app, database, client, and auth sessions."""
+
 import os
 import sys
 from pathlib import Path
@@ -19,6 +21,7 @@ from database_tables import UserTable
 
 @pytest.fixture()
 def app_env(tmp_path, monkeypatch):
+    """Isolated tmp CWD with a fresh SQLite DB and swapped Flask engine."""
     # Isolated CWD
     monkeypatch.chdir(tmp_path)
     (tmp_path / "DATABASE/DB").mkdir(parents=True)
@@ -59,11 +62,13 @@ def app_env(tmp_path, monkeypatch):
 
 @pytest.fixture()
 def client(app_env):
+    """Flask test client bound to the isolated app_env."""
     return app_env.app.test_client()
 
 
 @pytest.fixture()
 def user(app_env):
+    """One active user "testuser", returned detached from the session."""
     with app_env.app.app_context():
         u = UserTable(
             username="testuser",
@@ -83,6 +88,7 @@ def user(app_env):
 
 @pytest.fixture()
 def login(client, user):
+    """Logged-in session for the seeded user, id stored as get_or_404 expects."""
     with client.session_transaction() as s:
         # user_loader = db.get_or_404(UserTable, pk) where pk is UserTable.id;
         # storing str(id) resolves the row (storing username yields the
@@ -102,4 +108,5 @@ def ghost_login(client):
 
 @pytest.fixture()
 def auth_client(client, login):
+    """Test client already authenticated via the login fixture."""
     return client
