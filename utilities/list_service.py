@@ -1,3 +1,14 @@
+"""Read-model query helpers backing the dropdown/choice lists on the
+tracker's data-entry and resource-endpoint pages.
+
+The functions here never write to the database; they only issue ``SELECT``
+queries through ``db.session`` (the caller owns commit boundaries, but
+these helpers never open a transaction themselves). Tuples returned by
+the fetchers follow the WTForms ``choices`` convention ``(value, label)``
+and, by default, are prefixed with a blank ``("", "---")`` option
+(:data:`DEFAULT_EMPTY_OPTION`) so forms start empty.
+"""
+
 from typing import Any, Dict, List, Tuple, Optional
 from sqlalchemy import inspect
 from sqlalchemy.orm import aliased
