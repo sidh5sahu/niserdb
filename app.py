@@ -5918,6 +5918,17 @@ def get_port():
 
 
 def _row_to_sensor_dict(row):
+    """Convert an IVCVQCTable row into the sensor-QC dashboard dict.
+
+    Args:
+        row: An `IVCVQCTable` ORM row.
+
+    Returns:
+        Dict of sensor QC fields (ids, dates, depletion voltage, max
+        currents, CSV/plot paths). Every file path is rewritten to a
+        ``sensor_qc_file`` URL (None when empty); the comma-separated
+        ``sensor_visuals`` column becomes a list of image URLs.
+    """
     def file_url(filename):
         return url_for("sensor_qc_file", filename=filename) if filename else None
 
