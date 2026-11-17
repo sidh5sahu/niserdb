@@ -2584,6 +2584,29 @@ def extract_data_from_file(filename):
     return parsed_data
 
 def file_from_which_test(filename):
+    """Determine which workflow a grader XML file belongs to.
+
+    Parses the file (:func:`extract_data_from_file`), forces ``comment``
+    to None, and looks the file up in the module-global
+    ``PARSED_LOOKUP`` by (module name, working datetime) — so
+    :func:`refresh_lookup_tables` must have run in this process first
+    (``import_potato_data`` does so). Noise matches win: if the parsed
+    index is in ``NOISE_LOOKUP`` the result gets ``workflow_table =
+    "NoiseTestGIPHTTable"`` with ``workflow_row`` set to the matching
+    NoiseTestGiphtTable id; else a burn-in match sets
+    ``"BurninTestTable"`` with the BurninTestTable id; a known file with
+    neither match, or an unknown file, ends with both fields None.
+    Note the noise table name string is ``"NoiseTestGIPHTTable"`` while
+    the actual ``__tablename__`` is ``"NoiseTestGiphtTable"`` (recorded
+    gotcha, root AGENTS.md §12 key-mismatch family).
+
+    Args:
+        filename: path of the grader XML file.
+
+    Returns:
+        dict: PotatoTable-shaped dict with ``workflow_table`` and
+        ``workflow_row`` filled in (or None).
+    """
     parsed = extract_data_from_file(filename)
     parsed["comment"]= None #str(f"imported at {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')}")
     j = PARSED_LOOKUP.get((parsed["module_name"], parsed["working_datetime"]))
