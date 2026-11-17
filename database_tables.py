@@ -1092,6 +1092,27 @@ class StumpBridgeTable(db.Model):
 
 class KaptonStripsTable(db.Model):
     __tablename__ = "KaptonStripsTable"
+    """Inventory part: a kapton strip; one row per received strip, used as
+    long or short strips in KaptonGluing on top of a sensor.
+
+    Attributes:
+        id: Primary key (int).
+        kapton_id: Kapton tape identifier (String(255), not null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        used: Consumed flag (Boolean, not null, default False).
+        comment: Free-text note (String, null).
+        files: Attached file paths (String, null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null).
+        material_receiver_common: Related receiving row (back_populates
+            "kapton_strips").
+        kapton_gluing_long_strips: KaptonGluingTable rows where this strip is
+            a long strip (``kapton_long_strips_id``).
+        kapton_gluing_short_strips: KaptonGluingTable rows where this strip
+            is a short strip (``kapton_short_strips_id``).
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     kapton_id: Mapped[str] = mapped_column(
