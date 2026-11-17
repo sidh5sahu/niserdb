@@ -351,6 +351,17 @@ class SensorHVTailPullTestForm(FlaskForm):
 
 
 class SensorHVTailEncapsulationForm(FlaskForm):
+    """Records the encapsulation step of an HV-tail-bonded sensor.
+
+    Posted to ``GET/POST /add_data`` when ``workflow_name`` is
+    ``"Sensor HV Tail Encapsulation"``. The route fills the choices for
+    ``sensor_id`` (sensors with completed HV-tail bonding or pull
+    test), glue part A/B IDs, the jig and the station.
+
+    ``glue_prepared_at`` captures when the two glue parts were mixed.
+    Temperature is in degrees Celsius and humidity in percent; uploads
+    and the comment are optional.
+    """
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField(
