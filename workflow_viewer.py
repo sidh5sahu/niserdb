@@ -96,9 +96,6 @@ def _paginate_list(data, page: int, per_page: int):
         }
         return sliced, pagination
 
-    if per_page is None or per_page <= 0:  # pragma: no cover -- unreachable: None per_page raises TypeError at the per_page==0/<0 guard above (root AGENTS.md §12)
-        per_page = 30
-
     total_pages = max(1, (total + per_page - 1) // per_page) if total else 1
 
     if page is None or page < 1:

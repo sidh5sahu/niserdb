@@ -141,11 +141,6 @@ def save_multi_files(files, sub_directory, date_time_directory=""):
         print(f"Failed to save files: {e}")
         return None
 
-    # Unreachable duplicate of the except block above (AGENTS.md section 12);
-    # a second except of the same type can never fire.
-    except Exception as e:  # pragma: no cover
-        print(f"Failed to save files: {e}")
-        return None
 
 
 def save_multi_request_files(request_files, sub_directory, date_time_directory=""):

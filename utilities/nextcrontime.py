@@ -67,9 +67,9 @@ def parse_field(field, min_val, max_val):
 def next_run_time(cron_expr, now=None):
     """Return the next datetime matching the cron expression.
 
-    Cron format: minute hour day_of_month month day_of_week. Unlike
-    standard cron, day-of-week uses the Python convention 0 = Monday ...
-    6 = Sunday.
+    Cron format: minute hour day_of_month month day_of_week. Day-of-week
+    follows the standard cron convention: 0 = Sunday, 1 = Monday, ...,
+    6 = Saturday (7 is also accepted for Sunday).
 
     Day-of-month and day-of-week are ANDed (both must match), which again
     differs from standard cron semantics where they are ORed when both
@@ -100,7 +100,7 @@ def next_run_time(cron_expr, now=None):
     hours = parse_field(hour_f, 0, 23)
     dom = parse_field(dom_f, 1, 31)
     months = parse_field(month_f, 1, 12)
-    dow = parse_field(dow_f, 0, 6)  # 0 = Monday (Python)
+    dow = {(d - 1) % 7 for d in parse_field(dow_f, 0, 7)}  # cron 0=Sun, 1=Mon ... 6=Sat (7=Sun); Python weekday(): 0=Mon ... 6=Sun
 
     candidate = now.replace(second=0, microsecond=0) + timedelta(minutes=1)
 

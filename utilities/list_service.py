@@ -257,12 +257,11 @@ def fetch_array(
         database order. Never prefixed with an empty option.
 
     Raises:
-        ValueError: raised with the literal ``...`` Ellipsis placeholder
-            as its message when ``field`` does not exist on the model
-            (see DOCSTRING_QUESTIONS).
+        ValueError: when ``field`` is not an attribute of ``model``, to
+            fail fast with a clear message instead of an opaque query error.
     """
     if not hasattr(model, field):
-        raise ValueError(...)
+        raise ValueError(f"Field '{field}' does not exist on model '{model.__name__}'.")
 
     query = db.session.query(getattr(model, field))
 
