@@ -5993,6 +5993,17 @@ def sensor_qc_file(filename):
 @app.route("/create_batch", methods=["POST"])
 @login_required
 def create_batch():
+    """POST /create_batch -- Import a sensor-QC batch from the CERN DCA.
+
+    Requires login. JSON body: ``batch_number`` (required; 400 if blank)
+    and ``received_date``. If the batch already exists in IVCVQCTable
+    (matched on ``batch_id``), returns 409 with ``already_exists=True``.
+    Otherwise logs in to the DCA via `login_dca` and runs
+    `process_batch` (CSVs saved under `DCA_SENSOR_IVCVQC`), then stores the
+    rows via `save_batch_results_to_db`. Success returns 200 JSON
+    ``{"success": true, "batch_number": ...}``; fetch/processing failures
+    return 500 JSON with an error message.
+    """
     data = request.get_json()
     batch_number = (data.get("batch_number") or "").strip()
     received_date = data.get("received_date")
