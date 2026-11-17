@@ -1209,6 +1209,15 @@ def show_database_table():
 @app.route("/query_db", methods=["GET", "POST"])
 @login_required
 def query_db():
+    """GET/POST /query_db -- Run an ad-hoc read-only SQL SELECT.
+
+    Requires login. POST form field ``query`` is validated with sqlparse:
+    exactly one statement of type SELECT and none of the banned keywords
+    (insert/update/delete/drop/pragma/attach/alter/create) may appear.
+    Safe queries run against ``DATABASE/DB/nisers.db`` opened read-only via
+    sqlite3 URI ``mode=ro``; results or an error string are rendered in
+    ``query_db.html``.
+    """
     BANNED_KEYWORDS = [
         "insert",
         "update",
