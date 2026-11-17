@@ -2866,6 +2866,17 @@ def visual_inspection_data():
 @app.route("/edit_entry/<workflow_name>/<int:entry_id>", methods=["GET", "POST"])
 @login_required
 def edit_entry(workflow_name, entry_id):
+    """GET/POST /edit_entry/<workflow_name>/<entry_id> -- Edit a workflow row's comment/files.
+
+    Requires login. `workflow_name` resolves via `workflow_model_map`;
+    unknown workflows or missing rows flash a danger message and redirect
+    to the workflow viewer. GET pre-fills the comment; valid POSTs update
+    `entry.comment`, prepend any newly uploaded files (stored under
+    `<workflow>_resources` with a timestamp subfolder), commit, and write
+    an "Updated" elog entry via `save_elog_to_db`. Redirects to the
+    ``next`` arg/form value (default: workflow viewer). Renders
+    ``edit_entry.html`` otherwise.
+    """
     model_class = workflow_model_map.get(workflow_name)
     if not model_class:
         flash(f"Workflow '{workflow_name}' not recognized.", "danger")
