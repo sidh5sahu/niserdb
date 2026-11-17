@@ -1736,7 +1736,6 @@ class VMainBridgeTable(db.Model):
 
 
 class VStumpBridgeTable(db.Model):
-    __tablename__ = "VStumpBridgeTable"
     """Visual-inspection (V-) record for a stump bridge; one row per
     inspection performed, storing images and judgement for a
     StumpBridgeTable part.
@@ -1763,6 +1762,7 @@ class VStumpBridgeTable(db.Model):
         temp_humi_dew: Related TempHumiDewTable row (back_populates
             "v_stump_bridge").
     """
+    __tablename__ = "VStumpBridgeTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     files: Mapped[str] = mapped_column(
