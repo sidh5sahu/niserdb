@@ -300,6 +300,16 @@ def get_dict_sensor_hv_tail_bonding_form(form):
 
 
 def get_dict_sensor_hv_tail_encapsulation_form(form):
+    """Build the HV-tail encapsulation dict from a ``SensorHVTailEncapsulationForm``.
+
+    Consumed by the ``/add_data?workflow_name=Sensor HV Tail Encapsulation``
+    branch, which passes the result to
+    ``save_sensor_hv_tail_encapsulation_data``.
+
+    Side effect: saves uploaded images via ``save_multi_files`` to
+    ``sensor_hv_tail_encapsulation_resources``. Glue part ids and
+    ``glue_prepared_at`` are taken from the form verbatim.
+    """
     filenames_cs = save_multi_files(
         form.files.data, sub_directory="sensor_hv_tail_encapsulation_resources"
     )
