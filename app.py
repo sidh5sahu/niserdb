@@ -637,6 +637,10 @@ def nologin():
 @app.route("/home")
 @login_required
 def secrets():
+    """GET /home -- Dashboard shown right after login (named ``secrets``).
+
+    Requires login. Logs the event via `logger_add` and renders ``home.html``.
+    """
     logger_add(message="user logged in successfully")
     return render_template("home.html")
 
