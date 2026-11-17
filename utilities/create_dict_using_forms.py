@@ -44,6 +44,22 @@ from utilities.list_service import fetch_array, fetch_tuples, filter_tuple_list,
 DB_PATH= "DATABASE/DB/nisers.db"
 
 def get_env_conditions_arduino_yml(yml_file):
+    """Extract environment readings from an Arduino YAML log file.
+
+    Reads the first entry of a YAML file produced by the Arduino environment
+    logger (saved earlier under ``SAVE_DIR/...`` by a ``*_form_data``
+    builder) and formats its readings for the workflow dict.
+
+    Args:
+        yml_file: Filesystem path to the uploaded YAML log.
+
+    Returns:
+        tuple: ``(working_datetime, temperature, humidity, dewpoint)`` where
+        ``working_datetime`` is parsed from the ``Timestamp`` key and
+        reformatted as ``"%Y-%m-%dT%H:%M"``, and the three readings are the
+        first record's ``temperature``, ``humidity`` and ``dewpoint`` values
+        rounded to 2 decimal places.
+    """
     import yaml
 
     with open(yml_file, "r") as file:
