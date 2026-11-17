@@ -954,6 +954,14 @@ class ModuleFinalForm(FlaskForm):
 
 
 class ModuleAdditionalCommentForm(FlaskForm):
+    """Adds a follow-up comment to an already-assembled module.
+
+    Posted to ``GET/POST /add_data`` when ``workflow_name`` is
+    ``"Module Additional Comment"``. The route fills
+    ``sensor_gluing_id`` with all valid sensor-gluing module IDs
+    (sorted by module number); unlike most workflow forms the comment
+    itself is data-required, while the file upload is optional.
+    """
     sensor_gluing_id = SelectField("Module ID", validators=[DataRequired()])
     comment = TextAreaField("Comments", validators=[DataRequired()])
     files = MultipleFileField("Upload File (Optional)")
