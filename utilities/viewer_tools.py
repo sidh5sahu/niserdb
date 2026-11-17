@@ -1035,6 +1035,22 @@ def download_sensor_hv_isolation_file(filename):
 
 
 def get_sensor_iv_tests():
+    """Fetch all sensor IV test rows as viewer row dicts.
+
+    Read-only: one joined ``SELECT`` over ``IVTable`` (sensor, optional
+    sensor-gluing/hybrid-gluing lineage, user, station, environment and
+    date/time joins), newest working datetime first. Also selects the DCA
+    upload flag and logfile names. Rows with an ``iv_csv`` value get a
+    labeled ``named_files`` entry for ``/download_sensor_iv_file``;
+    ``all_files`` is rebuilt from the ``files`` column; non-empty
+    ``dca_logfiles`` is converted into link dicts for
+    ``/download_sensor_iv_dca_logs_file``. Never writes.
+
+    Returns:
+        List of row dicts, one per IVTable row (including invalidated
+        ones, ``valid`` key included); ``[]`` on ``sqlite3.Error`` (error
+        printed).
+    """
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     iv_tests = []
