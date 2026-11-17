@@ -55,17 +55,32 @@ def sort_by_module_number(data):
 # =========================================================
 
 def build_filters(model, filters: Optional[Dict] = None):
-    """
+    """Build a list of SQLAlchemy conditions from a dict-style filter spec.
+
     Supported operators:
 
-    field=value
-    field__ne=value
+    field=value (equality, default when no ``__`` suffix)
+    field__ne=value (not equal; rows where the column is NULL also match)
     field__in=[...]
     field__like="%abc%"
     field__gte=value
     field__lte=value
     field__contains="abc"
-    field__not_in=[...]
+    field__not_in=[...] (NULL rows also match)
+
+    Keys naming columns the model does not have, and unknown operators,
+    are silently skipped (the filter is dropped, not an error). All
+    conditions are ANDed by the caller via ``query.filter(*conditions)``.
+
+    Args:
+        model: SQLAlchemy model class the conditions are built against;
+            may also be an ``aliased()`` of one (used with
+            :func:`fetch_foreign_key_tuples`).
+        filters: Mapping of ``field`` or ``field__operator`` keys to
+            comparison values; ``None`` or empty yields ``[]``.
+
+    Returns:
+        List of SQLAlchemy binary expressions, possibly empty.
     """
 
     if not filters:
