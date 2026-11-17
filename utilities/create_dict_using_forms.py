@@ -610,6 +610,29 @@ def get_dict_iv_form_cli(form):
 
 
 def get_dict_sensor_gluing_form(form, exsiting_modules=[]):
+    """Validate and build the sensor-gluing dict from a ``SensorGluing`` form.
+
+    Consumed by the ``/add_data?workflow_name=Sensor Gluing`` branch with
+    ``save_sensor_gluing`` as the saver.
+
+    Validation (each failure appends to the offending field's ``errors``
+    list and returns ``None``): the module id must match
+    ``2S_18_<5|6>_NIS-1XXXX``; left/right main bridge ids must differ; the
+    cooling point must equal the digit embedded in the module name; the
+    stump bridge GB id must be empty for cooling point 5 and non-empty (and
+    not ``'0'``) for cooling point 6; and the module must not appear in
+    ``exsiting_modules``.
+
+    Args:
+        form: Validated ``SensorGluing`` form instance.
+        exsiting_modules: Module ids already present in the DB; a matching
+            submission is rejected.
+
+    Returns:
+        dict or None: The workflow dict for ``save_sensor_gluing``, with
+        uploaded files saved under ``sensor_gluing_resources`` as a side
+        effect, or ``None`` on any validation failure.
+    """
     module_id = form.module_id.data
 
     is_valid_module_id = bool(re.match(r"^2S_18_[56]_NIS-1\d{4}$", module_id))
