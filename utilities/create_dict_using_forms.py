@@ -1231,6 +1231,15 @@ def get_pull_test_form_data(form):
 
 
 def get_sensor_hv_tail_pull_test_form_data(form):
+    """Build the HV-tail pull-test dict from a ``SensorHVTailPullTestForm``.
+
+    Consumed by the ``/add_data?workflow_name=Sensor HV Tail Pull Test``
+    branch with ``save_sensor_hv_tail_pull_test_data`` as the saver.
+    ``working_datetime`` is ``None`` when the form field is unset.
+
+    Side effects: saves the multi-file image uploads and the excel upload
+    under ``sensor_hv_tail_pull_test_resources``.
+    """
     filenames_cs = save_multi_files(
         form.multi_file.data, sub_directory="sensor_hv_tail_pull_test_resources"
     )
