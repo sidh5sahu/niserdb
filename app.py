@@ -1367,6 +1367,14 @@ This show_form functions adds the new station to the database and redirect to th
 @app.route("/station_form", methods=["GET", "POST"])
 @login_required
 def show_form():
+    """GET/POST /station_form -- Add a new station (directory) to the DB.
+
+    Requires login. GET renders ``add_station_form.html`` with
+    `AddStationForm` (station-location choices hardcoded to "CR013",
+    "CR220-big", "CR220-small"). Valid POSTs are converted by
+    `get_add_station_form_data` and written via `save_station_to_db`
+    (commits), then 302-redirect to ``stations``.
+    """
     form = AddStationForm()
     form.station_location.choices = ["", "CR013", "CR220-big", "CR220-small"]
     if form.validate_on_submit():
