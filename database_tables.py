@@ -2925,7 +2925,6 @@ class HybridGluingTable(db.Model):
 
 
 class WireBondingTable(db.Model):
-    __tablename__ = "WireBondingTable"
     """Workflow table: wire bonding; one row records the bonding of a hybrid-
     glued module, using bond wire, wedge tool and top/bottom jigs.
 
@@ -2959,6 +2958,7 @@ class WireBondingTable(db.Model):
         station_id / station: FK to StationTable and its relationship
             (back_populates "wire_bonding").
     """
+    __tablename__ = "WireBondingTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
