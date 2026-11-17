@@ -65,9 +65,31 @@ def parse_field(field, min_val, max_val):
 
 
 def next_run_time(cron_expr, now=None):
-    """
-    Return the next datetime matching the cron expression.
-    Cron format: minute hour day_of_month month day_of_week
+    """Return the next datetime matching the cron expression.
+
+    Cron format: minute hour day_of_month month day_of_week. Unlike
+    standard cron, day-of-week uses the Python convention 0 = Monday ...
+    6 = Sunday.
+
+    Day-of-month and day-of-week are ANDed (both must match), which again
+    differs from standard cron semantics where they are ORed when both
+    are restricted.
+
+    Brute-force search starting from the minute after ``now``, stepping
+    one minute at a time. With ``525600`` iterations this finds any
+    schedule that fires at least once per year; an entry that would fire
+    less often (e.g. Feb 29) falls back to ``datetime.max`` and
+    prints a warning to stdout.
+
+    Args:
+        cron_expr: Five whitespace-separated cron fields (minute hour
+            day_of_month month day_of_week).
+        now: Reference datetime; pass ``None`` for the current time. The
+            result is always strictly after ``now`` (never equal).
+
+    Returns:
+        The first datetime at or after one minute past ``now`` matching
+        all five fields.
     """
     if now is None:
         now = datetime.now()
