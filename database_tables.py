@@ -382,7 +382,6 @@ class TempHumiDewTable(db.Model):
 
 
 class ElogTable(db.Model):
-    __tablename__ = "ElogTable"
     """Electronic-logbook audit record; one row per add/update/invalidate
     action performed on another table's row.
 
@@ -407,6 +406,7 @@ class ElogTable(db.Model):
         remarks_material_receiver: Free-text remarks, used by material
             receiving flows (String(4000), null).
     """
+    __tablename__ = "ElogTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     date_time_id: Mapped[int] = mapped_column(
         ForeignKey("DateTimeTable.id"), nullable=False
