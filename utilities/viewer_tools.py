@@ -1,3 +1,13 @@
+"""Read-model helpers for the workflow viewer pages.
+
+Builds the row dictionaries rendered by ``workflow_viewer.py`` and serves
+files from ``DATABASE/UPLOADS``. Everything here is read-only against
+``DATABASE/DB/nisers.db`` (the same SQLite file the SQLAlchemy app writes;
+baked into ``DB_PATH``): the ``get_*`` helpers open raw ``sqlite3``
+connections and only ever run ``SELECT``s, and no function in this module
+commits, inserts, updates, or deletes anything.
+"""
+
 import os
 import sqlite3
 import logging
