@@ -628,6 +628,18 @@ class NeedleMetrologyFormCLI(FlaskForm):
     view = SubmitField("View")
 
 class SkeletonForm(FlaskForm):
+    """Records the skeleton-preparation assembly step of a module skeleton.
+
+    Posted to ``GET/POST /add_data`` when ``workflow_name`` is
+    ``"Skeleton Preparation"``. The route fills the choices for the
+    ground balancer, left/right FEHs, SEH, VTRx+, skeleton carrier
+    fixture, both bending tools, and stations. ``skeleton_id`` is a
+    read-only placeholder: the recorded ID is auto-generated at save
+    time by ``get_skeleton_form_data`` from the chosen parts.
+
+    Temperature is in degrees Celsius and humidity in percent; uploads
+    and the comment are optional.
+    """
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField(
