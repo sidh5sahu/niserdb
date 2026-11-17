@@ -3788,6 +3788,17 @@ def invalidate_entry(workflow_name, entry_id):
 
 @app.route("/<workflow_name>/skeleton/<int:entry_id>/disassemble", methods=["POST"])
 def disassemble_entry(workflow_name, entry_id):
+    """POST /<workflow_name>/skeleton/<entry_id>/disassemble -- Mark a skeleton as disassembled.
+
+    Public (no login decorator). `workflow_name` resolves via
+    `workflow_model_map`; unknown workflows or missing rows flash and
+    redirect to the viewer. Otherwise `propagate_parent_lineage(...,
+    action="Disassemble")` records lineage, then the row gets
+    status="Disassemble" and used=True, its comment is appended with the
+    disassembly timestamp and username, and a "Disassembled" elog entry is
+    written after commit. Redirects to the form field ``next`` or the
+    workflow viewer.
+    """
     model_class = workflow_model_map.get(workflow_name)
     if not model_class:
         flash(f"Workflow '{workflow_name}' not recognized.", "danger")
