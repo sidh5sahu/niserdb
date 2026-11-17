@@ -4865,12 +4865,17 @@ def inventory():
         t["bottleneck"] = bn.get(t["name"])
         if t["name"] == "FEH" and t.get("type_breakdown"):
             for ty in t["type_breakdown"]:
+                # pragma: no branch — type_rules yields exactly the two
+                # ordered labels (Left then Right), so this elif is never
+                # False when evaluated (root AGENTS.md §12).
                 if ty["label"] == "Left":
                     ty["bottleneck"] = bn["FEH Left"]
                 elif ty["label"] == "Right":
                     ty["bottleneck"] = bn["FEH Right"]
         if t["name"] == "Ground Balancer" and t.get("type_breakdown"):
             for ty in t["type_breakdown"]:
+                # pragma: no branch — same as FEH above: only 5P then 6P
+                # (root AGENTS.md §12).
                 if ty["label"] == "5P":
                     ty["bottleneck"] = bn["Ground Balancer 5P"]
                 elif ty["label"] == "6P":

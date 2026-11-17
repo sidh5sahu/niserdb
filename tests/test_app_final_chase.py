@@ -590,6 +590,28 @@ def test_sensor_pipeline_datetime_and_empty_id(app_env, auth_client):
         "UPDATE SensorTable SET status = 'Damaged' WHERE id IN (?, ?)",
         (empty_sid, sec_sid),
     )
+    # SensorGluing row referencing the empty-name sensor: the sgl sweep
+    # yields '' -> `if not m: continue`
+    conn.execute(
+        "INSERT INTO SensorGluingTable (module_id, module_spacing,"
+        " cooling_point, glue_prepared_at, top_sensor_id, bottom_sensor_id,"
+        " main_bridge_L_id, main_bridge_R_id, stump_bridge_seh_id,"
+        " glue_part_A_id, glue_part_B_id, jig_id, station_id,"
+        " module_carrier_id, user_id, date_time_id, temp_humi_dew_id, valid,"
+        " used, dca_upload_flag) VALUES ('2S_18_9_NIS-99005', 1.5, 5,"
+        " '2025-01-17 08:00:00', ?, ?, ?, ?, ?, 1, 1, 1, 1, NULL, ?, ?, ?,"
+        " 1, 0, 1)",
+        (
+            empty_sid,
+            empty_sid,
+            ids["mb_l"],
+            ids["mb_r"],
+            ids["sb"],
+            ids["user"],
+            ids["dt"],
+            ids["thd"],
+        ),
+    )
     conn.commit()
     conn.close()
     resp = auth_client.get("/sensor_pipeline", follow_redirects=False)
@@ -772,7 +794,19 @@ def test_mark_uploaded_noise_module_final_exists(app_env, auth_client, monkeypat
     skipped (3120 true arc -> 3151 jump)."""
     monkeypatch.setattr(app_module, "update_record", lambda *a, **k: None)
     with app_env.app.app_context():
+        from database_tables import ModuleFinalTable
+
         ids = factories.seed_full_chain(app_env)
+        app_env.db.session.add(
+            ModuleFinalTable(
+                module_name="2S_18_5_NIS-11111",
+                production_date=datetime.date(2025, 1, 5),
+                status="Assembled",
+                user_id=ids["user"],
+                date_time_id=ids["dt"],
+                sensor_gluing_id=ids["sensor_gluing"],
+            )
+        )
         app_env.db.session.commit()
     resp = auth_client.get(
         "/mark_uploaded_noise_test_gipht/1/2S_18_5_NIS-11111"
@@ -884,11 +918,41 @@ def test_module_pipeline_second_comment_same_module(app_env, auth_client):
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
     mac = (
         "INSERT INTO ModuleAdditionalCommentTable (comment, files, valid,"
-        " user_id, date_time_id, sensor_gluing_id) VALUES ('second note',"
+        " user_id, date_time_id, sensor_gluing_id) VALUES (?,"
         " NULL, 1, ?, ?, ?)"
     )
-    conn.execute(mac, (ids["user"], ids["dt"], ids["sensor_gluing"]))
-    conn.execute(mac, (ids["user"], ids["dt"], ids["sensor_gluing"]))
+    conn.execute(mac, ("first note", ids["user"], ids["dt"], ids["sensor_gluing"]))
+    conn.execute(mac, ("second note", ids["user"], ids["dt"], ids["sensor_gluing"]))
+
+
+def test_module_pipeline_sg_only_weird_name(app_env, auth_client):
+    """A Sensor-Gluing-only module whose name has no '_18_' pattern:
+    derive_module_type returns None and the CP-fallback regex misses
+    (`if _match:` false arc)."""
+    with app_env.app.app_context():
+        ids = factories.seed_full_chain(app_env)
+        app_env.db.session.commit()
+    conn = sqlite3.connect("DATABASE/DB/nisers.db")
+    conn.execute(
+        "INSERT INTO SensorGluingTable (module_id, module_spacing,"
+        " cooling_point, glue_prepared_at, top_sensor_id, bottom_sensor_id,"
+        " main_bridge_L_id, main_bridge_R_id, stump_bridge_seh_id,"
+        " glue_part_A_id, glue_part_B_id, jig_id, station_id,"
+        " module_carrier_id, user_id, date_time_id, temp_humi_dew_id, valid,"
+        " used, dca_upload_flag) VALUES ('WEIRD-SG-ONLY', 1.5, 5,"
+        " '2025-01-18 08:00:00', ?, ?, ?, ?, ?, 1, 1, 1, 1, NULL, ?, ?, ?,"
+        " 1, 0, 1)",
+        (
+            ids["sensor_top"],
+            ids["sensor_bot"],
+            ids["mb_l"],
+            ids["mb_r"],
+            ids["sb"],
+            ids["user"],
+            ids["dt"],
+            ids["thd"],
+        ),
+    )
     conn.commit()
     conn.close()
     resp = auth_client.get("/module_pipeline", follow_redirects=False)
@@ -912,6 +976,21 @@ def test_cp_summary_falsy_name_and_duplicate_module(app_env, auth_client):
         " valid, dca_upload_flag, used) VALUES ('2S_18_7_NIS-77001', ?, ?,"
         " 1, 1, '2025-01-14 08:00:00', 1, 1, ?, ?, ?, 1, 1, 0)",
         (ids["sensor_gluing"], ids["skeleton2"], ids["user"], ids["dt"], ids["thd"]),
+    )
+    conn.commit()
+    conn.execute(
+        "INSERT INTO HybridGluingTable (module_id, sensor_gluing_id,"
+        " skeleton_id, glue_part_A_id, glue_part_B_id, glue_prepared_at,"
+        " station_id, jig_id, user_id, date_time_id, temp_humi_dew_id,"
+        " valid, dca_upload_flag, used) VALUES ('2S_18_7_NIS-77001', ?, ?,"
+        " 1, 1, '2025-01-15 08:00:00', 1, 1, ?, ?, ?, 1, 1, 0)",
+        (
+            ids["sensor_gluing"],
+            ids["skeleton2"],
+            ids["user"],
+            ids["dt"],
+            ids["thd"],
+        ),
     )
     conn.commit()
     conn.close()
@@ -1010,3 +1089,188 @@ def test_full_reset_potato_open_fails(app_env, auth_client, monkeypatch):
     monkeypatch.setattr(app_module.os, "open", boom)
     resp = auth_client.get("/full_reset_potato_table", follow_redirects=False)
     assert resp.status_code == 302
+
+
+def test_module_pipeline_seh_and_sgl_null_names(app_env, auth_client):
+    """module_pipeline: a skeleton whose seh_id dangles (SEH sweep NULL
+    seh_id continue) and a SensorGluing row referencing an empty-name
+    sensor (sgl `if not m` continue)."""
+    with app_env.app.app_context():
+        from database_tables import (
+            GroundBalancerTable,
+            JigTable,
+            SEHTable,
+            SensorGluingTable,
+            SensorTable,
+            SkeletonTable,
+            VTRxTable,
+            HybridGluingTable,
+        )
+
+        ids = factories.seed_full_chain(app_env)
+        empty_sensor = SensorTable(sensor_id="", material_receiver_common_id=ids["mrc"])
+        empty_seh = SEHTable(seh_id="", material_receiver_common_id=ids["mrc"])
+        gb = GroundBalancerTable(
+            ground_balancer_id="GB-NULL", material_receiver_common_id=ids["mrc"]
+        )
+        vtrx = VTRxTable(vtrx_id="VTRX-NULL", material_receiver_common_id=ids["mrc"])
+        env = app_env
+        env.db.session.add_all([empty_sensor, empty_seh, gb, vtrx])
+        env.db.session.flush()
+        jig = env.db.session.query(JigTable).first()
+        null_seh_skel = SkeletonTable(
+            skeleton_id="SKEL-NULL-SEH",
+            feh_L_id=ids["feh_l"],
+            feh_R_id=ids["feh_r"],
+            seh_id=ids["seh"],
+            vtrx_id=vtrx.id,
+            ground_balancer_id=gb.id,
+            carrier_id=jig.id,
+            bending_tool_seh_id=ids["jig"]["sehbt_jig_1"],
+            bending_tool_gb_id=ids["jig"]["gbbt_jig_1"],
+            user_id=ids["user"],
+            date_time_id=ids["dt"],
+            temp_humi_dew_id=ids["thd"],
+        )
+        empty_name_skel = SkeletonTable(
+            skeleton_id="",
+            feh_L_id=ids["feh_l"],
+            feh_R_id=ids["feh_r"],
+            seh_id=empty_seh.id,
+            vtrx_id=vtrx.id,
+            ground_balancer_id=gb.id,
+            carrier_id=jig.id,
+            bending_tool_seh_id=ids["jig"]["sehbt_jig_1"],
+            bending_tool_gb_id=ids["jig"]["gbbt_jig_1"],
+            user_id=ids["user"],
+            date_time_id=ids["dt"],
+            temp_humi_dew_id=ids["thd"],
+        )
+        env.db.session.add_all([null_seh_skel, empty_name_skel])
+        env.db.session.flush()
+        hg = HybridGluingTable(
+            module_id="2S_18_9_NIS-99003",
+            sensor_gluing_id=ids["sensor_gluing"],
+            skeleton_id=null_seh_skel.id,
+            glue_part_A_id=1,
+            glue_part_B_id=1,
+            glue_prepared_at=datetime.datetime(2025, 1, 15, 8, 0),
+            station_id=ids["station"]["center_assembly_1"],
+            jig_id=ids["jig"]["hgf_jig_1"],
+            user_id=ids["user"],
+            date_time_id=ids["dt"],
+            temp_humi_dew_id=ids["thd"],
+        )
+        sg = SensorGluingTable(
+            module_id="2S_18_9_NIS-99004",
+            module_spacing=1,
+            cooling_point=5,
+            glue_prepared_at=datetime.datetime(2025, 1, 16, 8, 0),
+            top_sensor_id=empty_sensor.id,
+            bottom_sensor_id=empty_sensor.id,
+            main_bridge_L_id=ids["mb_l"],
+            main_bridge_R_id=ids["mb_r"],
+            stump_bridge_seh_id=empty_seh.id,
+            glue_part_A_id=1,
+            glue_part_B_id=1,
+            jig_id=ids["jig"]["sgf_jig_1"],
+            station_id=ids["station"]["center_assembly_1"],
+            user_id=ids["user"],
+            date_time_id=ids["dt"],
+            temp_humi_dew_id=ids["thd"],
+        )
+        env.db.session.add_all([hg, sg])
+        env.db.session.commit()
+        # dangling seh reference on the SEH-sweep skeleton
+        from sqlalchemy import text
+
+        env.db.session.execute(
+            text("UPDATE SkeletonTable SET seh_id = 999995 WHERE id = :i"),
+            {"i": null_seh_skel.id},
+        )
+        env.db.session.commit()
+    resp = auth_client.get("/module_pipeline", follow_redirects=False)
+    assert resp.status_code == 200
+
+
+def test_skeleton_pipeline_null_and_empty_names(app_env, auth_client):
+    """skeleton_pipeline: named skeletons whose working_datetime join
+    dangles or holds a garbage string (parse None/ValueError legs), and a
+    test row on an empty-name skeleton (st continue)."""
+    with app_env.app.app_context():
+        from database_tables import (
+            JigTable,
+            SEHTable,
+            SkeletonTable,
+            SkeletonTestTable,
+            VTRxTable,
+            GroundBalancerTable,
+        )
+
+        ids = factories.seed_full_chain(app_env)
+        env = app_env
+        empty_seh = SEHTable(seh_id="", material_receiver_common_id=ids["mrc"])
+        gb = GroundBalancerTable(
+            ground_balancer_id="GB-NAMES", material_receiver_common_id=ids["mrc"]
+        )
+        vtrx = VTRxTable(vtrx_id="VTRX-NAMES", material_receiver_common_id=ids["mrc"])
+        env.db.session.add_all([empty_seh, gb, vtrx])
+        env.db.session.flush()
+        jig = env.db.session.query(JigTable).first()
+        skeleton_rows = []
+        for name in ("", "SKEL-GARBAGE", "SKEL-DANGLING"):
+            skeleton_rows.append(
+                SkeletonTable(
+                    skeleton_id=name,
+                    feh_L_id=ids["feh_l"],
+                    feh_R_id=ids["feh_r"],
+                    seh_id=empty_seh.id,
+                    vtrx_id=vtrx.id,
+                    ground_balancer_id=gb.id,
+                    carrier_id=jig.id,
+                    bending_tool_seh_id=ids["jig"]["sehbt_jig_1"],
+                    bending_tool_gb_id=ids["jig"]["gbbt_jig_1"],
+                    user_id=ids["user"],
+                    date_time_id=ids["dt"],
+                    temp_humi_dew_id=ids["thd"],
+                )
+            )
+        env.db.session.add_all(skeleton_rows)
+        env.db.session.flush()
+        from sqlalchemy import text
+
+        # garbage / dangling datetimes for the named skeletons
+        env.db.session.execute(
+            text(
+                "INSERT INTO DateTimeTable (working_datetime,"
+                " record_insertion_datetime)"
+                " VALUES ('garbage-sp2', 'garbage-sp2')"
+            )
+        )
+        garbage_dt = (
+            env.db.session.execute(text("SELECT max(id) AS id FROM DateTimeTable"))
+            .mappings()
+            .first()["id"]
+        )
+        env.db.session.execute(
+            text("UPDATE SkeletonTable SET date_time_id = :d WHERE id = :i"),
+            {"d": garbage_dt, "i": skeleton_rows[1].id},
+        )
+        env.db.session.execute(
+            text("UPDATE SkeletonTable SET date_time_id = 999993 WHERE id = :i"),
+            {"i": skeleton_rows[2].id},
+        )
+        # a test row referencing the empty-name skeleton
+        env.db.session.add(
+            SkeletonTestTable(
+                gipht_version="g",
+                user_id=ids["user"],
+                date_time_id=ids["dt"],
+                temp_humi_dew_id=ids["thd"],
+                skeleton_id=skeleton_rows[0].id,
+                station_id=ids["station"]["center_assembly_1"],
+            )
+        )
+        env.db.session.commit()
+    resp = auth_client.get("/skeleton_pipeline", follow_redirects=False)
+    assert resp.status_code == 200
