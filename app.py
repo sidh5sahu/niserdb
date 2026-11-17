@@ -1314,6 +1314,14 @@ This portion is the activated when stations is clicked basically it shows all th
 @app.route("/stations")
 @login_required
 def stations():
+    """GET /stations -- Paginated listing of all stations.
+
+    Requires login. Query param ``page`` (int, default 1); 25 rows per page
+    via `get_station_info_for_viewer`. Out-of-range pages snap to the last
+    page. Renders ``all_stations.html`` with the page rows and a
+    ``pagination`` dict of page/total/has_prev/has_next/prev_page/
+    next_page/first_page/last_page.
+    """
     page = request.args.get("page", 1, type=int)
     per_page = 25
 
