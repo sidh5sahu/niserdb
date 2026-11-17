@@ -282,9 +282,11 @@ def fetch_available_ids(
     source_filters=None,
     used_filters=None,
 ):
-    """
-    Returns source_model primary keys whose IDs are NOT already used
-    in used_model.
+    """Return source IDs that do not appear in a "used" table.
+
+    Computes (in Python, not SQL) the set difference between the selected
+    source column values and the used column values, so parts already
+    referenced by a workflow row can be excluded from selection dropdowns.
 
     Example:
         fetch_available_ids(
@@ -296,8 +298,27 @@ def fetch_available_ids(
             used_filters={"valid": True},
         )
 
+    Read-only: two ``SELECT`` queries via ``db.session``; commits nothing.
+
+    Args:
+        source_model: Model providing candidate IDs (the inventory part).
+        source_field: Column of ``source_model`` holding the candidate
+            IDs (commonly the primary key).
+        used_model: Model whose rows mark IDs as consumed.
+        used_field: Column of ``used_model`` storing the referenced ID.
+        source_filters: Optional filters for the source query (e.g.
+            ``{"valid": True}`` to limit to non-invalidated parts).
+        used_filters: Optional filters for the used query (e.g.
+            ``{"valid": True}`` so invalidated workflow rows release
+            their parts again).
+
     Returns:
-        [1, 2, 5, 8]
+        List of IDs present in the source query result but absent from
+        the used query result, in set-iteration (arbitrary) order.
+
+    Raises:
+        ValueError: when ``source_field`` is missing on ``source_model``
+            or ``used_field`` is missing on ``used_model``.
     """
 
     # -----------------------------
