@@ -83,6 +83,17 @@ class LoginForm(FlaskForm):
 # --------------------------stations Form start ----------------------------->
 # create Station Add forms
 class AddStationForm(FlaskForm):
+    """Collects details of a new measurement station.
+
+    Used by the ``GET/POST /station_form`` route (``show_form()`` in
+    ``app.py``), which fills ``station_location`` choices with the
+    literal list ``["", "CR013", "CR220-big", "CR220-small"]`` and, on
+    valid submit, stores the station via ``save_station_to_db`` before
+    redirecting to the stations page.
+
+    ``station_created_at`` parses with ``%Y-%m-%dT%H:%M`` and carries
+    no validator, so it may be left empty.
+    """
     station_name = StringField("Station Name", validators=[DataRequired()])
     station_img = FileField("Upload the Station Image", validators=[DataRequired()])
 
