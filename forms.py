@@ -841,6 +841,19 @@ class ModuleEncapsulationForm(FlaskForm):
 
 
 class ModuleEncapsulationGlueHeightTestForm(FlaskForm):
+    """Records the glue-height test of an encapsulated module.
+
+    Posted to ``GET/POST /add_data`` when ``workflow_name`` is
+    ``"Module Encapsulation Glue Height Test"``. The route limits
+    ``module_encapsulation_id`` to encapsulations that passed
+    (``test_passed``, bottom side), offers only the ``Bottom`` test
+    side, and provides the height-test outcomes ``Below 1000um`` ...
+    ``Above 1400um`` in ``height_test``; the ``enht`` height-tester
+    jig is chosen from unused jigs.
+
+    Temperature is in degrees Celsius and humidity in percent; uploads
+    and the comment are optional.
+    """
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField(
