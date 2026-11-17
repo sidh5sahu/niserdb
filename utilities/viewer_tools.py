@@ -2344,6 +2344,28 @@ def download_burnin_file(filename):
 
 
 def get_sensor_process_summary(sensor_name):
+    """Collect one sensor's links across the whole sensor pipeline.
+
+    Read-only chain of ``SELECT``s on ``DB_PATH``: resolves the sensor's
+    row id, its (optional) sensor-gluing ``module_id`` and skeleton id,
+    then lists rows for every sensor/assembly workflow table the sensor
+    participates in (Kapton Gluing, HV Tail Bonding/Encapsulation/Pull
+    Test, HV Isolation, IV Test, Sensor Gluing). Result rows point at the
+    matching ``/workflow_viewer`` page via ``sensor_id=<sensor_name>``.
+
+    Notes as coded: "Sensor Gluing" is queried by ``module_id`` and is
+    skipped when the sensor has no module yet; the literal dict contains
+    repeated "Sensor HV Tail Pull Test" entries, which collapse into a
+    single dict key at construction. Never writes.
+
+    Args:
+        sensor_name: Exact ``SensorTable.sensor_id`` value; unknown or
+            orientation-less sensors yield ``[]`` (message printed).
+
+    Returns:
+        List of dicts ``{"process", "record_id", "datetime", "url"}``,
+        newest-first as returned by each query in table order.
+    """
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     summary = []
