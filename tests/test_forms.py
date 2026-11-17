@@ -9,14 +9,34 @@ import forms as F
 
 
 def f(name, content=b"data"):
+    """Build a WTForms-ready FileStorage.
+
+    Args:
+        name: Filename to attach to the upload field.
+        content: Bytes held by the in-memory stream.
+
+    Returns:
+        FileStorage wrapping a BytesIO of ``content`` named ``name``.
+    """
     return FileStorage(stream=io.BytesIO(content), filename=name)
 
 
 def datetime_value():
+    """Build the fixed datetime literal used across form payloads.
+
+    Returns:
+        ISO string "2025-01-01T10:00" for working_datetime fields.
+    """
     return "2025-01-01T10:00"
 
 
 def form_class_list():
+    """Collect every FlaskForm subclass defined in the forms module.
+
+    Returns:
+        List of (name, class) pairs for all FlaskForm subclasses in
+        ``forms``, excluding FlaskForm itself.
+    """
     return [
         (name, cls)
         for name, cls in vars(F).items()
@@ -39,11 +59,13 @@ def _ctx(app_env):
 
 
 def test_forms_module_exports():
+    """asserts the forms module exports at least 32 FlaskForm subclasses."""
     classes = form_class_list()
     assert len(classes) >= 32
 
 
 def test_sensor_kapton_hv_cli_valid():
+    """accepts a fully-populated SensorKaptonHVIsolationTestCLI payload."""
     form = F.SensorKaptonHVIsolationTestCLI(
         formdata=MultiDict(
             {
@@ -61,6 +83,7 @@ def test_sensor_kapton_hv_cli_valid():
 
 
 def test_sensor_kapton_hv_cli_invalid():
+    """rejects an empty SensorKaptonHVIsolationTestCLI payload (sensor_id)."""
     form = F.SensorKaptonHVIsolationTestCLI(formdata=MultiDict({}))
     assert not form.validate()
     assert "temp" in form.errors
@@ -68,6 +91,7 @@ def test_sensor_kapton_hv_cli_invalid():
 
 
 def test_sensor_iv_cli_valid():
+    """accepts a fully-populated SensorIVTestCLI payload."""
     form = F.SensorIVTestCLI(
         formdata=MultiDict(
             {
@@ -84,11 +108,13 @@ def test_sensor_iv_cli_valid():
 
 
 def test_sensor_iv_cli_invalid():
+    """rejects an empty SensorIVTestCLI payload."""
     form = F.SensorIVTestCLI(formdata=MultiDict({}))
     assert not form.validate()
 
 
 def test_needle_metrology_cli_valid():
+    """accepts a fully-populated NeedleMetrologyFormCLI payload."""
     form = F.NeedleMetrologyFormCLI(
         formdata=MultiDict(
             {
@@ -110,6 +136,7 @@ def test_needle_metrology_cli_valid():
 
 
 def test_skeleton_test_cli_valid():
+    """accepts a fully-populated SkeletonTestFormCLI payload."""
     form = F.SkeletonTestFormCLI(
         formdata=MultiDict(
             {
@@ -126,6 +153,7 @@ def test_skeleton_test_cli_valid():
 
 
 def test_noise_test_cli_valid():
+    """accepts a fully-populated NoiseTestGiphtFormCLI payload."""
     form = F.NoiseTestGiphtFormCLI(
         formdata=MultiDict(
             {
@@ -147,6 +175,7 @@ def test_noise_test_cli_valid():
 
 
 def test_noise_test_cli_run_type_required():
+    """rejects NoiseTestGiphtFormCLI when run_type/test_type are missing."""
     form = F.NoiseTestGiphtFormCLI(
         formdata=MultiDict(
             {
@@ -167,6 +196,7 @@ def test_noise_test_cli_run_type_required():
 
 
 def test_edit_entry_form():
+    """validates EditEntryForm with a comment and rejects an empty one."""
     form = F.EditEntryForm(formdata=MultiDict({"comment": "note"}))
     assert form.validate()
     empty = F.EditEntryForm(formdata=MultiDict({}))
@@ -174,12 +204,14 @@ def test_edit_entry_form():
 
 
 def test_add_station_form_invalid():
+    """rejects an empty AddStationForm even with choices populated."""
     form = F.AddStationForm(formdata=MultiDict({}))
     form.station_location.choices = [("a", "A")]
     assert not form.validate()
 
 
 def test_visual_forms_have_material_id():
+    """asserts every visual form class defines a material_id field."""
     for cls in [
         F.SensorVisualForm,
         F.FEHVisualForm,
@@ -189,6 +221,8 @@ def test_visual_forms_have_material_id():
     ]:
         assert "material_id" in [name for name in cls()._fields]
 
+
 def test_status_update_form():
+    """asserts StatusUpdateForm defines a status attribute."""
     form = F.StatusUpdateForm(formdata=MultiDict({}))
     assert hasattr(form, "status")
