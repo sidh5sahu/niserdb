@@ -1,3 +1,11 @@
+"""Next-cron scheduling helpers used to poll the tracker for new DCA
+uploads and other scheduled jobs.
+
+Run as ``python -m utilities.nextcrontime`` to print how many minutes (or
+seconds) until the next scheduled time across all entries of
+``services/cron_time.conf``.
+"""
+
 from datetime import datetime, timedelta
 
 
