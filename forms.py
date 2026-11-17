@@ -985,6 +985,14 @@ class ModuleData(FlaskForm):
 
 
 class EditEntryForm(FlaskForm):
+    """Edits an existing workflow-table entry's comment and files.
+
+    Used by the ``GET/POST /edit_entry/...`` route (``edit_entry()`` in
+    ``app.py``): on GET the current comment is pre-filled, and on
+    valid submit the comment is updated, any new uploads are saved
+    and prepended to the entry's file list, the change is committed
+    and an "Updated" elog entry is written.
+    """
     comment = TextAreaField("Comment", validators=[DataRequired()])
     file = MultipleFileField("Upload New Files", validators=[Optional()])
     submit = SubmitField("Submit Update")
