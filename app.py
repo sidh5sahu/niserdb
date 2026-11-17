@@ -5981,6 +5981,12 @@ def sensor_qc_dashboard():
 @app.route("/sensor_qc_file/<path:filename>")
 @login_required
 def sensor_qc_file(filename):
+    """GET /sensor_qc_file/<filename> -- Serve a sensor-QC artifact.
+
+    Requires login. Streams the named file (including subpaths) from
+    `DCA_SENSOR_IVCVQC` (``DATABASE/UPLOADS/sensor_qc_dca/``) via
+    `send_from_directory`.
+    """
     return send_from_directory(DCA_SENSOR_IVCVQC, filename)
 
 
