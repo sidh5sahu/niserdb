@@ -6289,6 +6289,7 @@ def upload_visual_inspection_photo():
     DB/save errors. Progress is printed to stdout as coded.
     """
     print("=" * 70)
+    print("[UPLOAD] Request received at /api/visual-inspection/upload")
     print(f"[UPLOAD] request.form keys: {list(request.form.keys())}")
     print(f"[UPLOAD] request.files keys: {list(request.files.keys())}")
 
