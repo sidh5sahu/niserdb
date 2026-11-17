@@ -4510,6 +4510,15 @@ def toggle_used(category, entry_id):
 
 
 def _fmt_date(dt):
+    """Format an ISO datetime as ``DD/MM/YY``.
+
+    Args:
+        dt: Datetime (or parseable string); falsy values return "".
+
+    Returns:
+        The formatted date, or None when parsing fails (exceptions are
+        swallowed).
+    """
     if not dt:
         return ""
 
