@@ -4353,6 +4353,18 @@ def attribute_dca_upload(
 )
 @login_required
 def status_update(category, entry_id, part_id):
+    """GET/POST /status_update/<category>/<entry_id>/<part_id> -- Change a part's status.
+
+    Requires login. `category` resolves via
+    `material_category_model_mapping` (an unknown category raises NameError
+    on an undefined `workflow_name` fallback, as coded). GET pre-fills the
+    comment and offers every `STATUS_LIST` value except the current one.
+    Valid POSTs update comment and status, append a timestamped line to
+    `status_history`, prepend uploaded files, and commit; a "Status
+    Updated" elog entry is written and the new status is pushed to the
+    DCA via `attribute_dca_upload` (errors only printed). Renders
+    ``status_update_template.html`` otherwise.
+    """
     table_model = material_category_model_mapping.get(category.lower(), None)
 
     if table_model is None:
