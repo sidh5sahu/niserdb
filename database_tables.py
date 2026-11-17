@@ -891,6 +891,42 @@ class FEHTable(db.Model):
 
 class SEHTable(db.Model):
     __tablename__ = "SEHTable"
+    """Inventory part: a Sensor End Hybrid (SEH); one row per received SEH,
+    mounted centrally on a skeleton (see SkeletonTable.seh_id).
+
+    Attributes:
+        id: Primary key (int).
+        seh_id: Human-readable SEH identifier (String(255), not null).
+        soldered: True after the SEH was soldered (Boolean, not null,
+            default False).
+        soldered_upload_flag: DCA upload state for the soldering step
+            (Boolean, not null, default False).
+        soldered_logfiles: Soldering DCA upload log output (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        comment: Free-text note (String, null).
+        used: Consumed flag (Boolean, not null, default False).
+        parent_history: Log of parent assemblies this SEH took part in
+            (String, null).
+        dca_upload_flag: DCA upload state for this part (Boolean, not null,
+            default False).
+        dca_logfiles: DCA upload log output (String, null).
+        detach_dca_upload_flag: DCA upload state for the detach operation
+            (Boolean, not null, default False).
+        detach_dca_logfiles: DCA detach upload log output (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        status_dca_upload_flag: DCA upload state for status uploads
+            (Boolean, not null, default False).
+        status_dca_logfiles: DCA status upload log output (String, null).
+        files: Attached file paths (String, null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null).
+        material_receiver_common: Related receiving row (back_populates
+            "seh").
+        v_seh: Visual-inspection rows for this SEH (VSEHTable,
+            back_populates "seh").
+        skeleton: Skeleton rows using this SEH (back_populates "seh").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     seh_id: Mapped[str] = mapped_column(String(255), nullable=False)
