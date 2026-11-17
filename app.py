@@ -3590,6 +3590,17 @@ def confirm_pull_test_upload():
 )
 @login_required
 def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, date_time):
+    """GET/POST /mark_uploaded_noise_test_gipht/<...> -- Flag a noise-test result as uploaded.
+
+    Requires login. Marks the NoiseTestGiphtTable entry as DCA-uploaded:
+    sets ``dca_upload_flag=True`` via `update_record` and writes a
+    "Marked DCA upload" elog entry. If `test_type` is "2SfullTest",
+    `run_type` contains "mod_final" and the module has no ModuleFinalTable
+    row, it also creates one with status "Under test" (via
+    `save_module_final_data`); ambiguous sensor-gluing matches flash an
+    error instead. Redirects to ``next`` or the "Noise Test GIPHT"
+    viewer.
+    """
     user_id = get_current_user_id()
     current_datetime = datetime.datetime.now()
 
