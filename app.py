@@ -2991,6 +2991,13 @@ def preview_sensor_iv(entry_id, date_time, sensor_name, temp, rh):
 
 @app.route("/parent-history/<category>")
 def parent_history(category):
+    """GET /parent-history/<category> -- Assembly lineage for all parts of a category.
+
+    Public (no login decorator). `category` (case-insensitive) resolves via
+    `material_category_model_mapping` (KeyError on unknown). Renders
+    ``viewer_template/parent-history.html`` with the per-part history list
+    from `get_part_history_table` and home/viewer breadcrumbs.
+    """
     breadcrumbs = [
         ("Home", url_for("home")),
         ("Workflow Viewer", url_for("workflow_viewer_route")),
