@@ -48,6 +48,22 @@ def process_uploaded_files(file_string, base_url):
 
 
 def process_uploaded_logfiles(file_string, base_url):
+    """Like ``process_uploaded_files``, but flattens each name to its basename.
+
+    Read-only helper for log-file links (e.g. DCA upload logs) where the
+    stored name may carry a subpath: ``url`` and ``name`` both use
+    ``os.path.basename``, so any directory part is dropped.
+
+    Args:
+        file_string: Comma-separated filename list from a DB ``files``
+            column; ``None``/empty yields an empty list.
+        base_url: URL prefix the download endpoints live under.
+
+    Returns:
+        List of dicts with keys ``url``, ``name`` and ``mime`` (MIME type
+        guessed from the extension, defaulting to
+        ``application/octet-stream``).
+    """
     file_entries = [f.strip() for f in (file_string or "").split(",") if f.strip()]
     return [
         {
