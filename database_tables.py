@@ -2147,6 +2147,30 @@ class SensorHVTailEncapsulationTable(db.Model):
 # Foreign key : temp_dew , datetime , sensor ,  station id
 class HVTable(db.Model):
     __tablename__ = "HVTable"
+    """Workflow table: sensor-kapton HV isolation test; one row records one
+    HV test performed on a sensor (kapton glued), storing the measured HV
+    curve as a CSV file.
+
+    Attributes:
+        id: Primary key (int).
+        hv_csv: Path to the HV measurement CSV (String(1000), null).
+        files: Other attached file paths (String(2000), null).
+        comment: Free-text note (Text, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates "hv").
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates "hv").
+        sensor_id: FK to SensorTable (nullable) — a NULL here allows rows
+            not tied to an inventoried sensor.
+        sensor: Related SensorTable row (back_populates "hv").
+        station_id: FK to StationTable (not null).
+        station: Related StationTable row (back_populates "hv").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates "hv").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     hv_csv: Mapped[str] = mapped_column(
