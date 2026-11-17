@@ -451,7 +451,7 @@ def test_file_from_which_test_noise_and_burnin_lookup(app_env, monkeypatch, tmp_
     sdb.NOISE_LOOKUP[0] = 42
     with app_env.app.app_context():
         out = sdb.file_from_which_test(p)
-        assert out["workflow_table"] == "NoiseTestGIPHTTable"
+        assert out["workflow_table"] == "NoiseTestGiphtTable"
         assert out["workflow_row"] == 42
     sdb.NOISE_LOOKUP.pop(0)
     sdb.BURNIN_LOOKUP[0] = 77

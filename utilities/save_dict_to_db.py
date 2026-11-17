@@ -74,6 +74,15 @@ from database_tables import (
     PotatoTable,
     IVCVQCTable,
 )
+import database_tables as dbt
+
+def _resolve_model(name):
+    """Resolve a model name string to its class from database_tables."""
+    try:
+        return getattr(dbt, name)
+    except AttributeError:
+        raise ValueError(f"Model name '{name}' not found in database_tables.")
+
 from utilities.calculate_dew_point import calculate_dew_point
 from utilities.parentage_map import parentage_map
 from utilities.primary_part_map import primary_part_map
@@ -500,7 +509,7 @@ def propagate_child_heritage(model, child_id, action="Attach", date_time_str=dat
         # get all parent models for this child type
         parents_list = parentage_map.get_parents(model.__tablename__)
         for parent_string in parents_list:
-            parent_model = eval(parent_string)
+            parent_model = _resolve_model(parent_string)
             # columns in parent table pointing to this child
             column_names = parentage_map.get_columns(
                 parent_string, model.__tablename__
@@ -548,7 +557,7 @@ def propagate_child_heritage(model, child_id, action="Attach", date_time_str=dat
 
                     grandparent_list = parentage_map.get_parents(parent_string)
                     for grandparent_string in grandparent_list:
-                        grandparent_model = eval(grandparent_string)
+                        grandparent_model = _resolve_model(grandparent_string)
                         grandparent_column_names = parentage_map.get_columns(
                             grandparent_string,
                             parent_string,
@@ -629,7 +638,7 @@ def propagate_parent_lineage(model, parent_id, action="Attach", date_time_str=da
 
         for child_string in children_list:
 
-            child_model = eval(child_string)
+            child_model = _resolve_model(child_string)
 
             child_column_names = parentage_map.get_columns(model.__tablename__, child_string)
 
@@ -731,8 +740,6 @@ def save_visual_data_to_db(form_dict, material_list):
         ),
         "valid": True,
     }
-    print(visual_data["temp_humi_dew_id"])
-    print(save_datetime_to_db(form_dict.get("working_datetime")))
     valid_fields = {column.name for column in material_list[3].__table__.columns}
     print(valid_fields)
     if material_list[1] not in valid_fields:
@@ -2129,6 +2136,11 @@ def save_material_receiving_data_to_db(form_data_dict):
             ]
 
         elif form_data_dict["material_type"] == "Glue":
+            if len(form_data_dict["material_data"]["material_ids"]) != len(form_data_dict["material_data"]["expiry_dates"]):
+                raise ValueError(
+                    f"Glue: material_ids ({len(form_data_dict['material_data']['material_ids'])}) and "
+                    f"expiry_dates ({len(form_data_dict['material_data']['expiry_dates'])}) count mismatch."
+                )
             materials = [
                 GlueTable(
                     glue_batch_id=glue_id,
@@ -2144,6 +2156,11 @@ def save_material_receiving_data_to_db(form_data_dict):
             ]
 
         elif form_data_dict["material_type"] == "Bond Wire":
+            if len(form_data_dict["material_data"]["material_ids"]) != len(form_data_dict["material_data"]["expiry_dates"]):
+                raise ValueError(
+                    f"Bond Wire: material_ids ({len(form_data_dict['material_data']['material_ids'])}) and "
+                    f"expiry_dates ({len(form_data_dict['material_data']['expiry_dates'])}) count mismatch."
+                )
             materials = [
                 BondWireTable(
                     expiry_date=datetime.datetime.strptime(
@@ -2627,13 +2644,11 @@ def file_from_which_test(filename):
     :func:`refresh_lookup_tables` must have run in this process first
     (``import_potato_data`` does so). Noise matches win: if the parsed
     index is in ``NOISE_LOOKUP`` the result gets ``workflow_table =
-    "NoiseTestGIPHTTable"`` with ``workflow_row`` set to the matching
+    "NoiseTestGiphtTable"`` with ``workflow_row`` set to the matching
     NoiseTestGiphtTable id; else a burn-in match sets
     ``"BurninTestTable"`` with the BurninTestTable id; a known file with
     neither match, or an unknown file, ends with both fields None.
-    Note the noise table name string is ``"NoiseTestGIPHTTable"`` while
-    the actual ``__tablename__`` is ``"NoiseTestGiphtTable"`` (recorded
-    gotcha, root AGENTS.md §12 key-mismatch family).
+    Note the noise table name string is ``"NoiseTestGiphtTable"``.
 
     Args:
         filename: path of the grader XML file.
@@ -2651,7 +2666,7 @@ def file_from_which_test(filename):
 
     noise_id = NOISE_LOOKUP.get(j)
     if noise_id is not None:
-        parsed["workflow_table"] = "NoiseTestGIPHTTable"
+        parsed["workflow_table"] = "NoiseTestGiphtTable"
         parsed["workflow_row"] = noise_id
         return parsed
 
@@ -2819,9 +2834,6 @@ def import_potato_data():
                 inserted = 0
                 existing = 0
                 failed = 0
-                potato_import_summary["existing_files"].extend(potato_import_summary["new_files"])
-                potato_import_summary["new_files"] = []
-                potato_import_summary["failed_files"] = []
                 for data_dir in DATA_DIRS:
                     folder = Path(data_dir)
                     files = list(folder.glob("*.xml"))

@@ -322,41 +322,6 @@ def get_material_receiver_data():
 
     return material_receivers
 
-# Dead duplicate of the entries-based compress_consecutive below: shadowed,
-# no caller anywhere in the repo (root AGENTS.md §12 duplicate-definition bug).
-def compress_consecutive(lst):  # pragma: no cover
-    """Collapse runs of repeated equal items, dropping every second duplicate.
-
-    Dead code: this list-based variant is shadowed by the entries-based
-    ``compress_consecutive`` defined later in this module and has no caller.
-    Behaviour as written: for each run of equal consecutive items, keeps
-    the 1st, 3rd, 5th, ... occurrences (odd positions within the run).
-
-    Args:
-        lst: List of comparable items; empty/None yields ``[]``.
-
-    Returns:
-        New list with every second occurrence of each consecutive run
-        removed.
-    """
-    if not lst:
-        return []
-
-    result = []
-    prev = object()
-    count = 0
-
-    for item in lst:
-        if item == prev:
-            count += 1
-        else:
-            prev = item
-            count = 1
-
-        if count % 2 == 1:
-            result.append(item)
-
-    return result
 
 TABLE_ID_COLUMNS = {
     "FEHTable": "feh_id",
@@ -518,11 +483,10 @@ def get_undetached_ids(table):
 
     Returns:
         List of integer row ids with ``used`` set. If an ``sqlite3.Error``
-        occurs the error is printed and ``results`` from the failed frame
-        is returned (``[]`` when the query never produced rows). Note the
-        variable is only defined in the ``try`` block on success.
+        occurs the error is printed and an empty list is returned.
     """
     conn= sqlite3.connect(DB_PATH)
+    results = []
     cursor= conn.cursor()
     try:
         cursor.execute(f"""
@@ -1957,7 +1921,7 @@ def download_module_encapsulation_glue_height_file(filename):
 
 def get_noise_test():
     """
-    Fetch Noise Test GIPHT data from NoiseTestGIPHTTable and return it as a list of dictionaries.
+    Fetch Noise Test GIPHT data from NoiseTestGiphtTable and return it as a list of dictionaries.
     """
     import os
 
@@ -1994,7 +1958,7 @@ def get_noise_test():
                 COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
                 COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
 
-            FROM NoiseTestGIPHTTable nt
+            FROM NoiseTestGiphtTable nt
             LEFT JOIN DateTimeTable d ON nt.date_time_id = d.id
             LEFT JOIN StationTable st ON nt.station_id = st.id
             LEFT JOIN UserTable u ON nt.user_id = u.id
@@ -2010,7 +1974,7 @@ def get_noise_test():
                                     ORDER BY grader_version DESC
                                 ) AS rn
                             FROM PotatoTable
-                            WHERE workflow_table = 'NoiseTestGIPHTTable'
+                            WHERE workflow_table = 'NoiseTestGiphtTable'
                         )
                         WHERE rn = 1
                     ) pt
@@ -3304,7 +3268,7 @@ def get_module_process_summary(module_id):
             """,
             "Noise Test GIPHT": """
                 SELECT nt.id, d.working_datetime
-                FROM NoiseTestGIPHTTable nt
+                FROM NoiseTestGiphtTable nt
                 LEFT JOIN DateTimeTable d ON nt.date_time_id = d.id
                 WHERE nt.hybrid_gluing_id = (
                     SELECT id FROM HybridGluingTable WHERE module_id = ? AND valid = 1
