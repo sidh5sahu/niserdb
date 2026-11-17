@@ -982,6 +982,24 @@ def save_hv_data(data_dict):
 
 
 def save_iv_data(data_dict):
+    """Save a sensor IV-test workflow row and commit.
+
+    Creates IVTable (sensor, station, IV CSV text, optional files,
+    comment, date/time and environment rows) and commits it, then appends
+    an ElogTable entry. ``iv_csv`` holds the CSV payload text. ID fields
+    are coerced with ``int()``. Commits itself; on failure rolls back and
+    re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``temp``,
+            ``dew_point``, ``humidity``, ``working_datetime``, ``iv_csv``,
+            ``files``, ``comment``, ``sensor_id``, ``station_id``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` or the ``int()`` coercion.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temp", 0.0),
