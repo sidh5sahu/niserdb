@@ -1576,6 +1576,26 @@ def save_pull_test_data(data_dict):
 
 
 def save_sensor_hv_tail_pull_test_data(data_dict):
+    """Save a sensor HV-tail pull-test workflow row and commit.
+
+    Creates SensorHVTailPullTestTable (sensor, Excel file reference,
+    optional files, comment, date/time and environment rows) and commits
+    it, then appends an ElogTable entry. No lineage propagation. This
+    variant stores ``station_id`` and ``jig_id`` uncoerced (no ``int()``
+    conversion), unlike the hybrid pull-test save. Commits itself; on
+    failure rolls back and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``temp``,
+            ``dew_point``, ``humidity``, ``working_datetime``,
+            ``sensor_id``, ``station_id``, ``jig_id``, ``comment``,
+            ``files``, ``excel_file``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` or the ``int()`` coercion.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temp", 0.0),
