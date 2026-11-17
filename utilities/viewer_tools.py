@@ -1947,6 +1947,11 @@ def get_module_encapsulation_glue_height_tests():
 
 
 def download_module_encapsulation_glue_height_file(filename):
+    """Route to download glue-height test files from the uploads folder.
+
+    Thin wrapper delegating to ``serve_uploaded_file`` with
+    ``MODULE_ENCAPSULATION_UPLOAD_FOLDER``.
+    """
     return serve_uploaded_file(MODULE_ENCAPSULATION_UPLOAD_FOLDER, filename)
 
 
