@@ -2053,6 +2053,41 @@ class SensorHVTailPullTestTable(db.Model):
 
 class SensorHVTailEncapsulationTable(db.Model):
     __tablename__ = "SensorHVTailEncapsulationTable"
+    """Workflow table: sensor HV tail encapsulation; one row records the
+    encapsulation of a bonded sensor HV tail using a two-part glue batch.
+
+    Attributes:
+        id: Primary key (int).
+        glue_prepared_at: Date/time the glue was mixed (DateTime, not
+            null).
+        comment: Free-text note (String, null).
+        files: Image paths (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "sensor_hv_tail_encapsulation").
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates
+            "sensor_hv_tail_encapsulation").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "sensor_hv_tail_encapsulation").
+        sensor_id: FK to SensorTable (not null), the sensor worked on.
+        sensor: Related SensorTable row (back_populates
+            "sensor_hv_tail_encapsulation").
+        jig_id / jig: FK to the JigTable used and its relationship
+            (back_populates "sensor_hv_tail_encapsulation").
+        glue_part_A_id / glue_part_A: FK to GlueTable part A and its
+            relationship (back_populates
+            "sensor_hv_tail_encapsulation_part_A").
+        glue_part_B_id / glue_part_B: FK to GlueTable part B and its
+            relationship (back_populates
+            "sensor_hv_tail_encapsulation_part_B").
+        station_id / station: FK to StationTable and its relationship
+            (back_populates "sensor_hv_tail_encapsulation").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     glue_prepared_at: Mapped[datetime.datetime] = mapped_column(
