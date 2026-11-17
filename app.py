@@ -6275,8 +6275,20 @@ def _plot_combined(sensor_id, series, xlabel, ylabel, out_path):
 @app.route("/api/visual-inspection/upload", methods=["POST"])
 @login_required
 def upload_visual_inspection_photo():
+    """POST /api/visual-inspection/upload -- Attach visual-inspection photos to a sensor QC row.
+
+    Requires login. Multipart form: ``sensor_label`` (matches
+    IVCVQCTable; required), optional ``comments`` and repeated
+    ``images`` files (extensions checked against `_allowed_file`).
+    Images are saved under `DCA_SENSOR_IVCVQC` as
+    ``<safe_label>_<timestamp>_<idx>.<ext>`` and appended to the row's
+    comma-separated `sensor_visuals`; comments get a ``[timestamp]``
+    line appended to `comment`. Commit errors roll back and delete the
+    already-saved files. 200 JSON with the saved filenames; 400 for
+    missing label/files or bad types, 404 unknown sensor, 500 on
+    DB/save errors. Progress is printed to stdout as coded.
+    """
     print("=" * 70)
-    print("[UPLOAD] Request received at /api/visual-inspection/upload")
     print(f"[UPLOAD] request.form keys: {list(request.form.keys())}")
     print(f"[UPLOAD] request.files keys: {list(request.files.keys())}")
 
