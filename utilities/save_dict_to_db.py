@@ -340,6 +340,32 @@ def save_temp_humi_dew_to_db(temp_humi_dew_data: dict):
 def save_elog_to_db(
     date_time_id, user_id, action, table_name, table_rows, remarks_material_receiver=""
 ):
+    """Append one ElogTable audit entry and commit.
+
+    Called by almost every ``save_*`` function right after its workflow row
+    is committed, recording who did what to which table. Note
+    ``table_rows`` holds a single integer row id despite its plural name.
+    This function commits inside; if it fails, the already-committed
+    workflow row stays saved while the elog entry is lost (rollback +
+    re-raise).
+
+    Args:
+        date_time_id: DateTimeTable id for the action timestamp.
+        user_id: UserTable id of the actor (None for anonymous imports).
+        action: short action verb, e.g. ``"added"``, ``"Attach"`` or the
+            burn-in ``run_status`` string.
+        table_name: ``__tablename__`` of the affected table.
+        table_rows: integer PK of the affected row in ``table_name``.
+        remarks_material_receiver: extra remark used only by material
+            receiving (e.g. ``"15 Sensor 12 - 26"``); defaults to "".
+
+    Returns:
+        int: id of the inserted ElogTable row.
+
+    Raises:
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     elog_record = ElogTable(
         date_time_id=date_time_id,
         user_id=user_id,
