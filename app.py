@@ -3352,6 +3352,16 @@ def confirm_needle_metrology_upload():
 def preview_hybrid_gluing(
     entry_id, module_id, feh_right, feh_left, seh, vtrx, seh_glued="No"
 ):
+    """GET/POST /preview_hybrid_gluing/<...> -- DCA-upload preview for hybrid gluing.
+
+    Requires login. URL carries the HybridGluingTable entry id plus the
+    module, FEH right/left, SEH and VTRx names (``seh_glued`` always
+    defaults to "No"; the route takes no input for it). Stashes them in
+    ``session["pending_upload_hybrid_gluing"]`` and builds the RestHub
+    payload via ``format_py4db.hybridGluing`` (logs under
+    `DCA_LOGS_HYBRID_GLUING`). Renders ``confirm_dca_upload.html``;
+    confirmation posts to ``confirm_hybrid_gluing_upload``.
+    """
     from format_py4db.hybridGluing import hybridGluing
 
     session["pending_upload_hybrid_gluing"] = {
