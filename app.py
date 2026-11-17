@@ -1273,6 +1273,11 @@ def query_db():
 
 @app.route("/download/<filename>")
 def download(filename):
+    """GET /download/<filename> -- Serve a file from the UPLOADS root.
+
+    Public. Streams the named file from `app.config["UPLOADS"]`
+    (``DATABASE/UPLOADS``) via `send_from_directory`.
+    """
     directory = app.config["UPLOADS"]
     return send_from_directory(directory, filename)
 
