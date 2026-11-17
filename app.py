@@ -1527,6 +1527,16 @@ def CLI_Noise_test_form():
 @app.route("/CLI_Needle_Metrology", methods=["GET", "POST"])
 @login_required
 def CLI_needle_metrology_form():
+    """GET/POST /CLI_Needle_Metrology -- CLI entry form for needle metrology.
+
+    Requires login. CLI variant with string ID fields. Valid POSTs go
+    through `get_dict_needle_metrology_cli` (which resolves IDs and, as a
+    side effect, saves the uploaded files twice -- extra disk copies are
+    kept as coded) and `save_needle_data` (commits a NeedleMetrologyTable
+    row), then 302-redirect to the workflow viewer for workflow "Needle
+    Metrology". Errors flash as danger. Renders ``visual_inspection.html``
+    with process name "CLI_Needle_Metrology".
+    """
     form = NeedleMetrologyFormCLI()
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
     if form.validate_on_submit():
@@ -1557,6 +1567,23 @@ Also the visual_inspection.html renders the form
 @app.route("/add_data", methods=["GET", "POST"])
 @login_required
 def add_data():
+    """GET/POST /add_data -- Render and submit the workflow entry form.
+
+    Requires login. Query arg ``workflow_name`` (default "Workflow Editor")
+    selects the branch; each workflow builds the matching WTForms form,
+    populating dropdowns from valid, unconsumed (`used=False`) parts and
+    active stations via `fetch_tuples`/`fetch_available_ids`. Valid POSTs are
+    converted by the matching ``create_dict_using_forms`` getter and written
+    by the matching ``save_dict_to_db`` saver (each commits, sets `used`
+    flags and propagates lineage), then 302-redirect to the workflow viewer
+    for that workflow. The Material Receiver branch renders
+    ``material_reciever.html`` directly; "Visual Inspection" renders
+    ``visual_type.html``; Burnin Test renders ``burnin_test_start.html``;
+    every other workflow renders ``visual_inspection.html``. The Kapton
+    Gluing success path is unreachable as coded (raw-int cooling_point
+    choices crash wtforms validation). Noise Test GIPHT also spawns a
+    background `import_potato_data` thread on submit/view.
+    """
     workflow_name = request.args.get("workflow_name", "Workflow Editor")
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
 
