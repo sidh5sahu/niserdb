@@ -248,6 +248,24 @@ def sort_by_insertion_datetime(data, order="asc"):
 
 
 def sort_by_field(data, field, order="asc", tiebreaker="record_insertion_datetime"):
+    """Sort workflow rows by a custom field using a natural-sort key.
+
+    The primary key is a "natural" sort of the row's ``field`` value (digits
+    compared numerically, letters case-insensitively), broken by
+    ``tiebreaker`` parsed as ``"%Y-%m-%d %H:%M"`` (unparseable or missing
+    values sort first via ``datetime.min``). Read-only; returns a new list.
+
+    Args:
+        data: List of row dicts.
+        field: Dict key to sort by (e.g. ``"material_name"``).
+        order: ``"asc"`` (default) or ``"desc"``; any other value sorts
+            ascending.
+        tiebreaker: Key used as secondary sort when ``field`` values are
+            equal; defaults to ``"record_insertion_datetime"``.
+
+    Returns:
+        The list sorted by ``(natural_key(field), tiebreaker datetime)``.
+    """
     def natural_key(s):
         try:
             s = str(s or "")
@@ -277,6 +295,24 @@ def sort_by_field(data, field, order="asc", tiebreaker="record_insertion_datetim
 
 
 def query_db(query, args=(), one=False):
+    """Run one read-only SQLite query against ``DATABASE/DB/nisers.db``.
+
+    Opens a fresh ``sqlite3`` connection to the database backing the app
+    (the same file the SQLAlchemy app writes through its ``db_dir``
+    configuration), executes ``query``, fetches all rows, and closes the
+    connection. Used only for ``SELECT`` statements by the workflow-viewer
+    pages; never commits or writes.
+
+    Args:
+        query: SQL statement to execute (should be a ``SELECT``).
+        args: Positional parameters bound into the query.
+        one: When True, return the first row only.
+
+    Returns:
+        A list of ``sqlite3.Row`` objects, the first row (or ``None`` if
+        the query returned no rows) when ``one`` is True, or an empty list
+        if the query raised an ``sqlite3.Error`` (the error is printed).
+    """
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
     conn.row_factory = sqlite3.Row
     cur = conn.cursor()
