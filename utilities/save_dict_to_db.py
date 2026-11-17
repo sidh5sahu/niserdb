@@ -864,6 +864,28 @@ def save_sensor_hv_tail_bonding_data(data_dict):
 
 
 def save_sensor_hv_tail_encapsulation_data(data_dict):
+    """Save a sensor HV-tail encapsulation workflow row and commit.
+
+    Creates SensorHVTailEncapsulationTable (sensor, jig, glue part A/B
+    batch ids, glue preparation time, station, comment, files, plus
+    date/time and environment rows) and commits it, then appends an
+    ElogTable entry. No part ``used`` flags are touched here — the sensor
+    is not marked consumed by encapsulation. ID fields are coerced with
+    ``int()``; a missing id raises ValueError before any insert. Commits
+    itself; on failure rolls back and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``temp``,
+            ``dew_point``, ``humidity``, ``working_datetime``,
+            ``sensor_id``, ``jig_id``, ``glue_part_A_id``,
+            ``glue_part_B_id``, ``glue_prepared_at``, ``station_id``,
+            ``comment``, ``files``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` or the ``int()`` coercion.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temp", 0.0),
