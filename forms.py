@@ -1081,4 +1081,12 @@ class BurninTestStopForm(FlaskForm):
 #–––––––––––––Bulk Detach form----------------------⩾
 
 class BulkDetach(FlaskForm):
+    """Collects the part names to detach in bulk from a campaign.
+
+    Used by the ``GET/POST /bulk_detach/<category>`` route
+    (``Bulk_Detach()`` in ``app.py``) as the first preview step: names
+    are entered free-form in the textarea (separated by commas or any
+    whitespace) for the SEH / module carrier / ground balancer / VTRx+
+    tables and resolved to database IDs before the confirm step.
+    """
     names= TextAreaField("The names to be detached", validators=[DataRequired()])
