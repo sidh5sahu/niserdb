@@ -2710,7 +2710,19 @@ def _read_lock_info():
 
 
 def _write_lock_info(lock_fd, user, start_time):
-    """Rewrite the lock file with current holder info (caller must hold the flock)."""
+    """Rewrite the lock file with current holder info (caller must hold the flock).
+
+    Truncates ``LOCK_FILE_PATH`` and writes a JSON body
+    ``{"user": ..., "start_time": ...}`` through the already-open
+    descriptor; the caller must own the ``fcntl.flock`` on it. Used to
+    record who started an import and to clear the record (None, None) on
+    release.
+
+    Args:
+        lock_fd: open, writable file descriptor of the lock file.
+        user: username to record, or None when clearing.
+        start_time: unix timestamp of acquisition, or None when clearing.
+    """
     os.ftruncate(lock_fd, 0)
     os.lseek(lock_fd, 0, os.SEEK_SET)
     os.write(lock_fd, json.dumps({"user": user, "start_time": start_time}).encode())
