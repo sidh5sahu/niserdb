@@ -9,6 +9,13 @@ import datetime
 
 
 class Base(DeclarativeBase):
+    """Declarative base class for every ORM model in this module.
+
+    The module-level ``db`` object is built as
+    ``SQLAlchemy(model_class=Base, metadata=metadata)`` using a MetaData with
+    explicit naming conventions, so all tables below share that metadata and
+    constraint naming scheme.
+    """
     pass
 
 
