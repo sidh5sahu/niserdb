@@ -20,27 +20,83 @@ from flask import current_app as app
 endpoints_bp = Blueprint("endpoints", __name__)
 
 def serve_resource(directory_name, filename):
+    """Stream ``filename`` from an uploads subdirectory.
+
+    Shared helper for the blueprint's routes: resolves
+    ``app.config["UPLOADS"]/<directory_name>`` and serves ``filename`` from it
+    via Flask's ``send_from_directory`` (which also rejects path traversal,
+    e.g. ``../`` in ``filename``).
+
+    Args:
+        directory_name: Subdirectory of the uploads root holding the file.
+        filename: Name of the file to serve, as captured from the URL.
+
+    Returns:
+        Flask response streaming the requested file; 404 if the file does
+        not exist.
+    """
     directory = os.path.join(app.config["UPLOADS"], directory_name)
     return send_from_directory(directory, filename)
 
 @endpoints_bp.route('/station_resources/<filename>')
 @login_required
 def station_resources(filename):
+    """GET /station_resources/<filename>
+
+    Auth: ``@login_required`` (any authenticated user).
+
+    Inputs: ``filename`` URL segment naming the file to serve.
+
+    Serves a file uploaded for the "Station Resources" workflow step from
+    ``DATABASE/UPLOADS/station_resources/``. Read-only; no database access.
+    Response: the file's contents with an appropriate content type, or 404
+    if absent.
+    """
     return serve_resource("station_resources", filename)
 
 @endpoints_bp.route('/material_receiver_resources/<filename>')
 @login_required
 def material_receiver_resources(filename):
+    """GET /material_receiver_resources/<filename>
+
+    Auth: ``@login_required`` (any authenticated user).
+
+    Inputs: ``filename`` URL segment naming the file to serve.
+
+    Serves a file uploaded for the "Material Receiver Resources" workflow
+    step from ``DATABASE/UPLOADS/material_receiver_resources/``. Read-only;
+    no database access. Response: the file's contents, or 404 if absent.
+    """
     return serve_resource("material_receiver_resources", filename)
 
 @endpoints_bp.route('/kapton_gluing_resources/<filename>')
 @login_required
 def kapton_gluing_resources(filename):
+    """GET /kapton_gluing_resources/<filename>
+
+    Auth: ``@login_required`` (any authenticated user).
+
+    Inputs: ``filename`` URL segment naming the file to serve.
+
+    Serves a file uploaded for the "Kapton Gluing Resources" workflow step
+    from ``DATABASE/UPLOADS/kapton_gluing_resources/``. Read-only; no
+    database access. Response: the file's contents, or 404 if absent.
+    """
     return serve_resource("kapton_gluing_resources", filename)
 
 @endpoints_bp.route('/hv_form_resources/<filename>')
 @login_required
 def hv_form_resources(filename):
+    """GET /hv_form_resources/<filename>
+
+    Auth: ``@login_required`` (any authenticated user).
+
+    Inputs: ``filename`` URL segment naming the file to serve.
+
+    Serves a file uploaded for the "HV Form Resources" workflow step from
+    ``DATABASE/UPLOADS/hv_form_resources/``. Read-only; no database access.
+    Response: the file's contents, or 404 if absent.
+    """
     return serve_resource("hv_form_resources", filename)
 
 @endpoints_bp.route('/iv_form_resources/<filename>')
