@@ -3101,6 +3101,16 @@ def preview_sensor_gluing(
     bottom_sensor_orientation,
     carrier,
 ):
+    """GET/POST /preview_sensor_gluing/<...> -- DCA-upload preview for sensor gluing.
+
+    Requires login. URL carries the SensorGluingTable entry id plus module,
+    top/bottom sensor names and orientations, and the module carrier.
+    The info is stashed in ``session["pending_upload_sensor_gluing"]`` and
+    a RestHub payload is built via ``format_py4db.sensorGluing`` (DCA logs
+    under `DCA_LOGS_SENSOR_GLUING`). Renders
+    ``confirm_dca_upload.html`` with the CSV preview; confirmation posts
+    to ``confirm_sensor_gluing_upload``.
+    """
     from format_py4db.sensorGluing import sensorGluing
 
     # Store necessary info in session for confirmation step
