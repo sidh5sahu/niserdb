@@ -872,6 +872,21 @@ class ModuleEncapsulationGlueHeightTestForm(FlaskForm):
 
 
 class NoiseTestGiphtForm(FlaskForm):
+    """Records the GIPHT noise test of a hybrid-glued module.
+
+    Posted to ``GET/POST /add_data`` when ``workflow_name`` is
+    ``"Noise Test Gipht"``. The route fills the choices for the module,
+    the ``system_test`` station, the run type and the test type; the
+    Arduino, LV and HV YAML configurations are mandatory uploads (the
+    Arduino YAML also supplies the working datetime and environmental
+    conditions), while the IV YAML and ROOT test-output files are
+    optional.
+
+    ``gipht_version`` records the GIPHT software version used and
+    ``test_path`` the location of the test data on the station PC.
+    Saving also triggers the raw potato-data import in a background
+    thread.
+    """
     hybrid_gluing_id = SelectField("Module ID", validators=[DataRequired()])
     station_id = SelectField("Station ID", validators=[DataRequired()])
     gipht_version = FloatField("Gipht Version", validators=[DataRequired()])
