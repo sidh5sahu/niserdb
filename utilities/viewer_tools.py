@@ -19,6 +19,22 @@ from datetime import datetime
 from collections import defaultdict
 
 def process_uploaded_files(file_string, base_url):
+    """Split a comma-separated file string into viewer link dicts.
+
+    Read-only helper: turns the raw ``files`` column value stored on a
+    workflow row into one dict per filename for template rendering.
+
+    Args:
+        file_string: Comma-separated filename list from a DB ``files``
+            column; ``None``/empty yields an empty list.
+        base_url: URL prefix the download endpoints live under; each
+            filename is appended as ``<base_url>/<fname>``.
+
+    Returns:
+        List of dicts with keys ``url``, ``name`` and ``mime`` (MIME type
+        guessed from the extension, defaulting to
+        ``application/octet-stream``).
+    """
     file_entries = [f.strip() for f in (file_string or "").split(",") if f.strip()]
     return [
         {
