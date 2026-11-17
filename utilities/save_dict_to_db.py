@@ -1254,6 +1254,27 @@ def save_skeleton_data(data_dict):
 
 
 def save_skeleton_test_data(data_dict):
+    """Save a skeleton-test (GIPHT) workflow row and commit.
+
+    Creates SkeletonTestTable (skeleton label ``skeleton_id`` as text,
+    station, GIPHT version, arduino/LV YAML file references, ROOT file,
+    files, comment, date/time and environment rows) and commits it, then
+    appends an ElogTable entry. Unlike the assembly saves this does NOT
+    call any lineage propagation (no used-flag changes). Commits itself;
+    on failure rolls back and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``temp``,
+            ``dew_point``, ``humidity``, ``working_datetime``,
+            ``skeleton_id``, ``comment``, ``station_id``,
+            ``gipht_version``, ``arduino_yml_file``, ``lv_yml_file``,
+            ``root_file``, ``files``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` or the ``int()`` coercion.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temp", 0.0),
