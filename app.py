@@ -444,6 +444,7 @@ def load_user(username):
 
 @app.context_processor
 def inject_port():
+    """Expose the server port to all templates as the variable `port`."""
     return {"port": request.environ.get("SERVER_PORT")}
 
 
