@@ -55,6 +55,24 @@ DB_PATH = "DATABASE/DB/nisers.db"
 
 
 def _paginate_list(data, page: int, per_page: int):
+    """Slice ``data`` into one page and describe the resulting pagination.
+
+    Read-only helper used by every workflow-viewer page. ``per_page`` of 0 or
+    negative disables pagination (the whole list is returned as page 1).
+
+    Args:
+        data: Full list of row dicts for the page.
+        page: 1-based page number requested by the user; clamped to
+            ``[1, total_pages]`` (or forced to 1 when ``data`` is empty).
+        per_page: Rows per page; 0 or negative returns everything.
+
+    Returns:
+        Tuple ``(sliced, pagination)`` where ``sliced`` is the list of rows
+        for this page and ``pagination`` is a dict with keys ``page``,
+        ``per_page``, ``total``, ``total_pages``, ``has_prev``, ``has_next``,
+        ``prev_page``, ``next_page``, ``first_page``, ``last_page`` (pagination
+        URLs are added later by ``_render_paginated``).
+    """
     total = len(data)
 
     # 0 -> show everything,  -1 -> also show everything (just in case)
