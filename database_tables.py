@@ -137,7 +137,6 @@ class UserTable(UserMixin, db.Model):
 
 
 class DateTimeTable(db.Model):
-    __tablename__ = "DateTimeTable"
     """Timestamp pair shared by workflow rows; one row records when the
     step's work was done plus when the DB row was inserted.
 
@@ -166,6 +165,7 @@ class DateTimeTable(db.Model):
         run_stop_burnin_test: Burnin runs whose stop timestamp is this row
             (``BurninTestTable.run_stop_date_time_id``).
     """
+    __tablename__ = "DateTimeTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # --------------------------Fields------------------------------------------------
     working_datetime: Mapped[datetime.datetime] = mapped_column(
