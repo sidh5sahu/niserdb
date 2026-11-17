@@ -1164,6 +1164,17 @@ def get_module_encapsulation_form_data(form):
 
 
 def get_module_encapsulation_glue_height_test_form_data(form):
+    """Build the encapsulation glue-height-test dict from a ``ModuleEncapsulationGlueHeightTestForm``.
+
+    Consumed by the ``/add_data?workflow_name=Module Encapsulation Glue
+    Height Test`` branch with
+    ``save_module_encapsulation_glue_height_test_data`` as the saver.
+    ``test_passed`` is derived here as ``height_test == "Below 1000µm"``.
+    ``working_datetime`` is ``None`` when the form field is unset.
+
+    Side effects: saves attached images via ``save_multi_files`` under
+    ``module_encapsulation_glue_height_test_resources``.
+    """
     return {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
