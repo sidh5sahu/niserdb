@@ -476,6 +476,18 @@ class SensorIVTest(FlaskForm):
     view = SubmitField("View")
 
 class SensorIVTestCLI(FlaskForm):
+    """CLI variant of :class:`SensorIVTest`.
+
+    Served by the ``GET/POST /CLI_IV_form`` route (``CLI_IV_form()`` in
+    ``app.py``, hidden from the GUI menu). Instead of SelectFields, the
+    sensor and station are entered as free-form strings, which
+    ``get_dict_iv_form_cli`` resolves against the database; an unknown
+    name raises ``ValueError``. Note the route accepts a single ID per
+    submission here, not a comma-separated list.
+
+    The IV CSV upload and other fields are the same as in the non-CLI
+    form.
+    """
     temp = FloatField(
         "Temperature (°C) Inside Probe Station", validators=[DataRequired()]
     )
