@@ -1908,6 +1908,43 @@ def save_station_to_db(form_dict):
 
 
 def save_material_receiving_data_to_db(form_data_dict):
+    """Insert a material-receiving common row plus one row per received
+    part, and commit each stage.
+
+    First validates the received date (strict ``YYYY-MM-DDTHH:MM``), then
+    inserts a MaterialReceivingCommonTable row (received-from, PO number,
+    material name, files, comment, user, date/time row, environment row,
+    station, ``valid`` True) and commits it. Then, keyed on
+    ``material_type``, builds one row per received id in the matching part
+    table (SensorTable, FEHTable, SEHTable, VTRxTable,
+    ModuleCarrierTable, GroundBalancerTable, JigTable, MainBridgeTable,
+    StumpBridgeTable, KaptonStripsTable, GlueTable/BondWireTable with
+    expiry dates, WireBonderWedgeToolTable), each linked back via
+    ``material_receiver_common_id``, and commits all parts in a second
+    ``add_all`` commit. Finally writes one ElogTable entry whose remark
+    records the part type, count and id range. An unknown material type
+    inserts only the common row (logged as "Unknown material type") with
+    no elog entry. Glue/bond-wire lists must be aligned: mismatched
+    ``material_ids``/``expiry_dates`` lengths silently drop the excess.
+    New part rows start with ``used`` unset (False), so are immediately
+    available for workflows. Commits itself at both stages; the rollback
+    in the except block cannot undo an already-committed common row.
+
+    Args:
+        form_data_dict: dict with ``common_data`` (``date``,
+            ``received_from``, ``po_number``, ``files``,
+            ``material_comment``, ``temperature``, ``humidity``,
+            ``station_id``), ``material_type`` and ``material_data``
+            (``material_ids`` list; plus ``expiry_dates`` list for Glue
+            and Bond Wire).
+
+    Raises:
+        ValueError: when the date is missing or not in the expected
+            format.
+        KeyError: when a required ``common_data`` key is absent.
+        Exception: re-raised after ``db.session.rollback()`` on failure
+            of a staged commit.
+    """
     received_datetime_value = form_data_dict["common_data"].get("date")
     if received_datetime_value:
         try:
