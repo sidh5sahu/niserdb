@@ -2277,7 +2277,6 @@ class IVTable(db.Model):
 # -----------------------Sensor Gluing Tables -------------------------------
 # foreign key , Temp , datetime , station id , jig ,
 class SensorGluingTable(db.Model):
-    __tablename__ = "SensorGluingTable"
     """Workflow table: sensor gluing; one row records the gluing of a top
     and bottom sensor (with bridges) into a module stack — the central hub
     of the module pipeline. Subsequent rows (needle metrology, hybrid
@@ -2343,6 +2342,7 @@ class SensorGluingTable(db.Model):
             module_additional_comment: Child workflow rows that reference
             this gluing via their ``sensor_gluing_id`` FK.
     """
+    __tablename__ = "SensorGluingTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     module_id: Mapped[str] = mapped_column(String(1000), nullable=False)
