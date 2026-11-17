@@ -3491,6 +3491,57 @@ class ModuleAdditionalCommentTable(db.Model):
 
 class BurninTestTable(db.Model):
     __tablename__ = "BurninTestTable"
+    """Workflow table: burn-in test; one row tracks one burn-in run in the
+    test box — its lifecycle (start/stop user and timestamps), iteration
+    plan and results — with ten module slots (1L-5L, 1R-5R) each holding a
+    HybridGluingTable module. Per-slot DCA upload flags track which
+    modules' test data was uploaded to CERN. Referenced by PotatoTable rows
+    via workflow_table="BurninTestTable"/workflow_row (row = burnin run).
+
+    Attributes:
+        id: Primary key (int).
+        run: Burn-in run number (Integer, not null).
+        run_status: Burn-in run status, e.g. "started"/"stopped" style
+            values produced by the start/stop routes (String, not null).
+        iteration_plan: Burn-in iteration plan description (String, not
+            null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        module1L_dca_upload_flag ... module5R_dca_upload_flag: Per-slot
+            DCA upload flags for the ten module slots (Boolean, not null,
+            default False each).
+        files: Attached file paths (String, null).
+        module_placement: Module placement record for the run (String,
+            null).
+        burnin_box_root_file: Burn-in box ROOT output file path (String,
+            null).
+        power_supply_root_file: Power-supply ROOT output file path
+            (String, null).
+        tracker_root_file: Tracker ROOT output file path (String, null).
+        tracker_monitor_root_file: Tracker monitor ROOT output file path
+            (String, null).
+        iteration_list: List of executed iterations (String, null).
+        cycle_count: Number of completed cycles (Integer, null).
+        comment: Free-text note (String, null).
+        run_start_user_id / run_start_user: FK to UserTable (not null), who
+            started the run, and its relationship
+            (back_populates "run_start_burnin_test").
+        run_stop_user_id / run_stop_user: FK to UserTable (nullable), who
+            stopped the run, and its relationship
+            (back_populates "run_stop_burnin_test"); NULL while the run is
+            in progress.
+        run_start_date_time_id / run_start_date_time: FK to DateTimeTable
+            (not null) for the run start and its relationship.
+        run_stop_date_time_id / run_stop_date_time: FK to DateTimeTable
+            (nullable) for the run stop and its relationship; NULL while
+            the run is in progress.
+        module1L_id / module1L (through module5L and 1R-5R): FK to the
+            HybridGluingTable module occupying each slot (all nullable) and
+            its relationship.
+        station_id / station: FK to StationTable (not null) and its
+            relationship (back_populates "burnin_test").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     run: Mapped[int] = mapped_column(Integer, nullable=False)
