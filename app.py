@@ -4003,6 +4003,16 @@ from flask import current_app
 @app.route("/bulk_detach/<category>", methods=["GET", "POST"])
 @login_required
 def Bulk_Detach(category):
+    """GET/POST /bulk_detach/<category> -- Two-step detach of many parts at once.
+
+    Requires login. `category` must be a SEHTable/ModuleCarrierTable/
+    GroundBalancerTable/VTRxTable key. Preview POSTs paste names into the
+    form textarea (unmatched names skipped with a warning); confirm POSTs
+    (``confirm=true`` with an ``ids`` CSV) detach each still-valid id via
+    `detach_part` and redirect to the material viewer. Ids already
+    detached (per `get_undetached_ids`) are listed as errors and block the
+    confirm. Renders ``bulk_detach.html`` (preview or empty state).
+    """
     form = BulkDetach()
 
     TABLE_TO_CATEGORY = {
