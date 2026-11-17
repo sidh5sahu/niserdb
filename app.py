@@ -1500,9 +1500,10 @@ def add_data():
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Kapton Gluing")
             )
-        # pragma: no cover — unreachable: validate_on_submit crashes on the
-        # raw-int cooling_point choices (recorded wtforms bug) before this
-        # elif can be evaluated (root AGENTS.md §12).
+        # Unreachable: validate_on_submit crashes on the raw-int
+        # cooling_point choices (recorded wtforms bug) before this elif
+        # can be evaluated (root AGENTS.md §12, Unreachable Code):
+        # pragma: no cover
         elif form.view.data:
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Kapton Gluing")
@@ -4876,9 +4877,8 @@ def inventory():
     if bottleneck_values:
         overall_bottleneck = min(bottleneck_values.values())
         limiting_part = min(bottleneck_values, key=bottleneck_values.get)
-    else:
-        # pragma: no cover — dead code: bn values are integer counts
-        # (usable_free), never None, so the else arm cannot run (root
+    else:  # pragma: no cover — dead code: bn values are integer counts
+        # (usable_free), never None, so this arm cannot run (root
         # AGENTS.md §12).
         overall_bottleneck = 0
         limiting_part = None
@@ -4923,8 +4923,11 @@ def sensor_pipeline():
         dca_status_map.setdefault(sensor_name, {})[step_name] = bool(flag)
 
     def _parse_datetime(value):
+        # pragma: no cover — unreachable arm: every caller passes a raw
+        # text()-SQL column (str or None), never a datetime instance
+        # (root AGENTS.md §12).
         if isinstance(value, datetime.datetime):
-            return value
+            return value  # pragma: no cover
         if not value:
             return None
         try:
@@ -5094,8 +5097,11 @@ def skeleton_pipeline():
     data = {}
 
     def _parse_datetime(value):
+        # pragma: no cover — unreachable arm: every caller passes a raw
+        # text()-SQL column (str or None), never a datetime instance
+        # (root AGENTS.md §12).
         if isinstance(value, datetime.datetime):
-            return value
+            return value  # pragma: no cover
         if not value:
             return None
         try:

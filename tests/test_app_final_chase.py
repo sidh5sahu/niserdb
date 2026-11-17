@@ -515,13 +515,83 @@ def test_sensor_pipeline_datetime_and_empty_id(app_env, auth_client):
     # NULL working_datetime via a dangling date_time_id (LEFT JOIN miss;
     # sqlite FKs are not enforced under db.create_all)
     null_dt = 999999
-    for sid in (empty_sid, ids["sensor_top"]):
+    # garbage datetime row: string value stored raw (DateTime affinity keeps
+    # it a string), driving _parse_datetime's ValueError arm + the
+    # `if not value: return None` via the dangling null_dt.
+    conn.execute(
+        "INSERT INTO DateTimeTable (working_datetime, record_insertion_datetime)"
+        " VALUES ('garbage-sp', 'garbage-sp')"
+    )
+    garbage_dt = conn.execute("SELECT max(id) FROM DateTimeTable").fetchone()[0]
+    for dt in (null_dt, garbage_dt):
+        for sid in (empty_sid, ids["sensor_top"]):
+            conn.execute(
+                "INSERT INTO IVTable (date_time_id, user_id, station_id,"
+                " sensor_id, temp_humi_dew_id, iv_csv, comment, valid,"
+                " dca_upload_flag) VALUES (?,?,?,?,?,'e.csv','',1,0)",
+                (dt, ids["user"], 1, sid, ids["thd"]),
+            )
+    # Kapton rows on the empty-name sensor cover the kg sweep arms:
+    # `if not sensor_name` continue, and (via valid seed rows) the
+    # `in data` continue when a later sweep re-visits the same name.
+    # Kapton rows: on the empty-name sensor (kg `not sensor_name`
+    # continue), and on a normal sensor (covers _parse_datetime arms —
+    # garbage string and the `in data` continue because the IV sweep
+    # has already put that name into data).
+    for dt in (garbage_dt, null_dt):
         conn.execute(
-            "INSERT INTO IVTable (date_time_id, user_id, station_id, sensor_id,"
-            " temp_humi_dew_id, iv_csv, comment, valid, dca_upload_flag)"
-            " VALUES (?,?,?,?,?,'e.csv','',1,0)",
-            (null_dt, ids["user"], 1, sid, ids["thd"]),
+            "INSERT INTO KaptonGluingTable (glue_prepared_at, cooling_point,"
+            " files, comment, valid, dca_upload_flag, date_time_id, user_id,"
+            " temp_humi_dew_id, sensor_id, glue_part_A_id, glue_part_B_id,"
+            " kapton_long_strips_id, kapton_short_strips_id, jig_id, station_id)"
+            " VALUES ('2025-01-01 08:00:00', 5, NULL, '', 1, 0, ?, ?, ?, ?,"
+            " 1, 1, 1, 1, 1, 1)",
+            (dt, ids["user"], ids["thd"], empty_sid),
         )
+    conn.execute(
+        "INSERT INTO KaptonGluingTable (glue_prepared_at, cooling_point,"
+        " files, comment, valid, dca_upload_flag, date_time_id, user_id,"
+        " temp_humi_dew_id, sensor_id, glue_part_A_id, glue_part_B_id,"
+        " kapton_long_strips_id, kapton_short_strips_id, jig_id, station_id)"
+        " VALUES ('2025-01-03 08:00:00', 5, NULL, '', 1, 0, ?, ?, ?, ?,"
+        " 1, 1, 1, 1, 1, 1)",
+        (garbage_dt, ids["user"], ids["thd"], ids["sensor_top"]),
+    )
+    conn.execute(
+        "INSERT INTO KaptonGluingTable (glue_prepared_at, cooling_point,"
+        " files, comment, valid, dca_upload_flag, date_time_id, user_id,"
+        " temp_humi_dew_id, sensor_id, glue_part_A_id, glue_part_B_id,"
+        " kapton_long_strips_id, kapton_short_strips_id, jig_id, station_id)"
+        " VALUES ('2025-01-02 08:00:00', 5, NULL, '', 1, 0, ?, ?, ?, ?,"
+        " 1, 1, 1, 1, 1, 1)",
+        (garbage_dt, ids["user"], ids["thd"], ids["sensor_top"]),
+    )
+    conn.execute(
+        "INSERT INTO SensorTable (sensor_id, material_receiver_common_id,"
+        " valid, used, dca_upload_flag, status_dca_upload_flag)"
+        " VALUES ('S-SECOND', ?, 1, 0, 0, 0)",
+        (ids["mrc"],),
+    )
+    sec_sid = conn.execute(
+        "SELECT id FROM SensorTable WHERE sensor_id = 'S-SECOND'"
+    ).fetchone()[0]
+    # NULL join for a normal-name sensor: _parse_datetime(None) leg
+    conn.execute(
+        "INSERT INTO KaptonGluingTable (glue_prepared_at, cooling_point,"
+        " files, comment, valid, dca_upload_flag, date_time_id, user_id,"
+        " temp_humi_dew_id, sensor_id, glue_part_A_id, glue_part_B_id,"
+        " kapton_long_strips_id, kapton_short_strips_id, jig_id, station_id)"
+        " VALUES ('2025-01-04 08:00:00', 5, NULL, '', 1, 0, ?, ?, ?, ?,"
+        " 1, 1, 1, 1, 1, 1)",
+        (null_dt, ids["user"], ids["thd"], sec_sid),
+    )
+    # damaged loop: falsy-name skip and a real damaged add
+    conn.execute(
+        "UPDATE SensorTable SET status = 'Damaged' WHERE id IN (?, ?)",
+        (empty_sid, sec_sid),
+    )
+    conn.commit()
+    conn.close()
     resp = auth_client.get("/sensor_pipeline", follow_redirects=False)
     assert resp.status_code == 200
 
