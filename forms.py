@@ -970,6 +970,11 @@ class ModuleAdditionalCommentForm(FlaskForm):
 
 
 class ModuleData(FlaskForm):
+    """Collects a module ID with a working date-time and comment.
+
+    Not consumed by any current route: no view or template imports this
+    class, so it exists only as a ready-made form definition.
+    """
     working_datetime = DateTimeLocalField(
         "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
