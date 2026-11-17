@@ -671,6 +671,22 @@ def download_material_receiver_file(filename):
 
 
 def get_kapton_gluing_data():
+    """Fetch all Kapton gluing workflow rows as viewer row dicts.
+
+    Read-only: one joined ``SELECT`` over ``KaptonGluingTable`` (users,
+    sensor, sensor-gluing module link, jig, glue batches, station,
+    environment and date/time joins; unknown names coalesced to
+    ``"Unknown ..."`` labels, dates formatted ``%Y-%m-%d %H:%M`` or
+    ``"N/A"``), ordered newest working datetime first. Every row gets an
+    ``all_files`` key built by ``process_uploaded_files`` for the
+    ``/download_kapton_gluing_file`` endpoints; the fetched ``valid`` flag
+    travels through for the viewer to filter invalidated rows. Never
+    writes.
+
+    Returns:
+        List of row dicts, one per KaptonGluingTable row (including
+        invalidated ones); ``[]`` on ``sqlite3.Error`` (error printed).
+    """
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     kapton_gluing_tests = []
