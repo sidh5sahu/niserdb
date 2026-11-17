@@ -114,6 +114,19 @@ class AddStationForm(FlaskForm):
 
 
 class SensorVisualForm(FlaskForm):
+    """Records the incoming visual inspection of a sensor part.
+
+    Served as a generic visual-inspection form: the ``GET/POST
+    /visual_inspection_data`` route (``visual_inspection_data()`` in
+    ``app.py``) picks this class from
+    ``FORM_MAPPING_VISUAL_INSPECTION`` when the ``material_type`` query
+    argument is ``sensor_visual``, and populates the choices of
+    ``material_id`` and ``station`` from the Sensor and Station tables
+    before rendering ``visual_inspection.html``.
+
+    At least one inspection image must be uploaded via ``multi_file``;
+    ``comment`` is optional.
+    """
     material_id = SelectField("Sensor ID", validators=[DataRequired()])
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
