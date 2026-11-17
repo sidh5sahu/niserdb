@@ -63,9 +63,9 @@ SCHEMA ASSUMPTIONS (confirmed / defaulted — edit the constants below if wrong)
 - c3960.PART_NAME_LABEL is assumed to work the same way as c1700/c1720. If a sensor
   has multiple DEPLETION_VLTG_V rows, the FIRST row returned is used (no averaging).
 - VQC_MAX_VOL / SQC_MAX_VOL and their _MAX_CURRENT counterparts come from the same
-  IV data already fetched for the CSV/plot: abs(VOLTS) sorted ascending, so the
-  "max" point is the last (highest |V|) row in that sensor's IV csv, paired with
-  its corresponding CURRNT_NAMP — not an independent query.
+  IV data already fetched for the CSV/plot: ``np.abs(i_arr).argmax()`` selects
+  the max-|current| point, returning its paired voltage/current — not an
+  independent query.
 - Output is FLAT: every sensor's CSVs/plots land directly in save_folder_dir
   (no per-sensor subfolder), disambiguated by the {safe_id}_ filename prefix.
   Returned path fields are bare filenames (not joined with save_folder_dir) —
