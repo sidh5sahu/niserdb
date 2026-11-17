@@ -1050,6 +1050,16 @@ class BurninTestStartForm(FlaskForm):
     view = SubmitField("View")
 
 class BurninTestStopForm(FlaskForm):
+    """Closes a burn-in test run and uploads its result files.
+
+    Served by the ``GET/POST /burnin_test_stop/<primary_id>/<run_number>``
+    route (``burnin_test_stop()`` in ``app.py``): the previous comment
+    is passed in as the default and ``run`` is limited to the current
+    run number. The burn-in box ROOT file is required; the power
+    supply, tracker and tracker-monitor ROOT files, the iteration
+    list and module-placement JSON files and the cycle count are
+    optional.
+    """
     run_stop_date_time = DateTimeLocalField(
         "Run Stop Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
