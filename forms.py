@@ -904,6 +904,16 @@ class NoiseTestGiphtForm(FlaskForm):
     view = SubmitField("View")
 
 class NoiseTestGiphtFormCLI(FlaskForm):
+    """CLI variant of :class:`NoiseTestGiphtForm`.
+
+    Served by the ``GET/POST /CLI_Noise_test_form`` route
+    (``CLI_Noise_test_form()`` in ``app.py``, hidden from the GUI
+    menu). The module, station, run type and test type are entered as
+    free-form strings, which ``get_noise_test_Gipht_form_data_cli``
+    resolves or validates against the database; an unknown value
+    raises ``ValueError``. Note the route accepts a single ID per
+    submission here, not a comma-separated list.
+    """
     hybrid_gluing_id = StringField("Module ID", validators=[DataRequired()])
     station_id = StringField("Station ID", validators=[DataRequired()])
     gipht_version = FloatField("Gipht Version", validators=[DataRequired()])
