@@ -1604,6 +1604,18 @@ def wire_bonding_form_dict(form):
 
 
 def burnin_test_start_form_dict(form):
+    """Build the burn-in-test start dict from a ``BurninTestStartForm``.
+
+    Consumed by the ``/add_data?workflow_name=Burnin Test`` branch with
+    ``save_burnin_test_start_data`` as the saver. Marks the run as
+    ``run_status="Started"`` and records the up-to-ten module slots
+    (``module1L_id`` .. ``module5R_id``) loaded into the burn-in box.
+
+    Side effects: saves attached images via ``save_multi_files`` into a
+    timestamped subdirectory (``"%Y%m%d_%H%M%S.%f"`` at call time) under
+    ``burnin_test_resources``. ``run_start_date_time`` is ``None`` when
+    the form field is unset.
+    """
     time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
     return {
         "run_start_date_time": (
