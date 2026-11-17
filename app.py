@@ -824,8 +824,15 @@ from werkzeug.utils import safe_join
 # when you click on the modules in the homepage this method is called and modules.html is rendered
 @app.route("/download_<folder_name>_file/<path:filename>")
 def download_file(folder_name, filename):
-    """
-    Generic route to download files from various upload folders.
+    """GET /download_<folder_name>_file/<filename> -- Serve an uploaded file.
+
+    Public (no login decorator). `folder_name` selects a directory from a
+    hardcoded mapping of the UPLOADS/DCA-logs folders (e.g. ``sensor_iv``,
+    ``detach_dca_logs``, ``material``); unknown names return 404, as do
+    missing files (path joined with `safe_join`).
+
+    Query param ``inline=1`` serves the file inline (e.g. images shown in
+    pages); otherwise it is sent as an attachment download.
     """
     # Map folder names to their corresponding upload folder paths
     folder_mapping = {
