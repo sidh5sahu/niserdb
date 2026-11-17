@@ -567,6 +567,19 @@ def get_dict_iv_form(form):
     return data_dict
 
 def get_dict_iv_form_cli(form):
+    """Build the IV-test dict from a ``SensorIVTestCLI`` form.
+
+    CLI variant of ``get_dict_iv_form``: resolves the string sensor label
+    and station name via ``get_sensor_id`` / ``get_station_id`` (editor
+    ``"sensor iv test"``). Consumed by the ``/CLI_IV_form`` route with
+    ``save_iv_data`` as the saver.
+
+    Side effects: saves the IV CSV upload and any images under
+    ``iv_form_resources`` even if id resolution fails.
+
+    Raises:
+        ValueError: If the sensor label or station name fails lookup.
+    """
     iv_csv_filename = save_single_file(
         form.iv_csv.data, sub_directory="iv_form_resources"
     )
