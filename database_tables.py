@@ -3009,6 +3009,38 @@ class WireBondingTable(db.Model):
 
 class PullTestTable(db.Model):
     __tablename__ = "PullTestTable"
+    """Workflow table: pull test; one row records a pull test of wires for a
+    module's quadrant, attaching the tester's data file.
+
+    Attributes:
+        id: Primary key (int).
+        quadrant: Which module quadrant was tested (String, not null).
+        comment: Free-text note (String, null).
+        files: Image/upload paths (String, null).
+        excel_file: Tester's data file (CSV/Excel) path (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        dca_upload_flag: DCA (RestHub) upload state for this step
+            (Boolean, not null, default False).
+        dca_logfiles: DCA upload log output (String(2000), null).
+        dca_comment: Additional DCA-upload note (Text, null).
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates "pull_test").
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates "pull_test").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "pull_test").
+        hybrid_gluing_id: FK to HybridGluingTable (not null), the module
+            tested.
+        hybrid_gluing: Related HybridGluingTable row (back_populates
+            "pull_test").
+        station_id / station: FK to StationTable and its relationship
+            (back_populates "pull_test").
+        jig_id / jig: FK to the JigTable used and its relationship
+            (back_populates "pull_test").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     quadrant: Mapped[str] = mapped_column(String, nullable=False)
