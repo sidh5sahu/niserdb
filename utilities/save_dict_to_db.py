@@ -2363,6 +2363,29 @@ def noise_test_diff_array(parsed_data, U):
 
 
 def burnin_test_diff_array(parsed_data, V):
+    """Match parsed grader files to burn-in runs by module and time span.
+
+    Pairs each burn-in run ``V`` with each parsed-file dict when the
+    parsed file's ``working_datetime`` falls within the run's
+    start-to-stop window (both endpoints parsed by :func:`_parse_ts`;
+    rows with unparseable timestamps are skipped) and the parsed file's
+    ``module_name`` appears among the run's ten module id slots (``1L``
+    through ``5L`` and ``1R`` through ``5R``). Returned pair orientation:
+    the first element indexes ``V`` (burn-in run), the second indexes
+    ``parsed_data``; the caller reads it that way. Compute is
+    O(len(V) * len(parsed_data)).
+
+    Args:
+        parsed_data: list of dicts parsed from grader file names and XML
+            (keys ``working_datetime`` as datetime, ``module_name``).
+        V: rows from ``viewer_tools.get_burnin_test_data()``; each carries
+            ``run_start_date_time``/``run_stop_date_time`` strings and the
+            ``module<i>L/R>_id`` module names.
+
+    Returns:
+        list[tuple[int, int]]: ``(burnin_run_index, parsed_file_index)``
+        pairs, possibly multiple matches per parsed file.
+    """
     W1 = [int(p.get("working_datetime").timestamp()) for p in parsed_data]
     W2 = [p.get("module_name") for p in parsed_data]
     matches = []
