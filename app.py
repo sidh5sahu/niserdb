@@ -5193,6 +5193,16 @@ def module_pipeline():
 @app.route("/cp_summary")
 @login_required
 def cp_summary():
+    """GET /cp_summary -- Group modules by CP type.
+
+    Requires login. One raw-SQL query joins HybridGluingTable to its
+    latest valid SkeletonTable/VTRxTable row per module. Each module's CP
+    number is parsed from the module name (``_18_(\d+)``) and the CP
+    length from the VTRx name; modules are grouped as
+    ``<N>CP_<length>`` (``xx`` when unknown), sorted numerically with a
+    guaranteed empty ``6CP_xx`` bucket. Renders ``cp_summary.html`` with
+    the grouped modules and total module count. No writes.
+    """
     import re as _re
 
     # Fetch all modules with their VTRx name — one row per module (most recent skeleton)
