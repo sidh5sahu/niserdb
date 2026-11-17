@@ -926,6 +926,26 @@ def save_sensor_hv_tail_encapsulation_data(data_dict):
 
 
 def save_hv_data(data_dict):
+    """Save a sensor HV-test workflow row and commit.
+
+    Creates HVTable (sensor, station, HV CSV text, optional files,
+    comment, date/time and environment rows) and commits it, then appends
+    an ElogTable entry. ``hv_csv`` holds the CSV payload text, ``files``
+    any uploaded file paths stored as a comma-separated string; no file
+    bytes are written here. Commits itself; on failure rolls back and
+    re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``working_datetime``,
+            ``temp``, ``dew_point``, ``humidity``, ``hv_csv``, ``files``,
+            ``comment``, ``station_id``, ``sensor_id``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` (missing/malformed
+            ``working_datetime``).
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
     user_id = get_current_user_id()
     temp_humi_dew_id = save_temp_humi_dew_to_db(
