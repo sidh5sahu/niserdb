@@ -131,10 +131,33 @@ def fetch_tuples(
     sorter=sort_alphabetically,
 ):
     """
-    Generic tuple fetcher.
+    Generic tuple fetcher: primary key plus requested fields as a sorted
+    list of ``(value, label)`` choice tuples.
+
+    Preconditions: called within an active Flask application context /
+    ``db.session``; read-only (never commits or writes).
+
+    Args:
+        model: SQLAlchemy model class to query.
+        *fields: Names of columns to select; the first primary key column
+            is always prepended. Unknown names raise ``ValueError``.
+        filters: Optional :func:`build_filters`-style filter dict.
+        sort: Sort the result list (post-query, in Python) before
+            prefixing the empty option.
+        include_empty: When True (default), prefix the list with the
+            ``("", "---")`` placeholder so the result can be assigned
+            straight to a WTForms ``choices`` attribute.
+        sorter: Sort key callable applied to the tuple list; defaults to
+            :func:`sort_alphabetically` (by label, case-insensitive).
 
     Returns:
-        [(id, field1, field2)]
+        ``[(primary_key_value, field1_value, ...), ...]``; the empty
+        option tuple is ``("", "---")``. Rows load via
+        ``query.all()``, so the session is left clean (no write).
+
+    Raises:
+        ValueError: when a requested field name does not exist on the
+            model.
     """
 
     mapper = inspect(model)
