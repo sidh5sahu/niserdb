@@ -439,6 +439,21 @@ STATION_KEYWORD_BY_EDITOR = {
  
  
 def _get_available_station_choices(keyword):
+    """Build a station-name lookup restricted to stations matching ``keyword``.
+
+    Reads active, valid stations via ``fetch_tuples`` and keeps only those
+    whose name contains ``keyword`` (substring match via
+    ``filter_tuple_list``). No DB writes.
+
+    Args:
+        keyword: Substring a station name must contain, e.g.
+            ``"probe_station"`` or ``"system_test"`` / ``"mitutoyo"`` from
+            ``STATION_KEYWORD_BY_EDITOR``.
+
+    Returns:
+        dict: Maps matching station name to its ``StationTable`` primary
+        key.
+    """
     station_tuples = fetch_tuples(
         StationTable,
         "station_name",
@@ -452,6 +467,18 @@ def _get_available_station_choices(keyword):
  
  
 def get_station_id(station_name, editor):
+    """Resolve a CLI-submitted station name to its ``StationTable`` primary key.
+
+    The editor name (case-insensitive) selects a station keyword via
+    ``STATION_KEYWORD_BY_EDITOR``; an unknown editor prints a diagnostic
+    and yields ``None``. The station must appear in the filtered lookup
+    built by ``_get_available_station_choices``.
+
+    Returns:
+        int or None: Primary key of the matched station, or ``None`` when
+        the editor is unknown or no active station of that name matches the
+        editor's keyword.
+    """
     editor = editor.lower()
  
     keyword = STATION_KEYWORD_BY_EDITOR.get(editor)
