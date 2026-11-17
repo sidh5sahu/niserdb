@@ -383,6 +383,18 @@ class SensorHVTailEncapsulationForm(FlaskForm):
 
 # ------------------------------ HVIV Form (WorkFlow)------------------------------------->
 class SensorKaptonHVIsolationTest(FlaskForm):
+    """Records the sensor-Kapton HV-isolation test in a probe station.
+
+    Posted to ``GET/POST /add_data`` when ``workflow_name`` is
+    ``"Sensor-Kapton HV Isolation Test"``. The route restricts
+    ``sensor_id`` to encapsulated sensors and ``station_id`` to
+    ``probe_station`` stations.
+
+    ``temp``/``humidity`` measure conditions inside the probe station
+    (degrees Celsius / percent). The HV scan data must be uploaded as
+    a CSV file in ``hv_csv``; extra uploads and the comment are
+    optional.
+    """
     temp = FloatField(
         "Temperature (°C) Inside Probe Station", validators=[DataRequired()]
     )
