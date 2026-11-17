@@ -644,6 +644,41 @@ class JigTable(db.Model):
 
 class ModuleCarrierTable(db.Model):
     __tablename__ = "ModuleCarrierTable"
+    """Inventory part: a module carrier on which a gluing stack is built; one
+    row per carrier instance.
+
+    Unlike most part tables it has its own DCA upload flags for attach,
+    detach and status uploads (via utilities/dca_upload and the
+    accompanying *_dca_logfiles fields).
+
+    Attributes:
+        id: Primary key.
+        module_carrier_id: Human-readable carrier identifier (String(255),
+            not null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        comment: Free-text note (String, null).
+        used: Consumed flag (Boolean, not null, default False).
+        parent_history: Human-readable log of parent assemblies this carrier
+            took part in (String, null).
+        dca_upload_flag: True after the carrier's DCA (RestHub) upload
+            succeeded (Boolean, not null, default False).
+        dca_logfiles: DCA upload log output (String, null).
+        detach_dca_upload_flag: DCA upload state for the detach operation
+            (Boolean, not null, default False).
+        detach_dca_logfiles: DCA detach upload log output (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Human-readable log of status changes (String, null).
+        status_dca_upload_flag: DCA upload state for status uploads
+            (Boolean, not null, default False).
+        status_dca_logfiles: DCA status upload log output (String, null).
+        files: Attached file paths (String, null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null).
+        material_receiver_common: Related receiving row (back_populates
+            "module_carrier").
+        sensor_gluing: SensorGluingTable rows built on this carrier
+            (back_populates "module_carrier").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     module_carrier_id: Mapped[str] = mapped_column(String(255), nullable=False)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
