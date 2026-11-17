@@ -22,8 +22,8 @@ def add_user(name, username, plain_password, plain_password2):
     a fresh application context; the transaction is committed or rolled
     back before returning, so the caller never commits.
 
-    If ``password_checks`` rejects the password it returns ``None``, and
-    the tuple unpacking below raises ``TypeError`` before any database
+    If ``password_checks`` rejects the password it returns ``None``; the
+    reason is printed by ``password_checks`` itself and no database
     write happens.
 
     Args:
@@ -38,11 +38,15 @@ def add_user(name, username, plain_password, plain_password2):
         ``IntegrityError`` (e.g. duplicate username) or unexpected
         exceptions, and swallows them.
 
-    Raises:
-        TypeError: when ``password_checks`` returns ``None`` because the
-            password failed validation.
+    Returns:
+        None when the password fails validation (``password_checks``
+        already printed the reason); the success path prints and returns
+        None, and exception paths print and swallow the error.
     """
-    name, username, hashed_password = password_checks(name, username, plain_password, plain_password2)
+    result = password_checks(name, username, plain_password, plain_password2)
+    if result is None:
+        return None
+    name, username, hashed_password = result
     # Create a new User instance
     user_data = {
         "username": username,

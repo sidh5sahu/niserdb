@@ -25,9 +25,10 @@ def reset_password(username, plain_password, plain_password2):
     Side effects: the update runs inside ``db.session.begin()`` within a
     fresh application context and commits (or rolls back) before
     returning, so the caller never commits. If ``password_checks`` rejects
-    the new password it returns ``None`` and the tuple unpacking raises
-    ``TypeError`` before any database write happens. An unknown username
-    and other errors are printed to stdout and swallowed.
+    the new password it returns ``None`` (reason printed by
+    ``password_checks``) and this function returns without writing.
+    An unknown username prints ``User '<username>' not found.`` and
+    returns.
 
     Args:
         username: Login name of the user whose password is reset; matched
@@ -35,9 +36,9 @@ def reset_password(username, plain_password, plain_password2):
         plain_password: New password as typed; only the hash is stored.
         plain_password2: Confirmation of ``plain_password``.
 
-    Raises:
-        TypeError: when ``password_checks`` returns ``None`` because the
-            password failed validation.
+    Returns:
+        None always. On validation failure or unknown username nothing is
+        written and an error message is printed to stdout.
     """
     # fetch name from db
     with app.app_context():
@@ -50,7 +51,10 @@ def reset_password(username, plain_password, plain_password2):
             return
         name = user_data.name
 
-    name, username, hashed_password = password_checks(name, username, plain_password, plain_password2)
+    result = password_checks(name, username, plain_password, plain_password2)
+    if result is None:
+        return None
+    name, username, hashed_password = result
     # Create a new User instance
     user_data = {
         "password": hashed_password,

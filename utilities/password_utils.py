@@ -36,9 +36,8 @@ def password_checks(name, username, plain_password, plain_password2):
         return
 
     # if password contains name, username
-    name_parts = name.lower().strip().split(" ")
-    name_parts = [n for n in name_parts if len(n) > 2]
-    name_parts = name_parts + [username]
+    name_parts = [n for n in name.lower().strip().split(" ") if len(n) > 2]
+    name_parts += [username.lower()]
     if any(n in plain_password.lower() for n in name_parts):
         print("Password cannot contains name or username.")
         return
