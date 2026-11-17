@@ -388,6 +388,23 @@ def fetch_available_ids(
 # =========================================================
 
 def get_related_model(model, foreign_key_field):
+    """Resolve the model class a foreign key column points to.
+
+    Introspects the model's SQLAlchemy relationships and returns the
+    related class whose relationship has ``foreign_key_field`` among its
+    local columns.
+
+    Args:
+        model: SQLAlchemy model class owning the foreign key column.
+        foreign_key_field: Column name (e.g. ``"sensor_id"``).
+
+    Returns:
+        The related model class.
+
+    Raises:
+        ValueError: when no relationship of ``model`` uses
+            ``foreign_key_field`` as a local column.
+    """
 
     mapper = inspect(model)
 
