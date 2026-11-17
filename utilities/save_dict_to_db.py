@@ -1448,6 +1448,29 @@ def save_module_encapsulation_data(data_dict):
 
 
 def save_module_encapsulation_glue_height_test_data(data_dict):
+    """Save a glue-height-test workflow row and commit.
+
+    Creates a ModuleEncapsulationGlueHeightTestTable row (module
+    encapsulation, tested side, pass/fail flag, height-test payload,
+    files, comment, date/time and environment rows) and commits it, then
+    appends an ElogTable entry. ``test_passed`` is coerced with ``bool()``.
+    Missing environment values default to -999 ("not recorded"). Unlike
+    most ``save_*`` functions this returns the inserted model instance.
+
+    Args:
+        data_dict: form data dict expected to carry ``temp``,
+            ``dew_point``, ``humidity``, ``working_datetime``,
+            ``module_encapsulation_id``, ``test_side``, ``test_passed``,
+            ``height_test``, ``jig_id``, ``files``, ``comment``.
+
+    Returns:
+        The inserted ModuleEncapsulationGlueHeightTestTable instance.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` or the ``int()`` coercion.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temp", -999),
