@@ -222,6 +222,17 @@ class MainBridgeVisualForm(FlaskForm):
 
 
 class StumpBridgeVisualForm(FlaskForm):
+    """Records the incoming visual inspection of a stump bridge.
+
+    The ``GET/POST /visual_inspection_data`` route in ``app.py`` picks
+    this class from ``FORM_MAPPING_VISUAL_INSPECTION`` when
+    ``material_type`` is ``stump_bridge_visual`` and fills the choices
+    of ``material_id`` (stump-bridge IDs) and ``station`` from the
+    database.
+
+    At least one inspection image must be attached via ``multi_file``;
+    the comment field is optional.
+    """
     material_id = SelectField("Stump Bridge ID", validators=[DataRequired()])
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
