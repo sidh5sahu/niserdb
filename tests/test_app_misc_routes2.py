@@ -41,10 +41,29 @@ GLUE_DT = "2025-05-05T05:00"
 
 
 def fh(name="f.txt", content=b"data"):
+    """Build a 3-tuple file upload for multipart POSTs.
+
+    Args:
+        name: filename to report.
+        content: raw bytes the file carries.
+
+    Returns:
+        A werkzeug-style (BytesIO, filename, mimetype) tuple.
+    """
     return (io.BytesIO(content), name, "text/plain")
 
 
 def post(client, workflow_name, data):
+    """POST form data to /add_data for the given workflow, no redirects.
+
+    Args:
+        client: test client to POST through.
+        workflow_name: workflow_name query parameter.
+        data: form payload for the POST.
+
+    Returns:
+        The werkzeug test response (follow_redirects disabled).
+    """
     return client.post(
         f"/add_data?workflow_name={workflow_name}",
         data=data,
@@ -57,6 +76,7 @@ def fake_update_attribute(monkeypatch, returncode=0):
     """format_py4db.updateAttribute stub (route imports inside handler)."""
 
     def make(**kw):
+        """Return a fake updateAttribute result dict with a real log file."""
         log_dir = "DATABASE/UPLOADS/dca_logs/attribute/"
         os.makedirs(log_dir, exist_ok=True)
         return {"returncode": returncode, "logFile": os.path.join(log_dir, "a.txt")}
@@ -215,6 +235,15 @@ def world(app_env):
 
 
 def sensor_pk(env, label):
+    """Fetch a SensorTable row's primary key by sensor_id label.
+
+    Args:
+        env: app_env fixture module with an app_context().
+        label: sensor_id to look up.
+
+    Returns:
+        The SensorTable.id integer for that label.
+    """
     with env.app.app_context():
         from database_tables import SensorTable
 
@@ -613,6 +642,11 @@ def cli_world(app_env):
 
 
 def _yaml_upload():
+    """Build a one-entry temperature/humidity YAML upload file.
+
+    Returns:
+        A werkzeug-style (BytesIO, "a.yml", "text/plain") tuple.
+    """
     import yaml
 
     payload = [
@@ -854,9 +888,18 @@ def test_burnin_test_stop_dict_and_saver_roundtrip(app_env, monkeypatch):
 
     class A:
         def __init__(self, v):
+            """Wrap a form-field value so .data reads it like wtforms."""
             self.data = v
 
     def a_file(name):
+        """Build a FileStorage stub carrying the given filename.
+
+        Args:
+            name: filename the FileStorage reports.
+
+        Returns:
+            A werkzeug FileStorage wrapping dummy bytes.
+        """
         from werkzeug.datastructures import FileStorage
 
         return FileStorage(stream=io.BytesIO(b"data"), filename=name)
@@ -1070,6 +1113,7 @@ def test_preview_sensor_iv_renders_csv(app_env, auth_client, monkeypatch):
 
     class FakeProbeStation(dict):
         def __init__(self, **kw):
+            """Fake format_py4db probe-station object recording its kwargs."""
             super().__init__(csvFile="DATABASE/UPLOADS/iv_form_resources/iv.csv")
             self.args = kw
 
@@ -1285,6 +1329,7 @@ def test_bulk_detach_confirm_leg(app_env, auth_client, monkeypatch):
         gb_id, skel_id = gb.id, skel.id
 
     def fake_detach(**kw):
+        """Fake format_py4db.detachPart stub returning a real log file."""
         log_dir = "DATABASE/UPLOADS/dca_logs/detach_part/"
         os.makedirs(log_dir, exist_ok=True)
         path = os.path.join(log_dir, "d.txt")
@@ -1374,6 +1419,7 @@ def test_status_update_file_and_print_legs(app_env, auth_client, monkeypatch):
     saved = app_module.attribute_dca_upload
 
     def boom(**kw):
+        """Stub simulating attribute_dca_upload blowing up."""
         raise RuntimeError("dca boom")
 
     app_module.attribute_dca_upload = boom

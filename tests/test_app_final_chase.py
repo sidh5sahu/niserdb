@@ -22,6 +22,16 @@ IV_UPLOAD_FOLDER = app_module.IV_UPLOAD_FOLDER
 
 
 def _insert(app_env, sql, args):
+    """Run a raw SQL statement directly against the sqlite DB file.
+
+    Args:
+        app_env: app_env fixture module (DB path is fixed at nisers.db).
+        sql: SQL statement with placeholders.
+        args: tuple of placeholder values.
+
+    Returns:
+        None; changes are committed and the connection closed.
+    """
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
     conn.execute(sql, args)
     conn.commit()
@@ -29,6 +39,15 @@ def _insert(app_env, sql, args):
 
 
 def _seed_stations(app_env, n=30):
+    """Seed the full chain plus n extra StationTable rows via raw sqlite.
+
+    Args:
+        app_env: app_env fixture module to seed through.
+        n: number of extra stations to insert.
+
+    Returns:
+        None; seed ids are re-derived inside the app context.
+    """
     with app_env.app.app_context():
         ids = factories.seed_full_chain(app_env)
         app_env.db.session.commit()
@@ -105,6 +124,7 @@ def test_burnin_all_commit_raises(app_env, auth_client, monkeypatch):
         app_env.db.session.remove()
 
     def boom():
+        """Stub simulating a db.session.commit failure."""
         raise RuntimeError("boom")
 
     monkeypatch.setattr(app_module.db.session, "commit", boom)
@@ -142,13 +162,16 @@ def test_attribute_dca_upload_category_redirect(app_env, auth_client, monkeypatc
 
     class FakeAttr:
         def __init__(self, **kw):
+            """Stand-in for the format_py4db.updateAttribute return obj."""
             self.returncode = 0
             self.logFile = "DATABASE/UPLOADS/dca_logs/attribute/a.txt"
 
         def __getitem__(self, key):
+            """Expose logFile via [] like the real return object."""
             return getattr(self, "logFile")
 
         def get(self, key, default=None):
+            """Expose returncode/logFile via .get with a default."""
             return getattr(self, key, default)
 
     mod = types.ModuleType("format_py4db.updateAttribute")
@@ -338,6 +361,15 @@ def test_sync_one_sensor_missing_iv(app_env, auth_client):
 
 
 def _seed_qc_sensor(app_env, label):
+    """Seed parent rows, one sensor, and its IVCVQCTable row.
+
+    Args:
+        app_env: app_env fixture module with an app_context().
+        label: sensor_id label for the new sensor and QC row.
+
+    Returns:
+        None; rows are committed.
+    """
     from database_tables import IVCVQCTable
 
     with app_env.app.app_context():
@@ -360,6 +392,7 @@ def test_upload_photo_bad_directory(app_env, auth_client, monkeypatch):
     _seed_qc_sensor(app_env, "S-QC-FINAL")
 
     def boom(*a, **k):
+        """Stub simulating a makedirs failure."""
         raise OSError("no dir")
 
     monkeypatch.setattr(app_module.os, "makedirs", boom)
@@ -394,6 +427,7 @@ def test_run_potato_import_failure(app_env, auth_client, monkeypatch):
     """run_potato_import importer raises -> except flash+redirect (5721-5723)."""
 
     def boom():
+        """Stub simulating a potato-import failure."""
         raise RuntimeError("boom")
 
     monkeypatch.setattr(app_module, "import_potato_data", boom)
@@ -482,6 +516,7 @@ def test_burnin_all_commit_exception(app_env, auth_client, monkeypatch):
     )
 
     def boom():
+        """Stub simulating a db.session.commit failure."""
         raise RuntimeError("commit boom")
 
     monkeypatch.setattr(app_module.db.session, "commit", boom)
@@ -1095,6 +1130,7 @@ def test_full_reset_potato_open_fails(app_env, auth_client, monkeypatch):
     monkeypatch.setattr(app_module, "RESET_LOCK_FILE_PATH", lock_path)
 
     def boom(*a, **k):
+        """Stub simulating a lock-file open failure."""
         raise OSError("cannot open")
 
     monkeypatch.setattr(app_module.os, "open", boom)
