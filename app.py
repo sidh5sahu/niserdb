@@ -614,6 +614,11 @@ def login():
 @app.route("/logout")
 @login_required
 def logout():
+    """GET /logout -- Log out the current user.
+
+    Requires login. Calls Flask-Login `logout_user()` and 302-redirects to
+    ``login``; logs the event via `logger_add`.
+    """
     logger_add("User logged out")
     logout_user()
     return redirect(url_for("login"))
