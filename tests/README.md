@@ -4,7 +4,7 @@ Human-readable guide to the test suite. Pair this with `tests/conftest.py`
 (canonical harness), `tests/factories.py` (shared seeding), `tests/AGENTS.md`
 (conventions & conventions history) and `pyproject.toml` (locked gate).
 
-The objective is two-fold: give a new **human** developer a fast on-ramp, and
+The objective is two-fold: give a new developer a fast on-ramp, and
 give an LLM agent a stable contract description that matches the committed
 tests exactly.
 
