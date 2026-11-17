@@ -934,6 +934,15 @@ def get_image(filename):
 @app.route("/sensor_summary/<sensor_name>", endpoint="sensor_summary")
 @login_required
 def sensor_summary_viewer(sensor_name=None):
+    """GET /sensor_summary_all, /sensor_summary/<sensor_name> -- Sensor process-history page.
+
+    Requires login. Queries SensorTable (raw sqlite3) for all sensor IDs with
+    a recorded ``sensor_orientation`` and renders
+    ``viewer_template/sensor_summary.html``. When routed with
+    `<sensor_name>`, that sensor is preselected; otherwise no sensor is
+    preselected. The actual summary data is fetched client-side from the
+    ``api/sensor_summary`` JSON endpoint.
+    """
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
     cursor = conn.cursor()
     cursor.execute(
