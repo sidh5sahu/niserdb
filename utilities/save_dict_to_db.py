@@ -717,6 +717,36 @@ def save_visual_data_to_db(form_dict, material_list):
 
 
 def save_kapton_gluing_data(data_dict):
+    """Save a kapton-gluing workflow row and commit.
+
+    Creates KaptonGluingTable (date/time, environment, user, sensor,
+    kapton strips, jig, station, glue batch ids, comment, files as a
+    comma-separated string) and commits it. Then updates the sensor's
+    ``sensor_position`` and ``sensor_orientation`` via :func:`update_record`
+    (each call commits itself), and appends an ElogTable entry. Files are
+    stored as text only — no bytes are written to disk here (the kapton
+    route's multi-file upload path is unreachable today). The glow point:
+    ``cooling_point`` comes from form ``data_dict`` with no default, so a
+    missing value passes ``None`` through.
+
+    Args:
+        data_dict: form data dict expected to carry
+            ``working_datetime``, ``temp``, ``dew_point``, ``humidity``,
+            ``cooling_point``, ``files``, ``comment``, ``part_A_batch_no``,
+            ``part_B_batch_no``, ``glue_prepared_at``, ``sensor_id``,
+            ``kapton_long_strips``, ``kapton_short_strips``, ``jig_id``,
+            ``station_id``, ``sensor_position``, ``sensor_orientation``.
+
+    Returns:
+        None (returns implicitly; the inserted row's ids are stamped on
+        companion rows inside the call chain).
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` if ``working_datetime`` is
+            missing or malformed.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure of any step.
+    """
     date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
