@@ -1459,6 +1459,27 @@ class BondWireTable(db.Model):
 
 class WireBonderWedgeToolTable(db.Model):
     __tablename__ = "WireBonderWedgeToolTable"
+    """Inventory part: a wire bonder wedge tool; one row per received tool,
+    used by wire bonding and sensor HV tail bonding steps.
+
+    Attributes:
+        id: Primary key (int).
+        wedge_tool_id: Wedge tool identifier (String(255), not null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        used: Consumed flag (Boolean, not null, default False).
+        comment: Free-text note (String, null).
+        files: Attached file paths (String, null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null).
+        material_receiver_common: Related receiving row (back_populates
+            "wire_bonder_wedge_tool").
+        wire_bonding: WireBondingTable rows that used this tool
+            (back_populates "wire_bonder_wedge_tool").
+        sensor_hv_tail_bonding: SensorHVTailBondingTable rows that used this
+            tool (back_populates "wire_bonder_wedge_tool").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     wedge_tool_id: Mapped[str] = mapped_column(
