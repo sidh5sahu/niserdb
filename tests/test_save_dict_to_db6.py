@@ -754,23 +754,28 @@ def test_propagate_parent_lineage_detach_and_stumpbridge_skip(app_env):
 # ------------------ potato parse/discovery branches ------------------
 
 
-def test_extract_data_from_file_analysis_roots():
+def test_extract_data_from_file_analysis_roots(tmp_path):
     """_ANALYSIS-stem root lookup: TestOutput hit -> True; only a
-    Dropbox/NeedReview hit left -> None (lines 1719-1727)."""
+    Dropbox/NeedReview hit left -> None. Runs against tmp_path-backed
+    module dir constants so a read-only /potatodata mount (non-root
+    user) does not break the test."""
     from pathlib import Path
 
     fn = potato_filename(
         dt=datetime.datetime(2025, 5, 5, 6, 7, 8), analysis="_ANALYSIS"
     )
-    p = Path("/tmp/sdb6-grader") / fn
+    p = tmp_path / fn
     p.parent.mkdir(parents=True, exist_ok=True)
     make_potato_xml(p)
     analysis_pos = p.stem.find("_ANALYSIS")
     root_file = p.stem[:analysis_pos] + ".root"
-    test_out = Path("/potatodata/TestOutput")
-    dropbox = Path("/potatodata/Dropbox")
-    test_out.mkdir(parents=True, exist_ok=True)
-    dropbox.mkdir(parents=True, exist_ok=True)
+    test_out = tmp_path / "TestOutput"
+    dropbox = tmp_path / "Dropbox"
+    test_out.mkdir(parents=True)
+    dropbox.mkdir(parents=True)
+    sdb.POTATO_TEST_OUTPUT_DIR = str(test_out)
+    sdb.POTATO_DROPBOX_DIR = str(dropbox)
+    sdb.POTATO_NEED_REVIEW_DIR = str(tmp_path / "NeedReview")
     (test_out / root_file).touch()
     (dropbox / root_file).touch()
     out = sdb.extract_data_from_file(p)
@@ -779,7 +784,7 @@ def test_extract_data_from_file_analysis_roots():
     out2 = sdb.extract_data_from_file(p)
     assert out2["dca_upload_flag"] is None
     (dropbox / root_file).unlink()
-    review = Path("/potatodata/NeedReview")
+    review = tmp_path / "NeedReview"
     review.mkdir(parents=True, exist_ok=True)
     (review / root_file).touch()
     out3 = sdb.extract_data_from_file(p)
@@ -788,6 +793,9 @@ def test_extract_data_from_file_analysis_roots():
     out4 = sdb.extract_data_from_file(p)
     assert out4["dca_upload_flag"] is None
     p.unlink()
+    sdb.POTATO_TEST_OUTPUT_DIR = "/potatodata/TestOutput"
+    sdb.POTATO_DROPBOX_DIR = "/potatodata/Dropbox"
+    sdb.POTATO_NEED_REVIEW_DIR = "/potatodata/NeedReview"
 
 
 def test_extract_data_from_file_grade_with_few_types():

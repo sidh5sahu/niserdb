@@ -2352,6 +2352,11 @@ def save_burnin_test_stop_data(data_dict):
 # ---- module-level: only static config stays here ----
 DATA_DIRS = ["/potatodata/Grader", "/potatodata/NotUploading/Grader"]
 
+# Potato root-file lookup dirs (tests override these; see setup.sh exports).
+POTATO_TEST_OUTPUT_DIR = os.environ.get("TEST_OUTPUT_FILES_DIR", "/potatodata/TestOutput")
+POTATO_DROPBOX_DIR = os.environ.get("DROPBOX_FILES_DIR", "/potatodata/Dropbox")
+POTATO_NEED_REVIEW_DIR = os.environ.get("NEED_REVIEW_FILES_DIR", "/potatodata/NeedReview")
+
 # Process-lifetime mutable module state (rebuilt by refresh_lookup_tables(),
 # never persisted; AGENTS.md 8.6 warns against parallel access):
 #   parsed_data - list of dicts parsed from file NAMES in DATA_DIRS
@@ -2621,12 +2626,12 @@ def extract_data_from_file(filename):
 
         if analysis_pos != -1:
             root_file = stem[:analysis_pos] + ".root"
-            if (Path("/potatodata/TestOutput") / root_file).exists():
+            if (Path(POTATO_TEST_OUTPUT_DIR) / root_file).exists():
                 dca_upload_flag = True
             elif (
-                (Path("/potatodata/Dropbox") / root_file).exists()
+                (Path(POTATO_DROPBOX_DIR) / root_file).exists()
                 or
-                (Path("/potatodata/NeedReview") / root_file).exists()
+                (Path(POTATO_NEED_REVIEW_DIR) / root_file).exists()
             ):
                 dca_upload_flag = None
 

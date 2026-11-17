@@ -1008,23 +1008,32 @@ def test_invalidate_and_disassemble_fallback_next(app_env, auth_client):
 
 def test_get_port_known_and_unknown_user(monkeypatch):
     """get_port returns the user_port.json entry when whoami matches and
-    falls back to 8080 for unknown users."""
+    falls back to 8080 for unknown users. whoami is stubbed so the test
+    does not depend on the OS user running the suite (e.g. kpal)."""
     import builtins
+    import io as _io
 
     payload = {"root": 9999}
     real_open = builtins.open
 
     def fake_open(file, *a, **k):
         if "user_port.json" in str(file):
-            import io as _io
-
             return _io.StringIO(json.dumps(payload))
         return real_open(file, *a, **k)
 
+    def fake_popen(cmd, *a, **k):
+        import subprocess as _sp
+
+        class _P:
+            def read(self):
+                return "root\n"
+
+        return _P()
+
     monkeypatch.setattr(builtins, "open", fake_open)
+    monkeypatch.setattr(app_module.os, "popen", fake_popen)
     assert app_module.get_port() == 9999
     payload.pop("root")
-    monkeypatch.setattr(builtins, "open", fake_open)
     assert app_module.get_port() == 8080
 
 
