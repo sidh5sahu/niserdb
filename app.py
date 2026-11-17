@@ -1387,6 +1387,15 @@ def show_form():
 @app.route("/CLI_HV_form", methods=["GET", "POST"])
 @login_required
 def CLI_HV_form():
+    """GET/POST /CLI_HV_form -- CLI entry form for sensor-kapton HV isolation tests.
+
+    Requires login. CLI variant of the HV form: IDs are string fields rather
+    than dropdowns. Valid POSTs go through `get_dict_hv_form_cli` and
+    `save_hv_data` (commits an HVTable row), then 302-redirect to the
+    workflow viewer for workflow "Sensor-Kapton HV Isolation Test". Errors
+    flash as danger messages. Renders ``visual_inspection.html`` with
+    process name "SensorKaptonHVIsolationTestCLI".
+    """
     form = SensorKaptonHVIsolationTestCLI()
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
     if form.validate_on_submit():
