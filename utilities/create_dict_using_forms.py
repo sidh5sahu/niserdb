@@ -952,6 +952,18 @@ def get_skeleton_form_data(form):
 
 
 def get_skeleton_id(skeleton_id):
+    """Resolve a CLI-submitted skeleton id to its ``SkeletonTable`` key.
+
+    Candidates are valid skeletons that are not yet referenced by any valid
+    HybridGluing row (via ``fetch_available_ids``) and whose status is not
+    ``"Disassemble"``. Unlike the other ``get_*_id`` helpers there is no
+    editor filter and no flash/print on a miss.
+
+    Returns:
+        int or None: Primary key of the matching skeleton row, or ``None``
+        when the id is not an available (unused, non-disassembled, valid)
+        skeleton.
+    """
     skeleton_ids = fetch_available_ids(
         SkeletonTable,
         "id",
