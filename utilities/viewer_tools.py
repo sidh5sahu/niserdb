@@ -3138,6 +3138,30 @@ def get_module_comments(module_id=None):
 
 
 def get_module_process_summary(module_id):
+    """Collect one module's links across the whole module pipeline.
+
+    Read-only: runs one ``SELECT`` per workflow (Kapton Gluing, sensor
+    HV-tail steps, HV Isolation, IV Test, Sensor Gluing, Needle Metrology,
+    Skeleton Preparation/Test, Hybrid Gluing, Pull Test, Wire Bonding,
+    Module Encapsulation (+ glue height), Noise Test, Module Additional
+    Comment, Module Final) against ``DB_PATH``, each following the
+    module's lineage (top/bottom sensors, sensor-gluing id, skeleton,
+    hybrid-gluing, module final row) and restricted to valid rows; the
+    sensor-scoped tables bind ``module_id`` twice (top and bottom
+    subselects). Every hit becomes an entry pointing at the matching
+    ``/workflow_viewer`` page (``module_id=<module_id>``; Skeleton
+    Preparation also pins ``id=<record_id>``). Never writes. No except
+    clause: an ``sqlite3.Error`` propagates (cursor/connection closed via
+    ``finally``).
+
+    Args:
+        module_id: Module name (``SensorGluingTable.module_id`` /
+            ``HybridGluingTable.module_id`` value).
+
+    Returns:
+        List of dicts ``{"process", "record_id", "datetime", "url"}`` in
+        ``queries`` order, rows in query order.
+    """
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     summary = []
