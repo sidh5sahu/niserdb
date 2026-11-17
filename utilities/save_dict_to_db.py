@@ -433,6 +433,21 @@ def propagate_child_heritage(model, child_id, action="Attach", date_time_str=dat
             return
 
         def add_in_parent_comment(parent_record, child_record):
+            """Append an Attach/Detach lineage line to a parent part's comment.
+
+            Private helper of ``propagate_child_heritage`` (closes over its
+            ``action`` and ``date_time_str``). Mutates ``parent_record`` in
+            the session only; the single commit happens in the enclosing
+            function. The child part's display name is read via the
+            ``primary_part_map`` column of its table.
+
+            Args:
+                parent_record: ORM row of the parent (or grandparent) part
+                    whose ``comment`` column gains the new line.
+                child_record: ORM row of the child part being attached or
+                    detached; only read, never written here.
+            """
+
             parent_comment = getattr(parent_record, "comment")
             child_column = primary_part_map.get(child_record.__tablename__)
 
