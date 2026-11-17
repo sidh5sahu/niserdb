@@ -2052,7 +2052,6 @@ class SensorHVTailPullTestTable(db.Model):
 
 
 class SensorHVTailEncapsulationTable(db.Model):
-    __tablename__ = "SensorHVTailEncapsulationTable"
     """Workflow table: sensor HV tail encapsulation; one row records the
     encapsulation of a bonded sensor HV tail using a two-part glue batch.
 
@@ -2088,6 +2087,7 @@ class SensorHVTailEncapsulationTable(db.Model):
         station_id / station: FK to StationTable and its relationship
             (back_populates "sensor_hv_tail_encapsulation").
     """
+    __tablename__ = "SensorHVTailEncapsulationTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     glue_prepared_at: Mapped[datetime.datetime] = mapped_column(
