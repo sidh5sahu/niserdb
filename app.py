@@ -4551,6 +4551,17 @@ def _fmt_date_no_year(dt):
 @app.route("/module_pipeline")
 @login_required
 def module_pipeline():
+    """GET /module_pipeline -- Full module-assembly pipeline dashboard.
+
+    Requires login. Runs one raw-SQL query per workflow step (with LEFT
+    JOINs on DateTimeTable/parents) collecting per-module dates, statuses
+    and `dca_upload_flag`s, and assembles a ``data`` map keyed by module
+    with a ``set_dca_status`` helper tracking DCA upload state per step.
+    Latest comments, module type (derived CP number/length) and per-step
+    totals are computed. Renders ``module_pipeline.html`` with the ordered
+    workflow steps (Module Type .. Burnin Test), titles, sorted data,
+    latest comments, DCA map and step stats. No writes.
+    """
     workflow_steps = [
         "Module Type",
         "Module Carrier",
