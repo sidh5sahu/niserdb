@@ -255,6 +255,15 @@ ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
 
 
 def _allowed_file(filename):
+    """Check whether the filename has an allowed image extension.
+
+    Args:
+        filename: Candidate upload filename.
+
+    Returns:
+        True if the extension (case-insensitive) is one of
+        `ALLOWED_EXTENSIONS` ("png", "jpg", "jpeg", "gif", "webp").
+    """
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
