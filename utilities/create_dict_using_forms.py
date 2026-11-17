@@ -799,6 +799,19 @@ JIG_KEYWORD_BY_EDITOR = {
     "needle metrology": "nmf",
 }
 def get_jig_id(jig_id, editor):
+    """Resolve a CLI-submitted jig name to its ``JigTable`` primary key.
+
+    The editor name (case-insensitive) selects a name keyword via
+    ``JIG_KEYWORD_BY_EDITOR`` (currently only ``"needle metrology"`` ->
+    ``"nmf"``); unknown editors yield ``None`` after printing a diagnostic.
+    Candidates are valid, unused jigs whose name contains the keyword
+    (``filter_tuple_list``). On a miss the message is also surfaced to the
+    UI with ``flash``.
+
+    Returns:
+        int or None: Primary key of the matching jig, or ``None`` when the
+        editor is unknown or the jig name is not a valid unused match.
+    """
 
     editor = editor.lower()
  
