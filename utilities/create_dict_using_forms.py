@@ -1570,6 +1570,17 @@ def get_module_additional_comment_form_data(form):
 
 
 def wire_bonding_form_dict(form):
+    """Build the wire-bonding dict from a ``WireBondingForm``.
+
+    Consumed by the ``/add_data?workflow_name=Wire Bonding`` branch with
+    ``save_wire_bonding_data`` as the saver. Note the key spellings differ
+    from the other builders: ``temperature``/``dewpoint`` (no underscores)
+    instead of ``temp``/``dew_point``. ``working_datetime`` is ``None``
+    when the form field is unset.
+
+    Side effects: saves attached images via ``save_multi_files`` under
+    ``wire_bonding_resources``.
+    """
     return {
         "hybrid_gluing_id": form.hybrid_gluing_id.data,
         "station_id": form.station_id.data,
