@@ -539,7 +539,6 @@ class MaterialReceivingCommonTable(db.Model):
 # ----------------------------- Material Tables -------------------
 # foreign key : Module , Visual table , temp_humi_dew , Datetime , matreccomm., bareModule id and Skeleton test id
 class JigTable(db.Model):
-    __tablename__ = "JigTable"
     """Inventory part: an assembly jig or tool used at workflow steps; one
     row per jig instance.
 
@@ -575,6 +574,7 @@ class JigTable(db.Model):
             module_encapsulation_glue_height_test: Workflow rows that used
             this jig, via their respective jig FK.
     """
+    __tablename__ = "JigTable"
 
     # fields
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
