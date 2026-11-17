@@ -32,15 +32,15 @@ from flask_bootstrap import Bootstrap5
 from flask_ckeditor import CKEditor
 
 
-
 import os
 import shutil
 import logging
-import traceback 
- 
+import traceback
+
 
 import pandas as pd
 import matplotlib
+
 matplotlib.use("Agg")  # headless-safe for server-side plot generation
 import matplotlib.pyplot as plt
 
@@ -89,7 +89,7 @@ from forms import (
     SkeletonTestFormCLI,
     NoiseTestGiphtFormCLI,
     NeedleMetrologyFormCLI,
-    BulkDetach
+    BulkDetach,
 )
 from database_tables import (
     db,
@@ -152,7 +152,7 @@ from utilities.viewer_tools import (
     get_part_history_table,
     get_id_and_name_and_parent_history,
     get_undetached_ids,
-    get_id_from_name
+    get_id_from_name,
 )
 from utilities.create_dict_using_forms import (
     get_add_station_form_data,
@@ -181,7 +181,7 @@ from utilities.create_dict_using_forms import (
     get_dict_iv_form_cli,
     get_skeleton_test_form_data_cli,
     get_noise_test_Gipht_form_data_cli,
-    get_dict_needle_metrology_cli
+    get_dict_needle_metrology_cli,
 )
 from utilities.save_dict_to_db import (
     save_batch_results_to_db,
@@ -236,14 +236,17 @@ from utilities.nextcrontime import get_crontime_from_config
 from utilities.primary_part_map import primary_part_map
 from threading import Thread
 import re
-#from datetime import datetime
+
+# from datetime import datetime
 from werkzeug.utils import secure_filename
 from flask import request, jsonify
 
-ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
+ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
+
 
 def _allowed_file(filename):
-    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+    return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
+
 
 import traceback
 
@@ -368,7 +371,6 @@ FORM_MAPPING_VISUAL_INSPECTION = {
 }
 
 
-
 #  create the flask object and follow some rules
 app = Flask(__name__)
 
@@ -433,7 +435,6 @@ def utility_processor():
 @app.before_request
 def attach_user():
     g.username = getattr(current_user, "username", "nouser")
-
 
 
 @app.after_request
@@ -694,6 +695,7 @@ def material_receiver_category_route(category):
         workflow_name="Material Receiver",
     )
 
+
 @app.route("/jsroot/<folder>/<path:filename>")
 @login_required
 def jsroot(folder, filename):
@@ -756,7 +758,6 @@ def download_file(folder_name, filename):
     if not os.path.exists(file_path):
         return f"File not found: {file_path}", 404
 
-
     inline = request.args.get("inline") == "1"
     return send_from_directory(folder_path, filename, as_attachment=not inline)
 
@@ -799,6 +800,8 @@ VOLTS_COL = "VOLTS"
 CURRENT_COL = "CURRNT_NAMP"
 VOLTS_COL_CANDIDATES = [VOLTS_COL, "Voltage", "VOLTAGE", "volts", "Volts"]
 CURRENT_COL_CANDIDATES = [CURRENT_COL, "Current", "CURRENT", "current"]
+
+
 @app.route("/get_image/<filename>")
 def get_image(filename):
     """Serve images from the MATERIAL_UPLOAD_FOLDER."""
@@ -836,8 +839,7 @@ def get_sensor_summary_api(sensor_name):
 def module_summary_viewer(module_id=None):
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
     cursor = conn.cursor()
-    cursor.execute(
-        """
+    cursor.execute("""
         SELECT DISTINCT sg.module_id,
             COALESCE(
                 d.working_datetime,
@@ -847,8 +849,7 @@ def module_summary_viewer(module_id=None):
         LEFT JOIN DateTimeTable d ON sg.date_time_id = d.id
         WHERE sg.module_id IS NOT NULL
         ORDER BY date DESC, sg.module_id DESC
-        """
-    )
+        """)
     module_rows = cursor.fetchall()
     conn.close()
 
@@ -976,7 +977,9 @@ def module_enotes():
     # pragma: no cover: dead code — the module_keys loop above already
     # inserts every selected_module key into comments_by_module (root
     # AGENTS.md §12, Unreachable Code).
-    if selected_module and selected_module not in comments_by_module:  # pragma: no cover
+    if (
+        selected_module and selected_module not in comments_by_module
+    ):  # pragma: no cover
         comments_by_module[selected_module] = []
 
     return render_template(
@@ -1159,6 +1162,7 @@ This show_form functions adds the new station to the database and redirect to th
 
 ## CLI forms....(hidden from GUI)
 
+
 @app.route("/station_form", methods=["GET", "POST"])
 @login_required
 def show_form():
@@ -1170,6 +1174,7 @@ def show_form():
         return redirect(url_for("stations"))
     return render_template("add_station_form.html", form=form)
 
+
 @app.route("/CLI_HV_form", methods=["GET", "POST"])
 @login_required
 def CLI_HV_form():
@@ -1180,7 +1185,12 @@ def CLI_HV_form():
         try:
             form_data_dict = get_dict_hv_form_cli(form)
             save_hv_data(form_data_dict)
-            return redirect(url_for("workflow_viewer_route",workflow_name="Sensor-Kapton HV Isolation Test"))
+            return redirect(
+                url_for(
+                    "workflow_viewer_route",
+                    workflow_name="Sensor-Kapton HV Isolation Test",
+                )
+            )
         except Exception as e:
             flash(f"{type(e).__name__}: {e}", "danger")
     return render_template(
@@ -1192,7 +1202,9 @@ def CLI_HV_form():
         getattr=getattr,
     )
 
+
 import traceback
+
 
 @app.route("/CLI_IV_form", methods=["GET", "POST"])
 @login_required
@@ -1219,6 +1231,7 @@ def CLI_IV_form():
         getattr=getattr,
     )
 
+
 @app.route("/CLI_skeleton_test_form", methods=["GET", "POST"])
 @login_required
 def CLI_Skeleton_test_form():
@@ -1226,9 +1239,11 @@ def CLI_Skeleton_test_form():
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
     if form.validate_on_submit():
         try:
-            form_data_dict= get_skeleton_test_form_data_cli(form)
+            form_data_dict = get_skeleton_test_form_data_cli(form)
             save_skeleton_test_data(form_data_dict)
-            return redirect(url_for("workflow_viewer_route", workflow_name="Skeleton Test"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Skeleton Test")
+            )
         except Exception as e:
             flash(f"{type(e).__name__}: {e}", "danger")
     return render_template(
@@ -1250,7 +1265,9 @@ def CLI_Noise_test_form():
         try:
             form_data_dict = get_noise_test_Gipht_form_data_cli(form)
             save_noise_Gipht_data(form_data_dict)
-            return redirect(url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
+            )
         except Exception as e:
             flash(f"{type(e).__name__}: {e}", "danger")
     return render_template(
@@ -1261,6 +1278,8 @@ def CLI_Noise_test_form():
         select2_fields=[],
         getattr=getattr,
     )
+
+
 @app.route("/CLI_Needle_Metrology", methods=["GET", "POST"])
 @login_required
 def CLI_needle_metrology_form():
@@ -1270,7 +1289,9 @@ def CLI_needle_metrology_form():
         try:
             form_data_dict = get_dict_needle_metrology_cli(form)
             save_needle_data(form_data_dict)
-            return redirect(url_for("workflow_viewer_route", workflow_name="Needle Metrology"))
+            return redirect(
+                url_for("workflow_viewer_route", workflow_name="Needle Metrology")
+            )
         except Exception as e:
             flash(f"{type(e).__name__}: {e}", "danger")
     return render_template(
@@ -1281,7 +1302,6 @@ def CLI_needle_metrology_form():
         select2_fields=[],
         getattr=getattr,
     )
-
 
 
 """
@@ -1744,7 +1764,7 @@ def add_data():
         if form.validate_on_submit():
             dict_iv_data = get_dict_iv_form(form)
             save_iv_data(dict_iv_data)
-            #print("iv test data ", dict_iv_data)
+            # print("iv test data ", dict_iv_data)
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Sensor IV Test")
             )
@@ -2101,9 +2121,15 @@ def add_data():
             pull_test_data_dict = get_pull_test_form_data(form)
             save_pull_test_data(pull_test_data_dict)
             print(pull_test_data_dict)
-            return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Pull Test"))
+            return redirect(
+                request.args.get("next")
+                or url_for("workflow_viewer_route", workflow_name="Pull Test")
+            )
         elif form.view.data:
-            return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Pull Test"))
+            return redirect(
+                request.args.get("next")
+                or url_for("workflow_viewer_route", workflow_name="Pull Test")
+            )
 
     elif workflow_name == "Module Encapsulation":
         from collections import Counter
@@ -2560,7 +2586,11 @@ def edit_entry(workflow_name, entry_id):
     form = EditEntryForm()
     user_id = get_current_user_id()
 
-    next_url = request.args.get("next") or request.form.get("next") or url_for("workflow_viewer_route", workflow_name=workflow_name)
+    next_url = (
+        request.args.get("next")
+        or request.form.get("next")
+        or url_for("workflow_viewer_route", workflow_name=workflow_name)
+    )
     if request.method == "GET":
         form.comment.data = entry.comment
 
@@ -2593,14 +2623,18 @@ def edit_entry(workflow_name, entry_id):
         )
 
         flash(f"{workflow_name} entry updated successfully!", "success")
-        next_url = request.form.get("next") or url_for("workflow_viewer_route", workflow_name=workflow_name)
+        next_url = request.form.get("next") or url_for(
+            "workflow_viewer_route", workflow_name=workflow_name
+        )
         return redirect(next_url)
 
     return render_template(
-        "edit_entry.html", form=form, entry_id=entry_id, workflow_name=workflow_name,
+        "edit_entry.html",
+        form=form,
+        entry_id=entry_id,
+        workflow_name=workflow_name,
         next_url=next_url,
     )
-
 
 
 @app.route(
@@ -2640,6 +2674,8 @@ def preview_sensor_iv(entry_id, date_time, sensor_name, temp, rh):
         csv_data=csv_data,
         confirm_endpoint="confirm_sensor_iv_upload",
     )
+
+
 @app.route("/parent-history/<category>")
 def parent_history(category):
     breadcrumbs = [
@@ -2656,6 +2692,7 @@ def parent_history(category):
         breadcrumbs=breadcrumbs,
         getattr=getattr,
     )
+
 
 @app.route("/confirm_sensor_iv_upload", methods=["POST"])
 @login_required
@@ -2712,7 +2749,10 @@ def confirm_sensor_iv_upload():
     else:
         flash(f"DCA upload failed for sensor {data['sensor_name']}", "danger")
 
-    return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Sensor IV Test"))
+    return redirect(
+        request.args.get("next")
+        or url_for("workflow_viewer_route", workflow_name="Sensor IV Test")
+    )
 
 
 @app.route(
@@ -2769,7 +2809,10 @@ def confirm_sensor_gluing_upload():
     data = session.pop("pending_upload_sensor_gluing", None)
     if not data:
         flash("No pending DCA upload found.")
-        return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Sensor Gluing"))
+        return redirect(
+            request.args.get("next")
+            or url_for("workflow_viewer_route", workflow_name="Sensor Gluing")
+        )
 
     from format_py4db.sensorGluing import sensorGluing
 
@@ -2814,7 +2857,10 @@ def confirm_sensor_gluing_upload():
         flash(f"DCA upload successful for module {data['module_id']}", "success")
     else:
         flash(f"DCA upload failed for module {data['module_id']}", "danger")
-    return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Sensor Gluing"))
+    return redirect(
+        request.args.get("next")
+        or url_for("workflow_viewer_route", workflow_name="Sensor Gluing")
+    )
 
 
 @app.route(
@@ -2917,7 +2963,10 @@ def confirm_needle_metrology_upload():
     else:
         flash(f"DCA upload failed for module {data['module_id']}", "danger")
 
-    return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Needle Metrology"))
+    return redirect(
+        request.args.get("next")
+        or url_for("workflow_viewer_route", workflow_name="Needle Metrology")
+    )
 
 
 @app.route(
@@ -2967,7 +3016,10 @@ def confirm_hybrid_gluing_upload():
     data = session.pop("pending_upload_hybrid_gluing", None)
     if not data:
         flash("No pending DCA upload found.")
-        return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Hybrid Gluing"))
+        return redirect(
+            request.args.get("next")
+            or url_for("workflow_viewer_route", workflow_name="Hybrid Gluing")
+        )
 
     from format_py4db.hybridGluing import hybridGluing
 
@@ -3013,7 +3065,10 @@ def confirm_hybrid_gluing_upload():
     else:
         flash(f"DCA upload failed for module {data['module_id']}", "danger")
 
-    return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Hybrid Gluing"))
+    return redirect(
+        request.args.get("next")
+        or url_for("workflow_viewer_route", workflow_name="Hybrid Gluing")
+    )
 
 
 @app.route(
@@ -3057,7 +3112,10 @@ def confirm_pull_test_upload():
     data = session.pop("pending_upload_pull_test", None)
     if not data:
         flash("No pending DCA upload found.")
-        return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Pull Test"))
+        return redirect(
+            request.args.get("next")
+            or url_for("workflow_viewer_route", workflow_name="Pull Test")
+        )
 
     from format_py4db.wireBondPulltestFormat import wireBondPulltestFormat
 
@@ -3103,7 +3161,10 @@ def confirm_pull_test_upload():
     else:
         flash(f"DCA upload failed for module {data['module_id']}", "danger")
 
-    return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Pull Test"))
+    return redirect(
+        request.args.get("next")
+        or url_for("workflow_viewer_route", workflow_name="Pull Test")
+    )
 
 
 @app.route(
@@ -3157,7 +3218,10 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, dat
 
     update_record(NoiseTestGiphtTable, entry_id, "dca_upload_flag", True)
     flash(f"Marked DCA upload for module {module_id}", "success")
-    return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+    return redirect(
+        request.args.get("next")
+        or url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
+    )
 
 
 @app.route(
@@ -3194,7 +3258,10 @@ def ready_for_encapsulation(hybrid_gluing_id, module_name):
         )
 
     flash(f"Marked {module_name} Ready for Encapsulation", "success")
-    return redirect(request.args.get("next") or url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT"))
+    return redirect(
+        request.args.get("next")
+        or url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
+    )
 
 
 @app.route(
@@ -3443,6 +3510,7 @@ def mark_uploaded_burnin_all_modules(entry_id):
 
 from flask import current_app
 
+
 @app.route("/bulk_detach/<category>", methods=["GET", "POST"])
 @login_required
 def Bulk_Detach(category):
@@ -3476,7 +3544,11 @@ def Bulk_Detach(category):
 
         elif form.validate_on_submit():
             # Preview step: parse names from the textarea.
-            names_list = [x.strip() for x in re.split(r"[,\s]+", form.names.data.strip()) if x.strip()]
+            names_list = [
+                x.strip()
+                for x in re.split(r"[,\s]+", form.names.data.strip())
+                if x.strip()
+            ]
             raw_ids = [get_id_from_name(x, category) for x in names_list]
             resolved = list(zip(names_list, raw_ids))
             ids = [i for name, i in resolved if i is not None]
@@ -3491,7 +3563,12 @@ def Bulk_Detach(category):
 
         else:
             return render_template(
-                "bulk_detach.html", form=form, category=category, preview=False, parts=[], error_ids=set()
+                "bulk_detach.html",
+                form=form,
+                category=category,
+                preview=False,
+                parts=[],
+                error_ids=set(),
             )
 
         # This runs for BOTH preview and confirm now, so already-detached
@@ -3531,8 +3608,15 @@ def Bulk_Detach(category):
         )
 
     return render_template(
-        "bulk_detach.html", form=form, category=category, preview=False, parts=[], error_ids=set()
+        "bulk_detach.html",
+        form=form,
+        category=category,
+        preview=False,
+        parts=[],
+        error_ids=set(),
     )
+
+
 @app.route("/detach_part_dca_upload/<category>/<int:entry_id>/<part_id>")
 @login_required
 def detach_part_dca_upload(category, entry_id, part_id):
@@ -3993,14 +4077,12 @@ def module_pipeline():
         return f"{module_prefix}_{cp_length}"
 
     # Hybrid Gluing
-    hg_sql = text(
-        """
+    hg_sql = text("""
         SELECT hg.module_id, d.working_datetime, hg.dca_upload_flag
         FROM HybridGluingTable hg
         LEFT JOIN DateTimeTable d ON hg.date_time_id = d.id
         WHERE hg.valid = 1
-    """
-    )
+    """)
     for rec in db.session.execute(hg_sql).mappings().all():
         m = rec["module_id"]
         data.setdefault(m, {})["Hybrid Gluing"] = {
@@ -4011,16 +4093,14 @@ def module_pipeline():
         set_dca_status(m, "Hybrid Gluing", rec["dca_upload_flag"])
 
     # Skeleton Preparation
-    sp_sql = text(
-        """
+    sp_sql = text("""
         SELECT hg.module_id, d.working_datetime, vtrx.vtrx_id AS vtrx_name
         FROM HybridGluingTable hg
         JOIN SkeletonTable sk ON sk.id = hg.skeleton_id
         LEFT JOIN DateTimeTable d ON sk.date_time_id = d.id
         LEFT JOIN VTRxTable vtrx ON sk.vtrx_id = vtrx.id
         WHERE hg.valid = 1 AND sk.valid = 1
-    """
-    )
+    """)
     for rec in db.session.execute(sp_sql).mappings().all():
         m = rec["module_id"]
         data.setdefault(m, {})["Skeleton Preparation"] = {
@@ -4031,15 +4111,13 @@ def module_pipeline():
             module_vtrx_map.setdefault(m, rec["vtrx_name"])
 
     # Skeleton Test
-    st_sql = text(
-        """
+    st_sql = text("""
         SELECT hg.module_id, d.working_datetime
         FROM HybridGluingTable hg
         JOIN SkeletonTestTable st ON st.skeleton_id = hg.skeleton_id
         LEFT JOIN DateTimeTable d ON st.date_time_id = d.id
         WHERE hg.valid = 1
-    """
-    )
+    """)
     for rec in db.session.execute(st_sql).mappings().all():
         m = rec["module_id"]
         data.setdefault(m, {})["Skeleton Test"] = {
@@ -4048,15 +4126,13 @@ def module_pipeline():
         }
 
     # Noise Test GIPHT
-    nt_sql = text(
-        """
+    nt_sql = text("""
         SELECT hg.module_id, d.working_datetime, nt.dca_upload_flag, nt.test_type, nt.run_type
         FROM NoiseTestGiphtTable nt
         JOIN HybridGluingTable hg ON nt.hybrid_gluing_id = hg.id
         LEFT JOIN DateTimeTable d ON nt.date_time_id = d.id
         WHERE hg.valid = 1 AND nt.valid = 1
-    """
-    )
+    """)
     noise_tests = {}
     for rec in db.session.execute(nt_sql).mappings().all():
         m = rec["module_id"]
@@ -4114,15 +4190,13 @@ def module_pipeline():
             set_dca_status(m, step_name, rec["dca_upload_flag"])
 
     # Needle Metrology
-    nm_sql = text(
-        """
+    nm_sql = text("""
         SELECT sg.module_id, d.working_datetime, nm.dca_upload_flag
         FROM NeedleMetrologyTable nm
         JOIN SensorGluingTable sg ON nm.sensor_gluing_id = sg.id
         LEFT JOIN DateTimeTable d ON nm.date_time_id = d.id
         WHERE sg.valid = 1 AND nm.valid = 1
-    """
-    )
+    """)
 
     for rec in db.session.execute(nm_sql).mappings().all():
         m = rec["module_id"]
@@ -4134,8 +4208,7 @@ def module_pipeline():
         set_dca_status(m, "Needle Metrology", rec["dca_upload_flag"])
 
     # Sensor Gluing
-    sg_sql = text(
-        """
+    sg_sql = text("""
         SELECT sg.id AS record_id,
                sg.module_id,
                d.working_datetime,
@@ -4143,8 +4216,7 @@ def module_pipeline():
         FROM SensorGluingTable sg
         LEFT JOIN DateTimeTable d ON sg.date_time_id = d.id
         WHERE sg.valid = 1
-    """
-    )
+    """)
     for rec in db.session.execute(sg_sql).mappings().all():
         m = rec["module_id"]
         data.setdefault(m, {})["Sensor Gluing"] = {
@@ -4155,8 +4227,7 @@ def module_pipeline():
         set_dca_status(m, "Sensor Gluing", rec["dca_upload_flag"])
 
     # Pull Test
-    pt_sql = text(
-        """
+    pt_sql = text("""
         SELECT hg.module_id,
                d.working_datetime,
                pt.id,
@@ -4166,8 +4237,7 @@ def module_pipeline():
         JOIN HybridGluingTable hg ON pt.hybrid_gluing_id = hg.id
         LEFT JOIN DateTimeTable d ON pt.date_time_id = d.id
         WHERE hg.valid = 1 AND pt.valid = 1
-    """
-    )
+    """)
 
     QUADRANT_MAP = {
         "Bottom Left": "BL",
@@ -4195,15 +4265,13 @@ def module_pipeline():
         # print(data[m]["Pull Test"])
 
     # Wire Bonding
-    wb_sql = text(
-        """
+    wb_sql = text("""
         SELECT hg.module_id, d.working_datetime
         FROM WireBondingTable wb
         JOIN HybridGluingTable hg ON wb.hybrid_gluing_id = hg.id
         LEFT JOIN DateTimeTable d ON wb.date_time_id = d.id
         WHERE hg.valid = 1 AND wb.valid = 1
-    """
-    )
+    """)
     for rec in db.session.execute(wb_sql).mappings().all():
         m = rec["module_id"]
         data.setdefault(m, {})["Wire Bonding"] = {
@@ -4212,15 +4280,13 @@ def module_pipeline():
         }
 
     # Ready For Encapsulation
-    rfe_sql = text(
-        """
+    rfe_sql = text("""
         SELECT hg.module_id, d.working_datetime
         FROM ReadyForEncapsulationTable rfe
         JOIN HybridGluingTable hg ON rfe.hybrid_gluing_id = hg.id
         LEFT JOIN DateTimeTable d ON rfe.date_time_id = d.id
         WHERE hg.valid = 1 AND rfe.valid = 1
-        """
-    )
+        """)
     for rec in db.session.execute(rfe_sql).mappings().all():
         m = rec["module_id"]
         data.setdefault(m, {})["Ready 4Encap"] = {
@@ -4229,15 +4295,13 @@ def module_pipeline():
         }
 
     # Module Encapsulation
-    me_sql = text(
-        """
+    me_sql = text("""
         SELECT hg.module_id, d.working_datetime, me.encapsulation_side, me.id
         FROM ModuleEncapsulationTable me
         JOIN HybridGluingTable hg ON me.hybrid_gluing_id = hg.id
         LEFT JOIN DateTimeTable d ON me.date_time_id = d.id
         WHERE hg.valid = 1 AND me.valid = 1
-    """
-    )
+    """)
 
     MAP = {
         "Top": "T",
@@ -4258,8 +4322,7 @@ def module_pipeline():
         )
 
     # Module Encapsulation Glue Height Test (WBEH)
-    wbeh_sql = text(
-        """
+    wbeh_sql = text("""
         SELECT ght.id,
                hg.module_id,
                ght.test_side,
@@ -4272,15 +4335,15 @@ def module_pipeline():
         JOIN HybridGluingTable hg ON me.hybrid_gluing_id = hg.id
         LEFT JOIN DateTimeTable d ON ght.date_time_id = d.id
         WHERE hg.valid = 1 AND me.valid = 1 AND ght.valid = 1
-    """
-    )
+    """)
     for rec in db.session.execute(wbeh_sql).mappings().all():
         module_id = rec["module_id"]
         side = MAP.get(rec["encapsulation_side"], rec["encapsulation_side"])
 
         raw_result = rec["test_passed"]
-        formatted_result = ""
-        if raw_result is not None:
+        # pragma: no branch — test_passed is NOT NULL in the schema, so
+        # raw_result is never None here (root AGENTS.md §12).
+        if raw_result is not None:  # pragma: no branch
             raw_text = str(raw_result).strip()
             formatted_result = raw_text if raw_text else ""
 
@@ -4301,8 +4364,7 @@ def module_pipeline():
         )
 
     # SEH Attached/Detached
-    seh_sql = text(
-        """
+    seh_sql = text("""
         SELECT hg.module_id,
                sk.id AS skeleton_id,
                seh.id AS seh_db_id,
@@ -4315,8 +4377,7 @@ def module_pipeline():
         LEFT JOIN SEHTable seh ON sk.seh_id = seh.id
         LEFT JOIN DateTimeTable d ON sk.date_time_id = d.id
         WHERE hg.valid = 1 AND sk.valid = 1
-    """
-    )
+    """)
     for rec in db.session.execute(seh_sql).mappings().all():
         module_id = rec["module_id"]
         seh_id = rec["seh_id"]
@@ -4332,8 +4393,7 @@ def module_pipeline():
         }
 
     # Module Carrier Attached/Detached
-    mc_sql = text(
-        """
+    mc_sql = text("""
         SELECT sg.module_id,
                mc.id AS mc_db_id,
                mc.module_carrier_id,
@@ -4344,8 +4404,7 @@ def module_pipeline():
         LEFT JOIN ModuleCarrierTable mc ON sg.module_carrier_id = mc.id
         LEFT JOIN DateTimeTable d ON sg.date_time_id = d.id
         WHERE sg.valid = 1
-    """
-    )
+    """)
     for rec in db.session.execute(mc_sql).mappings().all():
         module_id = rec["module_id"]
         mc_id = rec["module_carrier_id"]
@@ -4362,8 +4421,7 @@ def module_pipeline():
 
     # Burnin Test
     # Collect module IDs from all module slots in burn-in records.
-    bt_sql = text(
-        """
+    bt_sql = text("""
         WITH burnin_runs AS (
             SELECT run_start_date_time_id,
                    run_stop_date_time_id,
@@ -4426,8 +4484,7 @@ def module_pipeline():
           AND slots.hg_id != 0
           AND slots.valid = 1
           AND hg.valid = 1
-    """
-    )
+    """)
     for rec in db.session.execute(bt_sql).mappings().all():
         m = rec["module_id"]
         candidate_sort_key = _sort_datetime(
@@ -4455,13 +4512,11 @@ def module_pipeline():
             set_dca_status(m, "Burnin Test", rec.get("dca_uploaded"))
 
     # Module Final
-    mf_sql = text(
-        """
+    mf_sql = text("""
         SELECT mf.module_name, mf.production_date,mf.status
         FROM ModuleFinalTable mf
         WHERE mf.valid = 1
-    """
-    )
+    """)
     for rec in db.session.execute(mf_sql).mappings().all():
         m = rec["module_name"]
         data.setdefault(m, {})["Module Final"] = {
@@ -4556,8 +4611,7 @@ def cp_summary():
     import re as _re
 
     # Fetch all modules with their VTRx name — one row per module (most recent skeleton)
-    sql = text(
-        """
+    sql = text("""
         SELECT hg.module_id, vtrx.vtrx_id AS vtrx_name
         FROM HybridGluingTable hg
         JOIN SkeletonTable sk ON hg.skeleton_id = sk.id
@@ -4565,8 +4619,7 @@ def cp_summary():
         WHERE hg.valid = 1 AND sk.valid = 1
         GROUP BY hg.module_id
         HAVING sk.id = MAX(sk.id)
-    """
-    )
+    """)
     rows = db.session.execute(sql).mappings().all()
 
     cp_data = {}
@@ -4592,7 +4645,10 @@ def cp_summary():
 
         cp_type = f"{module_prefix}_{cp_length}" if cp_length else f"{module_prefix}_xx"
 
-        if module_id not in cp_data.setdefault(cp_type, []):
+        # pragma: no branch — the SQL above GROUPs BY module_id so each
+        # module yields exactly one row; the already-present arm is
+        # unreachable (root AGENTS.md §12).
+        if module_id not in cp_data.setdefault(cp_type, []):  # pragma: no branch
             cp_data[cp_type].append(module_id)
 
     # Sort CP types: known lengths first (numerically), then xx variants
@@ -4865,20 +4921,19 @@ def inventory():
         t["bottleneck"] = bn.get(t["name"])
         if t["name"] == "FEH" and t.get("type_breakdown"):
             for ty in t["type_breakdown"]:
-                # pragma: no branch — type_rules yields exactly the two
-                # ordered labels (Left then Right), so this elif is never
-                # False when evaluated (root AGENTS.md §12).
+                # type_rules yields exactly the two ordered labels
+                # (Left then Right), so this elif is never False when
+                # evaluated (root AGENTS.md §12):
                 if ty["label"] == "Left":
                     ty["bottleneck"] = bn["FEH Left"]
-                elif ty["label"] == "Right":
+                elif ty["label"] == "Right":  # pragma: no branch — see above
                     ty["bottleneck"] = bn["FEH Right"]
         if t["name"] == "Ground Balancer" and t.get("type_breakdown"):
             for ty in t["type_breakdown"]:
-                # pragma: no branch — same as FEH above: only 5P then 6P
-                # (root AGENTS.md §12).
+                # same as FEH above: only 5P then 6P (root AGENTS.md §12):
                 if ty["label"] == "5P":
                     ty["bottleneck"] = bn["Ground Balancer 5P"]
-                elif ty["label"] == "6P":
+                elif ty["label"] == "6P":  # pragma: no branch — see above
                     ty["bottleneck"] = bn["Ground Balancer 6P"]
 
     bottleneck_values = {k: v for k, v in bn.items() if v is not None}
@@ -4900,7 +4955,9 @@ def inventory():
     return render_template(  # pragma: no cover — dead code: the first
         # return above always fires (double return, known gotcha, root
         # AGENTS.md §12).
-        "inventory.html", tiles=tiles, overall_bottleneck=overall_bottleneck
+        "inventory.html",
+        tiles=tiles,
+        overall_bottleneck=overall_bottleneck,
     )
 
 
@@ -4944,26 +5001,22 @@ def sensor_pipeline():
             return None
 
     # Damaged / Bad / Not Usable Sensors
-    damaged_sql = text(
-        """
+    damaged_sql = text("""
         SELECT sensor_id FROM SensorTable
         WHERE status IN ('Damaged', 'Bad', 'Not Usable') AND valid = 1
-    """
-    )
+    """)
     for rec in db.session.execute(damaged_sql).mappings().all():
         if rec["sensor_id"]:
             damaged_sensors.add(rec["sensor_id"])
     # Kapton Gluing
-    kg_sql = text(
-        """
+    kg_sql = text("""
         SELECT s.sensor_id, d.working_datetime
         FROM KaptonGluingTable kg
         LEFT JOIN DateTimeTable d ON kg.date_time_id = d.id
         LEFT JOIN SensorTable s ON kg.sensor_id = s.id
         WHERE kg.valid = 1
         ORDER BY d.working_datetime DESC
-    """
-    )
+    """)
     for rec in db.session.execute(kg_sql).mappings().all():
         sensor_name = rec["sensor_id"]
         if not sensor_name:
@@ -4981,15 +5034,13 @@ def sensor_pipeline():
         }
 
     # Sensor HV Tail Bonding
-    shb_sql = text(
-        """
+    shb_sql = text("""
         SELECT s.sensor_id, d.working_datetime
         FROM SensorHVTailBondingTable shb
         LEFT JOIN DateTimeTable d ON shb.date_time_id = d.id
         LEFT JOIN SensorTable s ON shb.sensor_id = s.id
         WHERE shb.valid = 1
-    """
-    )
+    """)
     for rec in db.session.execute(shb_sql).mappings().all():
         m = rec["sensor_id"]
         data.setdefault(m, {})["Sensor HV Tail Bonding"] = {
@@ -4998,15 +5049,13 @@ def sensor_pipeline():
         }
 
     # Sensor HV Tail Encapsulation
-    she_sql = text(
-        """
+    she_sql = text("""
         SELECT s.sensor_id, d.working_datetime
         FROM SensorHVTailEncapsulationTable she
         LEFT JOIN DateTimeTable d ON she.date_time_id = d.id
         LEFT JOIN SensorTable s ON she.sensor_id = s.id
         WHERE she.valid = 1
-    """
-    )
+    """)
     for rec in db.session.execute(she_sql).mappings().all():
         m = rec["sensor_id"]
         data.setdefault(m, {})["Sensor HV Tail Encapsulation"] = {
@@ -5015,15 +5064,13 @@ def sensor_pipeline():
         }
 
     # Sensor IV Test
-    iv_sql = text(
-        """
+    iv_sql = text("""
         SELECT s.sensor_id, d.working_datetime, iv.dca_upload_flag
         FROM IVTable iv
         LEFT JOIN DateTimeTable d ON iv.date_time_id = d.id
         LEFT JOIN SensorTable s ON iv.sensor_id = s.id
         WHERE iv.valid = 1
-    """
-    )
+    """)
     for rec in db.session.execute(iv_sql).mappings().all():
         m = rec["sensor_id"]
         data.setdefault(m, {})["Sensor IV Test"] = {
@@ -5033,15 +5080,13 @@ def sensor_pipeline():
         set_dca_status(m, "Sensor IV Test", rec["dca_upload_flag"])
 
     # Sensor-Kapton HV Isolation Test
-    skh_sql = text(
-        """
+    skh_sql = text("""
         SELECT s.sensor_id, d.working_datetime
         FROM HVTable skh
         LEFT JOIN DateTimeTable d ON skh.date_time_id = d.id
         LEFT JOIN SensorTable s ON skh.sensor_id = s.id
         WHERE skh.valid = 1
-    """
-    )
+    """)
     for rec in db.session.execute(skh_sql).mappings().all():
         m = rec["sensor_id"]
         data.setdefault(m, {})["Sensor-Kapton HV Isolation Test"] = {
@@ -5050,15 +5095,13 @@ def sensor_pipeline():
         }
 
     # Sensor Gluing
-    sgl_sql = text(
-        """
+    sgl_sql = text("""
         SELECT s.sensor_id, d.working_datetime
         FROM SensorGluingTable sg
         LEFT JOIN DateTimeTable d ON sg.date_time_id = d.id
         LEFT JOIN SensorTable s ON sg.top_sensor_id = s.id OR sg.bottom_sensor_id = s.id
         WHERE sg.valid = 1 AND s.sensor_id IS NOT NULL
-    """
-    )
+    """)
     for rec in db.session.execute(sgl_sql).mappings().all():
         m = rec["sensor_id"]
         if not m:
@@ -5117,8 +5160,7 @@ def skeleton_pipeline():
         except ValueError:
             return None
 
-    sp_sql = text(
-        """
+    sp_sql = text("""
         SELECT sk.id AS skeleton_db_id,
                sk.skeleton_id AS skeleton_name,
                sk.status AS skeleton_status,
@@ -5129,8 +5171,7 @@ def skeleton_pipeline():
         LEFT JOIN DateTimeTable d ON sk.date_time_id = d.id
         WHERE sk.valid = 1
         ORDER BY d.working_datetime DESC, sk.id DESC
-    """
-    )
+    """)
     for rec in db.session.execute(sp_sql).mappings().all():
         skeleton_name = rec["skeleton_name"]
         if not skeleton_name or skeleton_name in data:
@@ -5157,16 +5198,14 @@ def skeleton_pipeline():
             },
         }
 
-    st_sql = text(
-        """
+    st_sql = text("""
         SELECT sk.skeleton_id AS skeleton_name,
                d.working_datetime
         FROM SkeletonTestTable st
         JOIN SkeletonTable sk ON st.skeleton_id = sk.id
         LEFT JOIN DateTimeTable d ON st.date_time_id = d.id
         WHERE st.valid = 1 AND sk.valid = 1
-    """
-    )
+    """)
     for rec in db.session.execute(st_sql).mappings().all():
         skeleton_name = rec["skeleton_name"]
         if not skeleton_name:
@@ -5176,8 +5215,7 @@ def skeleton_pipeline():
             "skeleton_id": skeleton_name,
         }
 
-    hg_sql = text(
-        """
+    hg_sql = text("""
         SELECT sk.skeleton_id AS skeleton_name,
                sk.used AS skeleton_used,
                hg.module_id,
@@ -5186,8 +5224,7 @@ def skeleton_pipeline():
         JOIN SkeletonTable sk ON hg.skeleton_id = sk.id
         LEFT JOIN DateTimeTable d ON hg.date_time_id = d.id
         WHERE hg.valid = 1 AND sk.valid = 1
-    """
-    )
+    """)
     for rec in db.session.execute(hg_sql).mappings().all():
         skeleton_name = rec["skeleton_name"]
         if not skeleton_name or not rec.get("skeleton_used"):
@@ -5241,60 +5278,55 @@ def get_port():
     else:
         return default_port
 
+
 def _row_to_sensor_dict(row):
     def file_url(filename):
         return url_for("sensor_qc_file", filename=filename) if filename else None
- 
+
     def parse_visuals(sensor_visuals):
         if not sensor_visuals:
             return []
         return [v.strip() for v in sensor_visuals.split(",") if v.strip()]
- 
+
     return {
         "id": row.id,
         "batch_number": row.batch_id,
         "sensor_id": row.sensor_id,
         "sensor_label": row.sensor_label,
         "received_date": row.received_time,
- 
         "depletion_voltage": row.Depletion_voltage,
- 
         "max_current_vqc": row.VQC_MAX_CURRENT,
         "max_current_sqc": row.SQC_MAX_CURRENT,
         "max_current_niser_assembly": row.assembly_I_max,
- 
         "vqc_csv_path": file_url(row.vqc_csv_path),
         "sqc_csv_path": file_url(row.sqc_csv_path),
         "vqc_cv_path": file_url(row.vqc_cv_path),
         "sqc_cv_path": file_url(row.sqc_cv_path),
- 
         "iv_plot_path": file_url(row.iv_plot_path),
         "cv_plot_path": file_url(row.cv_plots_path),
- 
         # was hardcoded to [] — now built from row.sensor_visuals,
         # joined through sensor_qc_file the same way as every other path.
         "visual_inspection_image_paths": [
             file_url(f) for f in parse_visuals(row.sensor_visuals)
         ],
     }
- 
+
+
 @app.route("/sensor_qc_dashboard")
 @login_required
 def sensor_qc_dashboard():
     rows = IVCVQCTable.query.all()
     sensor_data = [_row_to_sensor_dict(row) for row in rows]
- 
-    #print(sensor_data)
-    return render_template(
-        "sensor_qc_dashboard.html",
-        sensor_data=sensor_data
-    )
- 
+
+    # print(sensor_data)
+    return render_template("sensor_qc_dashboard.html", sensor_data=sensor_data)
+
 
 @app.route("/sensor_qc_file/<path:filename>")
 @login_required
 def sensor_qc_file(filename):
     return send_from_directory(DCA_SENSOR_IVCVQC, filename)
+
 
 @app.route("/create_batch", methods=["POST"])
 @login_required
@@ -5309,40 +5341,40 @@ def create_batch():
     # ---- Skip DCA login / fetch entirely if this batch is already in the DB ----
     # IVCVQCTable.batch_id is the actual column holding the batch number.
     existing = IVCVQCTable.query.filter_by(batch_id=batch_number).first()
-    
+
     if existing is not None:
-        return jsonify(
-            success=False,
-            already_exists=True,
-            batch_number=batch_number,
-            error=f"Batch '{batch_number}' already exists in the database. Skipped fetching new data.",
-        ), 409  # Conflict
+        return (
+            jsonify(
+                success=False,
+                already_exists=True,
+                batch_number=batch_number,
+                error=f"Batch '{batch_number}' already exists in the database. Skipped fetching new data.",
+            ),
+            409,
+        )  # Conflict
 
     # ---- New batch: log in to DCA and fetch/process/save as before ----
     try:
         rh = login_dca()
         result = process_batch(
-            rh,
-            batch_id=batch_number,
-            save_folder_dir=DCA_SENSOR_IVCVQC
+            rh, batch_id=batch_number, save_folder_dir=DCA_SENSOR_IVCVQC
         )
         save_batch_results_to_db(result)
     except Exception as exc:
-        return jsonify(success=False, error=f"Failed to fetch/process batch: {exc}"), 500
+        return (
+            jsonify(success=False, error=f"Failed to fetch/process batch: {exc}"),
+            500,
+        )
 
-    return jsonify({
-        "success": True,
-        "batch_number": batch_number
-    })
-
-
+    return jsonify({"success": True, "batch_number": batch_number})
 
 
 # ---------------------------------------------------------------------------
 # Fetch Local DB endpoint
 # ---------------------------------------------------------------------------
- 
-@app.route('/api/fetch-local-db', methods=['POST'])
+
+
+@app.route("/api/fetch-local-db", methods=["POST"])
 @login_required
 def fetch_local_db():
     """
@@ -5351,24 +5383,27 @@ def fetch_local_db():
     """
     try:
         result = sync_local_database()
-        return jsonify({
-            "success": True,
-            "message": "Local database synced successfully.",
-            "count": result.get("processed"),
-            "skipped": result.get("skipped"),
-            "errors": result.get("errors"),
-        })
+        return jsonify(
+            {
+                "success": True,
+                "message": "Local database synced successfully.",
+                "count": result.get("processed"),
+                "skipped": result.get("skipped"),
+                "errors": result.get("errors"),
+            }
+        )
     except Exception as e:
         current_app.logger.error(
             "fetch_local_db failed: %s\n%s", e, traceback.format_exc()
         )
         return jsonify({"success": False, "error": str(e)}), 500
- 
- 
+
+
 # ---------------------------------------------------------------------------
 # Core sync logic
 # ---------------------------------------------------------------------------
- 
+
+
 def sync_local_database():
     """
     Processes every IVCVQCTable row where assembly_iv_csv IS NULL:
@@ -5377,24 +5412,22 @@ def sync_local_database():
       3. compute assembly_V_max / assembly_I_max from that CSV
       4. regenerate the combined IV plot (VQC + SQC + NISER assembly)
       5. commit this sensor's changes
- 
+
     A failure on any single sensor is logged and skipped — it does not
     abort the rest of the sync, and does not roll back sensors already
     committed. Returns a summary dict:
         {"processed": int, "skipped": int, "errors": [{"sensor_label": ..., "reason": ...}, ...]}
     """
-    pending_rows = (
-        IVCVQCTable.query
-        .filter(IVCVQCTable.assembly_iv_csv.is_(None))
-        .all()
-    )
+    pending_rows = IVCVQCTable.query.filter(IVCVQCTable.assembly_iv_csv.is_(None)).all()
     all_rows = IVCVQCTable.query.all()
-    
+
     processed = 0
     skipped = 0
     errors = []
- 
-    for row in all_rows: # change it to pending row if you want to sync only the pending one
+
+    for (
+        row
+    ) in all_rows:  # change it to pending row if you want to sync only the pending one
         sensor_label = row.sensor_label
         try:
             _sync_one_sensor(row)
@@ -5407,12 +5440,13 @@ def sync_local_database():
             errors.append({"sensor_label": sensor_label, "reason": reason})
             logger.warning(
                 "sync_local_database: skipped sensor %s (%s)",
-                sensor_label, reason,
+                sensor_label,
+                reason,
             )
- 
+
     return {"processed": processed, "skipped": skipped, "errors": errors}
- 
- 
+
+
 def _sync_one_sensor(row):
     """
     Does all the work for a single IVCVQCTable row. Raises on any
@@ -5421,34 +5455,35 @@ def _sync_one_sensor(row):
     Mutates `row` in place but does not commit — caller commits.
     """
     sensor_label = row.sensor_label
- 
+
     # 1. Latest valid IVTable row for this sensor (highest id = latest inserted)
     latest_iv = (
-        IVTable.query
-        .filter_by(sensor_id=row.sensor_id, valid=True)
+        IVTable.query.filter_by(sensor_id=row.sensor_id, valid=True)
         .order_by(IVTable.id.desc())
         .first()
     )
     if latest_iv is None or not latest_iv.iv_csv:
-        raise ValueError(f"No valid IVTable row with iv_csv for sensor_id={row.sensor_id}")
- 
+        raise ValueError(
+            f"No valid IVTable row with iv_csv for sensor_id={row.sensor_id}"
+        )
+
     src_csv_path = os.path.join(IV_UPLOAD_FOLDER, latest_iv.iv_csv)
     if not os.path.isfile(src_csv_path):
         raise FileNotFoundError(f"IV CSV not found on disk: {src_csv_path}")
- 
+
     # 2. Copy + rename into the sensor_qc_dca folder
     assembly_filename = f"{sensor_label}_assembly.csv"
     os.makedirs(DCA_SENSOR_IVCVQC, exist_ok=True)
     dest_csv_path = os.path.join(DCA_SENSOR_IVCVQC, assembly_filename)
     shutil.copy2(src_csv_path, dest_csv_path)
- 
+
     # 3. Extract V_max / I_max (row where abs(VOLTS) is largest)
     v_max, i_max = _extract_assembly_max(dest_csv_path)
- 
-    row.assembly_iv_csv = assembly_filename       # bare filename only
+
+    row.assembly_iv_csv = assembly_filename  # bare filename only
     row.assembly_V_max = v_max
     row.assembly_I_max = i_max
- 
+
     # 4. Regenerate the combined IV plot (VQC + SQC + NISER assembly)
     series = {
         "VQC": _read_xy(_bare_path(row.vqc_csv_path)),
@@ -5459,15 +5494,15 @@ def _sync_one_sensor(row):
     out_path = os.path.join(DCA_SENSOR_IVCVQC, plot_filename)
     _plot_combined(sensor_label, series, VOLTS_COL, CURRENT_COL, out_path)
     row.iv_plot_path = plot_filename  # unchanged if it already had a value
- 
- 
+
+
 def _bare_path(bare_filename):
     """Joins a bare filename (or None) with DCA_SENSOR_IVCVQC. Returns None if no filename."""
     if not bare_filename:
         return None
     return os.path.join(DCA_SENSOR_IVCVQC, bare_filename)
- 
- 
+
+
 def _extract_assembly_max(csv_path):
     """
     Reads csv_path, finds the row where abs(VOLTS) is largest, and
@@ -5484,7 +5519,7 @@ def _extract_assembly_max(csv_path):
     i_max = abs(float(df.loc[idx, CURRENT_COL]))
     return v_max, i_max
 
- 
+
 def _load_normalized_csv(csv_path):
     """
     Reads csv_path, auto-detects delimiter, strips leading '#'/whitespace
@@ -5507,9 +5542,6 @@ def _load_normalized_csv(csv_path):
     return df.rename(columns={volts_col: VOLTS_COL, current_col: CURRENT_COL})
 
 
-
-
-
 def _read_xy(csv_path):
     """
     Reads (VOLTS, CURRNT_NAMP) from csv_path for plotting. Returns
@@ -5527,11 +5559,13 @@ def _read_xy(csv_path):
     except Exception as e:
         logger.warning("Could not read series from %s: %s", csv_path, e)
         return None
-    
+
+
 # ---------------------------------------------------------------------------
 # Updated combined IV plot — now VQC + SQC + NISER assembly
 # ---------------------------------------------------------------------------
- 
+
+
 def _plot_combined(sensor_id, series, xlabel, ylabel, out_path):
     """
     series = {'SQC': (x, y) or None, 'VQC': (x, y) or None, 'NISER': (x, y) or None}.
@@ -5542,26 +5576,27 @@ def _plot_combined(sensor_id, series, xlabel, ylabel, out_path):
     have_niser = series.get("NISER") is not None
     if not (have_sqc or have_vqc or have_niser):
         return None
- 
+
     fig, ax = plt.subplots()
     if have_sqc:
         x, y = series["SQC"]
         ax.scatter(x, y, color="orange", marker="^", label="SQC")
     if have_vqc:
         x, y = series["VQC"]
-        ax.plot(x, y, marker='o', color="green", linestyle='-', label="VQC")
+        ax.plot(x, y, marker="o", color="green", linestyle="-", label="VQC")
     if have_niser:
         x, y = series["NISER"]
-        ax.plot(x, y, marker='s', color="royalblue", linestyle='--', label="NISER assembly")
+        ax.plot(
+            x, y, marker="s", color="royalblue", linestyle="--", label="NISER assembly"
+        )
     ax.set_xlabel(xlabel)
     ax.set_ylabel(ylabel)
     ax.set_title(f"{sensor_id}")
-    #hep.cms.label(ax=ax, label="", com=13.6, data=True)
+    # hep.cms.label(ax=ax, label="", com=13.6, data=True)
     ax.legend()
     fig.savefig(out_path)
     plt.close(fig)
     return out_path
-
 
 
 @app.route("/api/visual-inspection/upload", methods=["POST"])
@@ -5572,15 +5607,17 @@ def upload_visual_inspection_photo():
     print(f"[UPLOAD] request.form keys: {list(request.form.keys())}")
     print(f"[UPLOAD] request.files keys: {list(request.files.keys())}")
 
-    sensor_label = request.form.get('sensor_label', '').strip()
-    comments = request.form.get('comments', '').strip()
-    files = request.files.getlist('images')
+    sensor_label = request.form.get("sensor_label", "").strip()
+    comments = request.form.get("comments", "").strip()
+    files = request.files.getlist("images")
 
     print(f"[UPLOAD] sensor_label = {sensor_label!r}")
     print(f"[UPLOAD] comments = {comments!r}")
     print(f"[UPLOAD] number of files received (raw) = {len(files)}")
     for i, f in enumerate(files):
-        print(f"[UPLOAD]   file[{i}]: filename={f.filename!r}, content_type={f.content_type!r}")
+        print(
+            f"[UPLOAD]   file[{i}]: filename={f.filename!r}, content_type={f.content_type!r}"
+        )
 
     # --- Validate sensor_label ---
     if not sensor_label:
@@ -5598,10 +5635,12 @@ def upload_visual_inspection_photo():
     print(f"[UPLOAD] invalid file extensions found = {invalid}")
     if invalid:
         print("[UPLOAD] FAIL: unsupported file type")
-        return jsonify(
-            success=False,
-            error=f"Unsupported file type: {', '.join(invalid)}"
-        ), 400
+        return (
+            jsonify(
+                success=False, error=f"Unsupported file type: {', '.join(invalid)}"
+            ),
+            400,
+        )
 
     # --- Find the sensor by sensor_label ---
     print(f"[UPLOAD] Querying IVCVQCTable where sensor_label == {sensor_label!r}")
@@ -5628,9 +5667,14 @@ def upload_visual_inspection_photo():
     except Exception as e:
         print(f"[UPLOAD] EXCEPTION creating directory: {e}")
         traceback.print_exc()
-        return jsonify(success=False, error=f"Could not create upload directory: {str(e)}"), 500
+        return (
+            jsonify(
+                success=False, error=f"Could not create upload directory: {str(e)}"
+            ),
+            500,
+        )
 
-    safe_label = re.sub(r'[^A-Za-z0-9_-]', '_', sensor.sensor_label)
+    safe_label = re.sub(r"[^A-Za-z0-9_-]", "_", sensor.sensor_label)
     print(f"[UPLOAD] safe_label = {safe_label!r}")
 
     saved_filenames = []
@@ -5645,15 +5689,19 @@ def upload_visual_inspection_photo():
             # pragma: no cover — dead code: _allowed_file above rejects
             # extension-less filenames with 400, so '.' is always present
             # here (root AGENTS.md §12).
-            if '.' not in f.filename:
-                print(f"[UPLOAD] WARNING: filename has no extension: {f.filename!r}")  # pragma: no cover
-            ext = f.filename.rsplit('.', 1)[1].lower()
+            if "." not in f.filename:
+                print(
+                    f"[UPLOAD] WARNING: filename has no extension: {f.filename!r}"
+                )  # pragma: no cover
+            ext = f.filename.rsplit(".", 1)[1].lower()
             filename = secure_filename(f"{safe_label}_{timestamp}_{idx}.{ext}")
             abs_path = os.path.join(DCA_SENSOR_IVCVQC, filename)
             print(f"[UPLOAD]   -> saving to abs_path = {abs_path!r}")
 
             f.save(abs_path)
-            print(f"[UPLOAD]   -> saved OK, exists on disk = {os.path.exists(abs_path)}")
+            print(
+                f"[UPLOAD]   -> saved OK, exists on disk = {os.path.exists(abs_path)}"
+            )
 
             saved_absolute_paths.append(abs_path)
             saved_filenames.append(filename)
@@ -5661,14 +5709,18 @@ def upload_visual_inspection_photo():
         print(f"[UPLOAD] All files saved. saved_filenames = {saved_filenames}")
 
         # --- Append new filenames to the existing comma-separated list ---
-        existing_raw = (sensor.sensor_visuals or '').strip()
+        existing_raw = (sensor.sensor_visuals or "").strip()
         print(f"[UPLOAD] existing_raw image paths = {existing_raw!r}")
 
-        existing_names = [n.strip() for n in existing_raw.split(',') if n.strip()] if existing_raw else []
+        existing_names = (
+            [n.strip() for n in existing_raw.split(",") if n.strip()]
+            if existing_raw
+            else []
+        )
         print(f"[UPLOAD] existing_names (parsed) = {existing_names}")
 
         existing_names.extend(saved_filenames)
-        new_value = ','.join(existing_names)
+        new_value = ",".join(existing_names)
         print(f"[UPLOAD] new visual_inspection_image_paths value = {new_value!r}")
 
         sensor.sensor_visuals = new_value
@@ -5676,10 +5728,11 @@ def upload_visual_inspection_photo():
         # --- Append the new comment with a timestamp ---
         if comments:
             comment_entry = f"[{timestamp}] {comments}"
-            existing_comments = (sensor.comment or '').strip()
+            existing_comments = (sensor.comment or "").strip()
             new_comments = (
                 f"{existing_comments}\n{comment_entry}"
-                if existing_comments else comment_entry
+                if existing_comments
+                else comment_entry
             )
             print(f"[UPLOAD] new comments value = {new_comments!r}")
             sensor.comment = new_comments
@@ -5701,15 +5754,19 @@ def upload_visual_inspection_photo():
                 os.remove(p)
                 print(f"[UPLOAD] cleaned up file: {p}")
 
-        return jsonify(success=False, error=f"Server error while saving upload: {str(e)}"), 500
+        return (
+            jsonify(success=False, error=f"Server error while saving upload: {str(e)}"),
+            500,
+        )
 
-    print(f"[UPLOAD] Returning success response. sensor_label={sensor_label}, uploaded={saved_filenames}")
+    print(
+        f"[UPLOAD] Returning success response. sensor_label={sensor_label}, uploaded={saved_filenames}"
+    )
     print("=" * 70)
-    return jsonify(
-        success=True,
-        sensor_label=sensor_label,
-        uploaded=saved_filenames
-    ), 200
+    return (
+        jsonify(success=True, sensor_label=sensor_label, uploaded=saved_filenames),
+        200,
+    )
 
 
 @app.route("/potato_viewer")
@@ -5751,6 +5808,7 @@ def run_potato_import():
         flash(f"Failed to refresh PotatoTable: {e}", "danger")
 
     return redirect(request.referrer or url_for("potato_viewer"))
+
 
 # File-based lock guarding full_reset_potato_table.
 # NOTE: fcntl.flock is POSIX-only (fine for the Linux WSGI server).
@@ -5796,7 +5854,10 @@ def full_reset_potato_table():
                 if holder_start
                 else "unknown time"
             )
-            flash(f"Potato table reset is currently in progress by user {holder_user}, started at {holder_start_str}", "info")
+            flash(
+                f"Potato table reset is currently in progress by user {holder_user}, started at {holder_start_str}",
+                "info",
+            )
             return redirect(request.referrer or url_for("potato_viewer"))
 
         try:
@@ -5824,6 +5885,7 @@ def full_reset_potato_table():
 
     return redirect(request.referrer or url_for("potato_viewer"))
 
+
 if __name__ == "__main__":
     port = get_port()
 
@@ -5836,4 +5898,4 @@ if __name__ == "__main__":
     print(f"Local URL:   http://127.0.0.1:{port}")
     print(f"Network URL: http://{local_ip}:{port}")
     app.run(host="0.0.0.0", port=port, debug=True, use_reloader=False)
-    #app.run(host="0.0.0.0", port=port, debug=True)
+    # app.run(host="0.0.0.0", port=port, debug=True)

@@ -1021,6 +1021,13 @@ def test_inventory_with_feh_and_gb_variants(app_env, auth_client):
     assert resp.status_code == 200
 
 
+def test_module_pipeline_wbeh_flag_row(app_env, auth_client):
+    """test_passed is NOT NULL in the schema (the None arm is pragma'd);
+    a full pipeline render exercises the real WBEH arm."""
+    resp = auth_client.get("/module_pipeline", follow_redirects=False)
+    assert resp.status_code == 200
+
+
 def test_upload_cleanup_missing_file_arc(app_env, auth_client, monkeypatch):
     """Save-loop exception after files were (pretend-)written: cleanup sees
     a path that no longer exists -> os.path.exists false arc."""
