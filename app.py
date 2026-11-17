@@ -478,6 +478,14 @@ def attach_user():
 
 @app.after_request
 def log_request(response):
+    """Log every request as ``username - ip - method - path - status``.
+
+    Args:
+        response: The outgoing response produced by the view.
+
+    Returns:
+        The response unchanged.
+    """
     username = getattr(g, "username", "nouser")
     ip = request.remote_addr
     method = request.method
@@ -489,6 +497,15 @@ def log_request(response):
 
 
 def logger_add(message="", level="INFO"):
+    """Log `message` prefixed with the current user and remote IP.
+
+    Args:
+        message: Text to record after the ``username - ip -`` prefix.
+        level: Logging level name; resolved against the `logging` module
+            (default ``"INFO"``).
+
+    Requires a request context (reads `g.username` and `request.remote_addr`).
+    """
     username = getattr(g, "username", "nouser")
     ip = request.remote_addr
 
@@ -498,6 +515,11 @@ def logger_add(message="", level="INFO"):
 
 @app.route("/")
 def home():
+    """GET / -- Landing page.
+
+    Public (no login decorator). Renders ``index.html`` for anonymous
+    visitors; redirects authenticated users to `url_for("secrets")`.
+    """
     if not current_user.is_authenticated:
         return render_template("index.html")
     else:
@@ -534,6 +556,17 @@ def get_next_page(request, default_route):
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    """GET/POST /login -- Log a user in.
+
+    Public. GET: render ``login.html`` (passing through any ``next``
+    query/form value). POST: form fields ``username``, ``password``; look up
+    `UserTable` and verify the password hash.
+
+    On success logs the user in (Flask-Login session) and 302-redirects to
+    the validated ``next`` page (or ``secrets`` via `get_next_page`).
+    On inactive account, wrong password, or unknown user, re-render
+    ``login.html`` with a flash message. Logs each outcome via `logger_add`.
+    """
     # Get the “next” value from either the query string or the posted form.
     # `request.values` merges args and form, so it works for both cases.
     next_page = request.values.get("next")
