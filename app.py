@@ -1461,6 +1461,15 @@ def CLI_IV_form():
 @app.route("/CLI_skeleton_test_form", methods=["GET", "POST"])
 @login_required
 def CLI_Skeleton_test_form():
+    """GET/POST /CLI_skeleton_test_form -- CLI entry form for skeleton tests.
+
+    Requires login. CLI variant with string ID fields. Valid POSTs go
+    through `get_skeleton_test_form_data_cli` and
+    `save_skeleton_test_data` (commits a SkeletonTestTable row), then
+    302-redirect to the workflow viewer for workflow "Skeleton Test".
+    Errors flash as danger. Renders ``visual_inspection.html`` with
+    process name "CLI_Skeleton_test_form".
+    """
     form = SkeletonTestFormCLI()
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
     if form.validate_on_submit():
