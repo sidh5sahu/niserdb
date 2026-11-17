@@ -138,6 +138,26 @@ _MISALIGNED_MODULE_NAMES = set()
 
 
 def split_module_name(module_name: str):
+    """Split a 2S module name into a CP-serial prefix and a serial suffix.
+
+    Read-only helper for grouping table rows (e.g. in the module process
+    summary) into per-module chunks. Names matching ``2S_18_<x>-NIS…`` are a
+    special case returning the fixed prefix ``"2S_18_C_NIS-"`` with the full
+    name unchanged. Otherwise the name is split at the last ``"-"``, or at a
+    trailing run of digits when there is no dash.
+
+    Side effect: names that cannot be split anywhere are remembered in the
+    module-level ``_MISALIGNED_MODULE_NAMES`` set (process-lifetime cache)
+    so later calls short-circuit to ``("", module_name)``.
+
+    Args:
+        module_name: Full module name string, e.g. ``"2S_18_C_NIS-101"``.
+            Falsy or non-string input returns ``("", input)`` unchanged.
+
+    Returns:
+        Tuple ``(prefix, suffix)``; ``("", module_name)`` when the name is
+        empty, cached as misaligned, or has no split point.
+    """
     if not module_name or not isinstance(module_name, str):
         return "", module_name
 
