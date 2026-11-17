@@ -540,6 +540,41 @@ class MaterialReceivingCommonTable(db.Model):
 # foreign key : Module , Visual table , temp_humi_dew , Datetime , matreccomm., bareModule id and Skeleton test id
 class JigTable(db.Model):
     __tablename__ = "JigTable"
+    """Inventory part: an assembly jig or tool used at workflow steps; one
+    row per jig instance.
+
+    Jigs double as skeleton carriers and bending tools (see SkeletonTable),
+    and are referenced by the gluing/bonding/metrology workflow tables.
+
+    Attributes:
+        id: Primary key.
+        name: Name of the jig (String(100), not null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null); the receipt this jig arrived with.
+        material_receiver_common: Related receiving row (back_populates
+            "jig").
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Human-readable log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        used: Consumed flag; True once the jig has been used in assembly
+            (Boolean, not null, default False).
+        comment: Free-text note (String, null).
+        files: Attached file paths (String, null).
+        user_id: FK to UserTable (not null).
+        user: Related UserTable row (back_populates "jig").
+        skeleton_carrier: Skeleton rows where this jig is the carrier
+            (``SkeletonTable.carrier_id``, back_populates "carrier").
+        skeleton_bending_tool_seh: Skeleton rows where this jig is the SEH
+            bending tool (``SkeletonTable.bending_tool_seh_id``).
+        skeleton_bending_tool_gb: Skeleton rows where this jig is the ground
+            balancer bending tool (``SkeletonTable.bending_tool_gb_id``).
+        hybrid_gluing / pull_test / wire_bonding_top / wire_bonding_bottom /
+            sensor_gluing / needle_metrology / kapton_gluing /
+            sensor_hv_tail_bonding / sensor_hv_tail_pull_test /
+            sensor_hv_tail_encapsulation / module_encapsulation /
+            module_encapsulation_glue_height_test: Workflow rows that used
+            this jig, via their respective jig FK.
+    """
 
     # fields
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
