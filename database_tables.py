@@ -1675,7 +1675,6 @@ class VSEHTable(db.Model):
 
 
 class VMainBridgeTable(db.Model):
-    __tablename__ = "VMainBridgeTable"
     """Visual-inspection (V-) record for a main bridge; one row per
     inspection performed, storing images and judgement for a MainBridgeTable
     part.
@@ -1702,6 +1701,7 @@ class VMainBridgeTable(db.Model):
         temp_humi_dew: Related TempHumiDewTable row (back_populates
             "v_main_bridge").
     """
+    __tablename__ = "VMainBridgeTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields -----------
     files: Mapped[str] = mapped_column(
