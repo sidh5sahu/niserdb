@@ -177,6 +177,17 @@ def hybrid_gluing_resources(filename):
 @endpoints_bp.route('/module_encapsulation_resources/<filename>')
 @login_required
 def module_encapsulation_resources(filename):
+    """GET /module_encapsulation_resources/<filename>
+
+    Auth: ``@login_required`` (any authenticated user).
+
+    Inputs: ``filename`` URL segment naming the file to serve.
+
+    Serves a file uploaded for the "Module Encapsulation Resources" workflow
+    step from ``DATABASE/UPLOADS/module_encapsulation_resources/``.
+    Read-only; no database access. Response: the file's contents, or 404 if
+    absent.
+    """
     return serve_resource("module_encapsulation_resources", filename)
 
 @endpoints_bp.route('/bondwire_resources/<filename>')
