@@ -177,6 +177,20 @@ def _render_paginated(template_name, data_key, data, extra_context, page, per_pa
 
 
 def sort_by_datetime(data, order="asc"):
+    """Sort workflow rows by ``working_datetime``.
+
+    Tries the ``"%Y-%m-%d %H:%M:%S"`` format first, then falls back to
+    ``"%Y-%m-%d %H:%M"``. If neither parses, the error is printed and the
+    original, unsorted ``data`` is returned. Read-only; returns a new list.
+
+    Args:
+        data: List of row dicts, each with a ``working_datetime`` key.
+        order: ``"asc"`` (default) or ``"desc"``; any other value sorts
+            ascending.
+
+    Returns:
+        A new sorted list, or ``data`` unchanged if parsing failed.
+    """
     try:
         return sorted(
             data,
