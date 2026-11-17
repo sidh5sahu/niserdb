@@ -643,7 +643,6 @@ class JigTable(db.Model):
 
 
 class ModuleCarrierTable(db.Model):
-    __tablename__ = "ModuleCarrierTable"
     """Inventory part: a module carrier on which a gluing stack is built; one
     row per carrier instance.
 
@@ -679,6 +678,7 @@ class ModuleCarrierTable(db.Model):
         sensor_gluing: SensorGluingTable rows built on this carrier
             (back_populates "module_carrier").
     """
+    __tablename__ = "ModuleCarrierTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     module_carrier_id: Mapped[str] = mapped_column(String(255), nullable=False)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
