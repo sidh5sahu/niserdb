@@ -2469,6 +2469,47 @@ class SensorGluingTable(db.Model):
 
 class NeedleMetrologyTable(db.Model):
     __tablename__ = "NeedleMetrologyTable"
+    """Workflow table: needle metrology; one row records the metrology
+    (delta_x/delta_y/rotation) measurement of a glued sensor stack,
+    attached to a SensorGluingTable row (orphaned when that FK is later
+    cleared).
+
+    Attributes:
+        id: Primary key (int).
+        user_id: Raw Integer user id (not null); shadowed below by the
+            ForeignKey of the same name (see DOCSTRING_QUESTIONS).
+        delta_x: X displacement measured (Float, not null).
+        delta_y: Y displacement measured (Float, not null).
+        rotation: Rotation measured (Float, not null).
+        top_csv_file: Metrology CSV path for the top sensor (String, null).
+        bottom_csv_file: Metrology CSV path for the bottom sensor (String,
+            null).
+        files: Image paths (String, null).
+        comment: Free-text note (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        dca_upload_flag: DCA (RestHub) upload state for this step
+            (Boolean, not null, default False).
+        dca_logfiles: DCA upload log output (String(2000), null).
+        dca_comment: Additional DCA-upload note (Text, null).
+        user_id (redeclared): FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates "needle_metrology").
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "needle_metrology").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "needle_metrology").
+        sensor_gluing_id: FK to SensorGluingTable (not null), the measured
+            stack.
+        sensor_gluing: Related SensorGluingTable row (back_populates
+            "needle_metrology").
+        jig_id / jig: FK to the JigTable used and its relationship
+            (back_populates "needle_metrology").
+        station_id / station: FK to StationTable and its relationship
+            (back_populates "needle_metrology").
+    """
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     user_id: Mapped[int] = mapped_column(Integer, nullable=False)
