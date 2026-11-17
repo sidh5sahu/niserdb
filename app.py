@@ -3148,6 +3148,17 @@ def preview_sensor_gluing(
 @app.route("/confirm_sensor_gluing_upload", methods=["POST"])
 @login_required
 def confirm_sensor_gluing_upload():
+    """POST /confirm_sensor_gluing_upload -- Upload sensor gluing to the CERN DCA.
+
+    Requires login. Pops ``session["pending_upload_sensor_gluing"]``;
+    empty session flashes and redirects to the "Sensor Gluing" viewer
+    (honouring ``next``). The upload runs via
+    ``sensorGluing(..., upload=True)`` and success is read from the log
+    with `is_success`. Writes an elog "Successful/Failed DCA upload"
+    entry, sets ``dca_upload_flag`` on success, appends the log filename
+    to ``dca_logfiles`` (both via `update_record`), and redirects with a
+    success/danger flash.
+    """
     data = session.pop("pending_upload_sensor_gluing", None)
     if not data:
         flash("No pending DCA upload found.")
