@@ -1,0 +1,40 @@
+site_name: NISER Tracker Local Database
+site_description: Flask + SQLAlchemy application for the CMS Outer Tracker module assembly workflow.
+repo_url: https://gitlab.cern.ch/niser/module-production-db
+
+nav:
+  - Home: index.md
+  - Reference:
+      - Database models: reference/database_tables.md
+      - Application routes: reference/app.md
+      - Workflow viewer: reference/workflow_viewer.md
+      - DCA batch sensor QC: reference/batch_sensor_qc.md
+      - Forms: reference/forms.md
+      - Utilities:
+          - "list_service": reference/utilities/list_service.md
+          - "save_dict_to_db": reference/utilities/save_dict_to_db.md
+          - "create_dict_using_forms": reference/utilities/create_dict_using_forms.md
+          - "viewer_tools": reference/utilities/viewer_tools.md
+          - "save_files": reference/utilities/save_files.md
+          - "dca_upload": reference/utilities/dca_upload.md
+          - "password_utils": reference/utilities/password_utils.md
+          - "add_user": reference/utilities/add_user.md
+          - "reset_password": reference/utilities/reset_password.md
+          - "nextcrontime": reference/utilities/nextcrontime.md
+          - "calculate_dew_point": reference/utilities/calculate_dew_point.md
+          - "parentage_map": reference/utilities/parentage_map.md
+          - "primary_part_map": reference/utilities/primary_part_map.md
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+          options:
+            docstring_style: google
+            show_if_no_docstring: false
+            docstring_options:
+              warn_missing_types: false
+              warn_unknown_params: false
+              warnings: false
+
+exclude_docs: "DOCSTRING_QUESTIONS.md|DOCSTRING_PROGRESS.md"
