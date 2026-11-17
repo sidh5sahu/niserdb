@@ -1,3 +1,12 @@
+"""CLI tool that resets an existing user's password in the tracker database.
+
+Run as ``python -m utilities.reset_password``; it prompts on the terminal
+for the username and the new password, validates the password via
+:func:`utilities.password_utils.password_checks` (using the name already
+stored in ``UserTable``) and updates the user's password hash. Note that
+the update also re-activates the account (``is_active = True``).
+"""
+
 import datetime
 from sqlalchemy.exc import IntegrityError
 from app import app  # Import `app`, `db`, and `User` from `main.py`
