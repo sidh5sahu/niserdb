@@ -1458,7 +1458,6 @@ class BondWireTable(db.Model):
 
 
 class WireBonderWedgeToolTable(db.Model):
-    __tablename__ = "WireBonderWedgeToolTable"
     """Inventory part: a wire bonder wedge tool; one row per received tool,
     used by wire bonding and sensor HV tail bonding steps.
 
@@ -1480,6 +1479,7 @@ class WireBonderWedgeToolTable(db.Model):
         sensor_hv_tail_bonding: SensorHVTailBondingTable rows that used this
             tool (back_populates "wire_bonder_wedge_tool").
     """
+    __tablename__ = "WireBonderWedgeToolTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
     wedge_tool_id: Mapped[str] = mapped_column(
