@@ -46,3 +46,5 @@ urllib3
 mplhep
 pytest
 pytest-cov
+mkdocs
+mkdocstrings[python]
