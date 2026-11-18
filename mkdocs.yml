@@ -4,6 +4,7 @@ repo_url: https://gitlab.cern.ch/niser/module-production-db
 
 nav:
   - Home: index.md
+  - Architecture: architecture.md
   - Reference:
       - Database models: reference/database_tables.md
       - Application routes: reference/app.md
