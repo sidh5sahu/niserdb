@@ -213,3 +213,6 @@ celerybeat.pid
 venv
 __init.py__
 __pycache__
+
+# mkdocs build output
+site/
