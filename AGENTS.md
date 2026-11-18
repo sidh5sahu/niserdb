@@ -67,6 +67,9 @@ These components are upstream submodules or borrowed code. Treat as external/opa
 
 ### 5.3 Maintenance
 
+- **Docs build**: `python -m mkdocs build --strict` (deps in
+  `requirements-dev.txt`); **Docs lint**: `mdl docs/` (style:
+  `.mdlrc` + `docs_style.rb`, MD013 off, MD029 ordered)
 - **Lint**: `black FILES`, `flake8 FILES`, `mdl AGENTS.md`
 - **Services**: `systemctl --user {status,stop,start,restart} flask-app.service`
 - **Crontab**: `./services/crontab.sh | crontab -e`
