@@ -24,6 +24,7 @@ from flask import (
     redirect,
     flash,
     send_from_directory,
+    send_file,
 )
 from flask_migrate import Migrate
 from werkzeug.security import check_password_hash
@@ -2627,27 +2628,22 @@ def parent_history(category):
         getattr=getattr,
     )
 
-@app.route("/confirm_sensor_iv_upload", methods=["POST"])
-@login_required
-def confirm_sensor_iv_upload():
-    data = session.pop("pending_upload_sensor_iv", None)
-    if not data:
-        flash("No pending DCA upload found.")
-        return redirect(
-            url_for("workflow_viewer_route", workflow_name="Sensor IV Test")
-        )
-
+def upload_sensor_iv_to_dca(entry_id, iv_file, sensor_name, temp, rh, comment):
+    """
+    Uploads one IVTable row's IV CSV to DCA, logs it to the elog, sets
+    dca_upload_flag on success and appends the DCA log file to dca_logfiles.
+    Shared by the IV viewer confirm step and the sensor QC dashboard.
+    Returns (upload_successful, log_file_name).
+    """
     from format_py4db.IVcsvProbeStation import IVcsvProbeStation
 
-    dca_comment = request.form.get("dca_comment")
-
     dca_dict = IVcsvProbeStation(
-        IVFile=data["iv_file"],
-        SensorName=data["sensor_name"],
-        temp=data["temp"],
-        rh=data["rh"],
+        IVFile=iv_file,
+        SensorName=sensor_name,
+        temp=temp,
+        rh=rh,
         logDirectory=DCA_LOGS_SENSOR_IV,
-        comment=dca_comment,
+        comment=comment,
         upload=True,
     )
 
@@ -2660,23 +2656,39 @@ def confirm_sensor_iv_upload():
         user_id=user_id,
         action="Successful DCA upload" if upload_successful else "Failed DCA upload",
         table_name=IVTable.__tablename__,
-        table_rows=data["entry_id"],
+        table_rows=entry_id,
     )
 
     if upload_successful:
-        update_record(IVTable, data["entry_id"], "dca_upload_flag", True)
+        update_record(IVTable, entry_id, "dca_upload_flag", True)
 
-    all_entry = IVTable.query.get(data["entry_id"])
-    prior_dca_logfiles = all_entry.dca_logfiles
+    log_name = dca_dict["logFile"].replace(f"{DCA_LOGS_SENSOR_IV}/", "")
+    prior_dca_logfiles = IVTable.query.get(entry_id).dca_logfiles
     new_dca_logfiles = (
-        prior_dca_logfiles
-        + ","
-        + dca_dict["logFile"].replace(f"{DCA_LOGS_SENSOR_IV}/", "")
-        if prior_dca_logfiles
-        else dca_dict["logFile"].replace(f"{DCA_LOGS_SENSOR_IV}/", "")
+        prior_dca_logfiles + "," + log_name if prior_dca_logfiles else log_name
     )
+    update_record(IVTable, entry_id, "dca_logfiles", new_dca_logfiles)
+    return upload_successful, log_name
 
-    update_record(IVTable, data["entry_id"], "dca_logfiles", new_dca_logfiles)
+
+@app.route("/confirm_sensor_iv_upload", methods=["POST"])
+@login_required
+def confirm_sensor_iv_upload():
+    data = session.pop("pending_upload_sensor_iv", None)
+    if not data:
+        flash("No pending DCA upload found.")
+        return redirect(
+            url_for("workflow_viewer_route", workflow_name="Sensor IV Test")
+        )
+
+    upload_successful, _ = upload_sensor_iv_to_dca(
+        entry_id=data["entry_id"],
+        iv_file=data["iv_file"],
+        sensor_name=data["sensor_name"],
+        temp=data["temp"],
+        rh=data["rh"],
+        comment=request.form.get("dca_comment"),
+    )
     if upload_successful:
         flash(f"DCA upload successful for sensor {data['sensor_name']}", "success")
     else:
@@ -5224,18 +5236,466 @@ def _row_to_sensor_dict(row):
         ],
     }
  
+# "Current at -800 V": the probe station does not always land exactly on
+# 800 V (e.g. it reads 799 V), so any point within +-NISER_800V_TOL counts.
+NISER_800V_TARGET = 800.0
+NISER_800V_TOL = 10.0
+
+
+def _niser_current_800(row):
+    """
+    |I| (nA) of the NISER assembly IV at -800 V +- NISER_800V_TOL, or None.
+    The sync stores the point with the largest |V| (assembly_V_max/I_max).
+    If that point is within the window it is the answer; if the IV stopped
+    earlier there is no value; if it went past the window, the point closest
+    to 800 V is read from the assembly CSV.
+    """
+    v, i = row.assembly_V_max, row.assembly_I_max
+    if v is None or i is None or v < NISER_800V_TARGET - NISER_800V_TOL:
+        return None
+    if v <= NISER_800V_TARGET + NISER_800V_TOL:
+        return i
+    xy = _read_xy(_bare_path(row.assembly_iv_csv))
+    if not xy:
+        return None
+    best = min(zip(*xy), key=lambda p: abs(abs(p[0]) - NISER_800V_TARGET))
+    if abs(abs(best[0]) - NISER_800V_TARGET) > NISER_800V_TOL:
+        return None
+    return abs(float(best[1]))
+
+
+def _sensor_dca_context():
+    """
+    Live per-sensor context for the DCA analysis tab, keyed by SensorTable.id:
+      - status:        SensorTable.status (read live, so edits in the material
+                       receiver show up immediately)
+      - iv_dca_status: "uploaded" / "not_uploaded" from the dca_upload_flag of
+                       the sensor's LATEST valid IVTable row (same row the
+                       assembly-IV sync uses); sensors without one are absent.
+      - iv_count:      number of VALID IVTable rows per sensor (>1 = duplicates)
+    One query each, no per-row lookups.
+    """
+    status = {
+        sid: st
+        for sid, st in db.session.execute(
+            text("SELECT id, status FROM SensorTable")
+        ).all()
+    }
+    iv_count = {
+        sid: n
+        for sid, n in db.session.execute(
+            text("SELECT sensor_id, COUNT(*) FROM IVTable WHERE valid = 1 GROUP BY sensor_id")
+        ).all()
+    }
+    iv_dca = {
+        sid: ("uploaded" if flag else "not_uploaded")
+        for sid, flag in db.session.execute(
+            text(
+                """
+                SELECT iv.sensor_id, iv.dca_upload_flag
+                FROM IVTable iv
+                JOIN (SELECT sensor_id, MAX(id) AS id FROM IVTable
+                      WHERE valid = 1 GROUP BY sensor_id) latest
+                  ON latest.id = iv.id
+                """
+            )
+        ).all()
+    }
+    return status, iv_dca, iv_count
+
+
+def _dashboard_row(row, ctx):
+    """One IVCVQCTable row as the dashboard expects it (ctx = _sensor_dca_context())."""
+    status, iv_dca, iv_count = ctx
+    d = _row_to_sensor_dict(row)
+    d["sensor_status"] = (status.get(row.sensor_id) or "").strip()
+    d["iv_dca_status"] = iv_dca.get(row.sensor_id, "none")
+    d["iv_valid_count"] = iv_count.get(row.sensor_id, 0)
+    d["niser_v_max"] = row.assembly_V_max
+    d["niser_current_800"] = _niser_current_800(row)
+    return d
+
+
 @app.route("/sensor_qc_dashboard")
 @login_required
 def sensor_qc_dashboard():
     rows = IVCVQCTable.query.all()
-    sensor_data = [_row_to_sensor_dict(row) for row in rows]
- 
-    #print(sensor_data)
+    ctx = _sensor_dca_context()
+    sensor_data = [_dashboard_row(row, ctx) for row in rows]
+
     return render_template(
         "sensor_qc_dashboard.html",
-        sensor_data=sensor_data
+        sensor_data=sensor_data,
+        status_options=[s for s in STATUS_LIST if s],
     )
- 
+
+
+def _ivcvqc_rows_from_request(max_rows=2000):
+    """Reads {"ids": [...IVCVQCTable.id...]} from the JSON body and returns the rows."""
+    data = request.get_json(silent=True) or {}
+    try:
+        ids = [int(i) for i in (data.get("ids") or [])][:max_rows]
+    except (TypeError, ValueError):
+        ids = []
+    if not ids:
+        return [], data
+    return IVCVQCTable.query.filter(IVCVQCTable.id.in_(ids)).all(), data
+
+
+@app.route("/api/sensor_qc/iv_curves", methods=["POST"])
+@login_required
+def sensor_qc_iv_curves():
+    """
+    IV curve points for the overlay plot. Body: {"ids": [...], "source": "niser"|"vqc"|"sqc"}.
+    Returns {"curves": [{"id", "sensor_label", "x": [...], "y": [...]}, ...]};
+    sensors whose CSV is missing/unreadable are simply left out.
+    """
+    rows, data = _ivcvqc_rows_from_request(max_rows=500)
+    column = {
+        "niser": "assembly_iv_csv",
+        "vqc": "vqc_csv_path",
+        "sqc": "sqc_csv_path",
+    }.get(data.get("source"), "assembly_iv_csv")
+    curves = []
+    for row in rows:
+        xy = _read_xy(_bare_path(getattr(row, column)))
+        if xy:
+            curves.append(
+                {"id": row.id, "sensor_label": row.sensor_label, "x": xy[0], "y": xy[1]}
+            )
+    return jsonify({"curves": curves})
+
+
+@app.route("/api/sensor_qc/plots_zip", methods=["POST"])
+@login_required
+def sensor_qc_plots_zip():
+    """
+    Zip of the IV / CV plot PNGs for the given sensors.
+    Body: {"ids": [...], "kinds": ["iv", "cv"]}. Files are read only from
+    DCA_SENSOR_IVCVQC by the bare filenames stored in the DB.
+    """
+    import io
+    import zipfile
+
+    rows, data = _ivcvqc_rows_from_request()
+    kinds = set(data.get("kinds") or ["iv", "cv"])
+    base = os.path.realpath(DCA_SENSOR_IVCVQC)
+    buf = io.BytesIO()
+    added = 0
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for row in rows:
+            for kind, fname in (("iv", row.iv_plot_path), ("cv", row.cv_plots_path)):
+                if kind not in kinds or not fname:
+                    continue
+                path = os.path.realpath(os.path.join(base, fname))
+                if not path.startswith(base + os.sep) or not os.path.isfile(path):
+                    continue
+                zf.write(path, arcname=f"{row.batch_id}/{os.path.basename(path)}")
+                added += 1
+    if not added:
+        return jsonify(success=False, error="No plot files found for the selected sensors."), 404
+    buf.seek(0)
+    stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M")
+    return send_file(
+        buf,
+        mimetype="application/zip",
+        as_attachment=True,
+        download_name=f"sensor_plots_{stamp}.zip",
+    )
+
+
+# ---------------------------------------------------------------------------
+# Per-sensor actions for the DCA analysis tab. The dashboard walks through
+# the chosen sensors one at a time and calls these once per confirmed sensor;
+# each mirrors the existing single-entry flow (IV viewer / material viewer).
+# ---------------------------------------------------------------------------
+def _qc_sensor(qc_id):
+    """(IVCVQCTable row, SensorTable row) for qc_id, or (None, None)."""
+    row = db.session.get(IVCVQCTable, qc_id)
+    if row is None or row.sensor_id is None:
+        return None, None
+    return row, db.session.get(SensorTable, row.sensor_id)
+
+
+def _valid_iv_tests(sensor_pk, with_curves=False):
+    """Valid IVTable rows for one sensor, newest (highest id) first."""
+    rows = db.session.execute(
+        text(
+            """
+            SELECT i.id, i.iv_csv, i.dca_upload_flag, i.comment,
+                   COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
+                   COALESCE(u.username, 'Unknown User') AS username,
+                   COALESCE(st.station_name, 'Unknown Station') AS station_name,
+                   COALESCE(th.temperature, 'N/A') AS temperature,
+                   COALESCE(th.humidity, 'N/A') AS humidity
+            FROM IVTable i
+            LEFT JOIN DateTimeTable d ON i.date_time_id = d.id
+            LEFT JOIN UserTable u ON i.user_id = u.id
+            LEFT JOIN StationTable st ON i.station_id = st.id
+            LEFT JOIN TempHumiDewTable th ON i.temp_humi_dew_id = th.id
+            WHERE i.sensor_id = :sid AND i.valid = 1
+            ORDER BY i.id DESC
+            """
+        ),
+        {"sid": sensor_pk},
+    ).mappings().all()
+    tests = []
+    for r in rows:
+        t = dict(r)
+        t["dca_upload_flag"] = bool(t["dca_upload_flag"])
+        if with_curves:
+            xy = _read_xy(os.path.join(IV_UPLOAD_FOLDER, t["iv_csv"])) if t["iv_csv"] else None
+            t["x"], t["y"] = (xy if xy else ([], []))
+            if xy:
+                k = max(range(len(xy[0])), key=lambda j: abs(xy[0][j]))
+                t["v_max"], t["i_max"] = abs(xy[0][k]), abs(xy[1][k])
+            else:
+                t["v_max"] = t["i_max"] = None
+        tests.append(t)
+    return tests
+
+
+def _qc_row_payload(row):
+    return _dashboard_row(row, _sensor_dca_context())
+
+
+@app.route("/api/sensor_qc/sensor/<int:qc_id>/context")
+@login_required
+def sensor_qc_sensor_context(qc_id):
+    """Everything the step-through dialog shows for one sensor."""
+    row, sensor = _qc_sensor(qc_id)
+    if sensor is None:
+        return jsonify(success=False, error="Sensor not found."), 404
+    return jsonify(
+        success=True,
+        qc_id=row.id,
+        sensor_label=row.sensor_label,
+        sensor_name=sensor.sensor_id,
+        status=(sensor.status or "").strip(),
+        comment=sensor.comment or "",
+        status_history=sensor.status_history or "",
+        iv_tests=_valid_iv_tests(sensor.id, with_curves=True),
+        row=_qc_row_payload(row),
+    )
+
+
+def _dca_upload_target(sensor):
+    """(latest valid IV test dict, None) if it may be uploaded, else (test|None, reason)."""
+    tests = _valid_iv_tests(sensor.id)
+    if not tests:
+        return None, "No valid NISER IV test."
+    if len(tests) > 1:
+        return tests[0], f"{len(tests)} valid IV tests. Invalidate the duplicates first."
+    if tests[0]["dca_upload_flag"]:
+        return tests[0], "IV is already uploaded to DCA."
+    if not tests[0]["iv_csv"]:
+        return tests[0], "IV test has no CSV file."
+    return tests[0], None
+
+
+@app.route("/api/sensor_qc/sensor/<int:qc_id>/dca_preview", methods=["POST"])
+@login_required
+def sensor_qc_dca_preview(qc_id):
+    """Builds (does not upload) the DCA file for the sensor's IV, like preview_sensor_iv."""
+    from format_py4db.IVcsvProbeStation import IVcsvProbeStation
+
+    row, sensor = _qc_sensor(qc_id)
+    if sensor is None:
+        return jsonify(success=False, error="Sensor not found."), 404
+    test, reason = _dca_upload_target(sensor)
+    if reason:
+        return jsonify(success=False, blocked=True, error=reason, iv_id=test and test["id"])
+    try:
+        dca_dict = IVcsvProbeStation(
+            IVFile=os.path.join(IV_UPLOAD_FOLDER, test["iv_csv"]),
+            SensorName=sensor.sensor_id,
+            temp=test["temperature"],
+            rh=test["humidity"],
+            logDirectory=DCA_LOGS_SENSOR_IV,
+        )
+        with open(dca_dict["csvFile"], "r") as f:
+            csv_data = f.read()
+    except Exception as e:
+        return jsonify(success=False, error=f"Could not build the DCA file: {e}")
+    return jsonify(success=True, iv_id=test["id"], csv_data=csv_data, test=test)
+
+
+@app.route("/api/sensor_qc/sensor/<int:qc_id>/dca_upload", methods=["POST"])
+@login_required
+def sensor_qc_dca_upload(qc_id):
+    """Uploads the sensor's single valid IV to DCA. Body: {"iv_id": int, "comment": str}."""
+    row, sensor = _qc_sensor(qc_id)
+    if sensor is None:
+        return jsonify(success=False, error="Sensor not found."), 404
+    data = request.get_json(silent=True) or {}
+    test, reason = _dca_upload_target(sensor)
+    if reason:
+        return jsonify(success=False, error=reason)
+    if test["id"] != data.get("iv_id"):
+        return jsonify(success=False, error="The IV tests changed since the preview. Reload and retry.")
+    try:
+        ok, log_name = upload_sensor_iv_to_dca(
+            entry_id=test["id"],
+            iv_file=os.path.join(IV_UPLOAD_FOLDER, test["iv_csv"]),
+            sensor_name=sensor.sensor_id,
+            temp=test["temperature"],
+            rh=test["humidity"],
+            comment=(data.get("comment") or "").strip(),
+        )
+    except Exception as e:
+        return jsonify(success=False, error=f"DCA upload error: {e}")
+    return jsonify(
+        success=ok,
+        error=None if ok else f"DCA did not accept the upload (see log {log_name}).",
+        log_file=log_name,
+        row=_qc_row_payload(row),
+    )
+
+
+@app.route("/api/sensor_qc/sensor/<int:qc_id>/invalidate_iv", methods=["POST"])
+@login_required
+def sensor_qc_invalidate_iv(qc_id):
+    """
+    Invalidates the chosen IVTable rows of one sensor (same steps as
+    /invalidate_entry), then re-syncs the QC row from the latest valid IV
+    that remains. Body: {"iv_ids": [int, ...]}.
+    """
+    row, sensor = _qc_sensor(qc_id)
+    if sensor is None:
+        return jsonify(success=False, error="Sensor not found."), 404
+    data = request.get_json(silent=True) or {}
+    valid_ids = {t["id"] for t in _valid_iv_tests(sensor.id)}
+    try:
+        wanted = [int(i) for i in (data.get("iv_ids") or [])]
+    except (TypeError, ValueError):
+        wanted = []
+    wanted = [i for i in wanted if i in valid_ids]
+    if not wanted:
+        return jsonify(success=False, error="No valid IV test of this sensor was chosen.")
+
+    user_id = get_current_user_id()
+    done = []
+    for iv_id in wanted:
+        try:
+            entry = db.session.get(IVTable, iv_id)
+            propagate_parent_lineage(IVTable, entry.id, action="Invalidate")
+            entry.valid = False
+            db.session.commit()
+            done.append(iv_id)
+            save_elog_to_db(
+                date_time_id=save_datetime_to_db(datetime.datetime.now()),
+                user_id=user_id,
+                action="Invalidated",
+                table_name=IVTable.__tablename__,
+                table_rows=entry.id,
+            )
+        except Exception as e:
+            db.session.rollback()
+            if iv_id in done:
+                return jsonify(success=False, invalidated=done, row=_qc_row_payload(row),
+                               error=f"IV #{iv_id} was invalidated, but writing the elog failed: {e}")
+            return jsonify(success=False, invalidated=done, row=_qc_row_payload(row),
+                           error=f"Could not invalidate IV #{iv_id}: {e}")
+
+    # Re-sync the NISER assembly values / plot from what is left.
+    resync = "ok"
+    try:
+        if valid_ids - set(wanted):
+            _sync_one_sensor(row)
+        else:
+            row.assembly_iv_csv = None
+            row.assembly_V_max = None
+            row.assembly_I_max = None
+            if row.iv_plot_path:
+                _plot_combined(
+                    row.sensor_label,
+                    {
+                        "VQC": _read_xy(_bare_path(row.vqc_csv_path)),
+                        "SQC": _read_xy(_bare_path(row.sqc_csv_path)),
+                        "NISER": None,
+                    },
+                    VOLTS_COL,
+                    CURRENT_COL,
+                    os.path.join(DCA_SENSOR_IVCVQC, row.iv_plot_path),
+                )
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        resync = f"Invalidated, but the QC row could not be re-synced: {e}"
+
+    return jsonify(success=True, invalidated=wanted, resync=resync, row=_qc_row_payload(row))
+
+
+@app.route("/api/sensor_qc/sensor/<int:qc_id>/set_status", methods=["POST"])
+@login_required
+def sensor_qc_set_status(qc_id):
+    """
+    Same steps as /status_update for one sensor: status, comment (replaces
+    the existing one), status_history, elog, then status upload to DCA.
+    Body: {"status": str, "comment": str}.
+    """
+    row, sensor = _qc_sensor(qc_id)
+    if sensor is None:
+        return jsonify(success=False, error="Sensor not found."), 404
+    data = request.get_json(silent=True) or {}
+    new_status = (data.get("status") or "").strip()
+    if not new_status or new_status not in STATUS_LIST:
+        return jsonify(success=False, error="Unknown status."), 400
+    if new_status == (sensor.status or "").strip():
+        return jsonify(success=False, error=f"Status is already '{new_status}'.")
+
+    now = datetime.datetime.now()
+    sensor.comment = data.get("comment", sensor.comment)
+    sensor.status = new_status
+    sensor.status_history = (
+        (sensor.status_history or "")
+        + "\n"
+        + f"{sensor.status} at {now.strftime('%Y-%m-%d %H:%M')}"
+    ).strip()
+    try:
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        return jsonify(success=False, error=f"Error updating status: {e}")
+    try:
+        save_elog_to_db(
+            date_time_id=save_datetime_to_db(now),
+            user_id=get_current_user_id(),
+            action="Status Updated",
+            table_name=SensorTable.__tablename__,
+            table_rows=sensor.id,
+        )
+    except Exception as e:
+        db.session.rollback()
+        return jsonify(success=False, row=_qc_row_payload(row),
+                       error=f"Status saved, but writing the elog failed (no DCA upload done): {e}")
+
+    dca_ok, dca_error = False, None
+    try:
+        # attribute_dca_upload is a page route: it flashes and redirects.
+        # Only its side effects matter here, so drop the flashes it queued.
+        attribute_dca_upload(
+            table_name=SensorTable.__tablename__,
+            entry_id=sensor.id,
+            part_id=sensor.sensor_id,
+            attribute_type="Status",
+            attribute_value=sensor.status,
+            attribute_backend_prefix="status",
+        )
+        session.pop("_flashes", None)
+        db.session.refresh(sensor)
+        dca_ok = bool(sensor.status_dca_upload_flag)
+    except Exception as e:
+        dca_error = str(e)
+
+    return jsonify(
+        success=True,
+        status=sensor.status,
+        dca_uploaded=dca_ok,
+        dca_error=dca_error,
+        row=_qc_row_payload(row),
+    )
+
 
 @app.route("/sensor_qc_file/<path:filename>")
 @login_required
