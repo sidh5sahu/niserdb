@@ -5255,8 +5255,13 @@ def _niser_current_800(row):
         return None
     if v <= NISER_800V_TARGET + NISER_800V_TOL:
         return i
-    xy = _read_xy(_bare_path(row.assembly_iv_csv))
-    if not xy:
+    return _current_at_800(_read_xy(_bare_path(row.assembly_iv_csv)))
+
+
+def _current_at_800(xy):
+    """|I| of the point closest to |V| = 800 V on curve xy = (V list, I list),
+    or None if there is no point within +-NISER_800V_TOL."""
+    if not xy or not xy[0]:
         return None
     best = min(zip(*xy), key=lambda p: abs(abs(p[0]) - NISER_800V_TARGET))
     if abs(abs(best[0]) - NISER_800V_TARGET) > NISER_800V_TOL:
@@ -5273,6 +5278,8 @@ def _sensor_dca_context():
                        the sensor's LATEST valid IVTable row (same row the
                        assembly-IV sync uses); sensors without one are absent.
       - iv_count:      number of VALID IVTable rows per sensor (>1 = duplicates)
+      - modules:       modules the sensor is glued into, from the valid
+                       SensorGluingTable rows (top_sensor_id / bottom_sensor_id)
     One query each, no per-row lookups.
     """
     status = {
@@ -5301,16 +5308,36 @@ def _sensor_dca_context():
             )
         ).all()
     }
-    return status, iv_dca, iv_count
+    modules = {}
+    for gid, top, bottom, name in db.session.execute(
+        text(
+            """
+            SELECT g.id, g.top_sensor_id, g.bottom_sensor_id,
+                   COALESCE(NULLIF(g.module_id, ''),
+                            (SELECT MAX(m.module_name) FROM ModuleFinalTable m
+                             WHERE m.sensor_gluing_id = g.id AND m.valid = 1))
+            FROM SensorGluingTable g
+            WHERE g.valid = 1
+            ORDER BY g.id
+            """
+        )
+    ).all():
+        for sid, pos in ((top, "top"), (bottom, "bottom")):
+            if sid is not None:
+                modules.setdefault(sid, []).append(
+                    {"module": name or f"Sensor gluing #{gid}", "position": pos}
+                )
+    return status, iv_dca, iv_count, modules
 
 
 def _dashboard_row(row, ctx):
     """One IVCVQCTable row as the dashboard expects it (ctx = _sensor_dca_context())."""
-    status, iv_dca, iv_count = ctx
+    status, iv_dca, iv_count, modules = ctx
     d = _row_to_sensor_dict(row)
     d["sensor_status"] = (status.get(row.sensor_id) or "").strip()
     d["iv_dca_status"] = iv_dca.get(row.sensor_id, "none")
     d["iv_valid_count"] = iv_count.get(row.sensor_id, 0)
+    d["modules"] = modules.get(row.sensor_id, [])
     d["niser_v_max"] = row.assembly_V_max
     d["niser_current_800"] = _niser_current_800(row)
     return d
@@ -5451,6 +5478,7 @@ def _valid_iv_tests(sensor_pk, with_curves=False):
                 t["v_max"], t["i_max"] = abs(xy[0][k]), abs(xy[1][k])
             else:
                 t["v_max"] = t["i_max"] = None
+            t["i_800"] = _current_at_800(xy)
         tests.append(t)
     return tests
 
@@ -5477,6 +5505,60 @@ def sensor_qc_sensor_context(qc_id):
         iv_tests=_valid_iv_tests(sensor.id, with_curves=True),
         row=_qc_row_payload(row),
     )
+
+
+NISER_MULTI_COLORS = ["royalblue", "crimson", "darkviolet", "teal", "saddlebrown", "dimgray"]
+
+
+@app.route("/api/sensor_qc/sensor/<int:qc_id>/iv_all.png")
+@login_required
+def sensor_qc_iv_all_png(qc_id):
+    """
+    Same plot as the standard combined IV plot (_plot_combined: raw -V / -I,
+    VQC green, SQC orange), but with EVERY valid NISER IVTable test of the
+    sensor, one colour each, labelled with test id and date. Built on request,
+    nothing is written to disk or the DB.
+    """
+    row, sensor = _qc_sensor(qc_id)
+    if sensor is None:
+        return jsonify(success=False, error="Sensor not found."), 404
+    import io
+    tests = _valid_iv_tests(sensor.id, with_curves=True)
+    vqc = _read_xy(_bare_path(row.vqc_csv_path))
+    sqc = _read_xy(_bare_path(row.sqc_csv_path))
+
+    fig, ax = plt.subplots()
+    try:
+        if sqc:
+            ax.scatter(sqc[0], sqc[1], color="orange", marker="^", label="SQC")
+        if vqc:
+            ax.plot(vqc[0], vqc[1], marker="o", color="green", linestyle="-", label="VQC")
+        for k, t in enumerate(tests):
+            if not t["x"]:
+                continue
+            label = f"NISER #{t['id']} · {t['working_datetime']}"
+            if k == 0:
+                label += " (latest)"
+            if t["dca_upload_flag"]:
+                label += " · in DCA"
+            ax.plot(t["x"], t["y"], marker="s", markersize=4,
+                    color=NISER_MULTI_COLORS[k % len(NISER_MULTI_COLORS)],
+                    linestyle="--", label=label)
+        ax.set_xlabel(VOLTS_COL)
+        ax.set_ylabel(CURRENT_COL)
+        ax.set_title(f"{row.sensor_label} · {len(tests)} valid NISER IVs")
+        if ax.get_legend_handles_labels()[0]:
+            ax.legend(fontsize="small")
+        else:
+            ax.text(0.5, 0.5, "No IV data", ha="center", va="center", transform=ax.transAxes)
+        buf = io.BytesIO()
+        fig.savefig(buf, format="png")
+    finally:
+        plt.close(fig)
+    buf.seek(0)
+    resp = send_file(buf, mimetype="image/png")
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 def _dca_upload_target(sensor):

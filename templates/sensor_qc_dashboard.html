@@ -445,10 +445,20 @@
   .dup-toggle{ border-color: rgba(217,82,78,.45); color: #a43733; }
   .dup-panel{ display:none; margin-top: 10px; }
   .dup-panel.open{ display:block; }
-  .dup-legend{ list-style:none; margin: 8px 0 2px; padding: 0; display:grid; gap: 4px; font-size: 12px; }
-  .dup-legend li{ display:flex; align-items:center; gap: 8px; flex-wrap: wrap; }
-  .dup-legend .dup-meta{ color: var(--text-faint); font-family: var(--font-mono); font-size: 11px; }
   .dup-panel .step-loading{ min-height: 120px; }
+  .dup-info{ font-size: 12px; color: var(--text-dim); margin: 8px 2px 6px; display:flex; flex-wrap:wrap; gap: 4px 14px; }
+  .dup-info b{ color: var(--text); font-family: var(--font-mono); font-weight: 600; }
+  .dup-table-wrap{ overflow-x:auto; }
+  .dup-table{ width:100%; border-collapse: collapse; font-size: 12px; }
+  .dup-table th{ text-align:left; font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing:.04em; color: var(--text-faint); font-weight: 500; padding: 4px 6px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .dup-table td{ padding: 5px 6px; border-bottom: 1px solid var(--border-soft); white-space: nowrap; vertical-align: middle; }
+  .dup-table td.num, .dup-table th.num{ text-align:right; font-family: var(--font-mono); }
+  .dup-table .tag{ margin: 3px 4px 0 0; }
+  .dup-table td.wrap{ white-space: normal; }
+  .dup-table td:first-child{ white-space: normal; width: 1%; min-width: 96px; }
+  .dup-table td:first-child .tag{ display:inline-block; white-space: nowrap; }
+  .dup-table .sub{ font-size: 11px; color: var(--text-faint); font-weight: 400; }
+  .dup-table td b{ font-weight: 600; }
 
   .vi-gallery{
     display:none;
@@ -734,7 +744,7 @@
     background: var(--panel); border:1px solid var(--border); border-radius:14px;
     padding: 16px 18px 12px; box-shadow: 0 1px 2px rgba(16,20,30,0.03); margin-bottom: 14px;
   }
-  .filter-grid{ display:grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 14px 16px; }
+  .filter-grid{ display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px 16px; }
   @media (max-width: 1200px){ .filter-grid{ grid-template-columns: repeat(3, minmax(0,1fr)); } }
   @media (max-width: 1000px){ .filter-grid{ grid-template-columns: repeat(2, minmax(0,1fr)); } }
   @media (max-width: 560px){ .filter-grid{ grid-template-columns: minmax(0,1fr); } }
@@ -939,7 +949,12 @@
         <div class="filter-field">
           <div class="filter-label">Valid NISER IV tests</div>
           <div class="seg" id="fIvc"></div>
-          <div class="filter-hint">Duplicates = more than one valid IV test in the DB.</div>
+          <div class="filter-hint">Duplicates = more than one valid IV test (IVTable, valid = 1) for the sensor.</div>
+        </div>
+        <div class="filter-field">
+          <div class="filter-label">Used in a module</div>
+          <div class="seg" id="fMod"></div>
+          <div class="filter-hint">From the valid sensor-gluing entries (top / bottom sensor).</div>
         </div>
       </div>
       <div class="filter-foot">
@@ -1004,6 +1019,7 @@
             <th data-sort="max_current_sqc" class="num">SQC I<sub>max</sub></th>
             <th data-sort="depletion_voltage" class="num">V<sub>fd</sub></th>
             <th data-sort="iv_dca_status">IV in DCA</th>
+            <th data-sort="module_name">Module</th>
           </tr></thead>
           <tbody></tbody>
         </table>
@@ -1209,6 +1225,9 @@ function normalizeRows(rows){
     sensor_id: r.sensor_id ?? r.sensor_label ?? r.id,
     sensor_status: String(r.sensor_status ?? '').trim(),
     iv_valid_count: Number(r.iv_valid_count) || 0,
+    modules: Array.isArray(r.modules) ? r.modules : [],
+    module_name: Array.isArray(r.modules) && r.modules.length ? r.modules.map(m => m.module).join(', ') : '',
+    module_position: Array.isArray(r.modules) && r.modules.length ? r.modules.map(m => m.position).join(', ') : '',
     iv_dca_status: r.iv_dca_status || 'none',
     niser_current_800: num(r.niser_current_800),
     niser_v_max: num(r.niser_v_max),
@@ -1357,8 +1376,13 @@ function niserAt800HTML(s){
   if(s.niser_v_max!==null&&s.niser_v_max<790) return `<span title="NISER IV stopped at ${fmt(s.niser_v_max,0)} V (${fmt(s.max_current_niser_assembly,0)} nA there)">NISER @ −800 V: <b>NA</b> (stopped @ ${fmt(s.niser_v_max,0)} V)</span>`;
   return 'NISER @ −800 V: <b>NA</b>';
 }
+// "Duplicates" view: only the Duplicates option is chosen on the analysis tab.
+function isDupMode(){
+  return typeof AF!=='undefined'&&AF.ivc.size===1&&AF.ivc.has('dup')&&!document.getElementById('panel-dca-analysis').hidden;
+}
 function sensorCardHTML(sensor){
   const imgs=imageList(sensor), dv=sensor.depletion_voltage;
+  const hasDup=sensor.iv_valid_count>1&&sensor.id!=null, dupMode=isDupMode();
   return `<div class="sensor-card" data-sensor="${escapeHtml(sensor.sensor_label)}">
     <div class="sensor-card-head"><div class="sensor-id">${escapeHtml(sensor.sensor_label)}</div><div class="sensor-meta">
       <span>V<sub>fd</sub>: <b>${dv!==null?fmt(dv,0)+' V':'NA'}</b></span>
@@ -1366,11 +1390,11 @@ function sensorCardHTML(sensor){
       <span>SQC: ${fmt(sensor.max_current_sqc,0)}${sensor.max_current_sqc!==null?' nA':''}</span>
       <span>${niserAt800HTML(sensor)}</span>
     </div></div>
-    <div class="sensor-tags">${statusTagHTML(sensor.sensor_status)}${dcaTagHTML(sensor.iv_dca_status)}${ivCountTagHTML(sensor.iv_valid_count)}</div>
-    <div class="sensor-plots">
+    <div class="sensor-tags">${statusTagHTML(sensor.sensor_status)}${dcaTagHTML(sensor.iv_dca_status)}${ivCountTagHTML(sensor.iv_valid_count)}${moduleTagHTML(sensor)}</div>
+    ${dupMode&&hasDup?`<div class="sensor-plots"><div class="dup-panel open" data-qc="${sensor.id}" data-sensor="${escapeHtml(sensor.sensor_label)}"></div></div>`:`<div class="sensor-plots">
       ${sensor.iv_plot_path?`<div class="mini-chart-card image-card"><div class="mini-chart-title">IV Curve</div><img class="sensor-plot-image plot-click" src="${sensor.iv_plot_path}" data-kind="iv" data-sensor="${escapeHtml(sensor.sensor_label)}" data-title="IV Curve · ${escapeHtml(sensor.sensor_label)}" loading="lazy" alt="IV curve"></div>`:`<div class="mini-chart-card empty-state">IV Curve: NA</div>`}
     </div>
-    ${sensor.iv_valid_count>1&&sensor.id!=null?`<button class="dup-toggle" data-qc="${sensor.id}" aria-expanded="false"><span>All ${sensor.iv_valid_count} valid NISER IVs in one plot</span><span class="chev">›</span></button><div class="dup-panel"></div>`:''}
+    ${hasDup?`<button class="dup-toggle" aria-expanded="false"><span>All ${sensor.iv_valid_count} valid NISER IVs in one plot</span><span class="chev">›</span></button><div class="dup-panel" data-qc="${sensor.id}" data-sensor="${escapeHtml(sensor.sensor_label)}"></div>`:''}`}
     <button class="cv-toggle" data-sensor="${escapeHtml(sensor.sensor_label)}" aria-expanded="false"><span>CV curve${sensor.cv_plot_path?'':' · NA'}</span><span class="chev">›</span></button>
     <div class="cv-panel"></div>
     <button class="vi-toggle" data-sensor="${escapeHtml(sensor.sensor_label)}"><span>Visual inspection images (${imgs.length})</span><span class="chev">›</span></button>
@@ -1434,40 +1458,64 @@ function wireSensorCards(container, sensors){
     }
   }));
   container.querySelectorAll('.sensor-plots .plot-click').forEach(img=>img.addEventListener('click',()=>openPlotLightbox(img.dataset.kind,img.dataset.sensor,sensors)));
-  // Duplicate IVs: opened automatically while the "Duplicates" filter is on.
-  const autoDup=typeof AF!=='undefined'&&AF.ivc.has('dup')&&!document.getElementById('panel-dca-analysis').hidden;
-  container.querySelectorAll('.dup-toggle').forEach(btn=>{
-    if(autoDup) setDupOpen(btn,true);
-    btn.addEventListener('click',()=>setDupOpen(btn,!btn.classList.contains('open')));
-  });
+  // Duplicate IVs: the toggle opens the panel below it; in the Duplicates view
+  // the panel replaces the standard IV plot and is already open.
+  container.querySelectorAll('.dup-panel.open').forEach(p=>loadDupPanel(p,sensors));
+  container.querySelectorAll('.dup-toggle').forEach(btn=>btn.addEventListener('click',()=>{
+    const panel=btn.nextElementSibling; if(!panel) return;
+    const open=!btn.classList.contains('open');
+    btn.classList.toggle('open',open); btn.setAttribute('aria-expanded',open?'true':'false');
+    panel.classList.toggle('open',open);
+    if(open) loadDupPanel(panel,sensors);
+  }));
 }
 
-// Opens/closes a card's "all valid NISER IVs" panel. The curves are fetched
-// from the sensor context endpoint the first time the panel opens.
-async function setDupOpen(btn, open){
-  const panel=btn.nextElementSibling;
-  if(!panel||!panel.classList.contains('dup-panel')) return;
-  panel.classList.toggle('open',open); btn.classList.toggle('open',open);
-  btn.setAttribute('aria-expanded', open?'true':'false');
-  if(!open||panel.dataset.built) return;
+function ivAllUrl(qcId){ return `/api/sensor_qc/sensor/${qcId}/iv_all.png?t=${Date.now()}`; }
+
+// Fills a duplicate-IV panel: the combined PNG (every valid NISER IV + VQC +
+// SQC, same style as the standard plot) and a labelled table of the IV tests.
+async function loadDupPanel(panel, sensors){
+  if(panel.dataset.built) return;
   panel.dataset.built='1';
-  panel.innerHTML='<div class="mini-chart-card"><div class="step-loading"><span class="spinner"></span>Loading IV tests…</div></div>';
+  const qc=panel.dataset.qc, label=panel.dataset.sensor;
+  const s=(sensors||[]).find(x=>String(x.id)===String(qc))||liveRows.find(x=>String(x.id)===String(qc))||{};
+  panel.innerHTML=`<div class="mini-chart-card image-card"><div class="mini-chart-title">All valid NISER IVs · VQC · SQC</div>
+      <img class="sensor-plot-image dup-plot" src="${ivAllUrl(qc)}" data-title="All valid NISER IVs · ${escapeHtml(label)}" alt="All valid NISER IV curves of ${escapeHtml(label)}">
+      <div class="dup-details"><div class="step-loading"><span class="spinner"></span>Loading IV tests…</div></div></div>`;
+  panel.querySelector('.dup-plot').addEventListener('click',()=>openPlotLightbox('ivall',label,sensors));
+  const box=panel.querySelector('.dup-details');
   try{
-    const ctx=await apiJson(`/api/sensor_qc/sensor/${btn.dataset.qc}/context`);
+    const ctx=await apiJson(`/api/sensor_qc/sensor/${qc}/context`);
     if(!ctx.success) throw new Error(ctx.error||'Could not load the IV tests.');
-    panel.innerHTML=dupOverlayHTML(ctx.iv_tests||[]);
+    box.innerHTML=dupDetailsHTML(ctx.iv_tests||[], s);
   }catch(e){
     delete panel.dataset.built;
-    panel.innerHTML=`<div class="mini-chart-card empty-state">${escapeHtml(e.message)}</div>`;
+    box.innerHTML=`<div class="step-note bad">${escapeHtml(e.message)}</div>`;
   }
 }
-function dupOverlayHTML(tests){
-  if(!tests.length) return '<div class="mini-chart-card empty-state">No valid NISER IV tests.</div>';
-  const col=k=>IV_COLORS[k%IV_COLORS.length];
-  const plot=ivMiniSvg(tests.map((t,k)=>({x:t.x||[],y:t.y||[],color:col(k)})));
-  const items=tests.map((t,k)=>`<li><span class="iv-swatch" style="background:${col(k)}"></span><b>#${t.id}</b>${k===0?'<span class="tag tag-muted">latest · used</span>':''}${t.dca_upload_flag?'<span class="tag tag-outline tag-ok">in DCA</span>':''}
-    <span class="dup-meta">${escapeHtml(t.working_datetime)} · ${escapeHtml(t.username)} · ${t.v_max!=null?fmt(t.v_max,0)+' V / '+fmt(t.i_max,0)+' nA':'no CSV data'}</span></li>`).join('');
-  return `<div class="mini-chart-card"><div class="mini-chart-title">Valid NISER IV tests (${tests.length}) · log |I|</div>${plot}<ul class="dup-legend">${items}</ul></div>`;
+function dupDetailsHTML(tests, s){
+  const nA=v=>v!==null&&v!==undefined?fmt(v,1)+' nA':'NA';
+  const info=`<div class="dup-info">
+      <span>VQC I<sub>max</sub>: <b>${s.max_current_vqc!=null?nA(s.max_current_vqc):'no VQC'}</b></span>
+      <span>SQC I<sub>max</sub>: <b>${s.max_current_sqc!=null?nA(s.max_current_sqc):'no SQC'}</b></span>
+      <span>V<sub>fd</sub>: <b>${s.depletion_voltage!=null?fmt(s.depletion_voltage,0)+' V':'NA'}</b></span>
+      <span>Module: <b>${s.modules&&s.modules.length?escapeHtml(s.modules.map(m=>m.module+' ('+m.position+')').join(', ')):'not used'}</b></span></div>`;
+  if(!tests.length) return info+'<div class="step-note">No valid NISER IV tests.</div>';
+  const col=k=>NISER_COLORS[k%NISER_COLORS.length];
+  const t2=v=>v==='N/A'||v===null||v===undefined?'NA':escapeHtml(v);
+  return info+`<div class="dup-table-wrap"><table class="dup-table"><thead><tr>
+      <th>NISER IV test</th><th>Measured · operator · station</th><th class="num">T / RH</th><th class="num">I @ −800 V</th></tr></thead><tbody>${tests.map((t,k)=>`<tr>
+      <td><span class="iv-swatch" style="display:inline-block;vertical-align:-1px;margin-right:6px;background:${col(k)}"></span><b>#${t.id}</b><br>${t.dca_upload_flag?'<span class="tag tag-outline tag-ok">in DCA</span>':'<span class="tag tag-outline tag-warn">not in DCA</span>'}${k===0?'<span class="tag tag-info" title="Latest valid IV: the one used for the dashboard values and the DCA upload">latest · used</span>':''}</td>
+      <td class="wrap"><b>${escapeHtml(t.working_datetime)}</b><div class="sub">${escapeHtml(t.username)} · ${escapeHtml(t.station_name)}</div></td>
+      <td class="num">${t2(t.temperature)} °C<div class="sub">${t2(t.humidity)} %</div></td>
+      <td class="num"><b>${nA(t.i_800)}</b>${t.v_max!=null&&Math.abs(t.v_max-800)>10?`<div class="sub">max ${fmt(t.v_max,0)} V</div>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+}
+// Same colours, in the same order, as the NISER curves in iv_all.png.
+const NISER_COLORS=['royalblue','crimson','darkviolet','teal','saddlebrown','dimgray'];
+
+function moduleTagHTML(s){
+  if(!s.modules||!s.modules.length) return '<span class="tag tag-outline tag-muted" title="Not in any valid sensor-gluing entry">Not in a module</span>';
+  return s.modules.map(m=>`<span class="tag tag-info" title="Glued as ${escapeHtml(m.position)} sensor">Module ${escapeHtml(m.module)} · ${escapeHtml(m.position)}</span>`).join('');
 }
 
 // Small status / DCA tags shown on every sensor card.
@@ -1520,6 +1568,11 @@ function renderSensorBatchPanel(){renderBatchPillRow();if(currentSensorBatch)ren
 let lightboxItems=[], lightboxIndex=0;
 
 function openPlotLightbox(kind, sensorLabel, list){
+  if(kind==='ivall'){
+    const items=(list||[]).filter(s=>s.iv_valid_count>1&&s.id!=null).map(s=>({url:ivAllUrl(s.id), title:`All valid NISER IVs · ${s.sensor_label}`, sensor:s.sensor_label}));
+    if(items.length) openLightboxGallery(items, Math.max(0, items.findIndex(it=>it.sensor===sensorLabel)));
+    return;
+  }
   const key=kind==='cv'?'cv_plot_path':'iv_plot_path', name=kind==='cv'?'CV':'IV';
   const items=(list||[]).filter(s=>s[key]).map(s=>({url:s[key], title:`${name} Curve · ${s.sensor_label}`, sensor:s.sensor_label}));
   if(!items.length) return;
@@ -1863,11 +1916,13 @@ const NO_STATUS='__none__';
 const DCA_OPTIONS=[{v:'uploaded',label:'Uploaded'},{v:'not_uploaded',label:'Not uploaded'},{v:'none',label:'No NISER IV'}];
 const IVC_OPTIONS=[{v:'dup',label:'Duplicates'},{v:'single',label:'Single'},{v:'zero',label:'None'}];
 const ivcKey=s=>s.iv_valid_count>1?'dup':s.iv_valid_count===1?'single':'zero';
+const MOD_OPTIONS=[{v:'in',label:'In a module'},{v:'out',label:'Not in a module'}];
+const modKey=s=>s.modules&&s.modules.length?'in':'out';
 const statusKey=s=>s.sensor_status||NO_STATUS;
 const statusLabel=k=>k===NO_STATUS?'No status':k;
 
 // Filter state: an empty set means "no filter on this field".
-const AF={ batches:new Set(), statuses:new Set(), dca:new Set(), ivc:new Set(), curMin:null, curMax:null };
+const AF={ batches:new Set(), statuses:new Set(), dca:new Set(), ivc:new Set(), mod:new Set(), curMin:null, curMax:null };
 const AS={ sort:{key:'batch_order',dir:1}, selected:new Set(), filtered:[], cardsShown:0, counts:{} };
 const CARD_PAGE=24, OV_AUTO_MAX=150, OV_HARD_MAX=500;
 let analysisReady=false, batchSel=null, statusSel=null, batchOrder=new Map(), batchInfo=[];
@@ -1885,6 +1940,7 @@ function matchesFilters(s, skip){
   if(skip!=='status'&&AF.statuses.size&&!AF.statuses.has(statusKey(s))) return false;
   if(skip!=='dca'&&AF.dca.size&&!AF.dca.has(s.iv_dca_status)) return false;
   if(skip!=='ivc'&&AF.ivc.size&&!AF.ivc.has(ivcKey(s))) return false;
+  if(skip!=='mod'&&AF.mod.size&&!AF.mod.has(modKey(s))) return false;
   if(skip!=='cur'){
     const r=curRange();
     if(r){ const v=s.niser_current_800; if(v===null) return false; const a=Math.abs(v); if(a<r[0]||a>r[1]) return false; }
@@ -1943,6 +1999,7 @@ function renderSeg(id,options,set,counts){
 function renderDcaSeg(){
   renderSeg('fDca',DCA_OPTIONS,AF.dca,AS.counts.dca);
   renderSeg('fIvc',IVC_OPTIONS,AF.ivc,AS.counts.ivc);
+  renderSeg('fMod',MOD_OPTIONS,AF.mod,AS.counts.mod);
 }
 function renderChips(){
   const chips=[];
@@ -1950,6 +2007,7 @@ function renderChips(){
   AF.statuses.forEach(s=>chips.push({k:'status',v:s,t:`Status: ${statusLabel(s)}`}));
   AF.dca.forEach(d=>chips.push({k:'dca',v:d,t:`IV DCA: ${DCA_OPTIONS.find(o=>o.v===d)?.label||d}`}));
   AF.ivc.forEach(d=>chips.push({k:'ivc',v:d,t:`Valid IVs: ${IVC_OPTIONS.find(o=>o.v===d)?.label||d}`}));
+  AF.mod.forEach(d=>chips.push({k:'mod',v:d,t:MOD_OPTIONS.find(o=>o.v===d)?.label||d}));
   const r=curRange();
   if(r) chips.push({k:'cur',v:'',t:`NISER −800 V: ${r[1]===Infinity?'≥ '+fmt(r[0],0):r[0]===0?'≤ '+fmt(r[1],0):fmt(r[0],0)+'–'+fmt(r[1],0)} nA`});
   document.getElementById('fChips').innerHTML=chips.length
@@ -1958,7 +2016,7 @@ function renderChips(){
   document.getElementById('fClear').disabled=!chips.length;
 }
 function clearAllFilters(){
-  AF.batches.clear(); AF.statuses.clear(); AF.dca.clear(); AF.ivc.clear(); AF.curMin=AF.curMax=null;
+  AF.batches.clear(); AF.statuses.clear(); AF.dca.clear(); AF.ivc.clear(); AF.mod.clear(); AF.curMin=AF.curMax=null;
   document.getElementById('fCurMin').value=''; document.getElementById('fCurMax').value='';
   applyAnalysis();
 }
@@ -1985,6 +2043,7 @@ function applyAnalysis(){
     status:facetCounts('status',statusKey),
     dca:facetCounts('dca',s=>s.iv_dca_status),
     ivc:facetCounts('ivc',ivcKey),
+    mod:facetCounts('mod',modKey),
   };
   const filtered=liveRows.filter(s=>matchesFilters(s));
   sortRows(filtered);
@@ -2039,7 +2098,7 @@ function renderTable(){
     th.querySelector('.sort-ind')?.remove();
     if(th.dataset.sort===AS.sort.key) th.insertAdjacentHTML('beforeend',`<span class="sort-ind">${AS.sort.dir>0?'▲':'▼'}</span>`);
   });
-  if(!rows.length){ tbody.innerHTML='<tr><td colspan="9" class="table-empty">No sensors match the current filters.</td></tr>'; updateSelectAll(); return; }
+  if(!rows.length){ tbody.innerHTML='<tr><td colspan="10" class="table-empty">No sensors match the current filters.</td></tr>'; updateSelectAll(); return; }
   tbody.innerHTML=rows.map(s=>{
     const sel=AS.selected.has(s.id);
     const niser=s.niser_current_800!==null?curCell(s.niser_current_800)
@@ -2053,7 +2112,8 @@ function renderTable(){
       <td class="num">${curCell(s.max_current_vqc)}</td>
       <td class="num">${curCell(s.max_current_sqc)}</td>
       <td class="num">${s.depletion_voltage!==null?fmt(s.depletion_voltage,0):'<span class="na">NA</span>'}</td>
-      <td>${dcaTagHTML(s.iv_dca_status)} ${ivCountTagHTML(s.iv_valid_count)}</td></tr>`;
+      <td>${dcaTagHTML(s.iv_dca_status)} ${ivCountTagHTML(s.iv_valid_count)}</td>
+      <td>${moduleTagHTML(s)}</td></tr>`;
   }).join('');
   updateSelectAll();
 }
@@ -2177,7 +2237,7 @@ function exportCsv(){
   const rows=targets(); if(!rows.length){ showToast('Nothing to export.'); return; }
   const cols=[['sensor_label','sensor'],['batch_number','batch'],['received_date','received'],['sensor_status','status'],
     ['niser_current_800','niser_current_at_800V_nA'],['niser_v_max','niser_max_voltage_V'],['max_current_vqc','vqc_max_current_nA'],
-    ['max_current_sqc','sqc_max_current_nA'],['depletion_voltage','depletion_voltage_V'],['iv_dca_status','iv_dca_upload'],['iv_valid_count','valid_niser_iv_tests']];
+    ['max_current_sqc','sqc_max_current_nA'],['depletion_voltage','depletion_voltage_V'],['iv_dca_status','iv_dca_upload'],['iv_valid_count','valid_niser_iv_tests'],['module_name','module'],['module_position','module_position']];
   const esc=v=>{ if(v===null||v===undefined) return ''; const s=typeof v==='number'?String(+v.toFixed(4)):String(v); return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; };
   const val=(r,k)=>k==='iv_dca_status'?(DCA_OPTIONS.find(o=>o.v===r[k])?.label||''):r[k];
   const csv=[cols.map(c=>c[1]).join(','),...rows.map(r=>cols.map(([k])=>esc(val(r,k))).join(','))].join('\r\n');
@@ -2207,6 +2267,7 @@ function writeAnalysisHash(){
   if(AF.statuses.size) p.set('status',[...AF.statuses].join(','));
   if(AF.dca.size) p.set('dca',[...AF.dca].join(','));
   if(AF.ivc.size) p.set('ivc',[...AF.ivc].join(','));
+  if(AF.mod.size) p.set('mod',[...AF.mod].join(','));
   if(AF.curMin!==null||AF.curMax!==null) p.set('cur',`${AF.curMin??''},${AF.curMax??''}`);
   const qs=p.toString();
   try{ history.replaceState(null,'',location.pathname+location.search+'#analysis'+(qs?'?'+qs:'')); }catch(e){}
@@ -2220,6 +2281,7 @@ function readAnalysisHash(){
   list('status').forEach(v=>AF.statuses.add(v));
   list('dca').forEach(v=>AF.dca.add(v));
   list('ivc').forEach(v=>AF.ivc.add(v));
+  list('mod').forEach(v=>AF.mod.add(v));
   const [lo,hi]=(p.get('cur')||'').split(',');
   const n=v=>{ if(v===undefined||v.trim()==='') return null; const x=Number(v); return Number.isFinite(x)?x:null; };
   AF.curMin=n(lo); AF.curMax=n(hi);
@@ -2497,12 +2559,12 @@ function initAnalysis(){
     AF.curMin=p('fCurMin'); AF.curMax=p('fCurMax'); clearTimeout(curTimer); curTimer=setTimeout(applyAnalysis,250); };
   ['fCurMin','fCurMax'].forEach(id=>document.getElementById(id).addEventListener('input',readCur));
 
-  [['fDca',AF.dca],['fIvc',AF.ivc]].forEach(([id,set])=>document.getElementById(id).addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; set.has(b.dataset.v)?set.delete(b.dataset.v):set.add(b.dataset.v); applyAnalysis(); }));
+  [['fDca',AF.dca],['fIvc',AF.ivc],['fMod',AF.mod]].forEach(([id,set])=>document.getElementById(id).addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; set.has(b.dataset.v)?set.delete(b.dataset.v):set.add(b.dataset.v); applyAnalysis(); }));
   document.getElementById('fClear').addEventListener('click',clearAllFilters);
   document.getElementById('fChips').addEventListener('click',e=>{
     const b=e.target.closest('button'); if(!b) return;
     const {k,v}=b.dataset;
-    if(k==='batch') AF.batches.delete(v); else if(k==='status') AF.statuses.delete(v); else if(k==='dca') AF.dca.delete(v); else if(k==='ivc') AF.ivc.delete(v);
+    if(k==='batch') AF.batches.delete(v); else if(k==='status') AF.statuses.delete(v); else if(k==='dca') AF.dca.delete(v); else if(k==='ivc') AF.ivc.delete(v); else if(k==='mod') AF.mod.delete(v);
     else if(k==='cur'){ AF.curMin=AF.curMax=null; document.getElementById('fCurMin').value=''; document.getElementById('fCurMax').value=''; }
     applyAnalysis();
   });
