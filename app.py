@@ -141,7 +141,7 @@ from database_tables import (
     PotatoTable,
     IVCVQCTable,
 )
-from sensor_qc_helpers import (
+from utilities.sensor_qc_helpers import (
     DCA_SENSOR_IVCVQC,
     VOLTS_COL,
     CURRENT_COL,
