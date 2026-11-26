@@ -516,17 +516,17 @@ def get_dict_needle_metrology(form):
         output_dir,
         module_id
     )
-
     # Save generated image and add to files
-    rel_image_path = os.path.relpath(results['image_path'], SAVE_DIR)
+    image_filename = os.path.basename(results['image_path'])
 
     existing_files = save_multi_files(
         form.files.data, sub_directory="needle_metrology_resources"
     )
     if existing_files:
-        all_files = f"{existing_files},{rel_image_path}"
+        all_files = f"{existing_files},{image_filename}"
     else:
-        all_files = rel_image_path
+        all_files = image_filename
+
 
     data_dict = {
         "temp": form.temp.data,
@@ -625,15 +625,15 @@ def get_dict_needle_metrology_cli(form):
         module_id,
     )
 
-    rel_image_path = os.path.relpath(results['image_path'], SAVE_DIR)
+    image_filename = os.path.basename(results['image_path'])
 
     existing_files = save_multi_files(
         form.files.data, sub_directory="needle_metrology_resources"
     )
     if existing_files:
-        all_files = f"{existing_files},{rel_image_path}"
+        all_files = f"{existing_files},{image_filename}"
     else:
-        all_files = rel_image_path
+        all_files = image_filename
 
     try:
         module_db_id = get_module_id(module_id, "needle metrology")
