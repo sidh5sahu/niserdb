@@ -1,5 +1,6 @@
 import re
 import sys
+import os
 import datetime
 import sqlite3
 from utilities.save_files import (
@@ -18,7 +19,7 @@ from database_tables import (
     HybridGluingTable,
     ModuleFinalTable,
 )
-from utilities.calculate_dew_point import calculate_dew_point
+from utilities.needle_metrology_calc import calculate_and_plot_metrology
 
 from flask import flash
 from utilities.list_service import fetch_array, fetch_tuples, filter_tuple_list, fetch_available_ids
@@ -497,6 +498,35 @@ def get_dict_sensor_gluing_form(form, exsiting_modules=[]):
 
 
 def get_dict_needle_metrology(form):
+    top_csv_path = save_single_file(
+        form.top_csv_file.data, sub_directory="needle_metrology_resources"
+    )
+    bottom_csv_path = save_single_file(
+        form.bottom_csv_file.data, sub_directory="needle_metrology_resources"
+    )
+
+    # Calculate metrology data
+    module_id = form.module_id.data
+    output_dir = os.path.join(SAVE_DIR, "needle_metrology_resources", "plots")
+    
+    results = calculate_and_plot_metrology(
+        os.path.join(SAVE_DIR, "needle_metrology_resources", top_csv_path),
+        os.path.join(SAVE_DIR, "needle_metrology_resources", bottom_csv_path),
+        output_dir,
+        module_id
+    )
+
+    # Save generated image and add to files
+    rel_image_path = os.path.relpath(results['image_path'], SAVE_DIR)
+
+    existing_files = save_multi_files(
+        form.files.data, sub_directory="needle_metrology_resources"
+    )
+    if existing_files:
+        all_files = f"{existing_files},{rel_image_path}"
+    else:
+        all_files = rel_image_path
+
     data_dict = {
         "temp": form.temp.data,
         "humidity": form.humidity.data,
@@ -506,21 +536,15 @@ def get_dict_needle_metrology(form):
             if form.working_datetime.data
             else None
         ),
-        "module_id": form.module_id.data,
+        "module_id": module_id,
         "station_id": int(form.station_id.data),
         "jig_id": form.jig_id.data,
-        "delta_x": form.delta_x.data,
-        "delta_y": form.delta_y.data,
-        "rotation": form.rotation.data,
-        "top_csv_file": save_single_file(
-            form.top_csv_file.data, sub_directory="needle_metrology_resources"
-        ),
-        "bottom_csv_file": save_single_file(
-            form.bottom_csv_file.data, sub_directory="needle_metrology_resources"
-        ),
-        "files": save_multi_files(
-            form.files.data, sub_directory="needle_metrology_resources"
-        ),
+        "delta_x": results['delta_x'],
+        "delta_y": results['delta_y'],
+        "rotation": results['rotation'],
+        "top_csv_file": top_csv_path,
+        "bottom_csv_file": bottom_csv_path,
+        "files": all_files,
         "comment": form.comment.data,
     }
     return data_dict
@@ -582,23 +606,46 @@ def get_jig_id(jig_id, editor):
  
 
 def get_dict_needle_metrology_cli(form):
+    top_csv_path = save_single_file(
+        form.top_csv_file.data, sub_directory="needle_metrology_resources"
+    )
+    bottom_csv_path = save_single_file(
+        form.bottom_csv_file.data, sub_directory="needle_metrology_resources"
+    )
 
-    top_csv_file = save_single_file(form.top_csv_file.data, sub_directory="needle_metrology_resources"),
-    bottom_csv_file =save_single_file(form.bottom_csv_file.data, sub_directory="needle_metrology_resources"),
-    files=  save_multi_files(form.files.data, sub_directory="needle_metrology_resources")
+    # Calculate metrology data
+    module_id = form.module_id.data
+    output_dir = os.path.join(SAVE_DIR, "needle_metrology_resources", "plots")
+
+    results = calculate_and_plot_metrology(
+        os.path.join(SAVE_DIR, "needle_metrology_resources", top_csv_path),
+        os.path.join(SAVE_DIR, "needle_metrology_resources", bottom_csv_path),
+        output_dir,
+        module_id,
+    )
+
+    rel_image_path = os.path.relpath(results['image_path'], SAVE_DIR)
+
+    existing_files = save_multi_files(
+        form.files.data, sub_directory="needle_metrology_resources"
+    )
+    if existing_files:
+        all_files = f"{existing_files},{rel_image_path}"
+    else:
+        all_files = rel_image_path
+
     try:
-            module_db_id = get_module_id(form.module_id.data, "needle metrology")
-            station_db_id = get_station_id(form.station_id.data, "needle metrology")
-            jig_db_id = get_jig_id(form.jig_id.data, "needle metrology")
+        module_db_id = get_module_id(module_id, "needle metrology")
+        station_db_id = get_station_id(form.station_id.data, "needle metrology")
+        jig_db_id = get_jig_id(form.jig_id.data, "needle metrology")
 
-            errors = [name for name, val in (
-                ("module_id", module_db_id),
-                ("station_id", station_db_id),
-                ("jig_id", jig_db_id),
-            ) if val is None]
-            if errors:
-                raise ValueError(f"Invalid {' and '.join(errors)}")
-
+        errors = [name for name, val in (
+            ("module_id", module_db_id),
+            ("station_id", station_db_id),
+            ("jig_id", jig_db_id),
+        ) if val is None]
+        if errors:
+            raise ValueError(f"Invalid {' and '.join(errors)}")
 
     except ValueError as e:
         print(e)
@@ -615,18 +662,12 @@ def get_dict_needle_metrology_cli(form):
         "module_id": module_db_id,
         "station_id": station_db_id,
         "jig_id": jig_db_id,
-        "delta_x": form.delta_x.data,
-        "delta_y": form.delta_y.data,
-        "rotation": form.rotation.data,
-        "top_csv_file": save_single_file(
-            form.top_csv_file.data, sub_directory="needle_metrology_resources"
-        ),
-        "bottom_csv_file": save_single_file(
-            form.bottom_csv_file.data, sub_directory="needle_metrology_resources"
-        ),
-        "files": save_multi_files(
-            form.files.data, sub_directory="needle_metrology_resources"
-        ),
+        "delta_x": results['delta_x'],
+        "delta_y": results['delta_y'],
+        "rotation": results['rotation'],
+        "top_csv_file": top_csv_path,
+        "bottom_csv_file": bottom_csv_path,
+        "files": all_files,
         "comment": form.comment.data,
     }
     return data_dict
