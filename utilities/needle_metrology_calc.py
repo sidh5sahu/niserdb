@@ -272,8 +272,8 @@ def calculate_and_plot_metrology(
             "After translational and rotational corrections of needles (Microscope axes)"
         )
 
-    draw_easy_sensor(bax3, bot_rottrans_final, "b", "g", 0.5, "Bot Sensor")
-    draw_easy_sensor(bax3, top_final, "b", "r", 0.3, "Top Sensor")
+    draw_easy_sensor(bax3, bot_rottrans_final, "g", 0.5, "Bot Sensor")
+    draw_easy_sensor(bax3, top_final, "r", 0.3, "Top Sensor")
     bax3.axs[0].legend()
 
     lbl = (
