@@ -20,6 +20,7 @@ from database_tables import (
     ModuleFinalTable,
 )
 from utilities.needle_metrology_calc import calculate_and_plot_metrology
+from utilities.calculate_dew_point import calculate_dew_point
 
 from flask import flash
 from utilities.list_service import fetch_array, fetch_tuples, filter_tuple_list, fetch_available_ids
