@@ -221,7 +221,7 @@
     border-radius: 7px;
     opacity: 0;
     transition: opacity 0.1s ease;
-    z-index: 100;
+    z-index: 1090;  /* above Bootstrap fixed-top navbar (1030) and modals */
     white-space: nowrap;
     box-shadow: 0 6px 18px rgba(16,20,30,0.25);
   }
@@ -312,7 +312,65 @@
   }
   .batch-detail-head .sub{ font-size: 12.5px; color: var(--text-faint); }
 
-  .sensor-list{ display:flex; flex-direction:column; gap: 14px; margin-top: 20px; }
+  /* Sensor cards: two per row, each card sized to its own content
+     (align-items:start) so opening CV in one card doesn't stretch its neighbour. */
+  .sensor-list{
+    display:grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 14px;
+    margin-top: 10px;
+  }
+  @media (max-width: 900px){
+    .sensor-list{ grid-template-columns: minmax(0, 1fr); }
+  }
+  .sensor-list-head{
+    display:flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 20px;
+  }
+  .sensor-list-head .mini-chart-title{ margin:0; }
+
+  /* "Show all CV" switch */
+  .cv-switch{
+    display:inline-flex;
+    align-items:center;
+    gap: 8px;
+    cursor:pointer;
+    user-select:none;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-dim);
+  }
+  .cv-switch input{ position:absolute; opacity:0; pointer-events:none; }
+  .cv-switch .track{
+    position:relative;
+    width: 30px; height: 17px;
+    border-radius: 999px;
+    background: var(--border);
+    transition: background 0.15s ease;
+    flex-shrink:0;
+  }
+  .cv-switch .track::after{
+    content:"";
+    position:absolute; top:2px; left:2px;
+    width: 13px; height: 13px;
+    border-radius: 50%;
+    background: var(--panel);
+    box-shadow: 0 1px 2px rgba(16,20,30,0.25);
+    transition: transform 0.15s ease;
+  }
+  .cv-switch input:checked + .track{ background: var(--cyan); }
+  .cv-switch input:checked + .track::after{ transform: translateX(13px); }
+  .cv-switch input:focus-visible + .track{ outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .cv-switch:hover{ color: var(--text); }
+
+  /* Collapsible CV plot inside each card */
+  .cv-toggle + .vi-toggle{ margin-top: 8px; }
+  .cv-panel{ display:none; margin-top: 10px; }
+  .cv-panel.open{ display:block; }
   .sensor-card{
     background: var(--panel);
     border: 1px solid var(--border);
@@ -345,7 +403,7 @@
   .sensor-meta b{ color: var(--cyan); font-weight:600; }
   .sensor-plots{
     display:grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
   .mini-chart-card{
@@ -364,7 +422,7 @@
     padding-left: 2px;
   }
 
-  .vi-toggle{
+  .vi-toggle, .cv-toggle, .dup-toggle{
     margin-top: 12px;
     background: none;
     border: 1px dashed var(--border);
@@ -380,9 +438,27 @@
     align-items:center;
     justify-content: space-between;
   }
-  .vi-toggle:hover{ color: var(--cyan); border-color: var(--cyan); }
-  .vi-toggle .chev{ transition: transform 0.15s ease; }
-  .vi-toggle.open .chev{ transform: rotate(90deg); }
+  .vi-toggle:hover, .cv-toggle:hover, .dup-toggle:hover{ color: var(--cyan); border-color: var(--cyan); }
+  .vi-toggle .chev, .cv-toggle .chev, .dup-toggle .chev{ transition: transform 0.15s ease; }
+  .vi-toggle.open .chev, .cv-toggle.open .chev, .dup-toggle.open .chev{ transform: rotate(90deg); }
+  /* All valid NISER IVs of one sensor in a single plot (duplicates) */
+  .dup-toggle{ border-color: rgba(217,82,78,.45); color: #a43733; }
+  .dup-panel{ display:none; margin-top: 10px; }
+  .dup-panel.open{ display:block; }
+  .dup-panel .step-loading{ min-height: 120px; }
+  .dup-info{ font-size: 12px; color: var(--text-dim); margin: 8px 2px 6px; display:flex; flex-wrap:wrap; gap: 4px 14px; }
+  .dup-info b{ color: var(--text); font-family: var(--font-mono); font-weight: 600; }
+  .dup-table-wrap{ overflow-x:auto; }
+  .dup-table{ width:100%; border-collapse: collapse; font-size: 12px; }
+  .dup-table th{ text-align:left; font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing:.04em; color: var(--text-faint); font-weight: 500; padding: 4px 6px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .dup-table td{ padding: 5px 6px; border-bottom: 1px solid var(--border-soft); white-space: nowrap; vertical-align: middle; }
+  .dup-table td.num, .dup-table th.num{ text-align:right; font-family: var(--font-mono); }
+  .dup-table .tag{ margin: 3px 4px 0 0; }
+  .dup-table td.wrap{ white-space: normal; }
+  .dup-table td:first-child{ white-space: normal; width: 1%; min-width: 96px; }
+  .dup-table td:first-child .tag{ display:inline-block; white-space: nowrap; }
+  .dup-table .sub{ font-size: 11px; color: var(--text-faint); font-weight: 400; }
+  .dup-table td b{ font-weight: 600; }
 
   .vi-gallery{
     display:none;
@@ -420,6 +496,57 @@
     padding: 0 2px;
   }
 
+  /* ---------- Per-sensor step-through dialog ---------- */
+  .action-sep{ width:1px; height:22px; background: var(--border); margin: 0 2px; }
+  .btn-danger-soft:hover{ border-color: var(--coral); color: var(--coral); }
+  /* Bootstrap is loaded twice by the base template; keep dialog buttons on the page palette. */
+  .modal-box .btn.btn-primary{ background: var(--cyan); border-color: var(--cyan); color: var(--on-accent); }
+  .modal-box .btn.btn-primary:hover{ background: #0c8f8b; border-color: #0c8f8b; }
+  .btn:disabled{ opacity:.5; cursor:not-allowed; }
+  .modal-box.step-box{ max-width: min(980px, 96vw); width: 100%; max-height: 94vh; display:flex; flex-direction:column; padding-bottom: 16px; }
+  .step-progress{ height:4px; background: var(--panel-alt); border-radius: 4px; overflow:hidden; margin: -6px 0 14px; }
+  .step-progress span{ display:block; height:100%; width:0; background: var(--cyan); transition: width .2s ease; }
+  .step-body{ flex:1; overflow-y:auto; min-height: 260px; }
+  .step-grid{ display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 18px; }
+  @media (max-width: 760px){ .step-grid{ grid-template-columns: minmax(0,1fr); } }
+  .step-sec{ font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-faint); margin: 0 0 6px; }
+  .step-plot{ width:100%; border:1px solid var(--border-soft); border-radius: 10px; background: var(--panel); display:block; }
+  img.step-plot{ aspect-ratio: 1/1; object-fit: contain; }
+  .step-kv{ display:grid; grid-template-columns: max-content 1fr; gap: 4px 12px; font-size: 13px; margin-bottom: 14px; }
+  .step-kv dt{ color: var(--text-faint); }
+  .step-kv dd{ margin:0; font-family: var(--font-mono); overflow-wrap:anywhere; }
+  .step-body select, .step-body textarea, .step-body input[type=text]{
+    width:100%; font: inherit; font-size: 13px; padding: 8px 10px; border:1px solid var(--border);
+    border-radius: 8px; background: var(--panel); color: var(--text); }
+  .step-body textarea{ min-height: 76px; resize: vertical; }
+  .step-body .form-field{ margin-bottom: 12px; }
+  .step-note{ font-size: 12px; color: var(--text-dim); background: var(--panel-alt); border-radius: 8px; padding: 8px 10px; margin: 0 0 12px; }
+  .step-note.warn{ background: rgba(201,122,15,.12); color:#8a520a; }
+  .step-note.bad{ background: rgba(217,82,78,.12); color:#a43733; }
+  .step-history{ font-family: var(--font-mono); font-size: 12px; color: var(--text-dim); white-space: pre-line; max-height: 96px; overflow-y:auto; margin:0 0 12px; }
+  .dca-pre{ font-family: var(--font-mono); font-size: 11px; background: var(--panel-alt); border-radius: 8px; padding: 8px 10px; max-height: 230px; overflow:auto; white-space: pre; margin: 0 0 12px; }
+  .iv-tests{ width:100%; border-collapse: collapse; font-size: 12.5px; margin-bottom: 12px; }
+  .iv-tests th{ text-align:left; font-family: var(--font-mono); font-size: 10.5px; text-transform: uppercase; color: var(--text-faint); font-weight: 500; padding: 4px 6px; border-bottom:1px solid var(--border); }
+  .iv-tests td{ padding: 6px; border-bottom: 1px solid var(--border-soft); vertical-align: middle; }
+  .iv-tests tr.picked td{ background: rgba(217,82,78,.07); }
+  .iv-tests label{ display:flex; align-items:center; gap:8px; cursor:pointer; }
+  .iv-swatch{ width: 12px; height: 12px; border-radius: 3px; flex: none; }
+  .step-foot{ display:flex; justify-content: space-between; align-items:center; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--border-soft); padding-top: 12px; margin-top: 12px; }
+  .step-tally{ font-size: 12.5px; color: var(--text-dim); }
+  .step-tally b{ font-family: var(--font-mono); }
+  .step-buttons{ display:flex; gap: 8px; }
+  .step-loading{ display:flex; align-items:center; justify-content:center; min-height: 240px; color: var(--text-faint); font-size: 13px; gap: 10px; }
+  .spinner{ width:16px; height:16px; border-radius:50%; border:2px solid var(--border); border-top-color: var(--cyan); animation: spin .8s linear infinite; }
+  @keyframes spin{ to{ transform: rotate(360deg); } }
+  .step-summary{ width:100%; border-collapse: collapse; font-size: 13px; }
+  .step-summary td{ padding: 6px 8px; border-bottom:1px solid var(--border-soft); vertical-align: top; }
+  .step-summary td:first-child{ font-family: var(--font-mono); white-space: nowrap; }
+  .oc{ font-family: var(--font-mono); font-size: 11px; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
+  .oc-done{ background: rgba(14,165,160,.12); color:#0b7f7b; }
+  .oc-warn{ background: rgba(201,122,15,.13); color:#9d5f0b; }
+  .oc-failed{ background: rgba(217,82,78,.12); color:#b8403c; }
+  .oc-skipped, .oc-not{ background: var(--panel-alt); color: var(--text-faint); }
+
   /* ---------- Modal ---------- */
   .modal-overlay{
     position: fixed; inset: 0;
@@ -428,7 +555,7 @@
     display:none;
     align-items:center;
     justify-content:center;
-    z-index: 200;
+    z-index: 1055;  /* above Bootstrap fixed-top navbar (1030) so the modal header is never hidden */
     padding: 20px;
   }
   .modal-overlay.open{ display:flex; animation: fadeOverlay 0.15s ease; }
@@ -546,7 +673,7 @@
     font-family: var(--font-mono); font-size: 12.5px;
     padding: 10px 18px; border-radius: 10px;
     box-shadow: 0 8px 30px rgba(16,20,30,0.16);
-    z-index: 300;
+    z-index: 1080;  /* above modals */
     opacity: 0; pointer-events:none;
     transition: opacity 0.2s ease, transform 0.2s ease;
   }
@@ -566,24 +693,197 @@
   .lightbox-main .fname{ font-family: var(--font-mono); font-size:12px; color: var(--text-dim); }
   .lightbox-nav{ display:flex; justify-content:space-between; align-items:center; }
   .lightbox-nav .btn{ padding: 6px 12px; }
+  .lightbox-nav .btn:disabled{ opacity: 0.35; cursor: default; pointer-events: none; }
   .lightbox-count{ font-family: var(--font-mono); font-size:11.5px; color: var(--text-faint); }
 
-  @media (max-width: 640px){
-    .sensor-plots{ grid-template-columns: 1fr; }
-  }
-
   .image-card{overflow:hidden;}
-  /* matplotlib's fig() default figsize is 4:3 (e.g. 6.4x4.8in) — sizing by
-     aspect-ratio instead of a fixed px height means the plot fills the card
-     edge-to-edge with no letterboxing or cropping, at any container width. */
-  .sensor-plot-image{display:block;width:100%;aspect-ratio:4/3;height:auto;object-fit:contain;background:var(--panel-alt);border-radius:8px;cursor:zoom-in;transition:transform .18s ease,filter .18s ease;}
+  /* Plots fill the card width at their own natural shape (the IV/CV PNGs are
+     1000x1000). "auto 1/1" reserves a square box until the image loads, so
+     the layout doesn't jump and lazy loading still works. */
+  .sensor-plot-image{display:block;width:100%;aspect-ratio:auto 1/1;height:auto;object-fit:contain;background:var(--panel-alt);border-radius:8px;cursor:zoom-in;transition:transform .18s ease,filter .18s ease;}
   .sensor-plot-image:hover{transform:scale(1.015);filter:brightness(1.03);}
-  #modalLightbox .modal-box{max-width:1100px;max-height:92vh;}
-  #modalLightbox .lightbox-main{aspect-ratio:16/10;min-height:420px;max-height:72vh;}
-  .lightbox-image{max-width:100%;max-height:68vh;width:auto;height:auto;object-fit:contain;border-radius:8px;}
+  /* Zoomed view: the image is as tall as the viewport allows and the modal
+     shrinks to hug it, so the image fills its slot with no grey bars. */
+  #modalLightbox .modal-box{width:auto;min-width:min(480px,100%);max-width:min(1100px,96vw);max-height:96vh;}
+  #modalLightbox .lightbox-main{aspect-ratio:auto;min-height:0;max-height:none;padding:0;overflow:hidden;display:block;background:#fff;}
+  .lightbox-image{display:block;height:calc(96vh - 170px);width:auto;max-width:100%;object-fit:contain;margin:0 auto;}
   .empty-state{padding:35px;text-align:center;color:var(--text-faint);font-family:var(--font-mono);font-size:12px;}
   .batch-hist-card{margin-bottom:20px;}
   @media(max-width:760px){.kpi-row{grid-template-columns:repeat(2,1fr);}}
+
+  /* ================= View tabs ================= */
+  .view-tabs{ display:flex; gap:4px; border-bottom:1px solid var(--border); margin: -8px 0 22px; }
+  .view-tab{
+    background:none; border:none; border-bottom:2px solid transparent;
+    padding: 10px 16px; margin-bottom:-1px; cursor:pointer;
+    font-family: var(--font-mono); font-size: 13px; font-weight:600; color: var(--text-faint);
+  }
+  .view-tab:hover{ color: var(--text); }
+  .view-tab.active{ color: var(--violet); border-bottom-color: var(--violet); }
+  .view-panel[hidden]{ display:none !important; }
+
+  /* ================= Sensor tags (cards + table) ================= */
+  .sensor-tags{ display:flex; gap:6px; flex-wrap:wrap; margin: -4px 0 10px; }
+  .tag{
+    display:inline-flex; align-items:center; gap:4px; white-space:nowrap;
+    font-family: var(--font-mono); font-size: 10.5px; font-weight:600;
+    padding: 2px 8px; border-radius: 999px; border:1px solid transparent;
+  }
+  .tag-ok{ background: rgba(14,165,160,.12); color:#0b7f7b; }
+  .tag-bad{ background: rgba(217,82,78,.12); color:#b8403c; }
+  .tag-warn{ background: rgba(201,122,15,.13); color:#9d5f0b; }
+  .tag-info{ background: rgba(47,114,184,.12); color:#2a64a1; }
+  .tag-muted{ background: var(--panel-alt); color: var(--text-faint); }
+  .tag-outline{ background:none; border-color: currentColor; }
+  .tag-outline.tag-muted{ border-color: var(--border); }
+
+  /* ================= Filters ================= */
+  .btn-sm{ padding: 6px 11px; font-size: 11.5px; }
+  .btn:disabled{ opacity:.45; cursor:not-allowed; pointer-events:none; }
+  .filter-card{
+    background: var(--panel); border:1px solid var(--border); border-radius:14px;
+    padding: 16px 18px 12px; box-shadow: 0 1px 2px rgba(16,20,30,0.03); margin-bottom: 14px;
+  }
+  .filter-grid{ display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px 16px; }
+  @media (max-width: 1200px){ .filter-grid{ grid-template-columns: repeat(3, minmax(0,1fr)); } }
+  @media (max-width: 1000px){ .filter-grid{ grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  @media (max-width: 560px){ .filter-grid{ grid-template-columns: minmax(0,1fr); } }
+  .filter-label{
+    font-family: var(--font-mono); font-size: 11px; color: var(--text-dim);
+    text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px;
+  }
+  .filter-label .unit{ text-transform:none; color: var(--text-faint); }
+  .filter-hint{ font-size: 11px; color: var(--text-faint); margin-top: 5px; line-height:1.4; }
+  .range-inputs{ display:flex; align-items:center; gap:6px; }
+  .range-inputs input{
+    width:100%; min-width:0; padding: 7px 9px; border:1px solid var(--border); border-radius:8px;
+    font-family: var(--font-mono); font-size: 12px; background: var(--panel); color: var(--text);
+  }
+  .range-inputs input:focus{ outline:none; border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(14,165,160,.12); }
+  .range-dash{ font-size: 11px; color: var(--text-faint); }
+
+  /* multi-select dropdown */
+  .msel{ position:relative; }
+  .msel-btn{
+    width:100%; display:flex; justify-content:space-between; align-items:center; gap:8px;
+    padding: 7px 10px; border:1px solid var(--border); border-radius:8px; background: var(--panel);
+    font-family: var(--font-mono); font-size: 12px; color: var(--text); cursor:pointer; text-align:left;
+  }
+  .msel-btn .summary{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .msel-btn .summary.is-empty{ color: var(--text-faint); }
+  .msel-btn .caret{ color: var(--text-faint); flex-shrink:0; }
+  .msel.open .msel-btn, .msel-btn:focus-visible{ outline:none; border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(14,165,160,.12); }
+  .msel-panel{
+    display:none; position:absolute; z-index: 50; top: calc(100% + 4px); left:0; right:0; min-width: 240px;
+    background: var(--panel); border:1px solid var(--border); border-radius:10px;
+    box-shadow: 0 12px 32px rgba(16,20,30,.14); padding: 8px;
+  }
+  .msel.open .msel-panel{ display:block; }
+  .msel-search{
+    width:100%; padding: 6px 9px; border:1px solid var(--border); border-radius:7px; margin-bottom:6px;
+    font-family: var(--font-mono); font-size: 12px; background: var(--panel); color: var(--text);
+  }
+  .msel-search:focus{ outline:none; border-color: var(--cyan); }
+  .msel-tools{ display:flex; justify-content:space-between; padding: 0 2px 6px; border-bottom:1px solid var(--border-soft); margin-bottom:4px; }
+  .msel-tools button{ background:none; border:none; color: var(--cyan); font-family: var(--font-mono); font-size: 11px; cursor:pointer; padding:2px; }
+  .msel-tools button:hover{ text-decoration: underline; }
+  .msel-list{ max-height: 260px; overflow-y:auto; }
+  .msel-opt{
+    display:flex; align-items:center; gap:8px; padding: 6px 6px; border-radius:6px; cursor:pointer;
+    font-family: var(--font-mono); font-size: 12px; color: var(--text);
+  }
+  .msel-opt:hover{ background: var(--panel-alt); }
+  .msel-opt input{ accent-color: var(--violet); margin:0; }
+  .msel-opt .opt-label{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .msel-opt .opt-sub{ color: var(--text-faint); font-size: 10.5px; margin-left:4px; }
+  .msel-opt .opt-count{ color: var(--text-faint); font-size: 11px; }
+  .msel-opt.zero{ opacity:.5; }
+  .msel-empty{ padding: 10px 6px; font-size: 12px; color: var(--text-faint); }
+
+  /* segmented multi-toggle */
+  .seg{ display:flex; flex-wrap:wrap; gap:6px; }
+  .seg button{
+    border:1px solid var(--border); background: var(--panel); color: var(--text-dim);
+    font-family: var(--font-mono); font-size: 11.5px; padding: 6px 10px; border-radius: 8px; cursor:pointer;
+  }
+  .seg button:hover{ border-color: var(--text-faint); color: var(--text); }
+  .seg button.on{ background: rgba(110,92,214,.1); border-color: var(--violet); color: var(--violet); font-weight:600; }
+  .seg button .opt-count{ color: var(--text-faint); font-weight:400; margin-left:4px; }
+  .seg-sm button{ padding: 4px 9px; font-size: 11px; }
+
+  .filter-foot{
+    display:flex; justify-content:space-between; align-items:center; gap: 10px; flex-wrap:wrap;
+    margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border-soft); min-height: 40px;
+  }
+  .chip-row{ display:flex; gap:6px; flex-wrap:wrap; }
+  .chip{
+    display:inline-flex; align-items:center; gap:6px; padding: 3px 4px 3px 10px; border-radius:999px;
+    background: rgba(110,92,214,.08); border:1px solid rgba(110,92,214,.3); color: var(--violet);
+    font-family: var(--font-mono); font-size: 11px;
+  }
+  .chip button{ background:none; border:none; color: inherit; cursor:pointer; font-size: 14px; line-height:1; padding: 0 5px; border-radius: 50%; }
+  .chip button:hover{ background: rgba(110,92,214,.15); }
+  .chip-none{ font-size: 11.5px; color: var(--text-faint); font-family: var(--font-mono); }
+
+  /* ================= Results / actions ================= */
+  .result-bar{ display:flex; justify-content:space-between; align-items:center; gap: 12px; flex-wrap:wrap; margin-bottom: 14px; }
+  .result-count{ font-family: var(--font-mono); font-size: 13px; color: var(--text-dim); }
+  .result-count b{ color: var(--text); font-size: 18px; }
+  .action-bar{ display:flex; align-items:center; gap: 6px; flex-wrap:wrap; }
+  .action-scope{ font-size: 11.5px; color: var(--text-faint); margin-right: 4px; }
+  .action-scope button{ background:none; border:none; color: var(--cyan); cursor:pointer; font-size: 11.5px; padding:0; }
+  .dropdown{ position:relative; }
+  .dropdown-menu{
+    display:none; position:absolute; right:0; top: calc(100% + 4px); z-index: 50; min-width: 170px;
+    background: var(--panel); border:1px solid var(--border); border-radius: 10px; padding: 4px;
+    box-shadow: 0 12px 32px rgba(16,20,30,.14);
+  }
+  .dropdown.open .dropdown-menu{ display:block; }
+  .dropdown-menu button{
+    display:block; width:100%; text-align:left; background:none; border:none; padding: 7px 10px; border-radius: 6px;
+    font-family: var(--font-mono); font-size: 12px; color: var(--text); cursor:pointer;
+  }
+  .dropdown-menu button:hover{ background: var(--panel-alt); color: var(--cyan); }
+
+  .analysis-charts{ display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; margin-bottom: 14px; }
+  @media (max-width: 900px){ .analysis-charts{ grid-template-columns: minmax(0,1fr); } }
+  .analysis-charts .chart-card{ padding: 16px 16px 12px; }
+  .overlay-head{ display:flex; justify-content:space-between; align-items:center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+  .overlay-head .mini-chart-title{ margin:0; }
+  .overlay-controls{ display:flex; align-items:center; gap: 12px; }
+  .overlay-container{ min-height: 300px; }
+  .ov-line{ fill:none; stroke-width: 1.6; opacity:.7; cursor:pointer; transition: opacity .1s, stroke-width .1s; }
+  .ov-lines:hover .ov-line{ opacity:.15; }
+  .ov-lines .ov-line:hover{ opacity:1; stroke-width: 3; }
+  .ov-marker{ stroke: var(--coral); stroke-width:1; stroke-dasharray: 4 3; opacity:.7; }
+  .ov-marker-label{ fill: var(--coral); font-size: 10px; }
+  .ov-msg{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; min-height: 300px; color: var(--text-faint); font-family: var(--font-mono); font-size: 12px; text-align:center; }
+
+  .table-card{ padding: 0; overflow:hidden; margin-bottom: 6px; }
+  .table-wrap{ max-height: 460px; overflow:auto; }
+  .data-table{ width:100%; border-collapse: separate; border-spacing:0; font-size: 12.5px; }
+  .data-table th{
+    position: sticky; top:0; z-index:1; background: var(--panel-alt); text-align:left; white-space:nowrap;
+    font-family: var(--font-mono); font-size: 11px; font-weight:600; color: var(--text-dim);
+    text-transform: uppercase; letter-spacing:.04em; padding: 10px 12px; border-bottom:1px solid var(--border);
+  }
+  .data-table th[data-sort]{ cursor:pointer; user-select:none; }
+  .data-table th[data-sort]:hover{ color: var(--text); }
+  .data-table th .sort-ind{ color: var(--violet); margin-left: 3px; }
+  .data-table td{ padding: 8px 12px; border-bottom:1px solid var(--border-soft); white-space:nowrap; }
+  .data-table tr:last-child td{ border-bottom:none; }
+  .data-table tbody tr:hover td{ background: rgba(110,92,214,.04); }
+  .data-table tr.selected td{ background: rgba(14,165,160,.07); }
+  .data-table .num{ text-align:right; font-family: var(--font-mono); }
+  .data-table td.mono{ font-family: var(--font-mono); }
+  .data-table .col-check{ width: 34px; padding-right: 0; }
+  .data-table input[type=checkbox]{ accent-color: var(--cyan); cursor:pointer; }
+  .data-table .na{ color: var(--text-faint); }
+  .data-table .hot{ color: var(--coral); font-weight:600; }
+  .link-btn{ background:none; border:none; padding:0; color: var(--text); font-family: var(--font-mono); font-size: 12.5px; font-weight:600; cursor:pointer; }
+  .link-btn:hover{ color: var(--violet); text-decoration: underline; }
+  .table-empty{ padding: 36px; text-align:center; color: var(--text-faint); font-family: var(--font-mono); font-size: 12px; }
+  .show-more{ display:flex; justify-content:center; margin-top: 14px; }
 </style>
 </head>
 <body>
@@ -593,7 +893,7 @@
   <header class="top">
     <div class="title-block">
       <div class="eyebrow">Sensor QC · Assembly Monitoring</div>
-      <h1>Sensor Batch Explorer</h1>
+      <h1>Sensor QC Dashboard</h1>
       <p>Per-sensor IV/CV plots, depletion voltage, leakage current measurements, and visual inspection imagery from the production database.</p>
     </div>
     <div class="status-badge">
@@ -606,14 +906,127 @@
     </div>
   </header>
 
+  <nav class="view-tabs" role="tablist" aria-label="Dashboard views">
+    <button class="view-tab active" role="tab" data-view="batch" aria-selected="true">Sensor Batch Explorer</button>
+    <button class="view-tab" role="tab" data-view="analysis" aria-selected="false">Sensor DCA Analysis</button>
+  </nav>
+
   <!-- ================= SENSOR BATCH EXPLORER ================= -->
-  <section id="panel-sensor-batch">
+  <section id="panel-sensor-batch" class="view-panel">
     <div class="batch-tabs-row">
       <div class="batch-pill-row" id="batchPillRow"></div>
       <button class="btn btn-highlight" id="openAddBatchBtn">Add Batch</button>
     </div>
 
     <div id="batchDetailContainer"></div>
+  </section>
+
+  <!-- ================= SENSOR DCA ANALYSIS ================= -->
+  <section id="panel-dca-analysis" class="view-panel" hidden>
+    <div class="filter-card">
+      <div class="filter-grid">
+        <div class="filter-field">
+          <div class="filter-label">Batch ID</div>
+          <div class="msel" id="fBatch"></div>
+        </div>
+        <div class="filter-field">
+          <div class="filter-label">Sensor status</div>
+          <div class="msel" id="fStatus"></div>
+        </div>
+        <div class="filter-field">
+          <div class="filter-label">NISER current at −800 V <span class="unit">nA</span></div>
+          <div class="range-inputs">
+            <input type="number" id="fCurMin" placeholder="from, e.g. −600" step="any" inputmode="decimal">
+            <span class="range-dash">to</span>
+            <input type="number" id="fCurMax" placeholder="to, e.g. −800" step="any" inputmode="decimal">
+          </div>
+          <div class="filter-hint">Sign ignored: −600 to −800 = 600–800 nA. Leave one side empty for open range.</div>
+        </div>
+        <div class="filter-field">
+          <div class="filter-label">IV uploaded to DCA</div>
+          <div class="seg" id="fDca"></div>
+        </div>
+        <div class="filter-field">
+          <div class="filter-label">Valid NISER IV tests</div>
+          <div class="seg" id="fIvc"></div>
+          <div class="filter-hint">Duplicates = more than one valid IV test (IVTable, valid = 1) for the sensor.</div>
+        </div>
+        <div class="filter-field">
+          <div class="filter-label">Used in a module</div>
+          <div class="seg" id="fMod"></div>
+          <div class="filter-hint">From the valid sensor-gluing entries (top / bottom sensor).</div>
+        </div>
+      </div>
+      <div class="filter-foot">
+        <div class="chip-row" id="fChips"></div>
+        <button class="btn btn-ghost no-plus btn-sm" id="fClear">Clear all filters</button>
+      </div>
+    </div>
+
+    <div class="result-bar">
+      <div class="result-count" id="aCount"></div>
+      <div class="action-bar">
+        <span class="action-scope" id="aScope"></span>
+        <button class="btn btn-primary no-plus btn-sm" id="actExportCsv">Export CSV</button>
+        <div class="dropdown" id="zipDropdown">
+          <button class="btn no-plus btn-sm" id="actZip" aria-haspopup="true" aria-expanded="false">Download plots ▾</button>
+          <div class="dropdown-menu" role="menu">
+            <button role="menuitem" data-kinds="iv,cv">IV + CV plots</button>
+            <button role="menuitem" data-kinds="iv">IV plots only</button>
+            <button role="menuitem" data-kinds="cv">CV plots only</button>
+          </div>
+        </div>
+        <span class="action-sep" aria-hidden="true"></span>
+        <button class="btn no-plus btn-sm" id="actStatus" data-step="status" title="Review each sensor and set its status (also uploaded to DCA)">Set status…</button>
+        <button class="btn no-plus btn-sm" id="actDca" data-step="dca" title="Review each sensor and upload its NISER IV to DCA">Upload IV to DCA…</button>
+        <button class="btn no-plus btn-sm btn-danger-soft" id="actInvalidate" data-step="invalidate" title="Review each sensor's valid IV tests and invalidate the ones you choose">Invalidate IV…</button>
+      </div>
+    </div>
+
+    <div class="kpi-row" id="aKpis"></div>
+
+    <div class="analysis-charts">
+      <div class="chart-card">
+        <div class="mini-chart-title">Leakage current distribution — filtered sensors</div>
+        <div id="aHist" class="chart-container"></div>
+        <div class="legend"><div class="legend-item"><span class="legend-swatch" style="background:var(--cyan)"></span>VQC</div><div class="legend-item"><span class="legend-swatch" style="background:var(--amber)"></span>SQC</div><div class="legend-item"><span class="legend-swatch" style="background:var(--violet)"></span>NISER @ −800 V</div></div>
+      </div>
+      <div class="chart-card">
+        <div class="overlay-head">
+          <div class="mini-chart-title">IV overlay</div>
+          <div class="overlay-controls">
+            <div class="seg seg-sm" id="ovSource">
+              <button data-v="niser" class="on">NISER</button><button data-v="vqc">VQC</button><button data-v="sqc">SQC</button>
+            </div>
+            <label class="cv-switch"><input type="checkbox" id="ovLog" checked><span class="track"></span><span>Log |I|</span></label>
+          </div>
+        </div>
+        <div id="aOverlay" class="chart-container overlay-container"></div>
+        <div class="filter-hint" id="ovNote"></div>
+      </div>
+    </div>
+
+    <div class="chart-card table-card">
+      <div class="table-wrap">
+        <table class="data-table" id="aTable">
+          <thead><tr>
+            <th class="col-check"><input type="checkbox" id="aSelectAll" aria-label="Select all filtered sensors"></th>
+            <th data-sort="sensor_label">Sensor</th>
+            <th data-sort="batch_number">Batch</th>
+            <th data-sort="sensor_status">Status</th>
+            <th data-sort="niser_current_800" class="num">NISER I @ −800 V</th>
+            <th data-sort="max_current_vqc" class="num">VQC I<sub>max</sub></th>
+            <th data-sort="max_current_sqc" class="num">SQC I<sub>max</sub></th>
+            <th data-sort="depletion_voltage" class="num">V<sub>fd</sub></th>
+            <th data-sort="iv_dca_status">IV in DCA</th>
+            <th data-sort="module_name">Module</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="aCards"></div>
   </section>
 
   <footer>
@@ -631,6 +1044,7 @@
      Jinja expression stays here as inert text (not JS), so it can't throw a
      syntax error. The JSON.parse below falls back to an empty array in that case. -->
 <script type="application/json" id="sensor-data-json">{{ sensor_data | default([]) | tojson }}</script>
+<script type="application/json" id="status-options-json">{{ status_options | default([]) | tojson }}</script>
 
 <!-- ===== MODAL: Add Visual Inspection Photo ===== -->
 <div class="modal-overlay" id="modalAddPhoto">
@@ -705,6 +1119,28 @@
 </div>
 
 <!-- ===== MODAL: Image Lightbox ===== -->
+<div class="modal-overlay" id="modalStep">
+  <div class="modal-box step-box" role="dialog" aria-modal="true" aria-labelledby="stepTitle">
+    <div class="modal-head">
+      <div>
+        <h4 id="stepTitle"></h4>
+        <p id="stepSub"></p>
+      </div>
+      <button class="modal-close" data-close="modalStep" aria-label="Close">&times;</button>
+    </div>
+    <div class="step-progress"><span id="stepBar"></span></div>
+    <div id="stepBody" class="step-body"></div>
+    <div class="step-foot">
+      <div class="step-tally" id="stepTally"></div>
+      <div class="step-buttons" id="stepButtons">
+        <button type="button" class="btn btn-ghost no-plus" id="stepStop">Stop</button>
+        <button type="button" class="btn no-plus" id="stepSkip">Skip</button>
+        <button type="button" class="btn btn-primary no-plus" id="stepConfirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="modalLightbox">
   <div class="modal-box modal-wide">
     <div class="modal-head">
@@ -785,8 +1221,16 @@ function batchKey(row){ return row.batch_number ?? row.batch_id ?? 'UNKNOWN'; }
 function normalizeRows(rows){
   return rows.map(r => ({
     ...r,
-    batch_number: batchKey(r),
+    batch_number: String(batchKey(r)),
     sensor_id: r.sensor_id ?? r.sensor_label ?? r.id,
+    sensor_status: String(r.sensor_status ?? '').trim(),
+    iv_valid_count: Number(r.iv_valid_count) || 0,
+    modules: Array.isArray(r.modules) ? r.modules : [],
+    module_name: Array.isArray(r.modules) && r.modules.length ? r.modules.map(m => m.module).join(', ') : '',
+    module_position: Array.isArray(r.modules) && r.modules.length ? r.modules.map(m => m.position).join(', ') : '',
+    iv_dca_status: r.iv_dca_status || 'none',
+    niser_current_800: num(r.niser_current_800),
+    niser_v_max: num(r.niser_v_max),
     received_date: r.received_date ?? r.received_time ?? '',
     depletion_voltage: num(r.depletion_voltage),
     max_current_vqc: num(r.max_current_vqc),
@@ -800,19 +1244,42 @@ function normalizeRows(rows){
 
 let liveRows = normalizeRows(sensorRows);
 
+// Parse a received time such as "2026-08-13 00:00:00" into epoch ms, or null.
+function receivedTimeMs(v){
+  if (v === null || v === undefined || String(v).trim() === '') return null;
+  const t = Date.parse(String(v).trim().replace(' ', 'T'));
+  return Number.isFinite(t) ? t : null;
+}
+
+// Groups sensors by batch. A batch's received date is the EARLIEST received
+// time among its sensors (when the batch arrived). Batches are ordered newest
+// first; ties fall back to batch number, and batches with no date go last.
 function groupSensorsByBatch(rows){
   const map = new Map();
   rows.forEach(r => {
     if (!map.has(r.batch_number)) map.set(r.batch_number, {
       batch_number: r.batch_number,
-      received_date: r.received_date,
+      received_date: '',
+      received_ms: null,
       sensors: []
     });
     const b = map.get(r.batch_number);
     b.sensors.push(r);
-    if (!b.received_date && r.received_date) b.received_date = r.received_date;
+    const t = receivedTimeMs(r.received_date);
+    if (t !== null && (b.received_ms === null || t < b.received_ms)) {
+      b.received_ms = t;
+      b.received_date = r.received_date;
+    } else if (b.received_ms === null && !b.received_date && r.received_date) {
+      b.received_date = r.received_date;  // unparseable but present: still display it
+    }
   });
-  return [...map.values()].sort((a,b)=>String(a.batch_number).localeCompare(String(b.batch_number), undefined, {numeric:true}));
+  const byNumber = (a,b) => String(a.batch_number).localeCompare(String(b.batch_number), undefined, {numeric:true});
+  return [...map.values()].sort((a,b) => {
+    if (a.received_ms === null && b.received_ms === null) return byNumber(a,b);
+    if (a.received_ms === null) return 1;
+    if (b.received_ms === null) return -1;
+    return (b.received_ms - a.received_ms) || byNumber(a,b);
+  });
 }
 
 function batchDepletionStats(sensors){
@@ -853,7 +1320,7 @@ function hideTooltip(){ tooltip.style.opacity='0'; }
 function renderBarChart(container,{labels,series,stacked=false,yLabel='',showTotalLabel=false}){
   if(!container)return;
   container.innerHTML='';
-  const width=Math.max(container.clientWidth||0,700), height=380;
+  const width=Math.max(container.clientWidth||0,360), height=380;
   const margin={top:24,right:22,bottom:62,left:64};
   const innerW=width-margin.left-margin.right, innerH=height-margin.top-margin.bottom;
   const svg=svgEl('svg',{viewBox:`0 0 ${width} ${height}`,width:'100%',height,class:'chart-svg'});
@@ -899,25 +1366,170 @@ function renderBarChart(container,{labels,series,stacked=false,yLabel='',showTot
 function kpiCard(label,value,sub='',cls=''){return `<div class="kpi-card"><div class="kpi-label">${label}</div><div class="kpi-value ${cls}">${value}</div>${sub?`<div class="kpi-sub">${sub}</div>`:''}</div>`;}
 
 function sensorFlagCount(rows){
-  return rows.filter(s=>[s.max_current_vqc,s.max_current_sqc,s.max_current_niser_assembly].some(v=>v!==null&&v>2000)).length;
+  return rows.filter(s=>[s.max_current_vqc,s.max_current_sqc,s.niser_current_800].some(v=>v!==null&&v>2000)).length;
 }
 
+// NISER current at −800 V, the same value the analysis table/histogram use.
+// An IV that stopped before −800 V has no such value: say where it stopped.
+function niserAt800HTML(s){
+  if(s.niser_current_800!==null) return `NISER @ −800 V: <b>${fmt(s.niser_current_800,0)} nA</b>`;
+  if(s.niser_v_max!==null&&s.niser_v_max<790) return `<span title="NISER IV stopped at ${fmt(s.niser_v_max,0)} V (${fmt(s.max_current_niser_assembly,0)} nA there)">NISER @ −800 V: <b>NA</b> (stopped @ ${fmt(s.niser_v_max,0)} V)</span>`;
+  return 'NISER @ −800 V: <b>NA</b>';
+}
+// "Duplicates" view: only the Duplicates option is chosen on the analysis tab.
+function isDupMode(){
+  return typeof AF!=='undefined'&&AF.ivc.size===1&&AF.ivc.has('dup')&&!document.getElementById('panel-dca-analysis').hidden;
+}
 function sensorCardHTML(sensor){
   const imgs=imageList(sensor), dv=sensor.depletion_voltage;
+  const hasDup=sensor.iv_valid_count>1&&sensor.id!=null, dupMode=isDupMode();
   return `<div class="sensor-card" data-sensor="${escapeHtml(sensor.sensor_label)}">
     <div class="sensor-card-head"><div class="sensor-id">${escapeHtml(sensor.sensor_label)}</div><div class="sensor-meta">
       <span>V<sub>fd</sub>: <b>${dv!==null?fmt(dv,0)+' V':'NA'}</b></span>
       <span>VQC: ${fmt(sensor.max_current_vqc,0)}${sensor.max_current_vqc!==null?' nA':''}</span>
       <span>SQC: ${fmt(sensor.max_current_sqc,0)}${sensor.max_current_sqc!==null?' nA':''}</span>
-      <span>NISER: ${fmt(sensor.max_current_niser_assembly,0)}${sensor.max_current_niser_assembly!==null?' nA':''}</span>
+      <span>${niserAt800HTML(sensor)}</span>
     </div></div>
-    <div class="sensor-plots">
-      ${sensor.iv_plot_path?`<div class="mini-chart-card image-card"><div class="mini-chart-title">IV Curve</div><img class="sensor-plot-image plot-click" src="${sensor.iv_plot_path}" data-title="IV Curve · ${escapeHtml(sensor.sensor_label)}" loading="lazy" alt="IV curve"></div>`:`<div class="mini-chart-card empty-state">IV Curve: NA</div>`}
-      ${sensor.cv_plot_path?`<div class="mini-chart-card image-card"><div class="mini-chart-title">CV Curve</div><img class="sensor-plot-image plot-click" src="${sensor.cv_plot_path}" data-title="CV Curve · ${escapeHtml(sensor.sensor_label)}" loading="lazy" alt="CV curve"></div>`:`<div class="mini-chart-card empty-state">CV Curve: NA</div>`}
+    <div class="sensor-tags">${statusTagHTML(sensor.sensor_status)}${dcaTagHTML(sensor.iv_dca_status)}${ivCountTagHTML(sensor.iv_valid_count)}${moduleTagHTML(sensor)}</div>
+    ${dupMode&&hasDup?`<div class="sensor-plots"><div class="dup-panel open" data-qc="${sensor.id}" data-sensor="${escapeHtml(sensor.sensor_label)}"></div></div>`:`<div class="sensor-plots">
+      ${sensor.iv_plot_path?`<div class="mini-chart-card image-card"><div class="mini-chart-title">IV Curve</div><img class="sensor-plot-image plot-click" src="${sensor.iv_plot_path}" data-kind="iv" data-sensor="${escapeHtml(sensor.sensor_label)}" data-title="IV Curve · ${escapeHtml(sensor.sensor_label)}" loading="lazy" alt="IV curve"></div>`:`<div class="mini-chart-card empty-state">IV Curve: NA</div>`}
     </div>
+    ${hasDup?`<button class="dup-toggle" aria-expanded="false"><span>All ${sensor.iv_valid_count} valid NISER IVs in one plot</span><span class="chev">›</span></button><div class="dup-panel" data-qc="${sensor.id}" data-sensor="${escapeHtml(sensor.sensor_label)}"></div>`:''}`}
+    <button class="cv-toggle" data-sensor="${escapeHtml(sensor.sensor_label)}" aria-expanded="false"><span>CV curve${sensor.cv_plot_path?'':' · NA'}</span><span class="chev">›</span></button>
+    <div class="cv-panel"></div>
     <button class="vi-toggle" data-sensor="${escapeHtml(sensor.sensor_label)}"><span>Visual inspection images (${imgs.length})</span><span class="chev">›</span></button>
-    <div class="vi-gallery" id="vi-gallery-${cssId(sensor.sensor_label)}"></div>
+    <div class="vi-gallery"></div>
   </div>`;
+}
+
+// ---- CV visibility -------------------------------------------------------
+// "Show all CV" is remembered per browser; storage may be unavailable, so
+// every access is guarded and the page works fine without it.
+const CV_PREF_KEY='sensorQc.showAllCv';
+let showAllCv=false;
+try{ showAllCv=localStorage.getItem(CV_PREF_KEY)==='1'; }catch(e){}
+function saveShowAllCv(v){ try{ localStorage.setItem(CV_PREF_KEY, v?'1':'0'); }catch(e){} }
+
+// Opens/closes one card's CV panel. The CV image is only inserted the first
+// time the panel opens, so hidden CV plots are never downloaded.
+function setCvOpen(btn, sensor, open, list){
+  const panel=btn.closest('.sensor-card')?.querySelector('.cv-panel');
+  if(!panel) return;
+  panel.classList.toggle('open',open);
+  btn.classList.toggle('open',open);
+  btn.setAttribute('aria-expanded', open?'true':'false');
+  if(open&&!panel.dataset.built){
+    panel.dataset.built='1';
+    panel.innerHTML=sensor.cv_plot_path
+      ?`<div class="mini-chart-card image-card"><div class="mini-chart-title">CV Curve</div><img class="sensor-plot-image plot-click" src="${sensor.cv_plot_path}" data-kind="cv" data-sensor="${escapeHtml(sensor.sensor_label)}" data-title="CV Curve · ${escapeHtml(sensor.sensor_label)}" alt="CV curve"></div>`
+      :`<div class="mini-chart-card empty-state">CV Curve: NA</div>`;
+    const img=panel.querySelector('.plot-click');
+    if(img) img.addEventListener('click',()=>openPlotLightbox(img.dataset.kind,img.dataset.sensor,list));
+  }
+}
+
+// Wires up every sensor card inside `container` (CV toggles, the optional
+// "Show all CV" switch, visual-inspection galleries, plot lightbox). `sensors`
+// is the list the lightbox Prev/Next pages through. Shared by both tabs, so it
+// only looks things up inside `container` — never by global element id.
+function wireSensorCards(container, sensors){
+  const byLabel=new Map(sensors.map(s=>[s.sensor_label,s]));
+  container.querySelectorAll('.cv-toggle').forEach(btn=>{
+    const sensor=byLabel.get(btn.dataset.sensor); if(!sensor) return;
+    if(showAllCv) setCvOpen(btn,sensor,true,sensors);
+    btn.addEventListener('click',()=>setCvOpen(btn,sensor,!btn.classList.contains('open'),sensors));
+  });
+  const sw=container.querySelector('.cv-switch input');
+  // Queries the cards at change time, so cards appended later ("Show more") are included.
+  if(sw) sw.addEventListener('change',e=>{
+    showAllCv=e.target.checked; saveShowAllCv(showAllCv);
+    container.querySelectorAll('.cv-toggle').forEach(btn=>{ const s=byLabel.get(btn.dataset.sensor); if(s) setCvOpen(btn,s,showAllCv,sensors); });
+  });
+  container.querySelectorAll('.vi-toggle').forEach(btn=>btn.addEventListener('click',()=>{
+    const sensor=byLabel.get(btn.dataset.sensor), gallery=btn.closest('.sensor-card')?.querySelector('.vi-gallery');
+    if(!sensor||!gallery) return;
+    const open=gallery.classList.toggle('open'); btn.classList.toggle('open',open);
+    if(open&&!gallery.dataset.built){
+      gallery.dataset.built='1';
+      const imgs=imageList(sensor);
+      gallery.innerHTML=imgs.length?imgs.map((url,i)=>`<div class="vi-thumb" data-url="${url}"><img src="${url}" loading="lazy" alt="Visual inspection ${i+1}"><span>Image ${i+1}</span></div>`).join(''):'<div class="form-hint">No visual inspection images available.</div>';
+      const viItems=imgs.map((url,i)=>({url,title:`Visual Inspection · ${sensor.sensor_label} · Image ${i+1}`}));
+      gallery.querySelectorAll('.vi-thumb').forEach((t,i)=>t.addEventListener('click',()=>openLightboxGallery(viItems,i)));
+    }
+  }));
+  container.querySelectorAll('.sensor-plots .plot-click').forEach(img=>img.addEventListener('click',()=>openPlotLightbox(img.dataset.kind,img.dataset.sensor,sensors)));
+  // Duplicate IVs: the toggle opens the panel below it; in the Duplicates view
+  // the panel replaces the standard IV plot and is already open.
+  container.querySelectorAll('.dup-panel.open').forEach(p=>loadDupPanel(p,sensors));
+  container.querySelectorAll('.dup-toggle').forEach(btn=>btn.addEventListener('click',()=>{
+    const panel=btn.nextElementSibling; if(!panel) return;
+    const open=!btn.classList.contains('open');
+    btn.classList.toggle('open',open); btn.setAttribute('aria-expanded',open?'true':'false');
+    panel.classList.toggle('open',open);
+    if(open) loadDupPanel(panel,sensors);
+  }));
+}
+
+function ivAllUrl(qcId){ return `/api/sensor_qc/sensor/${qcId}/iv_all.png?t=${Date.now()}`; }
+
+// Fills a duplicate-IV panel: the combined PNG (every valid NISER IV + VQC +
+// SQC, same style as the standard plot) and a labelled table of the IV tests.
+async function loadDupPanel(panel, sensors){
+  if(panel.dataset.built) return;
+  panel.dataset.built='1';
+  const qc=panel.dataset.qc, label=panel.dataset.sensor;
+  const s=(sensors||[]).find(x=>String(x.id)===String(qc))||liveRows.find(x=>String(x.id)===String(qc))||{};
+  panel.innerHTML=`<div class="mini-chart-card image-card"><div class="mini-chart-title">All valid NISER IVs · VQC · SQC</div>
+      <img class="sensor-plot-image dup-plot" src="${ivAllUrl(qc)}" data-title="All valid NISER IVs · ${escapeHtml(label)}" alt="All valid NISER IV curves of ${escapeHtml(label)}">
+      <div class="dup-details"><div class="step-loading"><span class="spinner"></span>Loading IV tests…</div></div></div>`;
+  panel.querySelector('.dup-plot').addEventListener('click',()=>openPlotLightbox('ivall',label,sensors));
+  const box=panel.querySelector('.dup-details');
+  try{
+    const ctx=await apiJson(`/api/sensor_qc/sensor/${qc}/context`);
+    if(!ctx.success) throw new Error(ctx.error||'Could not load the IV tests.');
+    box.innerHTML=dupDetailsHTML(ctx.iv_tests||[], s);
+  }catch(e){
+    delete panel.dataset.built;
+    box.innerHTML=`<div class="step-note bad">${escapeHtml(e.message)}</div>`;
+  }
+}
+function dupDetailsHTML(tests, s){
+  const nA=v=>v!==null&&v!==undefined?fmt(v,1)+' nA':'NA';
+  const info=`<div class="dup-info">
+      <span>VQC I<sub>max</sub>: <b>${s.max_current_vqc!=null?nA(s.max_current_vqc):'no VQC'}</b></span>
+      <span>SQC I<sub>max</sub>: <b>${s.max_current_sqc!=null?nA(s.max_current_sqc):'no SQC'}</b></span>
+      <span>V<sub>fd</sub>: <b>${s.depletion_voltage!=null?fmt(s.depletion_voltage,0)+' V':'NA'}</b></span>
+      <span>Module: <b>${s.modules&&s.modules.length?escapeHtml(s.modules.map(m=>m.module+' ('+m.position+')').join(', ')):'not used'}</b></span></div>`;
+  if(!tests.length) return info+'<div class="step-note">No valid NISER IV tests.</div>';
+  const col=k=>NISER_COLORS[k%NISER_COLORS.length];
+  const t2=v=>v==='N/A'||v===null||v===undefined?'NA':escapeHtml(v);
+  return info+`<div class="dup-table-wrap"><table class="dup-table"><thead><tr>
+      <th>NISER IV test</th><th>Measured · operator · station</th><th class="num">T / RH</th><th class="num">I @ −800 V</th></tr></thead><tbody>${tests.map((t,k)=>`<tr>
+      <td><span class="iv-swatch" style="display:inline-block;vertical-align:-1px;margin-right:6px;background:${col(k)}"></span><b>#${t.id}</b><br>${t.dca_upload_flag?'<span class="tag tag-outline tag-ok">in DCA</span>':'<span class="tag tag-outline tag-warn">not in DCA</span>'}${k===0?'<span class="tag tag-info" title="Latest valid IV: the one used for the dashboard values and the DCA upload">latest · used</span>':''}</td>
+      <td class="wrap"><b>${escapeHtml(t.working_datetime)}</b><div class="sub">${escapeHtml(t.username)} · ${escapeHtml(t.station_name)}</div></td>
+      <td class="num">${t2(t.temperature)} °C<div class="sub">${t2(t.humidity)} %</div></td>
+      <td class="num"><b>${nA(t.i_800)}</b>${t.v_max!=null&&Math.abs(t.v_max-800)>10?`<div class="sub">max ${fmt(t.v_max,0)} V</div>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+}
+// Same colours, in the same order, as the NISER curves in iv_all.png.
+const NISER_COLORS=['royalblue','crimson','darkviolet','teal','saddlebrown','dimgray'];
+
+function moduleTagHTML(s){
+  if(!s.modules||!s.modules.length) return '<span class="tag tag-outline tag-muted" title="Not in any valid sensor-gluing entry">Not in a module</span>';
+  return s.modules.map(m=>`<span class="tag tag-info" title="Glued as ${escapeHtml(m.position)} sensor">Module ${escapeHtml(m.module)} · ${escapeHtml(m.position)}</span>`).join('');
+}
+
+// Small status / DCA tags shown on every sensor card.
+const STATUS_TONE={'Good':'ok','Bad':'bad','Damaged':'bad','Not Usable':'bad','Needs retest':'warn','Needs repair':'warn','Under test':'info','Untested':'muted'};
+function statusTagHTML(status){
+  return status?`<span class="tag tag-${STATUS_TONE[status]||'muted'}">${escapeHtml(status)}</span>`:`<span class="tag tag-muted">No status</span>`;
+}
+function ivCountTagHTML(n){
+  return n>1?`<span class="tag tag-bad" title="${n} valid NISER IV tests in the DB">${n} valid IVs</span>`:'';
+}
+const DCA_LABEL={uploaded:'IV in DCA', not_uploaded:'IV not in DCA', none:'No NISER IV'};
+function dcaTagHTML(st){
+  const tone=st==='uploaded'?'ok':st==='not_uploaded'?'warn':'muted';
+  return `<span class="tag tag-outline tag-${tone}">${DCA_LABEL[st]||DCA_LABEL.none}</span>`;
 }
 
 let currentSensorBatch=null;
@@ -935,33 +1547,83 @@ function renderBatchDetail(batchNumber){
   const sensors=batch.sensors,dv=batchDepletionStats(sensors);
   container.innerHTML=`<div class="batch-detail-head"><div><h4>Batch ${escapeHtml(batch.batch_number)}</h4><div class="sub">Received ${escapeHtml(batch.received_date||'NA')}</div></div></div>
     <div class="kpi-row">${kpiCard('Total Sensors',sensors.length,'in this batch')}${kpiCard('Average Depletion Voltage',dv.mean!==null?fmt(dv.mean,1)+' ± '+fmt(dv.std,1)+' V':'NA',dv.n+' sensors with Vfd','accent')}${kpiCard('Received Date',escapeHtml(batch.received_date||'NA'),'intake date')}${kpiCard('Flagged >2000 nA',sensorFlagCount(sensors),'available measurements',sensorFlagCount(sensors)?'warn':'accent')}</div>
-    <div class="chart-card batch-hist-card"><div class="mini-chart-title">Leakage Current Distribution — VQC / SQC / NISER / Assembly</div><div id="batchCurrentHist" class="chart-container"></div><div class="legend"><div class="legend-item"><span class="legend-swatch" style="background:var(--cyan)"></span>VQC</div><div class="legend-item"><span class="legend-swatch" style="background:var(--amber)"></span>SQC</div><div class="legend-item"><span class="legend-swatch" style="background:var(--violet)"></span>NISER / Assembly</div></div><div class="batch-note">NA values are excluded from the histogram. They are not entered as zero.</div></div>
+    <div class="chart-card batch-hist-card"><div class="mini-chart-title">Leakage Current Distribution — VQC / SQC / NISER @ −800 V</div><div id="batchCurrentHist" class="chart-container"></div><div class="legend"><div class="legend-item"><span class="legend-swatch" style="background:var(--cyan)"></span>VQC</div><div class="legend-item"><span class="legend-swatch" style="background:var(--amber)"></span>SQC</div><div class="legend-item"><span class="legend-swatch" style="background:var(--violet)"></span>NISER @ −800 V</div></div><div class="batch-note">NA values are excluded from the histogram. They are not entered as zero.</div></div>
+    <div class="sensor-list-head">
+      <div class="mini-chart-title">Sensors (${sensors.length})</div>
+      <label class="cv-switch"><input type="checkbox" ${showAllCv?'checked':''}><span class="track"></span><span>Show all CV</span></label>
+    </div>
     <div class="sensor-list">${sensors.map(sensorCardHTML).join('')}</div>`;
+  wireSensorCards(container, sensors);
 
-  renderBarChart(document.getElementById('batchCurrentHist'),{labels:CURRENT_BIN_LABELS,series:[{name:'VQC',color:'var(--cyan)',values:histCounts(valuesOf(sensors,'max_current_vqc'),CURRENT_BIN_EDGES)},{name:'SQC',color:'var(--amber)',values:histCounts(valuesOf(sensors,'max_current_sqc'),CURRENT_BIN_EDGES)},{name:'NISER / Assembly',color:'var(--violet)',values:histCounts(valuesOf(sensors,'max_current_niser_assembly'),CURRENT_BIN_EDGES)}],yLabel:'Number of Measurements'});
+  renderBarChart(document.getElementById('batchCurrentHist'),{labels:CURRENT_BIN_LABELS,series:[{name:'VQC',color:'var(--cyan)',values:histCounts(valuesOf(sensors,'max_current_vqc'),CURRENT_BIN_EDGES)},{name:'SQC',color:'var(--amber)',values:histCounts(valuesOf(sensors,'max_current_sqc'),CURRENT_BIN_EDGES)},{name:'NISER @ −800 V',color:'var(--violet)',values:histCounts(valuesOf(sensors,'niser_current_800'),CURRENT_BIN_EDGES)}],yLabel:'Number of Measurements'});
 
-  container.querySelectorAll('.vi-toggle').forEach(btn=>btn.addEventListener('click',()=>{
-    const sensor=sensors.find(s=>s.sensor_label===btn.dataset.sensor),gallery=document.getElementById(`vi-gallery-${cssId(btn.dataset.sensor)}`);if(!sensor||!gallery)return;
-    const open=gallery.classList.toggle('open');btn.classList.toggle('open',open);
-    if(open&&!gallery.dataset.built){gallery.dataset.built='1';const imgs=imageList(sensor);gallery.innerHTML=imgs.length?imgs.map((url,i)=>`<div class="vi-thumb" data-url="${url}" data-title="Visual Inspection · ${escapeHtml(sensor.sensor_label)}"><img src="${url}" loading="lazy" alt="Visual inspection ${i+1}"><span>Image ${i+1}</span></div>`).join(''):'<div class="form-hint">No visual inspection images available.</div>';gallery.querySelectorAll('.vi-thumb').forEach(t=>t.addEventListener('click',()=>openImageLightbox(t.dataset.url,t.dataset.title)));}
-  }));
-  container.querySelectorAll('.plot-click').forEach(img=>img.addEventListener('click',()=>openImageLightbox(img.src,img.dataset.title)));
 }
 
 function renderSensorBatchPanel(){renderBatchPillRow();if(currentSensorBatch)renderBatchDetail(currentSensorBatch);}
 
-function openImageLightbox(url,title){
-  const body=document.querySelector('#modalLightbox .lightbox-main');
-  body.innerHTML=`<img class="lightbox-image" src="${url}" alt="${escapeHtml(title)}"><div class="fname">${escapeHtml(title)}</div>`;
-  document.getElementById('lightboxTitle').textContent=title;
-  document.getElementById('lightboxSub').textContent='Click outside or × to close';
+// ---- Image lightbox with Prev / Next -------------------------------------
+// The lightbox shows one item of a list: {url, title}. IV/CV plots page
+// through that plot type for every sensor in the open batch (sensors with no
+// plot are skipped); visual-inspection images page through that sensor's photos.
+let lightboxItems=[], lightboxIndex=0;
+
+function openPlotLightbox(kind, sensorLabel, list){
+  if(kind==='ivall'){
+    const items=(list||[]).filter(s=>s.iv_valid_count>1&&s.id!=null).map(s=>({url:ivAllUrl(s.id), title:`All valid NISER IVs · ${s.sensor_label}`, sensor:s.sensor_label}));
+    if(items.length) openLightboxGallery(items, Math.max(0, items.findIndex(it=>it.sensor===sensorLabel)));
+    return;
+  }
+  const key=kind==='cv'?'cv_plot_path':'iv_plot_path', name=kind==='cv'?'CV':'IV';
+  const items=(list||[]).filter(s=>s[key]).map(s=>({url:s[key], title:`${name} Curve · ${s.sensor_label}`, sensor:s.sensor_label}));
+  if(!items.length) return;
+  openLightboxGallery(items, Math.max(0, items.findIndex(it=>it.sensor===sensorLabel)));
+}
+
+function openLightboxGallery(items, index){
+  lightboxItems=items; lightboxIndex=index;
+  showLightboxItem();
   openModal('modalLightbox');
 }
 
+function showLightboxItem(){
+  const it=lightboxItems[lightboxIndex], n=lightboxItems.length;
+  if(!it) return;
+  document.querySelector('#modalLightbox .lightbox-main').innerHTML=`<img class="lightbox-image" src="${it.url}" alt="${escapeHtml(it.title)}">`;
+  document.getElementById('lightboxTitle').textContent=it.title;
+  document.getElementById('lightboxSub').textContent=n>1?'← → keys or Prev / Next to browse · Esc to close':'Click outside or × to close';
+  document.getElementById('lightboxCount').textContent=`${lightboxIndex+1} / ${n}`;
+  document.getElementById('lightboxPrev').disabled=lightboxIndex===0;
+  document.getElementById('lightboxNext').disabled=lightboxIndex===n-1;
+  document.querySelector('#modalLightbox .lightbox-nav').style.visibility=n>1?'visible':'hidden';
+  // Preload neighbours so stepping feels instant.
+  [lightboxIndex-1, lightboxIndex+1].forEach(j=>{ if(lightboxItems[j]) new Image().src=lightboxItems[j].url; });
+}
+
+function stepLightbox(delta){
+  const j=lightboxIndex+delta;
+  if(j<0||j>=lightboxItems.length) return;
+  lightboxIndex=j; showLightboxItem();
+}
+
+// Kept for any single-image callers.
+function openImageLightbox(url,title){ openLightboxGallery([{url,title}],0); }
+
+document.getElementById('lightboxPrev').addEventListener('click',()=>stepLightbox(-1));
+document.getElementById('lightboxNext').addEventListener('click',()=>stepLightbox(1));
+document.addEventListener('keydown',e=>{
+  if(!document.getElementById('modalLightbox').classList.contains('open')) return;
+  if(e.key==='ArrowLeft'){ e.preventDefault(); stepLightbox(-1); }
+  else if(e.key==='ArrowRight'){ e.preventDefault(); stepLightbox(1); }
+});
+
 function openModal(id){document.getElementById(id).classList.add('open');}
-function closeModal(id){if(id)document.getElementById(id).classList.remove('open');}
+function closeModal(id){
+  if(!id) return;
+  if(id==='modalStep'&&typeof stepRequestClose==='function'){ stepRequestClose(); return; }
+  document.getElementById(id).classList.remove('open');
+}
 document.querySelectorAll('.modal-close,[data-close]').forEach(el=>el.addEventListener('click',()=>closeModal(el.dataset.close)));
-document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeModal(o.id);}));
+document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o&&o.id!=='modalStep')closeModal(o.id);}));
 
 /* ------------------------------------------------------------------
    SENSOR COMBOBOX (Add Visual Inspection Photo modal)
@@ -1228,16 +1890,759 @@ document.getElementById("formAddBatch").addEventListener("submit", async functio
     }
 });
 
+/* ==================================================================
+   SENSOR DCA ANALYSIS
+   Filter all sensors (batch, status, NISER current at -800 V, IV DCA
+   upload), inspect the result (KPIs, histogram, IV overlay, table, cards)
+   and act on it (CSV export, plot zip). Everything is client-side except
+   the IV-curve and zip endpoints.
+   ================================================================== */
+function showToast(msg, ms=2800){
+  const t=document.getElementById('toast'); if(!t) return;
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(showToast._t); showToast._t=setTimeout(()=>t.classList.remove('show'),ms);
+}
+function median(arr){ if(!arr.length) return null; const a=[...arr].sort((x,y)=>x-y), m=a.length>>1; return a.length%2?a[m]:(a[m-1]+a[m])/2; }
+function fileStamp(){ const d=new Date(), p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; }
+function downloadBlob(blob, name){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+
+let STATUS_OPTIONS=[];
+try{ STATUS_OPTIONS=JSON.parse(document.getElementById('status-options-json').textContent||'[]'); }catch(e){}
+if(!STATUS_OPTIONS.length) STATUS_OPTIONS=['Good','Bad','Damaged','Needs retest','Needs repair','Untested','Under test','Not Usable'];
+const NO_STATUS='__none__';
+const DCA_OPTIONS=[{v:'uploaded',label:'Uploaded'},{v:'not_uploaded',label:'Not uploaded'},{v:'none',label:'No NISER IV'}];
+const IVC_OPTIONS=[{v:'dup',label:'Duplicates'},{v:'single',label:'Single'},{v:'zero',label:'None'}];
+const ivcKey=s=>s.iv_valid_count>1?'dup':s.iv_valid_count===1?'single':'zero';
+const MOD_OPTIONS=[{v:'in',label:'In a module'},{v:'out',label:'Not in a module'}];
+const modKey=s=>s.modules&&s.modules.length?'in':'out';
+const statusKey=s=>s.sensor_status||NO_STATUS;
+const statusLabel=k=>k===NO_STATUS?'No status':k;
+
+// Filter state: an empty set means "no filter on this field".
+const AF={ batches:new Set(), statuses:new Set(), dca:new Set(), ivc:new Set(), mod:new Set(), curMin:null, curMax:null };
+const AS={ sort:{key:'batch_order',dir:1}, selected:new Set(), filtered:[], cardsShown:0, counts:{} };
+const CARD_PAGE=24, OV_AUTO_MAX=150, OV_HARD_MAX=500;
+let analysisReady=false, batchSel=null, statusSel=null, batchOrder=new Map(), batchInfo=[];
+
+// Current range in nA magnitude; the sign the user types is ignored.
+function curRange(){
+  const A=AF.curMin===null?null:Math.abs(AF.curMin), B=AF.curMax===null?null:Math.abs(AF.curMax);
+  if(A===null&&B===null) return null;
+  if(A!==null&&B!==null) return [Math.min(A,B),Math.max(A,B)];
+  return A!==null?[A,Infinity]:[0,B];
+}
+// `skip` leaves one facet out — used for the per-option counts.
+function matchesFilters(s, skip){
+  if(skip!=='batch'&&AF.batches.size&&!AF.batches.has(s.batch_number)) return false;
+  if(skip!=='status'&&AF.statuses.size&&!AF.statuses.has(statusKey(s))) return false;
+  if(skip!=='dca'&&AF.dca.size&&!AF.dca.has(s.iv_dca_status)) return false;
+  if(skip!=='ivc'&&AF.ivc.size&&!AF.ivc.has(ivcKey(s))) return false;
+  if(skip!=='mod'&&AF.mod.size&&!AF.mod.has(modKey(s))) return false;
+  if(skip!=='cur'){
+    const r=curRange();
+    if(r){ const v=s.niser_current_800; if(v===null) return false; const a=Math.abs(v); if(a<r[0]||a>r[1]) return false; }
+  }
+  return true;
+}
+function facetCounts(skip,keyFn){
+  const m=new Map();
+  liveRows.forEach(s=>{ if(matchesFilters(s,skip)){ const k=keyFn(s); m.set(k,(m.get(k)||0)+1); } });
+  return m;
+}
+// The working set: selected rows if any, otherwise everything that matches.
+function targets(){ return AS.selected.size?AS.filtered.filter(s=>AS.selected.has(s.id)):AS.filtered; }
+
+/* ---------- reusable multi-select dropdown ---------- */
+function createMultiSelect(root,{allLabel,searchable,getOptions,selected,onChange}){
+  root.innerHTML=`<button type="button" class="msel-btn" aria-haspopup="listbox" aria-expanded="false"><span class="summary"></span><span class="caret">▾</span></button>
+    <div class="msel-panel">
+      ${searchable?'<input class="msel-search" type="text" placeholder="Type to search…" autocomplete="off">':''}
+      <div class="msel-tools"><button type="button" data-act="all">Select shown</button><button type="button" data-act="none">Clear</button></div>
+      <div class="msel-list" role="listbox" aria-multiselectable="true"></div>
+    </div>`;
+  const btn=root.querySelector('.msel-btn'), list=root.querySelector('.msel-list'), search=root.querySelector('.msel-search'), summary=root.querySelector('.summary');
+  const visible=()=>{ const q=(search?.value||'').trim().toLowerCase(); return getOptions().filter(o=>!q||o.label.toLowerCase().includes(q)||(o.sub||'').toLowerCase().includes(q)); };
+  function renderList(){
+    const opts=visible();
+    list.innerHTML=opts.length?opts.map(o=>`<label class="msel-opt ${o.count?'':'zero'}"><input type="checkbox" value="${escapeHtml(o.value)}" ${selected.has(o.value)?'checked':''}><span class="opt-label">${escapeHtml(o.label)}${o.sub?`<span class="opt-sub">${escapeHtml(o.sub)}</span>`:''}</span><span class="opt-count">${o.count}</span></label>`).join(''):'<div class="msel-empty">No matches</div>';
+  }
+  function renderSummary(){
+    const chosen=getOptions().filter(o=>selected.has(o.value));
+    summary.classList.toggle('is-empty',!chosen.length);
+    summary.textContent=!chosen.length?allLabel:chosen.length<=2?chosen.map(o=>o.label).join(', '):`${chosen.length} selected · ${chosen[0].label}, ${chosen[1].label}, …`;
+  }
+  function setOpen(o){ root.classList.toggle('open',o); btn.setAttribute('aria-expanded',o?'true':'false'); if(o){ renderList(); search?.focus(); } }
+  list.addEventListener('change',e=>{ const v=e.target.value; e.target.checked?selected.add(v):selected.delete(v); onChange(); });
+  root.querySelector('.msel-tools').addEventListener('click',e=>{
+    const act=e.target.dataset.act; if(!act) return;
+    if(act==='all') visible().forEach(o=>selected.add(o.value)); else selected.clear();
+    onChange();
+  });
+  search?.addEventListener('input',renderList);
+  search?.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); const o=visible(); if(o.length===1){ selected.add(o[0].value); onChange(); } } });
+  btn.addEventListener('click',()=>setOpen(!root.classList.contains('open')));
+  // composedPath() is fixed at dispatch time, so a click on an option that was
+  // re-rendered meanwhile still counts as "inside" and keeps the panel open.
+  document.addEventListener('click',e=>{ if(!e.composedPath().includes(root)) setOpen(false); });
+  root.addEventListener('keydown',e=>{ if(e.key==='Escape'&&root.classList.contains('open')){ setOpen(false); btn.focus(); } });
+  return { refresh(){ renderSummary(); if(root.classList.contains('open')) renderList(); } };
+}
+
+/* ---------- filters UI ---------- */
+function renderSeg(id,options,set,counts){
+  const c=counts||new Map();
+  document.getElementById(id).innerHTML=options.map(o=>`<button type="button" data-v="${o.v}" class="${set.has(o.v)?'on':''}" aria-pressed="${set.has(o.v)}">${o.label}<span class="opt-count">${c.get(o.v)||0}</span></button>`).join('');
+}
+function renderDcaSeg(){
+  renderSeg('fDca',DCA_OPTIONS,AF.dca,AS.counts.dca);
+  renderSeg('fIvc',IVC_OPTIONS,AF.ivc,AS.counts.ivc);
+  renderSeg('fMod',MOD_OPTIONS,AF.mod,AS.counts.mod);
+}
+function renderChips(){
+  const chips=[];
+  AF.batches.forEach(b=>chips.push({k:'batch',v:b,t:`Batch ${b}`}));
+  AF.statuses.forEach(s=>chips.push({k:'status',v:s,t:`Status: ${statusLabel(s)}`}));
+  AF.dca.forEach(d=>chips.push({k:'dca',v:d,t:`IV DCA: ${DCA_OPTIONS.find(o=>o.v===d)?.label||d}`}));
+  AF.ivc.forEach(d=>chips.push({k:'ivc',v:d,t:`Valid IVs: ${IVC_OPTIONS.find(o=>o.v===d)?.label||d}`}));
+  AF.mod.forEach(d=>chips.push({k:'mod',v:d,t:MOD_OPTIONS.find(o=>o.v===d)?.label||d}));
+  const r=curRange();
+  if(r) chips.push({k:'cur',v:'',t:`NISER −800 V: ${r[1]===Infinity?'≥ '+fmt(r[0],0):r[0]===0?'≤ '+fmt(r[1],0):fmt(r[0],0)+'–'+fmt(r[1],0)} nA`});
+  document.getElementById('fChips').innerHTML=chips.length
+    ?chips.map(c=>`<span class="chip">${escapeHtml(c.t)}<button type="button" data-k="${c.k}" data-v="${escapeHtml(c.v)}" aria-label="Remove filter ${escapeHtml(c.t)}">×</button></span>`).join('')
+    :'<span class="chip-none">No filters — showing all sensors</span>';
+  document.getElementById('fClear').disabled=!chips.length;
+}
+function clearAllFilters(){
+  AF.batches.clear(); AF.statuses.clear(); AF.dca.clear(); AF.ivc.clear(); AF.mod.clear(); AF.curMin=AF.curMax=null;
+  document.getElementById('fCurMin').value=''; document.getElementById('fCurMax').value='';
+  applyAnalysis();
+}
+
+/* ---------- apply + render ---------- */
+function sortRows(rows){
+  const {key,dir}=AS.sort;
+  rows.sort((a,b)=>{
+    if(key==='batch_order'){
+      return ((batchOrder.get(a.batch_number)??1e9)-(batchOrder.get(b.batch_number)??1e9))
+        || String(a.sensor_label).localeCompare(String(b.sensor_label),undefined,{numeric:true});
+    }
+    let x=a[key], y=b[key];
+    if(key==='sensor_status'){ x=x||''; y=y||''; }
+    const xNull=x===null||x===undefined||x==='', yNull=y===null||y===undefined||y==='';
+    if(xNull||yNull) return xNull===yNull?0:xNull?1:-1;   // empty values always last
+    if(typeof x==='number'&&typeof y==='number') return (x-y)*dir;
+    return String(x).localeCompare(String(y),undefined,{numeric:true})*dir;
+  });
+}
+function applyAnalysis(){
+  AS.counts={
+    batch:facetCounts('batch',s=>s.batch_number),
+    status:facetCounts('status',statusKey),
+    dca:facetCounts('dca',s=>s.iv_dca_status),
+    ivc:facetCounts('ivc',ivcKey),
+    mod:facetCounts('mod',modKey),
+  };
+  const filtered=liveRows.filter(s=>matchesFilters(s));
+  sortRows(filtered);
+  AS.filtered=filtered;
+  const ids=new Set(filtered.map(s=>s.id));
+  [...AS.selected].forEach(id=>{ if(!ids.has(id)) AS.selected.delete(id); });
+  batchSel.refresh(); statusSel.refresh(); renderDcaSeg(); renderChips();
+  renderTable();
+  renderWorkingSet();
+  writeAnalysisHash();
+}
+// Everything that depends on the working set (filtered or selected rows).
+function renderWorkingSet(){
+  renderCountAndScope(); renderAnalysisKpis(); renderAnalysisHist(); renderAnalysisCards(true); scheduleOverlay();
+}
+function renderCountAndScope(){
+  const n=AS.filtered.length, total=liveRows.length, sel=AS.selected.size;
+  document.getElementById('aCount').innerHTML=`<b>${n}</b> of ${total} sensors match`;
+  document.getElementById('aScope').innerHTML=!n?'':sel
+    ?`Showing &amp; acting on <b>${sel}</b> selected · <button type="button" id="aClearSel">clear selection</button>`
+    :`Showing &amp; acting on all <b>${n}</b> matches`;
+  document.getElementById('aClearSel')?.addEventListener('click',()=>{ AS.selected.clear(); renderTable(); renderWorkingSet(); });
+  document.querySelectorAll('#actExportCsv,#actZip,#actStatus,#actDca,#actInvalidate').forEach(b=>b.disabled=!n);
+}
+function renderAnalysisKpis(){
+  const rows=targets();
+  const batches=new Set(rows.map(s=>s.batch_number)).size;
+  const cur=valuesOf(rows,'niser_current_800'), med=median(cur), mx=cur.length?Math.max(...cur):null;
+  const dv=batchDepletionStats(rows);
+  const up=rows.filter(s=>s.iv_dca_status==='uploaded').length, notUp=rows.filter(s=>s.iv_dca_status==='not_uploaded').length, none=rows.length-up-notUp;
+  document.getElementById('aKpis').innerHTML=
+    kpiCard(AS.selected.size?'Selected sensors':'Matching sensors',rows.length,`${batches} batch${batches===1?'':'es'} · ${liveRows.length} total`)+
+    kpiCard('NISER I @ −800 V (median)',med!==null?fmt(med,0)+' nA':'NA',cur.length?`${cur.length} measured · max ${fmt(mx,0)} nA`:'no NISER value at −800 V',mx!==null&&mx>2000?'warn':'accent')+
+    kpiCard('Average Depletion Voltage',dv.mean!==null?fmt(dv.mean,1)+' ± '+fmt(dv.std,1)+' V':'NA',dv.n+' sensors with Vfd','accent')+
+    kpiCard('IV uploaded to DCA',`${up} / ${up+notUp}`,`${notUp} not uploaded · ${none} no NISER IV`,notUp?'warn':'accent');
+}
+function renderAnalysisHist(){
+  const box=document.getElementById('aHist'); if(!box||document.getElementById('panel-dca-analysis').hidden) return;
+  const rows=targets();
+  renderBarChart(box,{labels:CURRENT_BIN_LABELS,series:[
+    {name:'VQC',color:'var(--cyan)',values:histCounts(valuesOf(rows,'max_current_vqc'),CURRENT_BIN_EDGES)},
+    {name:'SQC',color:'var(--amber)',values:histCounts(valuesOf(rows,'max_current_sqc'),CURRENT_BIN_EDGES)},
+    {name:'NISER @ −800 V',color:'var(--violet)',values:histCounts(valuesOf(rows,'niser_current_800'),CURRENT_BIN_EDGES)}],
+    yLabel:'Number of sensors'});
+}
+
+/* ---------- results table ---------- */
+function curCell(v,cls=''){ return v===null?'<span class="na">NA</span>':`<span class="${v>2000?'hot':''} ${cls}">${fmt(v,1)}</span>`; }
+function renderTable(){
+  const tbody=document.querySelector('#aTable tbody'), rows=AS.filtered;
+  document.querySelectorAll('#aTable th[data-sort]').forEach(th=>{
+    th.querySelector('.sort-ind')?.remove();
+    if(th.dataset.sort===AS.sort.key) th.insertAdjacentHTML('beforeend',`<span class="sort-ind">${AS.sort.dir>0?'▲':'▼'}</span>`);
+  });
+  if(!rows.length){ tbody.innerHTML='<tr><td colspan="10" class="table-empty">No sensors match the current filters.</td></tr>'; updateSelectAll(); return; }
+  tbody.innerHTML=rows.map(s=>{
+    const sel=AS.selected.has(s.id);
+    const niser=s.niser_current_800!==null?curCell(s.niser_current_800)
+      :(s.niser_v_max!==null?`<span class="na" title="NISER IV stopped at ${fmt(s.niser_v_max,0)} V — no value at −800 V">stopped @ ${fmt(s.niser_v_max,0)} V</span>`:'<span class="na">NA</span>');
+    return `<tr data-id="${s.id}" class="${sel?'selected':''}">
+      <td class="col-check"><input type="checkbox" data-id="${s.id}" ${sel?'checked':''} aria-label="Select ${escapeHtml(s.sensor_label)}"></td>
+      <td><button type="button" class="link-btn" data-open="${escapeHtml(s.sensor_label)}" title="Open IV plot">${escapeHtml(s.sensor_label)}</button></td>
+      <td class="mono">${escapeHtml(s.batch_number)}</td>
+      <td>${statusTagHTML(s.sensor_status)}</td>
+      <td class="num">${niser}</td>
+      <td class="num">${curCell(s.max_current_vqc)}</td>
+      <td class="num">${curCell(s.max_current_sqc)}</td>
+      <td class="num">${s.depletion_voltage!==null?fmt(s.depletion_voltage,0):'<span class="na">NA</span>'}</td>
+      <td>${dcaTagHTML(s.iv_dca_status)} ${ivCountTagHTML(s.iv_valid_count)}</td>
+      <td>${moduleTagHTML(s)}</td></tr>`;
+  }).join('');
+  updateSelectAll();
+}
+function updateSelectAll(){
+  const all=document.getElementById('aSelectAll'), n=AS.filtered.length, k=AS.selected.size;
+  all.checked=n>0&&k===n; all.indeterminate=k>0&&k<n; all.disabled=!n;
+}
+let selTimer=null;
+function selectionChanged(){ updateSelectAll(); renderCountAndScope(); clearTimeout(selTimer); selTimer=setTimeout(()=>{ renderAnalysisKpis(); renderAnalysisHist(); renderAnalysisCards(true); scheduleOverlay(); },200); }
+
+/* ---------- sensor cards (same cards as the batch explorer) ---------- */
+function renderAnalysisCards(reset){
+  const box=document.getElementById('aCards'), list=targets();
+  if(reset){
+    AS.cardsShown=Math.min(CARD_PAGE,list.length);
+    box.innerHTML=`<div class="sensor-list-head">
+        <div class="mini-chart-title" id="aCardsTitle"></div>
+        <label class="cv-switch"><input type="checkbox" ${showAllCv?'checked':''}><span class="track"></span><span>Show all CV</span></label>
+      </div>
+      ${list.length?'<div class="sensor-list"></div>':'<div class="chart-card empty-state">No sensors match the current filters.</div>'}
+      <div class="show-more"></div>`;
+    if(list.length){ box.querySelector('.sensor-list').innerHTML=list.slice(0,AS.cardsShown).map(sensorCardHTML).join(''); }
+    wireSensorCards(box,list);
+  }else{
+    const start=AS.cardsShown; AS.cardsShown=Math.min(start+CARD_PAGE,list.length);
+    const tmp=document.createElement('div'); tmp.innerHTML=list.slice(start,AS.cardsShown).map(sensorCardHTML).join('');
+    wireSensorCards(tmp,list);
+    box.querySelector('.sensor-list').append(...tmp.children);
+  }
+  const left=list.length-AS.cardsShown;
+  document.getElementById('aCardsTitle').textContent=`Sensors (${list.length})${left>0?` · showing ${AS.cardsShown}`:''}`;
+  const more=box.querySelector('.show-more');
+  more.innerHTML=left>0?`<button type="button" class="btn no-plus">Show ${Math.min(CARD_PAGE,left)} more · ${left} left</button>`:'';
+  more.querySelector('button')?.addEventListener('click',()=>renderAnalysisCards(false));
+}
+
+/* ---------- IV overlay ---------- */
+const ovCache={niser:new Map(),vqc:new Map(),sqc:new Map()};
+const OV_COLORS=['#0EA5A0','#6E5CD6','#C97A0F','#2F72B8','#D9524E','#3E9B4F','#B4549B','#5B6472'];
+let ovSource='niser', ovLog=true, ovTimer=null, ovReq=0, ovForced=false;
+function scheduleOverlay(){ ovForced=false; clearTimeout(ovTimer); ovTimer=setTimeout(loadOverlay,250); }
+async function loadOverlay(){
+  const box=document.getElementById('aOverlay'), note=document.getElementById('ovNote');
+  if(document.getElementById('panel-dca-analysis').hidden) return;
+  const rows=targets(), source=ovSource, cache=ovCache[source], req=++ovReq;
+  if(!rows.length){ box.innerHTML='<div class="ov-msg">No sensors to plot.</div>'; note.textContent=''; return; }
+  if(rows.length>OV_AUTO_MAX&&!ovForced){
+    box.innerHTML=`<div class="ov-msg"><span><b>${rows.length}</b> sensors — too many to overlay automatically.</span>
+      <button type="button" class="btn btn-primary no-plus btn-sm">Draw ${rows.length>OV_HARD_MAX?'first '+OV_HARD_MAX:'all '+rows.length} anyway</button>
+      <span>Tip: narrow the filters, or tick rows in the table to compare a few.</span></div>`;
+    box.querySelector('button').addEventListener('click',()=>{ ovForced=true; loadOverlay(); });
+    note.textContent=''; return;
+  }
+  const use=rows.slice(0,OV_HARD_MAX);
+  const missing=use.filter(s=>!cache.has(s.id)).map(s=>s.id);
+  if(missing.length){
+    box.innerHTML='<div class="ov-msg">Loading IV curves…</div>';
+    try{
+      const r=await fetch('/api/sensor_qc/iv_curves',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:missing,source})});
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      const data=await r.json(), got=new Set();
+      (data.curves||[]).forEach(c=>{ cache.set(c.id,c); got.add(c.id); });
+      missing.forEach(id=>{ if(!got.has(id)) cache.set(id,null); });
+    }catch(e){
+      if(req===ovReq) box.innerHTML=`<div class="ov-msg">Could not load IV curves (${escapeHtml(e.message)}).</div>`;
+      return;
+    }
+  }
+  if(req!==ovReq) return;   // a newer request superseded this one
+  const curves=use.map(s=>cache.get(s.id)).filter(Boolean), noData=use.length-curves.length, src=source.toUpperCase();
+  renderOverlay(box,curves);
+  note.textContent=`${curves.length} ${src} curve${curves.length===1?'':'s'}`
+    +(noData?` · ${noData} without ${src} IV`:'')
+    +(rows.length>use.length?` · first ${use.length} of ${rows.length}`:'')
+    +' · hover a line to identify it, click to open its plot';
+}
+function fmtTick(v){ if(v===0) return '0'; if(Math.abs(v)>=1e6) return v.toExponential(0).replace('+',''); if(Math.abs(v)>=1e4) return (v/1e3).toLocaleString()+'k'; return (+v.toPrecision(3)).toLocaleString(); }
+function renderOverlay(box,curves){
+  const data=curves.map(c=>{
+    const p=[];
+    for(let i=0;i<c.x.length;i++){ const x=Math.abs(+c.x[i]), y=Math.abs(+c.y[i]); if(Number.isFinite(x)&&Number.isFinite(y)&&(!ovLog||y>0)) p.push([x,y]); }
+    p.sort((a,b)=>a[0]-b[0]); return {c,p};
+  }).filter(d=>d.p.length>1);
+  if(!data.length){ box.innerHTML='<div class="ov-msg">No plottable IV points for these sensors.</div>'; return; }
+  const width=Math.max(box.clientWidth||0,320), height=320, m={top:14,right:18,bottom:42,left:62};
+  const iw=width-m.left-m.right, ih=height-m.top-m.bottom;
+  let xMax=0,yMax=0,yMin=Infinity;
+  data.forEach(d=>d.p.forEach(([x,y])=>{ if(x>xMax)xMax=x; if(y>yMax)yMax=y; if(y>0&&y<yMin)yMin=y; }));
+  xMax=niceMax(xMax)||1;
+  let ys, yTicks;
+  if(ovLog){
+    const lo=Math.floor(Math.log10(yMin)), hi=Math.max(Math.ceil(Math.log10(yMax)),lo+1);
+    ys=v=>ih-((Math.log10(v)-lo)/(hi-lo))*ih; yTicks=[]; for(let e=lo;e<=hi;e++) yTicks.push(Math.pow(10,e));
+  }else{
+    const top=niceMax(yMax)||1; ys=v=>ih-(v/top)*ih; yTicks=[0,1,2,3,4,5].map(i=>top*i/5);
+  }
+  const xs=v=>(v/xMax)*iw;
+  const svg=svgEl('svg',{viewBox:`0 0 ${width} ${height}`,width:'100%',height,class:'chart-svg'});
+  const g=svgEl('g',{transform:`translate(${m.left},${m.top})`}); svg.appendChild(g);
+  const text=(attrs,t)=>{ const e=svgEl('text',attrs); e.textContent=t; g.appendChild(e); };
+  yTicks.forEach(t=>{ const y=ys(t); g.appendChild(svgEl('line',{x1:0,x2:iw,y1:y,y2:y,class:'gridline'})); text({x:-8,y:y+4,class:'axis-label','text-anchor':'end'},fmtTick(t)); });
+  for(let i=0;i<=5;i++){ const v=xMax*i/5; text({x:xs(v),y:ih+17,class:'axis-label','text-anchor':'middle'},Math.round(v)); }
+  g.appendChild(svgEl('line',{x1:0,x2:iw,y1:ih,y2:ih,class:'axis-line'}));
+  g.appendChild(svgEl('line',{x1:0,x2:0,y1:0,y2:ih,class:'axis-line'}));
+  text({x:iw/2,y:ih+36,class:'axis-title','text-anchor':'middle'},'|Bias voltage| (V)');
+  text({x:-ih/2,y:-48,class:'axis-title','text-anchor':'middle',transform:'rotate(-90)'},'|Leakage current| (nA)');
+  if(xMax>=800){ const x=xs(800); g.appendChild(svgEl('line',{x1:x,x2:x,y1:0,y2:ih,class:'ov-marker'})); text({x:x-4,y:10,class:'ov-marker-label','text-anchor':'end'},'−800 V'); }
+  const lines=svgEl('g',{class:'ov-lines'}); g.appendChild(lines);
+  data.forEach((d,i)=>{
+    const path=svgEl('path',{d:'M'+d.p.map(([x,y])=>`${xs(x).toFixed(1)},${ys(y).toFixed(1)}`).join('L'),class:'ov-line',stroke:OV_COLORS[i%OV_COLORS.length]});
+    path.addEventListener('mousemove',e=>showTooltip(e,d.c.sensor_label));
+    path.addEventListener('mouseleave',hideTooltip);
+    path.addEventListener('click',()=>{ hideTooltip(); openPlotLightbox('iv',d.c.sensor_label,targets()); });
+    lines.appendChild(path);
+  });
+  box.innerHTML=''; box.appendChild(svg);
+}
+
+/* ---------- actions ---------- */
+function exportCsv(){
+  const rows=targets(); if(!rows.length){ showToast('Nothing to export.'); return; }
+  const cols=[['sensor_label','sensor'],['batch_number','batch'],['received_date','received'],['sensor_status','status'],
+    ['niser_current_800','niser_current_at_800V_nA'],['niser_v_max','niser_max_voltage_V'],['max_current_vqc','vqc_max_current_nA'],
+    ['max_current_sqc','sqc_max_current_nA'],['depletion_voltage','depletion_voltage_V'],['iv_dca_status','iv_dca_upload'],['iv_valid_count','valid_niser_iv_tests'],['module_name','module'],['module_position','module_position']];
+  const esc=v=>{ if(v===null||v===undefined) return ''; const s=typeof v==='number'?String(+v.toFixed(4)):String(v); return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; };
+  const val=(r,k)=>k==='iv_dca_status'?(DCA_OPTIONS.find(o=>o.v===r[k])?.label||''):r[k];
+  const csv=[cols.map(c=>c[1]).join(','),...rows.map(r=>cols.map(([k])=>esc(val(r,k))).join(','))].join('\r\n');
+  downloadBlob(new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}),`sensor_dca_analysis_${fileStamp()}.csv`);
+  showToast(`Exported ${rows.length} sensor${rows.length===1?'':'s'} to CSV.`);
+}
+async function downloadPlotsZip(kinds){
+  const rows=targets(); if(!rows.length) return;
+  const btn=document.getElementById('actZip'), label=btn.textContent;
+  btn.disabled=true; btn.textContent='Preparing zip…';
+  try{
+    const r=await fetch('/api/sensor_qc/plots_zip',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:rows.map(s=>s.id),kinds})});
+    if(!r.ok){ let msg='HTTP '+r.status; try{ msg=(await r.json()).error||msg; }catch(e){} throw new Error(msg); }
+    const name=(r.headers.get('Content-Disposition')||'').match(/filename="?([^";]+)"?/)?.[1]||`sensor_plots_${fileStamp()}.zip`;
+    downloadBlob(await r.blob(),name);
+    showToast(`Downloaded plots for ${rows.length} sensor${rows.length===1?'':'s'}.`);
+  }catch(e){ showToast('Plot download failed: '+e.message,4500); }
+  finally{ btn.textContent=label; btn.disabled=!AS.filtered.length; }
+}
+
+/* ---------- filters <-> URL (#analysis?batch=..&status=..&dca=..&cur=min,max) ----------
+   Makes a filtered view bookmarkable/shareable and survive a reload. */
+function writeAnalysisHash(){
+  if(document.getElementById('panel-dca-analysis').hidden) return;
+  const p=new URLSearchParams();
+  if(AF.batches.size) p.set('batch',[...AF.batches].join(','));
+  if(AF.statuses.size) p.set('status',[...AF.statuses].join(','));
+  if(AF.dca.size) p.set('dca',[...AF.dca].join(','));
+  if(AF.ivc.size) p.set('ivc',[...AF.ivc].join(','));
+  if(AF.mod.size) p.set('mod',[...AF.mod].join(','));
+  if(AF.curMin!==null||AF.curMax!==null) p.set('cur',`${AF.curMin??''},${AF.curMax??''}`);
+  const qs=p.toString();
+  try{ history.replaceState(null,'',location.pathname+location.search+'#analysis'+(qs?'?'+qs:'')); }catch(e){}
+}
+function readAnalysisHash(){
+  const h=location.hash||'';
+  if(!h.startsWith('#analysis')) return false;
+  const p=new URLSearchParams(h.slice(h.indexOf('?')+1||h.length));
+  const list=k=>(p.get(k)||'').split(',').map(x=>x.trim()).filter(Boolean);
+  list('batch').forEach(v=>AF.batches.add(v));
+  list('status').forEach(v=>AF.statuses.add(v));
+  list('dca').forEach(v=>AF.dca.add(v));
+  list('ivc').forEach(v=>AF.ivc.add(v));
+  list('mod').forEach(v=>AF.mod.add(v));
+  const [lo,hi]=(p.get('cur')||'').split(',');
+  const n=v=>{ if(v===undefined||v.trim()==='') return null; const x=Number(v); return Number.isFinite(x)?x:null; };
+  AF.curMin=n(lo); AF.curMax=n(hi);
+  return true;
+}
+
+/* ---------- per-sensor step-through actions ----------
+   Set status / Upload IV to DCA / Invalidate IV all walk through the working
+   set one sensor at a time. Nothing is written for a sensor until its step is
+   confirmed; Skip moves on, Stop ends the run and shows what happened. */
+const STEP={ action:null, list:[], i:0, results:[], busy:false, ctx:null, extra:null, changed:false, done:false, lastStatus:'' };
+const IV_COLORS=['#2F72B8','#D9524E','#C97A0F','#6E5CD6','#0EA5A0','#5B6472'];
+
+async function apiJson(url, body){
+  const opt=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
+  const r=await fetch(url,opt);
+  let j=null; try{ j=await r.json(); }catch(e){}
+  if(!j) throw new Error(`Server error (HTTP ${r.status})`);
+  return j;
+}
+function applyRowUpdate(row){
+  if(!row) return;
+  const n=normalizeRows([row])[0];
+  if(n.iv_plot_path) n.iv_plot_path+=(n.iv_plot_path.includes('?')?'&':'?')+'v='+Date.now();  // plot may be regenerated
+  const k=liveRows.findIndex(r=>r.id===n.id);
+  if(k>=0) liveRows[k]=n;
+  Object.values(ovCache).forEach(m=>m.delete(n.id));
+  STEP.changed=true;
+}
+
+// Small |I| vs |V| chart (log |I|) for the dialog. curves: [{x,y,color}]
+function ivMiniSvg(curves){
+  const W=460,H=250,L=52,R=12,T=12,B=34;
+  const pts=curves.map(c=>c.x.map((x,i)=>[Math.abs(x),Math.abs(c.y[i])]).filter(p=>p[1]>0&&Number.isFinite(p[0])));
+  const all=pts.flat();
+  if(!all.length) return '<div class="step-note">No IV points to plot.</div>';
+  const xMax=Math.max(900,Math.ceil(Math.max(...all.map(p=>p[0]))/100)*100);
+  const lo=Math.floor(Math.log10(Math.min(...all.map(p=>p[1])))), hi=Math.max(lo+1,Math.ceil(Math.log10(Math.max(...all.map(p=>p[1])))));
+  const sx=v=>L+(W-L-R)*v/xMax, sy=v=>T+(H-T-B)*(1-(Math.log10(v)-lo)/(hi-lo));
+  let g='';
+  for(let d=lo; d<=hi; d++){ const y=sy(10**d); g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--border-soft)"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="10" fill="var(--text-faint)">${d>=3?(10**d/1000)+'k':10**d}</text>`; }
+  for(let v=0; v<=xMax; v+=xMax>1000?200:100){ const x=sx(v); g+=`<text x="${x}" y="${H-B+14}" text-anchor="middle" font-size="10" fill="var(--text-faint)">${v}</text>`; }
+  g+=`<line x1="${sx(800)}" x2="${sx(800)}" y1="${T}" y2="${H-B}" stroke="var(--coral)" stroke-dasharray="4 3" opacity=".7"/>`;
+  g+=`<text x="${(L+W-R)/2}" y="${H-4}" text-anchor="middle" font-size="10.5" fill="var(--text-dim)">|Bias voltage| (V)</text>`;
+  g+=`<text transform="translate(12 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle" font-size="10.5" fill="var(--text-dim)">|I| (nA)</text>`;
+  pts.forEach((p,k)=>{ if(p.length) g+=`<polyline fill="none" stroke="${curves[k].color}" stroke-width="1.8" points="${p.map(q=>sx(q[0]).toFixed(1)+','+sy(q[1]).toFixed(1)).join(' ')}"/>`; });
+  return `<svg class="step-plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="IV curves">${g}</svg>`;
+}
+function stepKv(pairs){ return `<dl class="step-kv">${pairs.map(([k,v])=>`<dt>${escapeHtml(k)}</dt><dd>${v}</dd>`).join('')}</dl>`; }
+function ivTestLine(t){ return `#${t.id} · ${escapeHtml(t.working_datetime)} · ${escapeHtml(t.username)}`; }
+
+const STEP_ACTIONS={
+  status:{
+    title:'Set status',
+    confirmLabel:'Set status',
+    async render(ctx, s){
+      const cur=ctx.status, opts=STATUS_OPTIONS.filter(o=>o!==cur);
+      const def=opts.includes(STEP.lastStatus)?STEP.lastStatus:'';
+      return `<div class="step-grid">
+        <div>
+          <div class="step-sec">NISER / VQC / SQC IV</div>
+          ${s.iv_plot_path?`<img class="step-plot" src="${escapeHtml(s.iv_plot_path)}" alt="IV plot of ${escapeHtml(s.sensor_label)}">`:'<div class="step-note">No IV plot.</div>'}
+        </div>
+        <div>
+          ${stepKv([['Current status',statusTagHTML(cur)],['NISER I @ −800 V',s.niser_current_800!==null?fmt(s.niser_current_800,1)+' nA':'NA'],['IV in DCA',dcaTagHTML(s.iv_dca_status)+' '+ivCountTagHTML(s.iv_valid_count)]])}
+          ${ctx.status_history?`<div class="step-sec">Status history</div><div class="step-history">${escapeHtml(ctx.status_history)}</div>`:''}
+          <div class="form-field"><div class="step-sec">New status</div>
+            <select id="stepStatus"><option value="">— choose —</option>${opts.map(o=>`<option ${o===def?'selected':''}>${escapeHtml(o)}</option>`).join('')}</select></div>
+          <div class="form-field"><div class="step-sec">Sensor comment</div>
+            <textarea id="stepComment">${escapeHtml(ctx.comment)}</textarea></div>
+          <p class="step-note">As in the material viewer: the comment above replaces the sensor's comment, and the new status is also uploaded to DCA.</p>
+        </div></div>`;
+    },
+    wire(){ const sel=document.getElementById('stepStatus'); const upd=()=>setConfirmEnabled(!!sel.value); sel.addEventListener('change',upd); upd(); },
+    async submit(ctx){
+      const status=document.getElementById('stepStatus').value;
+      STEP.lastStatus=status;
+      const j=await apiJson(`/api/sensor_qc/sensor/${ctx.qc_id}/set_status`,{status,comment:document.getElementById('stepComment').value});
+      if(j.row) applyRowUpdate(j.row);
+      if(!j.success) return {outcome:'failed',msg:j.error};
+      return j.dca_uploaded?{outcome:'done',msg:`Status → ${j.status} · uploaded to DCA`}
+        :{outcome:'warn',msg:`Status → ${j.status} saved locally, but the DCA status upload failed${j.dca_error?': '+j.dca_error:''}`};
+    },
+  },
+  dca:{
+    title:'Upload IV to DCA',
+    confirmLabel:'Upload to DCA',
+    async render(ctx, s){
+      const t=ctx.iv_tests[0];
+      const plot=ctx.iv_tests.length?ivMiniSvg(ctx.iv_tests.slice(0,1).map(x=>({x:x.x,y:x.y,color:IV_COLORS[0]}))):'';
+      let right;
+      if(ctx.iv_tests.length===1&&!t.dca_upload_flag){
+        const pv=await apiJson(`/api/sensor_qc/sensor/${ctx.qc_id}/dca_preview`,{});
+        STEP.extra=pv;
+        right=pv.success
+          ?`<div class="step-sec">File that will be uploaded</div><pre class="dca-pre">${escapeHtml(pv.csv_data)}</pre>
+            <div class="form-field"><div class="step-sec">DCA comment (optional)</div><input type="text" id="stepDcaComment" placeholder="Same as the comment box in the IV viewer"></div>`
+          :`<p class="step-note bad">${escapeHtml(pv.error||'Cannot upload this sensor.')}</p>`;
+      } else {
+        STEP.extra={success:false,error:!ctx.iv_tests.length?'No valid NISER IV test.':ctx.iv_tests.length>1?`${ctx.iv_tests.length} valid IV tests. Invalidate the duplicates first (Invalidate IV…).`:'IV is already uploaded to DCA.'};
+        right=`<p class="step-note ${ctx.iv_tests.length>1?'bad':'warn'}">${escapeHtml(STEP.extra.error)} This sensor will be skipped.</p>`;
+      }
+      return `<div class="step-grid">
+        <div>
+          <div class="step-sec">Latest valid NISER IV</div>${plot||'<div class="step-note">No NISER IV.</div>'}
+          ${t?stepKv([['IV test',ivTestLine(t)],['Station',escapeHtml(t.station_name)],['T / RH',`${escapeHtml(t.temperature)} °C / ${escapeHtml(t.humidity)} %`],['|V|max · |I|',t.v_max!==null?`${fmt(t.v_max,0)} V · ${fmt(t.i_max,1)} nA`:'NA'],['Valid IV tests',String(ctx.iv_tests.length)],['In DCA',t.dca_upload_flag?'yes':'no']]):''}
+        </div>
+        <div>${right}</div></div>`;
+    },
+    wire(){ setConfirmEnabled(!!STEP.extra?.success); },
+    autoSkip(){ return STEP.extra&&!STEP.extra.success?STEP.extra.error:null; },
+    async submit(ctx){
+      const j=await apiJson(`/api/sensor_qc/sensor/${ctx.qc_id}/dca_upload`,{iv_id:STEP.extra.iv_id,comment:document.getElementById('stepDcaComment')?.value||''});
+      if(j.row) applyRowUpdate(j.row);
+      return j.success?{outcome:'done',msg:`IV #${STEP.extra.iv_id} uploaded to DCA (${j.log_file})`}:{outcome:'failed',msg:j.error};
+    },
+  },
+  invalidate:{
+    title:'Invalidate IV tests',
+    confirmLabel:'Invalidate selected',
+    async render(ctx){
+      const tests=ctx.iv_tests;
+      if(!tests.length){ STEP.extra={none:true}; return '<p class="step-note warn">This sensor has no valid NISER IV test. It will be skipped.</p>'; }
+      STEP.extra={none:false};
+      const rows=tests.map((t,k)=>`<tr data-iv="${t.id}">
+          <td><label><input type="checkbox" value="${t.id}"><span class="iv-swatch" style="background:${IV_COLORS[k%IV_COLORS.length]}"></span>#${t.id}</label></td>
+          <td>${escapeHtml(t.working_datetime)}<br><span class="na">${escapeHtml(t.username)} · ${escapeHtml(t.station_name)}</span></td>
+          <td class="num">${t.v_max!==null?fmt(t.v_max,0)+' V<br>'+fmt(t.i_max,1)+' nA':'NA'}</td>
+          <td>${t.dca_upload_flag?'<span class="tag tag-outline tag-ok">in DCA</span>':'<span class="tag tag-outline tag-warn">not in DCA</span>'}${k===0?'<br><span class="tag tag-info" title="The dashboard and sync use the latest valid IV">latest · used</span>':''}</td></tr>`).join('');
+      return `<div class="step-grid">
+        <div><div class="step-sec">Valid NISER IV tests (${tests.length})</div>${ivMiniSvg(tests.map((t,k)=>({x:t.x,y:t.y,color:IV_COLORS[k%IV_COLORS.length]})))}</div>
+        <div>
+          <table class="iv-tests"><thead><tr><th>Invalidate</th><th>Measured</th><th>Max |V| / |I|</th><th>DCA</th></tr></thead><tbody>${rows}</tbody></table>
+          <div id="stepInvWarn"></div>
+          <p class="step-note">Tick the tests to invalidate (same as Invalidate in the IV viewer). Afterwards the sensor's NISER values and IV plot are re-synced from the latest valid test that is left.</p>
+        </div></div>`;
+    },
+    wire(ctx){
+      const box=document.getElementById('stepBody');
+      const upd=()=>{
+        const picked=[...box.querySelectorAll('.iv-tests input:checked')].map(c=>Number(c.value));
+        box.querySelectorAll('.iv-tests tr[data-iv]').forEach(tr=>tr.classList.toggle('picked',picked.includes(Number(tr.dataset.iv))));
+        const w=[];
+        if(picked.length&&picked.length===ctx.iv_tests.length) w.push('<p class="step-note bad">All valid IV tests are selected — this sensor will have no NISER IV left.</p>');
+        if(ctx.iv_tests.some(t=>picked.includes(t.id)&&t.dca_upload_flag)) w.push('<p class="step-note warn">A selected test is already in DCA. Invalidating it here does not remove it from DCA.</p>');
+        document.getElementById('stepInvWarn').innerHTML=w.join('');
+        document.getElementById('stepConfirm').textContent=picked.length?`Invalidate ${picked.length} test${picked.length>1?'s':''}`:'Invalidate selected';
+        setConfirmEnabled(picked.length>0);
+      };
+      box.querySelectorAll('.iv-tests input').forEach(c=>c.addEventListener('change',upd)); upd();
+    },
+    autoSkip(){ return STEP.extra?.none?'No valid NISER IV test.':null; },
+    async submit(ctx){
+      const ids=[...document.querySelectorAll('#stepBody .iv-tests input:checked')].map(c=>Number(c.value));
+      const j=await apiJson(`/api/sensor_qc/sensor/${ctx.qc_id}/invalidate_iv`,{iv_ids:ids});
+      if(j.row) applyRowUpdate(j.row);
+      if(!j.success) return {outcome:j.invalidated?.length?'warn':'failed',msg:j.error};
+      const msg=`Invalidated IV ${j.invalidated.map(i=>'#'+i).join(', ')}`;
+      return j.resync==='ok'?{outcome:'done',msg:msg+' · NISER values re-synced'}:{outcome:'warn',msg:msg+' · '+j.resync};
+    },
+  },
+};
+
+function setConfirmEnabled(on){ document.getElementById('stepConfirm').disabled=!on||STEP.busy; }
+function stepSetBusy(b){
+  STEP.busy=b;
+  ['stepStop','stepSkip'].forEach(id=>document.getElementById(id).disabled=b);
+  const c=document.getElementById('stepConfirm');
+  if(b){ c.disabled=true; c.dataset.label=c.textContent; c.innerHTML='<span class="spinner"></span> Working…'; }
+  else if(c.dataset.label){ c.textContent=c.dataset.label; delete c.dataset.label; }
+}
+function stepTally(){
+  const n=k=>STEP.results.filter(r=>r.outcome===k).length;
+  document.getElementById('stepTally').innerHTML=`<b>${n('done')+n('warn')}</b> done${n('warn')?` (${n('warn')} with warning)`:''} · <b>${n('skipped')}</b> skipped · <b>${n('failed')}</b> failed`;
+  document.getElementById('stepBar').style.width=(STEP.list.length?100*STEP.results.length/STEP.list.length:0)+'%';
+}
+function startStepper(action){
+  const list=targets().slice();
+  if(!list.length) return;
+  Object.assign(STEP,{action,list,i:0,results:[],busy:false,ctx:null,extra:null,changed:false,done:false});
+  document.getElementById('stepTitle').textContent=`${STEP_ACTIONS[action].title} — ${list.length} sensor${list.length>1?'s':''}`;
+  document.getElementById('stepButtons').innerHTML=`<button type="button" class="btn btn-ghost no-plus" id="stepStop">Stop</button>
+    <button type="button" class="btn no-plus" id="stepSkip">Skip</button>
+    <button type="button" class="btn btn-primary no-plus" id="stepConfirm">Confirm</button>`;
+  document.getElementById('stepStop').addEventListener('click',stepStop);
+  document.getElementById('stepSkip').addEventListener('click',()=>stepRecord('skipped',STEP_ACTIONS[STEP.action].autoSkip?.()||'Skipped by you'));
+  document.getElementById('stepConfirm').addEventListener('click',stepConfirm);
+  document.getElementById('modalStep').classList.add('open');
+  stepLoad();
+}
+async function stepLoad(){
+  if(STEP.i>=STEP.list.length){ stepSummary(); return; }
+  const s=STEP.list[STEP.i], A=STEP_ACTIONS[STEP.action];
+  document.getElementById('stepSub').innerHTML=`Sensor <b>${STEP.i+1}</b> of ${STEP.list.length} · <b>${escapeHtml(s.sensor_label)}</b> · batch ${escapeHtml(s.batch_number)}`;
+  document.getElementById('stepBody').innerHTML='<div class="step-loading"><span class="spinner"></span>Loading sensor…</div>';
+  document.getElementById('stepConfirm').textContent=A.confirmLabel;
+  document.getElementById('stepSkip').textContent='Skip';
+  stepTally();
+  STEP.extra=null; stepSetBusy(true);
+  try{
+    STEP.ctx=await apiJson(`/api/sensor_qc/sensor/${s.id}/context`);
+    if(!STEP.ctx.success) throw new Error(STEP.ctx.error||'Could not load sensor');
+    const html=await A.render(STEP.ctx, s);
+    if(STEP.list[STEP.i]!==s) return;            // stopped meanwhile
+    document.getElementById('stepBody').innerHTML=html;
+    stepSetBusy(false);
+    A.wire(STEP.ctx);
+    if(A.autoSkip?.()) document.getElementById('stepSkip').textContent='Next';
+  }catch(e){
+    stepSetBusy(false);
+    document.getElementById('stepBody').innerHTML=`<p class="step-note bad">${escapeHtml(e.message)}</p>`;
+    STEP.extra={success:false,error:e.message,none:true};
+    setConfirmEnabled(false);
+    document.getElementById('stepSkip').textContent='Next';
+  }
+}
+function stepRecord(outcome,msg){
+  if(STEP.busy||STEP.done) return;
+  const s=STEP.list[STEP.i];
+  STEP.results.push({sensor:s,outcome,msg});
+  STEP.i++; stepLoad();
+}
+async function stepConfirm(){
+  if(STEP.busy||STEP.done) return;
+  stepSetBusy(true);
+  let res;
+  try{ res=await STEP_ACTIONS[STEP.action].submit(STEP.ctx); }
+  catch(e){ res={outcome:'failed',msg:e.message}; }
+  stepSetBusy(false);
+  stepRecord(res.outcome,res.msg);
+}
+function stepStop(){
+  if(STEP.busy||STEP.done) return;
+  for(let k=STEP.i;k<STEP.list.length;k++) STEP.results.push({sensor:STEP.list[k],outcome:'not',msg:'Not processed (stopped)'});
+  STEP.i=STEP.list.length; stepSummary();
+}
+const OC_LABEL={done:'done',warn:'warning',failed:'failed',skipped:'skipped',not:'not processed'};
+function stepSummary(){
+  STEP.done=true; stepTally();
+  document.getElementById('stepSub').textContent='Finished — summary of this run';
+  document.getElementById('stepBody').innerHTML=`<table class="step-summary"><tbody>${STEP.results.map(r=>
+    `<tr><td>${escapeHtml(r.sensor.sensor_label)}</td><td><span class="oc oc-${r.outcome}">${OC_LABEL[r.outcome]}</span></td><td>${escapeHtml(r.msg||'')}</td></tr>`).join('')}</tbody></table>`;
+  document.getElementById('stepButtons').innerHTML='<button type="button" class="btn btn-primary no-plus" id="stepClose">Close</button>';
+  document.getElementById('stepClose').addEventListener('click',stepRequestClose);
+}
+function stepRequestClose(){
+  if(STEP.busy) return;                         // never close mid-request
+  if(!STEP.done){ stepStop(); return; }         // closing mid-run = stop, show what happened
+  document.getElementById('modalStep').classList.remove('open');
+  if(STEP.changed){ STEP.changed=false; applyAnalysis(); renderSensorBatchPanel(); }
+}
+document.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>startStepper(b.dataset.step)));
+
+/* ---------- init (runs the first time the tab is opened) ---------- */
+function initAnalysis(){
+  analysisReady=true;
+  if(AF.curMin!==null) document.getElementById('fCurMin').value=AF.curMin;
+  if(AF.curMax!==null) document.getElementById('fCurMax').value=AF.curMax;
+  batchInfo=groupSensorsByBatch(liveRows);                       // newest received first
+  batchOrder=new Map(batchInfo.map((b,i)=>[b.batch_number,i]));
+  const present=new Set(liveRows.map(s=>s.sensor_status).filter(Boolean));
+  const statusKeys=[...STATUS_OPTIONS,...[...present].filter(s=>!STATUS_OPTIONS.includes(s)),NO_STATUS];
+
+  batchSel=createMultiSelect(document.getElementById('fBatch'),{
+    allLabel:'All batches', searchable:true, selected:AF.batches, onChange:applyAnalysis,
+    getOptions:()=>batchInfo.map(b=>({value:b.batch_number,label:b.batch_number,sub:b.received_date?String(b.received_date).slice(0,10):'',count:AS.counts.batch?.get(b.batch_number)||0})),
+  });
+  statusSel=createMultiSelect(document.getElementById('fStatus'),{
+    allLabel:'Any status', searchable:false, selected:AF.statuses, onChange:applyAnalysis,
+    getOptions:()=>statusKeys.map(k=>({value:k,label:statusLabel(k),count:AS.counts.status?.get(k)||0})),
+  });
+
+  let curTimer=null;
+  const readCur=()=>{ const p=id=>{ const v=document.getElementById(id).value.trim(); const n=v===''?null:Number(v); return Number.isFinite(n)?n:null; };
+    AF.curMin=p('fCurMin'); AF.curMax=p('fCurMax'); clearTimeout(curTimer); curTimer=setTimeout(applyAnalysis,250); };
+  ['fCurMin','fCurMax'].forEach(id=>document.getElementById(id).addEventListener('input',readCur));
+
+  [['fDca',AF.dca],['fIvc',AF.ivc],['fMod',AF.mod]].forEach(([id,set])=>document.getElementById(id).addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; set.has(b.dataset.v)?set.delete(b.dataset.v):set.add(b.dataset.v); applyAnalysis(); }));
+  document.getElementById('fClear').addEventListener('click',clearAllFilters);
+  document.getElementById('fChips').addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    const {k,v}=b.dataset;
+    if(k==='batch') AF.batches.delete(v); else if(k==='status') AF.statuses.delete(v); else if(k==='dca') AF.dca.delete(v); else if(k==='ivc') AF.ivc.delete(v); else if(k==='mod') AF.mod.delete(v);
+    else if(k==='cur'){ AF.curMin=AF.curMax=null; document.getElementById('fCurMin').value=''; document.getElementById('fCurMax').value=''; }
+    applyAnalysis();
+  });
+
+  const table=document.getElementById('aTable');
+  table.querySelector('thead').addEventListener('click',e=>{
+    const th=e.target.closest('th[data-sort]'); if(!th) return;
+    const key=th.dataset.sort;
+    AS.sort=AS.sort.key===key?{key,dir:-AS.sort.dir}:{key,dir:1};
+    sortRows(AS.filtered); renderTable();
+    if(!AS.selected.size) renderAnalysisCards(true);   // cards follow the table order
+  });
+  table.querySelector('tbody').addEventListener('change',e=>{
+    const cb=e.target.closest('input[type=checkbox][data-id]'); if(!cb) return;
+    const id=Number(cb.dataset.id);
+    cb.checked?AS.selected.add(id):AS.selected.delete(id);
+    cb.closest('tr').classList.toggle('selected',cb.checked);
+    selectionChanged();
+  });
+  table.querySelector('tbody').addEventListener('click',e=>{
+    const b=e.target.closest('[data-open]'); if(b) openPlotLightbox('iv',b.dataset.open,AS.filtered);
+  });
+  document.getElementById('aSelectAll').addEventListener('change',e=>{
+    if(e.target.checked) AS.filtered.forEach(s=>AS.selected.add(s.id)); else AS.selected.clear();
+    renderTable(); selectionChanged();
+  });
+
+  document.getElementById('actExportCsv').addEventListener('click',exportCsv);
+  const dd=document.getElementById('zipDropdown'), ddBtn=document.getElementById('actZip');
+  ddBtn.addEventListener('click',()=>{ const o=!dd.classList.contains('open'); dd.classList.toggle('open',o); ddBtn.setAttribute('aria-expanded',o?'true':'false'); });
+  dd.querySelector('.dropdown-menu').addEventListener('click',e=>{ const b=e.target.closest('button[data-kinds]'); if(!b) return; dd.classList.remove('open'); downloadPlotsZip(b.dataset.kinds.split(',')); });
+  document.addEventListener('click',e=>{ if(!dd.contains(e.target)) dd.classList.remove('open'); });
+
+  document.getElementById('ovSource').addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b||b.dataset.v===ovSource) return;
+    ovSource=b.dataset.v; document.querySelectorAll('#ovSource button').forEach(x=>x.classList.toggle('on',x===b));
+    loadOverlay();
+  });
+  document.getElementById('ovLog').addEventListener('change',e=>{ ovLog=e.target.checked; loadOverlay(); });
+
+  applyAnalysis();
+}
+
+/* ---------- view tabs ---------- */
+const VIEW_KEY='sensorQc.view';
+function setView(v){
+  document.querySelectorAll('.view-tab').forEach(t=>{ const on=t.dataset.view===v; t.classList.toggle('active',on); t.setAttribute('aria-selected',on?'true':'false'); });
+  document.getElementById('panel-sensor-batch').hidden=v!=='batch';
+  document.getElementById('panel-dca-analysis').hidden=v!=='analysis';
+  try{ localStorage.setItem(VIEW_KEY,v); }catch(e){}
+  if(v==='analysis'){ if(!analysisReady) initAnalysis(); else { renderAnalysisHist(); loadOverlay(); writeAnalysisHash(); } }
+  else{
+    try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
+    if(currentSensorBatch) renderBatchDetail(currentSensorBatch);
+  }
+}
+document.querySelectorAll('.view-tab').forEach(t=>t.addEventListener('click',()=>setView(t.dataset.view)));
+
 /* ------------------------------------------------------------------
    INIT
    ------------------------------------------------------------------ */
-window.addEventListener('resize',()=>{ if(currentSensorBatch) renderBatchDetail(currentSensorBatch); });
+let resizeTimer=null;
+window.addEventListener('resize',()=>{
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(()=>{
+    if(!document.getElementById('panel-sensor-batch').hidden){ if(currentSensorBatch) renderBatchDetail(currentSensorBatch); }
+    else if(analysisReady){ renderAnalysisHist(); loadOverlay(); }
+  },150);
+});
 
 document.getElementById('syncTime').textContent='Live database records · '+new Date().toLocaleString();
 document.querySelector('.pill').textContent='LIVE · DATABASE';
 document.querySelector('.disclaimer').textContent='Live dashboard: values, plots, and inspection images are read from the production database/file store. Missing measurements are displayed as NA and excluded from histogram binning.';
 
 renderSensorBatchPanel();
+// A #analysis link wins (it carries filters); otherwise reopen the last-used tab.
+if(readAnalysisHash()) setView('analysis');
+else{ try{ if(localStorage.getItem(VIEW_KEY)==='analysis') setView('analysis'); }catch(e){} }
 
 </script>
 
