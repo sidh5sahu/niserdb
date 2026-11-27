@@ -137,9 +137,6 @@ def csv_con(top_file, bottom_file):
     return combined_data
 
 
-def _get_screen_size():
-    return 1920, 1080
-
 
 def draw_easy_sensor(p_bax, y, col2, op, lbl):
     for ax in p_bax.axs:
@@ -238,8 +235,10 @@ def calculate_and_plot_metrology(
     bot_rottrans_final = bot_rottrans - cmbott
 
     # ---- Plotting: sensor-only image ----
-    width, height = _get_screen_size()
-    fig_sensor = plt.figure(figsize=(width * 0.0066, height * 0.008))
+    # Fixed figure size (matches the reference output 1267x864 px at dpi=100).
+    # Screen-size-derived sizing made fonts render at different relative sizes
+    # depending on the monitor detected (interactive) vs. fallback (Flask).
+    fig_sensor = plt.figure(figsize=(12.67, 8.64))
     title_str = f"{module_name} (Bottom Sensor as Reference)"
     plt.suptitle(title_str)
     try:
