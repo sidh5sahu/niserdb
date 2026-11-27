@@ -307,35 +307,35 @@ STATION_KEYWORD_BY_EDITOR = {
     "noise test gipht": "system_test",
     "needle metrology": "mitutoyo",
 }
- 
- 
+
+
 def _get_available_station_choices(keyword):
     station_tuples = fetch_tuples(
         StationTable,
         "station_name",
         filters={"valid": True, "is_active": True},
     )
- 
+
     filtered = filter_tuple_list(station_tuples, keyword)
- 
+
     # pk, label = each tuple; skip the ("", "---") placeholder entry
     return {label: pk for pk, label in filtered if pk != ""}
- 
- 
+
+
 def get_station_id(station_name, editor):
     editor = editor.lower()
- 
+
     keyword = STATION_KEYWORD_BY_EDITOR.get(editor)
     if keyword is None:
         print("Something went wrong. Not the correct editor for this type of data, ig.")
         return None
- 
+
     choice_lookup = _get_available_station_choices(keyword)
- 
+
     if station_name in choice_lookup:
         return choice_lookup[station_name]
     return None
- 
+
 
 def get_dict_hv_form_cli(form):
     hv_csv_filename = save_single_file(
@@ -508,8 +508,8 @@ def get_dict_needle_metrology(form):
 
     # Calculate metrology data
     module_id = form.module_id.data
-    output_dir = os.path.join(SAVE_DIR, "needle_metrology_resources", "plots")
-    
+    output_dir = os.path.join(SAVE_DIR, "needle_metrology_resources")
+
     results, _, _ = calculate_and_plot_metrology(
         os.path.join(SAVE_DIR, "needle_metrology_resources", top_csv_path),
         os.path.join(SAVE_DIR, "needle_metrology_resources", bottom_csv_path),
@@ -554,27 +554,27 @@ MODULE_ID_MODEL_BY_EDITOR = {
     "noise test gipht": HybridGluingTable,
     "needle metrology": SensorGluingTable,
 }
- 
- 
+
+
 def get_module_id(module_id, editor):
     editor = editor.lower()
- 
+
     model = MODULE_ID_MODEL_BY_EDITOR.get(editor)
     if model is None:
         print("Something went wrong. Not the correct editor for this type of data, ig.")
         return None
- 
+
     choices = fetch_tuples(
         model,
         "module_id",
         filters={"valid": True, "used": False},
     )
- 
+
     choice_lookup = {label: pk for pk, label in choices if pk != ""}
- 
+
     if module_id in choice_lookup:
         return choice_lookup[module_id]
- 
+
     print("The module_id is invalid for this table.")
     flash("The module_id is invalid for this table")
     return None
@@ -585,26 +585,26 @@ JIG_KEYWORD_BY_EDITOR = {
 def get_jig_id(jig_id, editor):
 
     editor = editor.lower()
- 
+
     keyword = JIG_KEYWORD_BY_EDITOR.get(editor)
     if keyword is None:
         print("Something went wrong. Not the correct editor for this type of data, ig.")
         return None
- 
+
     choices = fetch_tuples(
         JigTable, "name", filters={"valid": True, "used": False}
     )
     filtered = filter_tuple_list(choices, keyword)
- 
+
     choice_lookup = {label: pk for pk, label in filtered if pk != ""}
- 
+
     if jig_id in choice_lookup:
         return choice_lookup[jig_id]
- 
+
     print("The jig_id is invalid for this table.")
     flash("The jig_id is invalid for this table")
     return None
- 
+
 
 def get_dict_needle_metrology_cli(form):
     top_csv_path = save_single_file(
@@ -616,7 +616,7 @@ def get_dict_needle_metrology_cli(form):
 
     # Calculate metrology data
     module_id = form.module_id.data
-    output_dir = os.path.join(SAVE_DIR, "needle_metrology_resources", "plots")
+    output_dir = os.path.join(SAVE_DIR, "needle_metrology_resources")
 
     results, _, _ = calculate_and_plot_metrology(
         os.path.join(SAVE_DIR, "needle_metrology_resources", top_csv_path),
@@ -716,7 +716,7 @@ def get_skeleton_id(skeleton_id):
         source_filters={"valid": True},
         used_filters={"valid": True},
     )
- 
+
     choices = fetch_tuples(
         SkeletonTable,
         "skeleton_id",
@@ -726,9 +726,9 @@ def get_skeleton_id(skeleton_id):
             "status__not_in": ["Disassemble"],
         },
     )
- 
+
     choice_lookup = {label: pk for pk, label in choices if pk != ""}
- 
+
     if skeleton_id in choice_lookup:
         return choice_lookup[skeleton_id]
 
@@ -1003,7 +1003,7 @@ NOISE_TEST_GIPHT_RUN_TYPES = [
     "mod_final",
     "mod_finalCold",
 ]
- 
+
 NOISE_TEST_GIPHT_TEST_TYPES = [
     "",
     "2SquickTest",
@@ -1044,13 +1044,13 @@ NOISE_TEST_GIPHT_TEST_TYPES = [
     "bert",
     "eyeOpening",
 ]
- 
+
 def validate_run_type(run_type):
     if run_type in NOISE_TEST_GIPHT_RUN_TYPES and run_type != "":
         return run_type
     return None
- 
- 
+
+
 def validate_test_type(test_type):
     if test_type in NOISE_TEST_GIPHT_TEST_TYPES and test_type != "":
         return test_type
@@ -1108,7 +1108,7 @@ def get_noise_test_Gipht_form_data_cli(form):
         ),
         "comment": form.comment.data,
     }
-    
+
 
 def get_module_final_form_data(form):
     module_name = dict(form.sensor_gluing_id.choices)[int(form.sensor_gluing_id.data)]
