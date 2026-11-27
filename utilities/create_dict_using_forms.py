@@ -541,7 +541,7 @@ def get_dict_needle_metrology(form):
             if form.working_datetime.data
             else None
         ),
-        "module_id": module_id,
+        "module_id": module_pk,
         "station_id": int(form.station_id.data),
         "jig_id": form.jig_id.data,
         "delta_x": results['delta_x'],
