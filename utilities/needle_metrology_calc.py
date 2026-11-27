@@ -285,7 +285,7 @@ def calculate_and_plot_metrology(
         color="b",
         bbox=dict(boxstyle="square", edgecolor="none", facecolor="w", alpha=0.3),
     )
-    bax3.set_xlabel("X-side in mm")
+    bax3.set_xlabel("X-side in mm", labelpad=26)
     bax3.set_ylabel("Y-side in mm")
 
     image_path = outfile_base + ".png"
