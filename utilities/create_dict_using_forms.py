@@ -514,7 +514,7 @@ def get_dict_needle_metrology(form):
     module_name = str(module_row) if module_row else str(module_pk)
     output_dir = os.path.join(SAVE_DIR, "needle_metrology_resources")
 
-    results, _, _ = calculate_and_plot_metrology(
+    results = calculate_and_plot_metrology(
         os.path.join(SAVE_DIR, "needle_metrology_resources", top_csv_path),
         os.path.join(SAVE_DIR, "needle_metrology_resources", bottom_csv_path),
         output_dir,
@@ -622,7 +622,7 @@ def get_dict_needle_metrology_cli(form):
     module_name = form.module_id.data  # Already a string in CLI form
     output_dir = os.path.join(SAVE_DIR, "needle_metrology_resources")
 
-    results, _, _ = calculate_and_plot_metrology(
+    results = calculate_and_plot_metrology(
         os.path.join(SAVE_DIR, "needle_metrology_resources", top_csv_path),
         os.path.join(SAVE_DIR, "needle_metrology_resources", bottom_csv_path),
         output_dir,
