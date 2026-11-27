@@ -284,12 +284,13 @@ def calculate_and_plot_metrology(
         + ", "
         + str(np.round(delta_cm3[1], 4) * 1000)
     )
-    m_x, m_y = 51.1, 46.0
+    m_x, m_y = 50.85, 45.0
     bax3.text(
         m_x,
         m_y,
         lbl,
         color="b",
+        fontsize=8,
         bbox=dict(boxstyle="square", edgecolor="none", facecolor="w", alpha=0.3),
     )
     bax3.set_xlabel("X-side in mm")

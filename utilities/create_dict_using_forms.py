@@ -21,7 +21,7 @@ from database_tables import (
 )
 from utilities.needle_metrology_calc import calculate_and_plot_metrology
 from utilities.calculate_dew_point import calculate_dew_point
-
+from database_tables import db
 from flask import flash
 from utilities.list_service import fetch_array, fetch_tuples, filter_tuple_list, fetch_available_ids
 
@@ -507,14 +507,18 @@ def get_dict_needle_metrology(form):
     )
 
     # Calculate metrology data
-    module_id = form.module_id.data
+    module_pk = form.module_id.data
+    module_row = db.session.query(SensorGluingTable.module_id).filter(
+        SensorGluingTable.id == module_pk
+    ).scalar()
+    module_name = str(module_row) if module_row else str(module_pk)
     output_dir = os.path.join(SAVE_DIR, "needle_metrology_resources")
 
     results, _, _ = calculate_and_plot_metrology(
         os.path.join(SAVE_DIR, "needle_metrology_resources", top_csv_path),
         os.path.join(SAVE_DIR, "needle_metrology_resources", bottom_csv_path),
         output_dir,
-        module_id
+        module_name
     )
     # Save generated image and add to files
     image_filename = os.path.basename(results['image_path'])
@@ -615,14 +619,14 @@ def get_dict_needle_metrology_cli(form):
     )
 
     # Calculate metrology data
-    module_id = form.module_id.data
+    module_name = form.module_id.data  # Already a string in CLI form
     output_dir = os.path.join(SAVE_DIR, "needle_metrology_resources")
 
     results, _, _ = calculate_and_plot_metrology(
         os.path.join(SAVE_DIR, "needle_metrology_resources", top_csv_path),
         os.path.join(SAVE_DIR, "needle_metrology_resources", bottom_csv_path),
         output_dir,
-        module_id,
+        module_name,
     )
 
     image_filename = os.path.basename(results['image_path'])
