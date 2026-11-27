@@ -373,22 +373,6 @@ class NeedleMetrologyForm(FlaskForm):
     submit = SubmitField("Save")
     view = SubmitField("View")
 
-class NeedleMetrologyFormCLI(FlaskForm):
-    temp = FloatField("Temperature (°C)", validators=[DataRequired()])
-    humidity = FloatField("Humidity (%)", validators=[DataRequired()])
-    working_datetime = DateTimeLocalField(
-        "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
-    )
-    module_id = StringField("module ID", validators=[DataRequired()])
-    station_id = StringField("Station ID", validators=[DataRequired()])
-    jig_id = StringField("Jig ID", validators=[DataRequired()])
-    top_csv_file = FileField("Upload Top Sensor CSV", validators=[DataRequired()])
-    bottom_csv_file = FileField("Upload Bottom Sensor CSV", validators=[DataRequired()])
-    files = MultipleFileField("Upload Files (Optional)")
-    comment = TextAreaField("Comments", validators=[Optional()])
-    submit = SubmitField("Save")
-    view = SubmitField("View")
-
 class SkeletonForm(FlaskForm):
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
