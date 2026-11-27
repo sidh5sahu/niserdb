@@ -137,15 +137,6 @@ def csv_con(top_file, bottom_file):
     return combined_data
 
 
-def _get_screen_size():
-    try:
-        import screeninfo
-
-        screen_info = screeninfo.get_monitors()[0]
-        return screen_info.width, screen_info.height
-    except Exception:
-        return 1920, 1080
-
 
 def draw_easy_sensor(p_bax, y, col2, op, lbl):
     for ax in p_bax.axs:
@@ -244,8 +235,10 @@ def calculate_and_plot_metrology(
     bot_rottrans_final = bot_rottrans - cmbott
 
     # ---- Plotting: sensor-only image ----
-    width, height = _get_screen_size()
-    fig_sensor = plt.figure(figsize=(width * 0.0066, height * 0.008))
+    # Fixed figure size (matches the reference output 1267x864 px at dpi=100).
+    # Screen-size-derived sizing made fonts render at different relative sizes
+    # depending on the monitor detected (interactive) vs. fallback (Flask).
+    fig_sensor = plt.figure(figsize=(12.67, 8.64))
     title_str = f"{module_name} (Bottom Sensor as Reference)"
     plt.suptitle(title_str)
 
@@ -297,7 +290,7 @@ def calculate_and_plot_metrology(
     bax3.set_ylabel("Y-side in mm")
 
     image_path = outfile_base + "_OnlySensor.png"
-    fig_sensor.savefig(image_path)
+    fig_sensor.savefig(image_path, dpi=100)
 
     # ---- Plotting: full overview image ----
     fig_full = plt.figure()
@@ -311,7 +304,7 @@ def calculate_and_plot_metrology(
     plt.axis("equal")
     plt.grid()
     full_image_path = outfile_base + "_Full.png"
-    fig_full.savefig(full_image_path)
+    fig_full.savefig(full_image_path, dpi=100)
 
     results = {
         "delta_x": np.round(delta_cm3[0] * 1000, 4),
