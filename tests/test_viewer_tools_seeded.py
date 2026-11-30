@@ -44,6 +44,14 @@ def seeded(app_env):
             (ids["dt"], ids["user"], ids["thd"], ids["sensor_top"]),
         ),
         (
+            """INSERT INTO SensorHVTailPullTestTable (comment, files,
+            excel_file, status, status_history, valid, user_id, date_time_id,
+            temp_humi_dew_id, sensor_id, station_id, jig_id)
+            VALUES ('c', 'pt-file.png', 'pt-excel.xlsx', NULL, NULL,
+            1, ?, ?, ?, ?, 1, 1)""",
+            (ids["user"], ids["dt"], ids["thd"], ids["sensor_top"]),
+        ),
+        (
             """INSERT INTO HVTable (hv_csv, files, comment, valid,
             date_time_id, user_id, station_id, sensor_id, temp_humi_dew_id)
             VALUES ('hv.csv', 'hv.png', '', 1, ?, ?, 1, ?, ?)""",
@@ -208,7 +216,7 @@ def seeded(app_env):
 GETTERS = [
     (vt.get_kapton_gluing_data, "sensor_name"),
     (vt.get_sensor_hv_tail_encapsulation, "test_id"),
-    (vt.get_sensor_hv_tail_pull_test, "s_id"),
+    (vt.get_sensor_hv_tail_pull_test, "test_id"),
     (vt.get_sensor_hv_isolation_tests, "hv_csv"),
     (vt.get_sensor_iv_tests, "sensor_id"),
     (vt.get_sensor_gluing_data, "module_id"),
