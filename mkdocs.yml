@@ -87,6 +87,10 @@ plugins:
               warn_unknown_params: false
               warnings: false
 
+theme:
+  name: mkdocs
+  nav_style: light
+
 extra_css:
   - css/extra.css
 
