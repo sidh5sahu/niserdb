@@ -1,0 +1,31 @@
+/* Wider, independently scrollable table-of-contents sidebar. */
+@media (min-width: 768px) {
+    .container > .row > .col-md-3 {
+        flex: 0 0 33.333333%;
+        max-width: 33.333333%;
+    }
+
+    .container > .row > .col-md-9 {
+        flex: 0 0 66.666667%;
+        max-width: 66.666667%;
+    }
+
+    .bs-sidebar.affix > #toc-collapse {
+        max-height: calc(100vh - 3.5rem - 20px);
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-gutter: stable;
+    }
+
+    .bs-sidebar.affix > #toc-collapse .nav,
+    .bs-sidebar.affix > #toc-collapse .nav-item,
+    .bs-sidebar.affix > #toc-collapse .nav-link {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .bs-sidebar.affix > #toc-collapse .nav-link {
+        overflow-wrap: anywhere;
+    }
+}

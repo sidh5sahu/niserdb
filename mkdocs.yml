@@ -87,4 +87,7 @@ plugins:
               warn_unknown_params: false
               warnings: false
 
+extra_css:
+  - css/extra.css
+
 exclude_docs: "DOCSTRING_QUESTIONS.md|DOCSTRING_PROGRESS.md"
