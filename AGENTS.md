@@ -274,6 +274,11 @@ now computed by `calculate_and_plot_metrology` from the CSV scans).
   opaque external components.
 - **rhapi.py Exclusion**: Borrowed code excluded from testing and
   refactoring; mocked at the consumer boundary (`batch_sensor_qc`).
+- **Module Pipeline live stats**: `templates/module_pipeline.html` recomputes
+  the stats row in JS from `data-present-steps` (rendered with the same
+  `steps.get(step)` truthiness test `app.py` uses for `step_stats`), never from
+  cell text — a present step can render `—`. `app.py` server counts stay the
+  no-JS/initial fallback; keep the two rules in sync.
 
 - **Docstring Campaign (agent/docstring, 2026-11)**: Google-style docstrings
   added repo-wide (381 docs commits), one commit per object, docstrings only
