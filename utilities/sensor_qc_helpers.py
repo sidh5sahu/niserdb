@@ -179,9 +179,12 @@ def _sensor_dca_context():
     Live per-sensor context for the DCA analysis tab, keyed by SensorTable.id:
       - status:        SensorTable.status (read live, so edits in the material
                        receiver show up immediately)
-      - iv_dca_status: "uploaded" / "not_uploaded" from the dca_upload_flag of
-                       the sensor's LATEST valid IVTable row (same row the
-                       assembly-IV sync uses); sensors without one are absent.
+      - iv_dca:        (status, older) per sensor with valid IVTable rows.
+                       status is "uploaded" if ANY valid IV test of the sensor
+                       has dca_upload_flag (duplicates are kept, one upload per
+                       sensor is enough), else "not_uploaded"; older is True
+                       when the test in DCA is not the latest one.
+                       Sensors without a valid IV test are absent.
       - iv_count:      number of VALID IVTable rows per sensor (>1 = duplicates)
       - modules:       modules the sensor is glued into, from the valid
                        SensorGluingTable rows (top_sensor_id / bottom_sensor_id)
@@ -200,15 +203,18 @@ def _sensor_dca_context():
         ).all()
     }
     iv_dca = {
-        sid: ("uploaded" if flag else "not_uploaded")
-        for sid, flag in db.session.execute(
+        sid: ("uploaded" if any_up else "not_uploaded", bool(any_up and not latest_up))
+        for sid, any_up, latest_up in db.session.execute(
             text(
                 """
-                SELECT iv.sensor_id, iv.dca_upload_flag
+                SELECT iv.sensor_id, MAX(iv.dca_upload_flag),
+                       MAX(CASE WHEN iv.id = latest.id THEN iv.dca_upload_flag END)
                 FROM IVTable iv
                 JOIN (SELECT sensor_id, MAX(id) AS id FROM IVTable
                       WHERE valid = 1 GROUP BY sensor_id) latest
-                  ON latest.id = iv.id
+                  ON latest.sensor_id = iv.sensor_id
+                WHERE iv.valid = 1
+                GROUP BY iv.sensor_id
                 """
             )
         ).all()
@@ -240,7 +246,7 @@ def _dashboard_row(row, ctx):
     status, iv_dca, iv_count, modules = ctx
     d = _row_to_sensor_dict(row)
     d["sensor_status"] = (status.get(row.sensor_id) or "").strip()
-    d["iv_dca_status"] = iv_dca.get(row.sensor_id, "none")
+    d["iv_dca_status"], d["iv_dca_older"] = iv_dca.get(row.sensor_id, ("none", False))
     d["iv_valid_count"] = iv_count.get(row.sensor_id, 0)
     d["modules"] = modules.get(row.sensor_id, [])
     d["niser_v_max"] = row.assembly_V_max
@@ -318,18 +324,30 @@ def _valid_iv_tests(sensor_pk, iv_folder=None):
     return tests
 
 
-def _dca_upload_target(sensor):
-    """(latest valid IV test dict, None) if it may be uploaded, else (test|None, reason)."""
+def _dca_upload_target(sensor, iv_id=None):
+    """
+    The valid IV test of the sensor to upload to DCA: test iv_id if given,
+    else the latest one. Duplicates are allowed (they are kept in the DB),
+    but a sensor is uploaded only once: if any of its valid tests is already
+    in DCA nothing more is uploaded.
+    Returns (test, None) if it may be uploaded, else (test|None, reason).
+    """
     tests = _valid_iv_tests(sensor.id)
     if not tests:
         return None, "No valid NISER IV test."
-    if len(tests) > 1:
-        return tests[0], f"{len(tests)} valid IV tests. Invalidate the duplicates first."
-    if tests[0]["dca_upload_flag"]:
-        return tests[0], "IV is already uploaded to DCA."
-    if not tests[0]["iv_csv"]:
-        return tests[0], "IV test has no CSV file."
-    return tests[0], None
+    uploaded = next((t for t in tests if t["dca_upload_flag"]), None)
+    if uploaded:
+        which = "" if uploaded is tests[0] else " (an older test)"
+        return uploaded, f"IV #{uploaded['id']}{which} is already uploaded to DCA."
+    if iv_id is None:
+        test = tests[0]
+    else:
+        test = next((t for t in tests if str(t["id"]) == str(iv_id)), None)
+        if test is None:
+            return None, f"IV #{iv_id} is not a valid IV test of this sensor."
+    if not test["iv_csv"]:
+        return test, f"IV #{test['id']} has no CSV file."
+    return test, None
 
 
 def render_iv_all_png(row, tests):
