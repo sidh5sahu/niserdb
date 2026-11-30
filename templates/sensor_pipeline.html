@@ -47,6 +47,15 @@
     margin-top: 0.75rem;
     margin-bottom: 0.5rem;
   }
+  .dca-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    font-size: 0.85rem;
+    color: #212529;
+    margin-bottom: 0.5rem;
+  }
   .dca-legend-item {
     display: inline-flex;
     align-items: center;
@@ -79,6 +88,8 @@
         <span class="dca-color-swatch" style="background-color: #ffcccc; border: 1px solid rgba(0,0,0,0.15);"></span>
         <span>Not Usable / Bad / Damaged sensor</span>
       </div>
+    </div>
+    <div class="dca-filters">
       <label class="form-check-label">
         <input type="checkbox" class="form-check-input me-2" id="show-dca-upload-pending">
         DCA upload pending
