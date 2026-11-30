@@ -194,11 +194,12 @@ def _sensor_dca_context():
     Live per-sensor context for the DCA analysis tab, keyed by SensorTable.id:
       - status:        SensorTable.status (read live, so edits in the material
                        receiver show up immediately)
-      - iv_dca:        (status, older) per sensor with valid IVTable rows.
-                       status is "uploaded" if ANY valid IV test of the sensor
-                       has dca_upload_flag (duplicates are kept, one upload per
-                       sensor is enough), else "not_uploaded"; older is True
-                       when the test in DCA is not the latest one.
+      - iv_dca:        (status, older_id) per sensor with valid IVTable rows.
+                       status follows the LATEST valid IV test: "uploaded" if
+                       its dca_upload_flag is set, else "not_uploaded".
+                       older_id: when the latest is not uploaded but an older
+                       valid duplicate is, the id of that older test (newest
+                       such one), else None.
                        Sensors without a valid IV test are absent.
       - iv_count:      number of VALID IVTable rows per sensor (>1 = duplicates)
       - modules:       modules the sensor is glued into, from the valid
@@ -220,10 +221,12 @@ def _sensor_dca_context():
         ).all()
     }
     iv_dca = {
-        sid: ("uploaded" if any_up else "not_uploaded", bool(any_up and not latest_up))
-        for sid, any_up, latest_up in db.session.execute(text("""
-                SELECT iv.sensor_id, MAX(iv.dca_upload_flag),
-                       MAX(CASE WHEN iv.id = latest.id THEN iv.dca_upload_flag END)
+        sid: ("uploaded", None) if latest_up else ("not_uploaded", older_id)
+        for sid, latest_up, older_id in db.session.execute(text("""
+                SELECT iv.sensor_id,
+                       MAX(CASE WHEN iv.id = latest.id THEN iv.dca_upload_flag END),
+                       MAX(CASE WHEN iv.id <> latest.id AND iv.dca_upload_flag = 1
+                                THEN iv.id END)
                 FROM IVTable iv
                 JOIN (SELECT sensor_id, MAX(id) AS id FROM IVTable
                       WHERE valid = 1 GROUP BY sensor_id) latest
@@ -257,7 +260,7 @@ def _dashboard_row(row, ctx):
     status, iv_dca, iv_count, modules = ctx
     d = _row_to_sensor_dict(row)
     d["sensor_status"] = (status.get(row.sensor_id) or "").strip()
-    d["iv_dca_status"], d["iv_dca_older"] = iv_dca.get(row.sensor_id, ("none", False))
+    d["iv_dca_status"], d["iv_dca_older_id"] = iv_dca.get(row.sensor_id, ("none", None))
     d["iv_valid_count"] = iv_count.get(row.sensor_id, 0)
     d["modules"] = modules.get(row.sensor_id, [])
     d["niser_v_max"] = row.assembly_V_max
@@ -339,30 +342,23 @@ def _valid_iv_tests(sensor_pk, iv_folder=None):
     return tests
 
 
-def _dca_upload_target(sensor, iv_id=None):
+def _dca_upload_target(sensor):
     """
-    The valid IV test of the sensor to upload to DCA: test iv_id if given,
-    else the latest one. Duplicates are allowed (they are kept in the DB),
-    but a sensor is uploaded only once: if any of its valid tests is already
-    in DCA nothing more is uploaded.
+    The IV test of the sensor to upload to DCA: always its LATEST valid test.
+    Duplicates are kept in the DB and are not uploaded. The sensor's DCA state
+    follows the latest test, so nothing is uploaded if it is already in DCA
+    (even if an older duplicate is in DCA, the latest can still be uploaded).
     Returns (test, None) if it may be uploaded, else (test|None, reason).
     """
     tests = _valid_iv_tests(sensor.id)
     if not tests:
         return None, "No valid NISER IV test."
-    uploaded = next((t for t in tests if t["dca_upload_flag"]), None)
-    if uploaded:
-        which = "" if uploaded is tests[0] else " (an older test)"
-        return uploaded, f"IV #{uploaded['id']}{which} is already uploaded to DCA."
-    if iv_id is None:
-        test = tests[0]
-    else:
-        test = next((t for t in tests if str(t["id"]) == str(iv_id)), None)
-        if test is None:
-            return None, f"IV #{iv_id} is not a valid IV test of this sensor."
-    if not test["iv_csv"]:
-        return test, f"IV #{test['id']} has no CSV file."
-    return test, None
+    latest = tests[0]
+    if latest["dca_upload_flag"]:
+        return latest, f"The latest IV #{latest['id']} is already uploaded to DCA."
+    if not latest["iv_csv"]:
+        return latest, f"The latest IV #{latest['id']} has no CSV file."
+    return latest, None
 
 
 def render_iv_all_png(row, tests):

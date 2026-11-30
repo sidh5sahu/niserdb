@@ -267,18 +267,20 @@ def test_dca_upload_errors(app_env, auth_client):
     _, qc, _, _ = _seed(app_env, with_iv=False)
     assert auth_client.post(_url(99999, "dca_upload"), json={}).status_code == 404
     assert auth_client.post(_url(qc.id, "dca_upload"), json={}).json["error"] == (
-        "No IV test chosen."
+        "No valid NISER IV test."
     )
-    assert auth_client.post(_url(qc.id, "dca_upload"), json={"iv_id": 9}).json[
-        "error"
-    ] == ("No valid NISER IV test.")
 
 
-def test_dca_upload_invalid_iv(app_env, auth_client):
+def test_dca_upload_stale_iv_id(app_env, auth_client):
     _, qc, iv, _ = _seed(app_env)
-    resp = auth_client.post(_url(qc.id, "dca_upload"), json={"iv_id": iv.id + 50})
-    assert resp.json["success"] is False
-    assert "is not a valid IV test" in resp.json["error"]
+    missing = auth_client.post(_url(qc.id, "dca_upload"), json={}).json
+    assert missing["success"] is False
+    assert missing["error"] == (
+        "The latest IV test changed since the preview. Reload and retry."
+    )
+    stale = auth_client.post(_url(qc.id, "dca_upload"), json={"iv_id": iv.id + 50})
+    assert stale.json["success"] is False
+    assert stale.json["error"] == missing["error"]
 
 
 def test_dca_upload_raises(app_env, auth_client, monkeypatch):
@@ -313,6 +315,52 @@ def test_dca_upload_ok_and_rejected(app_env, auth_client, monkeypatch):
     bad = auth_client.post(_url(qc.id, "dca_upload"), json={"iv_id": iv.id}).json
     assert bad["success"] is False
     assert "DCA did not accept" in bad["error"]
+
+
+def test_dca_preview_uses_latest_with_older_duplicate(
+    app_env, auth_client, monkeypatch
+):
+    ids, qc, _, sensor = _seed(app_env, iv_uploaded=True, iv_csv="older.csv")
+    latest = _extra_iv(app_env, ids, sensor.id, name="latest.csv")
+    app_env.db.session.commit()
+    csv_file = os.path.join(app_env.app.root_path, "dca_preview.csv")
+    with open(csv_file, "w") as fh:
+        fh.write("Device,Voltage\n1,-800\n")
+    seen = {}
+
+    def probe(**kwargs):
+        seen.update(kwargs)
+        return {"csvFile": csv_file}
+
+    _stub_probe(monkeypatch, probe)
+    resp = auth_client.post(_url(qc.id, "dca_preview"), json={})
+    assert resp.json["success"] is True
+    assert resp.json["iv_id"] == latest.id
+    assert seen["IVFile"].endswith("latest.csv")
+
+
+def test_dca_upload_uses_latest_with_older_duplicate(app_env, auth_client, monkeypatch):
+    ids, qc, _, sensor = _seed(app_env, iv_uploaded=True, iv_csv="older.csv")
+    latest = _extra_iv(app_env, ids, sensor.id, name="latest.csv")
+    app_env.db.session.commit()
+    calls = []
+
+    def fake_upload(**kwargs):
+        calls.append(kwargs)
+        return True, "ok.log"
+
+    monkeypatch.setattr(app_module, "upload_sensor_iv_to_dca", fake_upload)
+    resp = auth_client.post(_url(qc.id, "dca_upload"), json={"iv_id": latest.id})
+    assert resp.json["success"] is True
+    assert calls[0]["entry_id"] == latest.id
+    assert calls[0]["iv_file"].endswith("latest.csv")
+
+
+def test_dca_upload_latest_already_uploaded(app_env, auth_client):
+    _, qc, iv, _ = _seed(app_env, iv_uploaded=True)
+    resp = auth_client.post(_url(qc.id, "dca_upload"), json={"iv_id": iv.id})
+    assert resp.json["success"] is False
+    assert resp.json["error"] == (f"The latest IV #{iv.id} is already uploaded to DCA.")
 
 
 # ------------------ invalidate_iv ------------------

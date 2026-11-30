@@ -96,40 +96,25 @@ def test_dca_upload_target(monkeypatch):
     monkeypatch.setattr(h, "_valid_iv_tests", lambda sensor: [])
     assert h._dca_upload_target(sensor) == (None, "No valid NISER IV test.")
 
-    latest = {"id": 3, "iv_csv": "3.csv", "dca_upload_flag": True}
-    older = {"id": 2, "iv_csv": "2.csv", "dca_upload_flag": False}
-    monkeypatch.setattr(h, "_valid_iv_tests", lambda sensor: [latest, older])
-    test, reason = h._dca_upload_target(sensor)
-    assert test is latest
-    assert reason == "IV #3 is already uploaded to DCA."
-
+    latest_up = {"id": 3, "iv_csv": "3.csv", "dca_upload_flag": True}
     older_up = {"id": 2, "iv_csv": "2.csv", "dca_upload_flag": True}
-    monkeypatch.setattr(
-        h,
-        "_valid_iv_tests",
-        lambda sensor: [latest | {"dca_upload_flag": False}, older_up],
+    monkeypatch.setattr(h, "_valid_iv_tests", lambda sensor: [latest_up, older_up])
+    assert h._dca_upload_target(sensor) == (
+        latest_up,
+        "The latest IV #3 is already uploaded to DCA.",
     )
-    test, reason = h._dca_upload_target(sensor)
-    assert test is older_up
-    assert " (an older test)" in reason
 
-    fresh = [
-        {"id": 3, "iv_csv": "3.csv", "dca_upload_flag": False},
-        {"id": 2, "iv_csv": "2.csv", "dca_upload_flag": False},
-    ]
-    monkeypatch.setattr(h, "_valid_iv_tests", lambda sensor: fresh)
-    assert h._dca_upload_target(sensor) == (fresh[0], None)
-    assert h._dca_upload_target(sensor, 2) == (fresh[1], None)
-
-    test, reason = h._dca_upload_target(sensor, 9)
-    assert test is None
-    assert reason == "IV #9 is not a valid IV test of this sensor."
+    # An older duplicate in DCA does not block the latest test.
+    latest = {"id": 3, "iv_csv": "3.csv", "dca_upload_flag": False}
+    monkeypatch.setattr(h, "_valid_iv_tests", lambda sensor: [latest, older_up])
+    assert h._dca_upload_target(sensor) == (latest, None)
 
     no_csv = [{"id": 4, "iv_csv": None, "dca_upload_flag": False}]
     monkeypatch.setattr(h, "_valid_iv_tests", lambda sensor: no_csv)
-    test, reason = h._dca_upload_target(sensor)
-    assert test is no_csv[0]
-    assert reason == "IV #4 has no CSV file."
+    assert h._dca_upload_target(sensor) == (
+        no_csv[0],
+        "The latest IV #4 has no CSV file.",
+    )
 
 
 # ------------------ all-IV plot ------------------
@@ -208,8 +193,8 @@ def test_sensor_dca_context_and_dashboard_row(app_env):
 
     status, iv_dca, iv_count, modules = h._sensor_dca_context()
     assert status[top] == "good"
-    assert iv_dca[top] == ("uploaded", True)
-    assert iv_dca[bot] == ("uploaded", False)
+    assert iv_dca[top] == ("not_uploaded", older.id)
+    assert iv_dca[bot] == ("uploaded", None)
     assert iv_count[top] == 2
     names = [m["module"] for m in modules[top]]
     assert "MODFALL" in names
@@ -232,8 +217,8 @@ def test_sensor_dca_context_and_dashboard_row(app_env):
     with app_env.app.test_request_context():
         d = h._dashboard_row(qc, (status, iv_dca, iv_count, modules))
     assert d["sensor_status"] == "good"
-    assert d["iv_dca_status"] == "uploaded"
-    assert d["iv_dca_older"] is True
+    assert d["iv_dca_status"] == "not_uploaded"
+    assert d["iv_dca_older_id"] == older.id
     assert d["iv_valid_count"] == 2
     assert d["modules"] == modules[top]
     assert d["niser_v_max"] == 800
@@ -255,7 +240,7 @@ def test_sensor_dca_context_and_dashboard_row(app_env):
         d2 = h._dashboard_row(qc2, h._sensor_dca_context())
     assert d2["sensor_status"] == ""
     assert d2["iv_dca_status"] == "none"
-    assert d2["iv_dca_older"] is False
+    assert d2["iv_dca_older_id"] is None
     assert d2["iv_valid_count"] == 0
     assert d2["modules"] == []
     assert d2["niser_current_800"] is None
