@@ -76,6 +76,10 @@ These components are upstream submodules or borrowed code. Treat as external/opa
   one-third and gives `#toc-collapse.card` (not `.bs-sidebar.card`, which the
   theme's `max-height: 90%` rule targets and never matches) a viewport-bound
   scroll area; all behind `@media (min-width: 768px)`.
+- **Header**: `theme.nav_style: light` in `mkdocs.yml` selects the theme's
+  stock Bootstrap light navbar (`navbar-light bg-light`) instead of the
+  default blue `primary`; header height stays 3.5rem, which the TOC scroll
+  `max-height` calc depends on.
 - **Lint**: `black FILES`, `flake8 FILES`, `mdl AGENTS.md`
 - **Services**: `systemctl --user {status,stop,start,restart} flask-app.service`
 - **Crontab**: `./services/crontab.sh | crontab -e`
