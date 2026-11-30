@@ -29,3 +29,14 @@
         overflow-wrap: anywhere;
     }
 }
+
+/* Gray table-of-contents text to match the light, monochrome header. */
+.bs-sidebar .nav-link {
+    color: var(--bs-body-color, #495057);
+}
+
+.bs-sidebar .nav-link:hover,
+.bs-sidebar .nav-link:focus,
+.bs-sidebar .nav-link.active {
+    color: var(--bs-emphasis-color, #000);
+}
