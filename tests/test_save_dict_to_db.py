@@ -13,6 +13,7 @@ from database_tables import (
     TempHumiDewTable,
     UserTable,
 )
+from tests import factories
 
 
 @pytest.fixture
@@ -174,58 +175,49 @@ def test_propagate_parent_lineage_missing_parent(app_env):
         sdb.propagate_parent_lineage(SensorTable, 9999)
 
 
-def test_propagate_parent_lineage_attach_detach(app_env, monkeypatch):
-    """Use a minimal fake map so lineage mechanics run without the huge FK graph."""
-    from database_tables import SkeletonTable, FEHTable
+def test_propagate_parent_lineage_attach_detach(app_env):
+    """SkeletonTable lineage marks every part child used and records history."""
+    from database_tables import (
+        FEHTable,
+        GroundBalancerTable,
+        SEHTable,
+        SkeletonTable,
+        VTRxTable,
+    )
 
     with app_env.app.app_context():
-        u = UserTable(username="lin", password="p", name="L", is_active=True)
-        dt = DateTimeTable(working_datetime=datetime.now())
-        app_env.db.session.add_all([u, dt])
-        app_env.db.session.flush()
-        skel = SkeletonTable(
-            skeleton_id="SKX",
-            user_id=u.id,
-            date_time_id=dt.id,
-            valid=True,
+        ids = factories.seed_full_chain(app_env)
+    skeleton_id = ids["skeleton"]
+    children = [
+        (FEHTable, ids["feh_l"]),
+        (FEHTable, ids["feh_r"]),
+        (SEHTable, ids["seh"]),
+        (VTRxTable, ids["vtrx"]),
+        (GroundBalancerTable, ids["gb"]),
+    ]
+
+    with app_env.app.test_request_context():
+        sdb.propagate_parent_lineage(
+            SkeletonTable,
+            skeleton_id,
+            action="Attach",
+            date_time_str="2025-01-01 10:00",
         )
-        # SkeletonTable may have more NOT NULL parents; try/rollback skip
-        try:
-            app_env.db.session.add(skel)
-            app_env.db.session.commit()
-        except Exception:
-            app_env.db.session.rollback()
-            pytest.skip("SkeletonTable requires additional FK graph")
+    with app_env.app.app_context():
+        for model, child_id in children:
+            child = app_env.db.session.get(model, child_id)
+            assert child.used is True
+            assert f"<SkeletonTable|{skeleton_id}>" in (child.parent_history or "")
 
-        feh = FEHTable(feh_id="FEH1", valid=True)
-        try:
-            app_env.db.session.add(feh)
-            app_env.db.session.commit()
-        except Exception:
-            app_env.db.session.rollback()
-            pytest.skip("FEHTable requires additional FK graph")
-
-        # Wire a fabricated parentage: SkeletonTable -> FEHTable (feh_R_id)
-        skel.feh_R_id = feh.id
-        app_env.db.session.commit()
-
-        with app_env.app.test_request_context():
-            sdb.propagate_parent_lineage(
-                SkeletonTable,
-                skel.id,
-                action="Attach",
-                date_time_str="2025-01-01 10:00",
-            )
-        app_env.db.session.refresh(feh)
-        assert feh.used is True
-        assert "<SkeletonTable|" in (feh.parent_history or "")
-
-        with app_env.app.test_request_context():
-            sdb.propagate_parent_lineage(
-                SkeletonTable,
-                skel.id,
-                action="Detach",
-                date_time_str="2025-01-01 11:00",
-            )
-        app_env.db.session.refresh(feh)
-        assert feh.used is False
+    with app_env.app.test_request_context():
+        sdb.propagate_parent_lineage(
+            SkeletonTable,
+            skeleton_id,
+            action="Detach",
+            date_time_str="2025-01-01 11:00",
+        )
+    with app_env.app.app_context():
+        for model, child_id in children:
+            child = app_env.db.session.get(model, child_id)
+            assert child.used is False
+            assert "Detach" in (child.parent_history or "")
