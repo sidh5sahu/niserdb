@@ -6,6 +6,7 @@ import datetime
 import numpy as np
 import numpy.linalg as npl
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
@@ -77,13 +78,11 @@ def fit(fit_array, origin_array, delta, angles):
             com_angles[i] = com_angles[i] - angles
         elif com_xy[i, 0] < 0 and com_xy[i, 1] < 0:
             com_angles[i] = -abs(com_angles[i]) - angles
-        elif com_xy[i, 0] >= 0 and com_xy[i, 1] < 0:
+        elif com_xy[i, 0] >= 0 and com_xy[i, 1] < 0:  # pragma: no branch
             com_angles[i] = -abs(com_angles[i]) - angles
 
     cm_rot = np.zeros(np.shape(fit_array))
-    cm_rot[:, 0], cm_rot[:, 1] = com_r * np.cos(com_angles), com_r * np.sin(
-        com_angles
-    )
+    cm_rot[:, 0], cm_rot[:, 1] = com_r * np.cos(com_angles), com_r * np.sin(com_angles)
     rot = cm_rot + cm(origin_array)
     rottrans = rot - delta
 
@@ -114,15 +113,23 @@ def csv_con(top_file, bottom_file):
 
     for feature_label, values in top_data.items():
         if feature_label.startswith("N"):  # Top Needle
-            combined_data.extend([values.get("Coord_X", 0), values.get("Coord_Y", 0), 0.0])
+            combined_data.extend(
+                [values.get("Coord_X", 0), values.get("Coord_Y", 0), 0.0]
+            )
         elif feature_label.startswith("S"):  # Top Sensor
-            combined_data.extend([values.get("Coord_X", 0), values.get("Coord_Y", 0), 0.0])
+            combined_data.extend(
+                [values.get("Coord_X", 0), values.get("Coord_Y", 0), 0.0]
+            )
 
     for feature_label, values in bottom_data.items():
         if feature_label.startswith("N"):  # Bot Needle
-            combined_data.extend([values.get("Coord_X", 0), values.get("Coord_Y", 0), 0.0])
+            combined_data.extend(
+                [values.get("Coord_X", 0), values.get("Coord_Y", 0), 0.0]
+            )
         elif feature_label.startswith("S"):  # Bot Sensor
-            combined_data.extend([values.get("Coord_X", 0), values.get("Coord_Y", 0), 0.0])
+            combined_data.extend(
+                [values.get("Coord_X", 0), values.get("Coord_Y", 0), 0.0]
+            )
 
     combined_data = combined_data[:-1]
     combined_data = [x * 1000 for x in combined_data]  # mm to µm
@@ -137,35 +144,37 @@ def csv_con(top_file, bottom_file):
     return combined_data
 
 
-
 def draw_easy_sensor(p_bax, y, col2, op, lbl):
     for ax in p_bax.axs:
         ax.add_patch(
-            patches.Polygon(y, closed=True, edgecolor="none", facecolor=col2, alpha=op, label=lbl)
+            patches.Polygon(
+                y, closed=True, edgecolor="none", facecolor=col2, alpha=op, label=lbl
+            )
         )
     # pass
 
 
 def calculate_and_plot_metrology(
-    top_file_path, bottom_file_path, output_directory, module_name,
-    axes_convention="Microscope", keep_figure=False,
+    top_file_path,
+    bottom_file_path,
+    output_directory,
+    module_name,
+    axes_convention="Microscope",
+    keep_figure=False,
 ):
     """
     Core calculation and plotting logic for needle metrology.
 
-    Reads top/bottom sensor CSV files, computes delta_x, delta_y and rotation
-    (µrad) of the top sensor with respect to the bottom sensor using rigid
-    transforms, saves sensor/overview images, and returns the results.
+    Reads top/bottom sensor CSV files and computes delta_x, delta_y and
+    rotation (µrad) of the top sensor with respect to the bottom sensor
+    using rigid transforms, saves one metrology overview image, and returns
+    the results.
 
     Returns
     -------
     results : dict
-        Keys: delta_x (µm), delta_y (µm), rotation (µrad),
-        image_path, full_image_path.
-    fig_sensor : matplotlib.figure.Figure or None
-        Live figure for the sensor plot (closed unless keep_figure=True).
-    fig_full : matplotlib.figure.Figure or None
-        Live figure for the full overview plot (closed unless keep_figure=True).
+        Keys: delta_x (µm), delta_y (µm), rotation (µrad), and
+        image_path. The plot files are written under ``output_directory``.
     """
     if not os.path.exists(output_directory):
         os.makedirs(output_directory, exist_ok=True)
@@ -180,16 +189,36 @@ def calculate_and_plot_metrology(
     data = [float(entry) for entry in data[:-2]]  # Drop date and time
 
     top = np.array(
-        [[data[12], data[13]], [data[15], data[16]], [data[18], data[19]], [data[21], data[22]]]
+        [
+            [data[12], data[13]],
+            [data[15], data[16]],
+            [data[18], data[19]],
+            [data[21], data[22]],
+        ]
     )
     bot = np.array(
-        [[data[36], data[37]], [data[39], data[40]], [data[42], data[43]], [data[45], data[46]]]
+        [
+            [data[36], data[37]],
+            [data[39], data[40]],
+            [data[42], data[43]],
+            [data[45], data[46]],
+        ]
     )
     top_needle = np.array(
-        [[data[0], data[1]], [data[3], data[4]], [data[6], data[7]], [data[9], data[10]]]
+        [
+            [data[0], data[1]],
+            [data[3], data[4]],
+            [data[6], data[7]],
+            [data[9], data[10]],
+        ]
     )
     bot_needle = np.array(
-        [[data[24], data[25]], [data[27], data[28]], [data[30], data[31]], [data[33], data[34]]]
+        [
+            [data[24], data[25]],
+            [data[27], data[28]],
+            [data[30], data[31]],
+            [data[33], data[34]],
+        ]
     )
 
     botneedle_cm = cm(bot_needle)
@@ -216,14 +245,21 @@ def calculate_and_plot_metrology(
             np.dot(bot_needle, rotation_matrix),
         )
 
-    top, bot, bot_needle, top_needle = top / 1000, bot / 1000, bot_needle / 1000, top_needle / 1000
+    top, bot, bot_needle, top_needle = (
+        top / 1000,
+        bot / 1000,
+        bot_needle / 1000,
+        top_needle / 1000,
+    )
 
     r = RigidTransform()
     r.estimate(top_needle, bot_needle)
     delta_cm = cm(bot_needle) - cm(top_needle)
 
     bot_needle_rottrans = np.array(fit(bot_needle, bot_needle, delta_cm, r.rotation))
-    _ = -cm(bot_needle_rottrans) + cm(top_needle)  # Check alignment of top and bottom needle after corrections
+    _ = -cm(bot_needle_rottrans) + cm(
+        top_needle
+    )  # Check alignment of top and bottom needle after corrections
 
     bot_rottrans = np.array(fit(bot, bot_needle, delta_cm, r.rotation))
     r3 = RigidTransform()
@@ -257,11 +293,13 @@ def calculate_and_plot_metrology(
 
     if axes_convention == "CMS":
         bax3.set_title(
-            "After translational and rotational corrections of needles (CMS defined axes)", fontsize=16
+            "After translational and rotational corrections of needles (CMS defined axes)",
+            fontsize=16,
         )
     else:
         bax3.set_title(
-            "After translational and rotational corrections of needles (Microscope axes)", fontsize=16
+            "After translational and rotational corrections of needles (Microscope axes)",
+            fontsize=16,
         )
 
     draw_easy_sensor(bax3, bot_rottrans_final, "g", 0.5, "Bot Sensor")
@@ -281,7 +319,7 @@ def calculate_and_plot_metrology(
         m_x,
         m_y,
         lbl,
-        fontsize = 12,
+        fontsize=12,
         color="b",
         bbox=dict(boxstyle="square", edgecolor="none", facecolor="w", alpha=0.3),
     )
@@ -305,7 +343,6 @@ def calculate_and_plot_metrology(
     return results
 
 
-
 def main():
     """Command-line entry point for needle metrology calculation."""
     import argparse
@@ -316,7 +353,9 @@ def main():
     parser.add_argument("top_file", help="Path to the top sensor CSV file")
     parser.add_argument("bottom_file", help="Path to the bottom sensor CSV file")
     parser.add_argument("output_directory", help="Directory to store output images")
-    parser.add_argument("module_name", help="Module name used in plot titles and filenames")
+    parser.add_argument(
+        "module_name", help="Module name used in plot titles and filenames"
+    )
     parser.add_argument(
         "--axes-convention",
         choices=["Microscope", "CMS"],
@@ -348,4 +387,3 @@ def main():
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

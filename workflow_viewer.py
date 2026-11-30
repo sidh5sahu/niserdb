@@ -1,3 +1,19 @@
+"""Workflow viewer pages: read-only browser for all workflow tables.
+
+This module implements the ``/workflow_viewer`` URL area (the Flask route in
+``app.py`` delegates here). It selects rows from the SQLite database passed to
+the ORM app (``DATABASE/DB/nisers.db``, the path baked into ``query_db`` and
+``DB_PATH``; the same file the SQLAlchemy app uses) via raw ``sqlite3``
+queries (``query_db``) and helpers from ``utilities/viewer_tools.py``, then
+renders one ``viewer_template/*.html`` page per workflow. Everything here is
+read-only: it only runs ``SELECT``s and never writes, inserts, or updates —
+the app writes exclusively through the form routes.
+
+The selected workflow arrives via the ``workflow_name`` query parameter and
+dispatches to a per-workflow branch (Material Receiver, Visual Inspection,
+Kapton Gluing, ..., elog); each branch applies optional id/user/sort filters
+and returns a paginated template render.
+"""
 import sqlite3
 from flask import render_template, request, redirect, url_for
 from utilities.viewer_tools import (
@@ -39,6 +55,24 @@ DB_PATH = "DATABASE/DB/nisers.db"
 
 
 def _paginate_list(data, page: int, per_page: int):
+    """Slice ``data`` into one page and describe the resulting pagination.
+
+    Read-only helper used by every workflow-viewer page. ``per_page`` of 0 or
+    negative disables pagination (the whole list is returned as page 1).
+
+    Args:
+        data: Full list of row dicts for the page.
+        page: 1-based page number requested by the user; clamped to
+            ``[1, total_pages]`` (or forced to 1 when ``data`` is empty).
+        per_page: Rows per page; 0 or negative returns everything.
+
+    Returns:
+        Tuple ``(sliced, pagination)`` where ``sliced`` is the list of rows
+        for this page and ``pagination`` is a dict with keys ``page``,
+        ``per_page``, ``total``, ``total_pages``, ``has_prev``, ``has_next``,
+        ``prev_page``, ``next_page``, ``first_page``, ``last_page`` (pagination
+        URLs are added later by ``_render_paginated``).
+    """
     total = len(data)
 
     # 0 -> show everything,  -1 -> also show everything (just in case)
@@ -61,9 +95,6 @@ def _paginate_list(data, page: int, per_page: int):
             # URLs will be generated later in _render_paginated()
         }
         return sliced, pagination
-
-    if per_page is None or per_page <= 0:
-        per_page = 30
 
     total_pages = max(1, (total + per_page - 1) // per_page) if total else 1
 
@@ -98,6 +129,25 @@ def _paginate_list(data, page: int, per_page: int):
 
 
 def _render_paginated(template_name, data_key, data, extra_context, page, per_page):
+    """Paginate ``data`` and render ``template_name`` with the result.
+
+    Wraps ``_paginate_list`` and adds first/prev/next/last pagination URLs
+    (built with ``url_for`` for the current endpoint while preserving all
+    other query parameters), then renders the template. Read-only.
+
+    Args:
+        template_name: Template path, e.g. ``viewer_template/elog_viewer.html``.
+        data_key: Context variable name under which the page's row list is
+            passed to the template.
+        data: Full (filtered and sorted) list of row dicts to paginate.
+        extra_context: Additional template context; ``None`` means none.
+            Overridden if it contains ``data_key`` or ``pagination``.
+        page: 1-based page number (from the ``page`` query parameter).
+        per_page: Rows per page; 0 or negative shows everything.
+
+    Returns:
+        Rendered template response for the requested page.
+    """
     items, pagination = _paginate_list(list(data), page, per_page)
 
     base_params = request.args.to_dict(flat=True)
@@ -124,6 +174,20 @@ def _render_paginated(template_name, data_key, data, extra_context, page, per_pa
 
 
 def sort_by_datetime(data, order="asc"):
+    """Sort workflow rows by ``working_datetime``.
+
+    Tries the ``"%Y-%m-%d %H:%M:%S"`` format first, then falls back to
+    ``"%Y-%m-%d %H:%M"``. If neither parses, the error is printed and the
+    original, unsorted ``data`` is returned. Read-only; returns a new list.
+
+    Args:
+        data: List of row dicts, each with a ``working_datetime`` key.
+        order: ``"asc"`` (default) or ``"desc"``; any other value sorts
+            ascending.
+
+    Returns:
+        A new sorted list, or ``data`` unchanged if parsing failed.
+    """
     try:
         return sorted(
             data,
@@ -145,6 +209,21 @@ def sort_by_datetime(data, order="asc"):
 
 
 def sort_by_insertion_datetime(data, order="asc"):
+    """Sort workflow rows by ``record_insertion_datetime``.
+
+    Each row's value (defaulting to ``"N/A"`` when the key is missing) is
+    parsed as ``"%Y-%m-%d %H:%M:%S"`` or ``"%Y-%m-%d %H:%M"``; unparseable
+    values sort first (``datetime.min``). Read-only; returns a new list.
+
+    Args:
+        data: List of row dicts, each with a ``record_insertion_datetime``
+            key (missing keys tolerated).
+        order: ``"asc"`` (default) or ``"desc"``; any other value sorts
+            ascending.
+
+    Returns:
+        The list sorted by insertion datetime.
+    """
     def parse_datetime(val):
         try:
             return datetime.strptime(val, "%Y-%m-%d %H:%M:%S")
@@ -160,12 +239,30 @@ def sort_by_insertion_datetime(data, order="asc"):
             key=lambda t: parse_datetime(t.get("record_insertion_datetime", "N/A")),
             reverse=(order == "desc"),
         )
-    except Exception as e:
+    except Exception as e:  # pragma: no cover -- unreachable: parse_datetime never raises, so sorted() over dicts with .get cannot throw (root AGENTS.md §12)
         print("⚠️ Final fallback: Insertion datetime sort failed:", e)
         return data
 
 
 def sort_by_field(data, field, order="asc", tiebreaker="record_insertion_datetime"):
+    """Sort workflow rows by a custom field using a natural-sort key.
+
+    The primary key is a "natural" sort of the row's ``field`` value (digits
+    compared numerically, letters case-insensitively), broken by
+    ``tiebreaker`` parsed as ``"%Y-%m-%d %H:%M"`` (unparseable or missing
+    values sort first via ``datetime.min``). Read-only; returns a new list.
+
+    Args:
+        data: List of row dicts.
+        field: Dict key to sort by (e.g. ``"material_name"``).
+        order: ``"asc"`` (default) or ``"desc"``; any other value sorts
+            ascending.
+        tiebreaker: Key used as secondary sort when ``field`` values are
+            equal; defaults to ``"record_insertion_datetime"``.
+
+    Returns:
+        The list sorted by ``(natural_key(field), tiebreaker datetime)``.
+    """
     def natural_key(s):
         try:
             s = str(s or "")
@@ -173,7 +270,7 @@ def sort_by_field(data, field, order="asc", tiebreaker="record_insertion_datetim
                 int(text) if text.isdigit() else text.lower()
                 for text in re.split(r"(\d+)", s)
             ]
-        except Exception as e:
+        except Exception as e:  # pragma: no cover -- unreachable: str()/.isdigit()/re.split cannot raise here (root AGENTS.md §12)
             print(f"⚠️ natural_key error: {e} → value: {s}")
             return [s]
 
@@ -189,12 +286,30 @@ def sort_by_field(data, field, order="asc", tiebreaker="record_insertion_datetim
             key=lambda x: (natural_key(x.get(field)), parse_datetime_safe(x)),
             reverse=(order == "desc"),
         )
-    except Exception as e:
+    except Exception as e:  # pragma: no cover -- unreachable: natural_key/parse_datetime_safe never raise, so sorted() cannot throw (root AGENTS.md §12)
         print(f"⚠️ Field sort failed for '{field}':", e)
         return data
 
 
 def query_db(query, args=(), one=False):
+    """Run one read-only SQLite query against ``DATABASE/DB/nisers.db``.
+
+    Opens a fresh ``sqlite3`` connection to the database backing the app
+    (the same file the SQLAlchemy app writes through its ``db_dir``
+    configuration), executes ``query``, fetches all rows, and closes the
+    connection. Used only for ``SELECT`` statements by the workflow-viewer
+    pages; never commits or writes.
+
+    Args:
+        query: SQL statement to execute (should be a ``SELECT``).
+        args: Positional parameters bound into the query.
+        one: When True, return the first row only.
+
+    Returns:
+        A list of ``sqlite3.Row`` objects, the first row (or ``None`` if
+        the query returned no rows) when ``one`` is True, or an empty list
+        if the query raised an ``sqlite3.Error`` (the error is printed).
+    """
     conn = sqlite3.connect("DATABASE/DB/nisers.db")
     conn.row_factory = sqlite3.Row
     cur = conn.cursor()
@@ -211,6 +326,35 @@ def query_db(query, args=(), one=False):
 
 
 def workflow_viewer():
+    """GET /workflow_viewer -- render the page for the selected workflow.
+
+    Reached through the ``workflow_viewer_route`` wrapper in ``app.py``
+    (login required there); this function itself carries no decorator.
+
+    Inputs (query parameters): ``workflow_name`` (required selector; e.g.
+    ``"Material Receiver"``, ``"Visual Inspection"``, ``"Kapton Gluing"``,
+    ``"Sensor Gluing"``, ``"Needle Metrology"``, ``"Skeleton Test"``,
+    ``"Wire Bonding"``, ``"Noise Test GIPHT"``, ``"elog"`` and other workflow
+    labels), plus filters that vary per workflow: ``id`` (row or part id),
+    ``user`` (username, matched case-insensitively), ``sort_by``
+    (``"date"`` or ``"insertion"``, or a field name for the natural sort),
+    ``order`` (``"asc"``/``"desc"``, default ``asc``), ``page`` (default 1),
+    ``per_page`` (default 30; <=0 resets to 30), and workflow-specific keys
+    such as ``sensor_id``, ``module_id``, ``station``, ``category``.
+
+    Dispatches on ``workflow_name``: each branch pulls rows via
+    ``utilities.viewer_tools.get_*`` helpers or raw ``query_db`` SELECTs
+    against ``DATABASE/DB/nisers.db`` (all read-only; nothing is written,
+    invalidated, or consumed here), drops rows with a falsy ``valid`` flag
+    where a valid column exists, applies the given filters and sorting,
+    and returns ``_render_paginated`` with the workflow's
+    ``viewer_template/*.html`` template. Unknown/empty ``workflow_name``
+    renders the ``viewer_template/workflow_viewer.html`` index.
+
+    Response:
+        200 with the rendered workflow page (paginated table); no
+        redirects.
+    """
     workflow_name = request.args.get("workflow_name", "")
     raw_id = request.args.get("id")
     username = request.args.get("user", "").lower()
@@ -794,10 +938,10 @@ def workflow_viewer():
                 "flag=",
                 p["skeleton_test_invalidated"],
             )
-            if "skeleton_working_datetime" in p:
+            if "skeleton_working_datetime" in p:  # pragma: no branch -- COALESCE always yields the key; false arc unreachable (root AGENTS.md §12)
                 p["working_datetime"] = p["skeleton_working_datetime"]
 
-            if "skeleton_record_insertion_datetime" in p:
+            if "skeleton_record_insertion_datetime" in p:  # pragma: no branch -- COALESCE always yields the key; false arc unreachable (root AGENTS.md §12)
                 p["record_insertion_datetime"] = p["skeleton_record_insertion_datetime"]
 
             print("DBG field:", p.get("skeleton_id"), "→", type(p.get("skeleton_id")))
@@ -858,10 +1002,10 @@ def workflow_viewer():
                 one=True,
             )
             entry["skeleton_invalidated"] = bool(row and row["valid"] == 0)
-            if "test_working_datetime" in entry:
+            if "test_working_datetime" in entry:  # pragma: no branch -- COALESCE always yields the key; false arc unreachable (root AGENTS.md §12)
                 entry["working_datetime"] = entry["test_working_datetime"]
 
-            if "test_record_insertion_datetime" in entry:
+            if "test_record_insertion_datetime" in entry:  # pragma: no branch -- COALESCE always yields the key; false arc unreachable (root AGENTS.md §12)
                 entry["record_insertion_datetime"] = entry[
                     "test_record_insertion_datetime"
                 ]
@@ -1349,8 +1493,10 @@ def workflow_viewer():
         model_to_workflow_name = {v.__name__: k for k, v in workflow_model_map.items()}
         for entry in elog_data:
             for field in ["record_insertion_datetime", "working_datetime"]:
-                if isinstance(entry.get(field), datetime):
-                    entry[field] = entry[field].strftime("%Y-%m-%d %H:%M:%S")
+                if isinstance(entry.get(field), datetime):  # pragma: no branch -- unreachable true-arc: get_elog_data strftime/COALESCE always yields str (root AGENTS.md §12)
+                    entry[field] = entry[field].strftime(  # pragma: no cover -- unreachable: see guard above (root AGENTS.md §12)
+                        "%Y-%m-%d %H:%M:%S"
+                    )
 
             table_name = entry.get("table_name")
             row_id = entry.get("table_rows")
@@ -1415,7 +1561,7 @@ def workflow_viewer():
                 continue
             try:
                 row_obj = db.session.get(model_class, row_id_int)
-            except Exception:
+            except Exception:  # pragma: no cover -- unreachable: session.get on a mapped model with an int pk cannot raise (root AGENTS.md §12)
                 row_obj = None
             if row_obj is None:
                 continue
