@@ -162,7 +162,7 @@ def main() -> int:
         try:
             for item in planned:
                 if not item["new_path"].exists():
-                    item["new_path"].write_text(item["text"], encoding="utf-8", newline="\n")
+                    item["new_path"].write_bytes(item["text"].encode("utf-8"))
                     written.append(item["new_path"])
             with conn:
                 conn.executemany(
@@ -171,7 +171,8 @@ def main() -> int:
                 )
         except Exception:
             for path in written:
-                path.unlink(missing_ok=True)
+                if path.exists():
+                    path.unlink()
             raise
 
         print(f"Converted {len(planned)} row(s), skipped {skipped} already-converted row(s).")
