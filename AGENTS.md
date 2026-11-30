@@ -70,6 +70,12 @@ These components are upstream submodules or borrowed code. Treat as external/opa
 - **Docs build**: `python -m mkdocs build --strict` (deps in
   `requirements-dev.txt`); **Docs lint**: `mdl docs/` (style:
   `.mdlrc` + `docs_style.rb`, MD013 off, MD029 ordered)
+- **Theme overrides**: `docs/css/extra.css`, registered via top-level
+  `extra_css: [css/extra.css]` in `mkdocs.yml`. MkDocs emits it after
+  `css/base.css`, so no `!important` needed. It widens the TOC `col-md-3` to
+  one-third and gives `#toc-collapse.card` (not `.bs-sidebar.card`, which the
+  theme's `max-height: 90%` rule targets and never matches) a viewport-bound
+  scroll area; all behind `@media (min-width: 768px)`.
 - **Lint**: `black FILES`, `flake8 FILES`, `mdl AGENTS.md`
 - **Services**: `systemctl --user {status,stop,start,restart} flask-app.service`
 - **Crontab**: `./services/crontab.sh | crontab -e`
