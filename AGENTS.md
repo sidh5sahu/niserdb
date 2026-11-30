@@ -82,6 +82,12 @@ These components are upstream submodules or borrowed code. Treat as external/opa
   stock Bootstrap light navbar (`navbar-light bg-light`) instead of the
   default blue `primary`; header height stays 3.5rem, which the TOC scroll
   `max-height` calc depends on.
+- **Color mode**: `theme.color_mode: light` + `user_color_mode_toggle: true`
+  render the theme's Light/Dark/Auto menu in the topbar
+  (`js/darkmode.js`, persisted in localStorage `mkdocs-colormode`). Bootstrap's
+  `.navbar.bg-light` paints a fixed light gradient, so `extra.css` clears
+  `background-image` and swaps the surface plus `--bs-navbar-*` vars under
+  `[data-bs-theme="dark"]`; without that the header stays light on a dark page.
 - **Lint**: `black FILES`, `flake8 FILES`, `mdl AGENTS.md`
 - **Services**: `systemctl --user {status,stop,start,restart} flask-app.service`
 - **Crontab**: `./services/crontab.sh | crontab -e`
