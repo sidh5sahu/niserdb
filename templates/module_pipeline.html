@@ -110,9 +110,9 @@
       <table class="table table-bordered table-striped text-center">
         <thead class="table-light">
           <tr class="stats-row">
-            <th>{{ module_total }}</th>
+            <th data-stat-total>{{ module_total }}</th>
             {% for step in workflow_steps %}
-              <th class="{% if step == 'Pull Test' %}col-pull col-compact{% elif step == 'WBEH' %}col-wbeh col-compact{% endif %}">{{ step_stats.get(step, 0) }}</th>
+              <th data-step="{{ step }}" class="{% if step == 'Pull Test' %}col-pull col-compact{% elif step == 'WBEH' %}col-wbeh col-compact{% endif %}">{{ step_stats.get(step, 0) }}</th>
             {% endfor %}
             <th class="col-latest"></th>
           </tr>
@@ -144,7 +144,8 @@
               data-ready-4encap="{% if has_ready_4encap %}true{% else %}false{% endif %}"
               data-encap-count="{{ encap_count }}"
               data-encap-ongoing="{% if not has_module_final and encap_count < 2 and (has_ready_4encap or encap_count > 0) %}true{% else %}false{% endif %}"
-              data-burnin-complete="{% if burnin_complete %}true{% else %}false{% endif %}">
+              data-burnin-complete="{% if burnin_complete %}true{% else %}false{% endif %}"
+              data-present-steps="{% for step in workflow_steps if steps.get(step) %}{{ step }}|{% endfor %}">
                 {% set display = module_display_map.get(module, {'prefix': '', 'suffix': module}) %}
                 {% set module_suffix = display['suffix'] if display['suffix'] else module %}
                 <td class="col-module">
@@ -344,6 +345,12 @@ document.addEventListener("DOMContentLoaded", function () {
     showWithBurninCompleted.checked = true;
     showWithBurninPending.checked = true;
 
+    const totalStatCell = document.querySelector(".stats-row th[data-stat-total]");
+    const stepStatCells = {};
+    document.querySelectorAll(".stats-row th[data-step]").forEach(function (cell) {
+        stepStatCells[cell.dataset.step] = cell;
+    });
+
     function hasPendingDcaUpload(row) {
         return Array.from(row.querySelectorAll("td.dca-flag-false")).some(function (cell) {
             const value = cell.textContent.trim();
@@ -352,6 +359,8 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function applyFilters() {
+        let visibleCount = 0;
+        const stepCounts = {};
         rows.forEach(function (row) {
             const hasFinal = row.dataset.hasModuleFinal === "true";
             const readyForEncap = row.dataset.ready4encap === "true";
@@ -384,10 +393,26 @@ document.addEventListener("DOMContentLoaded", function () {
                 (carrierValue === "Y" && carrierYCheck.checked) ||
                 (carrierValue === "N" && carrierNCheck.checked);
 
-            row.style.display =
-                moduleVisible && encapVisible && burninVisible && dcaPendingVisible && carrierVisible
-                    ? ""
-                    : "none";
+            const visible =
+                moduleVisible && encapVisible && burninVisible && dcaPendingVisible && carrierVisible;
+
+            row.style.display = visible ? "" : "none";
+            if (!visible) {
+                return;
+            }
+
+            visibleCount += 1;
+            (row.dataset.presentSteps || "").split("|").forEach(function (step) {
+                if (!step) {
+                    return;
+                }
+                stepCounts[step] = (stepCounts[step] || 0) + 1;
+            });
+        });
+
+        totalStatCell.textContent = String(visibleCount);
+        Object.keys(stepStatCells).forEach(function (step) {
+            stepStatCells[step].textContent = String(stepCounts[step] || 0);
         });
     }
 
