@@ -75,7 +75,9 @@ These components are upstream submodules or borrowed code. Treat as external/opa
   `css/base.css`, so no `!important` needed. It widens the TOC `col-md-3` to
   one-third and gives `#toc-collapse.card` (not `.bs-sidebar.card`, which the
   theme's `max-height: 90%` rule targets and never matches) a viewport-bound
-  scroll area; all behind `@media (min-width: 768px)`.
+  scroll area; all behind `@media (min-width: 768px)`. TOC links also use
+  `--bs-body-color`/`--bs-emphasis-color` (gray, black on hover/active) to
+  match the light header instead of the theme's blue links.
 - **Header**: `theme.nav_style: light` in `mkdocs.yml` selects the theme's
   stock Bootstrap light navbar (`navbar-light bg-light`) instead of the
   default blue `primary`; header height stays 3.5rem, which the TOC scroll
