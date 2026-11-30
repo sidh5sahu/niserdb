@@ -5302,13 +5302,17 @@ def sensor_qc_iv_all_png(qc_id):
 @app.route("/api/sensor_qc/sensor/<int:qc_id>/dca_preview", methods=["POST"])
 @login_required
 def sensor_qc_dca_preview(qc_id):
-    """Builds (does not upload) the DCA file for the sensor's IV, like preview_sensor_iv."""
+    """
+    Builds (does not upload) the DCA file for one IV test of the sensor, like
+    preview_sensor_iv. Body: {"iv_id": int} (optional, default: latest valid test).
+    """
     from format_py4db.IVcsvProbeStation import IVcsvProbeStation
 
     row, sensor = _qc_sensor(qc_id)
     if sensor is None:
         return jsonify(success=False, error="Sensor not found."), 404
-    test, reason = _dca_upload_target(sensor)
+    data = request.get_json(silent=True) or {}
+    test, reason = _dca_upload_target(sensor, data.get("iv_id"))
     if reason:
         return jsonify(success=False, blocked=True, error=reason, iv_id=test and test["id"])
     try:
@@ -5329,16 +5333,19 @@ def sensor_qc_dca_preview(qc_id):
 @app.route("/api/sensor_qc/sensor/<int:qc_id>/dca_upload", methods=["POST"])
 @login_required
 def sensor_qc_dca_upload(qc_id):
-    """Uploads the sensor's single valid IV to DCA. Body: {"iv_id": int, "comment": str}."""
+    """
+    Uploads the chosen valid IV test of the sensor to DCA (the other valid
+    tests are kept). Body: {"iv_id": int, "comment": str}.
+    """
     row, sensor = _qc_sensor(qc_id)
     if sensor is None:
         return jsonify(success=False, error="Sensor not found."), 404
     data = request.get_json(silent=True) or {}
-    test, reason = _dca_upload_target(sensor)
+    if data.get("iv_id") is None:
+        return jsonify(success=False, error="No IV test chosen.")
+    test, reason = _dca_upload_target(sensor, data["iv_id"])
     if reason:
         return jsonify(success=False, error=reason)
-    if test["id"] != data.get("iv_id"):
-        return jsonify(success=False, error="The IV tests changed since the preview. Reload and retry.")
     try:
         ok, log_name = upload_sensor_iv_to_dca(
             entry_id=test["id"],
