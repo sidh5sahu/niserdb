@@ -1,4 +1,5 @@
 {% extends "postlogin_base.html" %}
+{% from "_filter_help.html" import help_marker %}
 {% block content %}
 
 <style>
@@ -92,19 +93,19 @@
     <div class="dca-filters">
       <label class="form-check-label">
         <input type="checkbox" class="form-check-input me-2" id="show-dca-upload-pending">
-        DCA upload pending
+        {{ help_marker("Show only sensors with at least one workflow cell marked DCA upload pending.") }}DCA upload pending
       </label>
       <label class="form-check-label">
         <input type="checkbox" class="form-check-input me-2" id="show-sensor-not-in-module">
-        Sensor not in module
+        {{ help_marker("Show only sensors without a Sensor Gluing entry.") }}Sensor not in module
       </label>
       <label class="form-check-label">
         <input type="checkbox" class="form-check-input me-2" id="show-good-sensor" checked>
-        Good sensor
+        {{ help_marker("Show sensors whose status is not Damaged, Bad or Not Usable.") }}Good sensor
       </label>
       <label class="form-check-label">
         <input type="checkbox" class="form-check-input me-2" id="show-problematic-sensor" checked>
-        Problematic sensor
+        {{ help_marker("Show sensors whose status is Damaged, Bad or Not Usable.") }}Problematic sensor
       </label>
     </div>
     <div class="table-responsive" style="max-height: 700px; overflow-y: auto;">

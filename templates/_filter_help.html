@@ -1,0 +1,88 @@
+{# Hoverable filtering help for workflow forms and pipeline filters.
+   Included by postlogin_base.html; keep the marker CSS and client-side
+   injection in this file only. #}
+<style>
+    .filter-help {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1rem;
+        height: 1rem;
+        box-sizing: border-box;
+        border: 1px solid currentColor;
+        border-radius: 50%;
+        color: var(--bs-secondary-color, #6c757d);
+        font-size: 0.7rem;
+        font-weight: 700;
+        line-height: 1;
+        margin-right: 0.35rem;
+        vertical-align: text-top;
+        cursor: help;
+        position: relative;
+    }
+
+    .filter-help:hover,
+    .filter-help:focus-visible {
+        color: var(--bs-primary, #0d6efd);
+        outline: none;
+    }
+
+    .filter-help::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        left: 0;
+        bottom: calc(100% + 0.5rem);
+        width: max-content;
+        max-width: min(22rem, calc(100vw - 2rem));
+        box-sizing: border-box;
+        padding: 0.45rem 0.6rem;
+        border-radius: 0.35rem;
+        background: var(--bs-dark, #212529);
+        color: #fff;
+        font-size: 0.8rem;
+        font-weight: 400;
+        line-height: 1.35;
+        white-space: normal;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        z-index: 1080;
+    }
+
+    .filter-help:hover::after,
+    .filter-help:focus-visible::after {
+        opacity: 1;
+        visibility: visible;
+    }
+</style>
+<script>
+    document.addEventListener("click", function (event) {
+        if (event.target instanceof Element && event.target.closest(".filter-help")) {
+            event.preventDefault();
+        }
+    });
+</script>
+{% macro help_marker(text) -%}
+<span class="filter-help" tabindex="0"
+      data-tooltip="{{ text }}"
+      aria-label="Filtering details: {{ text }}">?</span>
+{%- endmacro %}
+{% macro filter_help_script(field_help) -%}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        var helpByField = {{ (field_help or {})|tojson }};
+        Object.keys(helpByField).forEach(function (name) {
+            var control = document.querySelector('form [name="' + name + '"]');
+            if (!control || !control.labels || !control.labels.length) return;
+            var label = control.labels[0];
+            var marker = document.createElement("span");
+            marker.className = "filter-help";
+            marker.tabIndex = 0;
+            marker.dataset.tooltip = helpByField[name];
+            marker.setAttribute("aria-label", "Filtering details: " + helpByField[name]);
+            marker.textContent = "?";
+            label.parentNode.insertBefore(marker, label);
+        });
+    });
+</script>
+{%- endmacro %}
