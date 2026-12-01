@@ -66,8 +66,18 @@ def test_editor_cross_links_point_to_viewer(app_env, auth_client):
         )
         assert resp.status_code == 200, workflow_name
         body = resp.get_data(as_text=True)
+        assert "sort-wrapper" not in body, workflow_name
         href = _cross_link(body, "Corr. WF Viewer")
         _assert_target(href, "/workflow_viewer", workflow_name)
+
+
+def test_viewer_sort_control_renders_in_breadcrumb(app_env, auth_client):
+    """A sort-enabled viewer keeps its sort control in the breadcrumb row."""
+    _seed(app_env)
+    body = auth_client.get(
+        "/workflow_viewer", query_string={"workflow_name": "Sensor IV Test"}
+    ).get_data(as_text=True)
+    assert '<div class="sort-wrapper">' in body
 
 
 def test_non_workflow_pages_have_no_cross_link(auth_client):
@@ -86,6 +96,7 @@ def test_non_workflow_pages_have_no_cross_link(auth_client):
 def test_material_category_links_to_material_receiver_editor(auth_client):
     """The Material Receiver category viewer links to its editor."""
     body = auth_client.get("/material-viewer/sensor").get_data(as_text=True)
+    assert '<div class="sort-wrapper">' not in body
     href = _cross_link(body, "Corr. WF Editor")
     _assert_target(href, "/add_data", "Material Receiver")
 
@@ -101,5 +112,6 @@ def test_visual_inspection_subform_links_to_viewer(auth_client):
     )
     assert resp.status_code == 200
     body = resp.get_data(as_text=True)
+    assert '<div class="sort-wrapper">' not in body
     href = _cross_link(body, "Corr. WF Viewer")
     _assert_target(href, "/workflow_viewer", "Visual Inspection")
