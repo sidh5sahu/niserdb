@@ -253,6 +253,10 @@ For every route group, test:
   column.
 - **Auth**: `login` reads `username` from `request.form` despite form
   field being `email`.
+- **Required markers**: `templates/_required_marker.html` is included by both
+  base layouts and is the only place for the red `*` CSS/script. Never add an
+  `input[required] + label` rule; raw forms put the next field's label after a
+  required input. Use `control.labels` (already in the partial) instead.
 
 Fixed this session (no longer blockers): `save_files.save_multi_files`
 duplicate except, `viewer_tools.py` duplicate `compress_consecutive`,
