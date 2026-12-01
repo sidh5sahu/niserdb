@@ -257,6 +257,10 @@ For every route group, test:
   base layouts and is the only place for the red `*` CSS/script. Never add an
   `input[required] + label` rule; raw forms put the next field's label after a
   required input. Use `control.labels` (already in the partial) instead.
+- **Filter help**: each workflow form declares a `filter_help` dict of field
+  name to tooltip text. `templates/_filter_help.html` is the only place for
+  the marker CSS and the client-side injection; pipeline pages use its
+  `help_marker` macro.
 
 Fixed this session (no longer blockers): `save_files.save_multi_files`
 duplicate except, `viewer_tools.py` duplicate `compress_consecutive`,
