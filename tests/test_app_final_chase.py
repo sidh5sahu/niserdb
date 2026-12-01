@@ -84,15 +84,14 @@ def test_stations_past_end_page(app_env, auth_client):
 
 
 def test_kapton_view_button_redirect(auth_client):
-    """Kapton Gluing POST with only the View button: the raw-int
-    cooling_point choices crash wtforms 3.x inside validate_on_submit
-    (recorded bug) — AttributeError is the current behavior (1504)."""
-    with pytest.raises(AttributeError):
-        auth_client.post(
-            "/add_data?workflow_name=Kapton Gluing",
-            data={"view": "View"},
-            content_type="multipart/form-data",
-        )
+    """Kapton Gluing POST with only the View button redirects to its viewer."""
+    resp = auth_client.post(
+        "/add_data?workflow_name=Kapton Gluing",
+        data={"view": "View"},
+        content_type="multipart/form-data",
+    )
+    assert resp.status_code == 302
+    assert "Kapton+Gluing" in resp.headers["Location"]
 
 
 def test_burnin_all_missing_entry(app_env, auth_client):

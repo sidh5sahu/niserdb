@@ -1567,10 +1567,8 @@ def add_data():
     for that workflow. The Material Receiver branch renders
     ``material_reciever.html`` directly; "Visual Inspection" renders
     ``visual_type.html``; Burnin Test renders ``burnin_test_start.html``;
-    every other workflow renders ``visual_inspection.html``. The Kapton
-    Gluing success path is unreachable as coded (raw-int cooling_point
-    choices crash wtforms validation). Noise Test GIPHT also spawns a
-    background `import_potato_data` thread on submit/view.
+    every other workflow renders ``visual_inspection.html``. Noise Test GIPHT
+    also spawns a background `import_potato_data` thread on submit/view.
     """
     workflow_name = request.args.get("workflow_name", "Workflow Editor")
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
@@ -1755,7 +1753,11 @@ def add_data():
             ("Rotated", "Rotated"),
             ("Not Rotated", "Not Rotated"),
         ]
-        form.cooling_point.choices = [5, 6]
+        form.cooling_point.choices = [
+            ("", "---"),
+            ("5", "5"),
+            ("6", "6"),
+        ]
         form.jig_id.choices = filter_tuple_list(
             fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
             "kgf",
@@ -1767,11 +1769,7 @@ def add_data():
             "glue_dispensor",
         )
 
-        # Unreachable success body: the branch's cooling_point.choices =
-        # [5, 6] (raw ints) crash wtforms 3.x rendering and pre_validate
-        # (recorded bug, root AGENTS.md §12; tests/test_add_data_forms.py
-        # asserts the AttributeError).
-        if form.validate_on_submit():  # pragma: no cover
+        if form.validate_on_submit():
             data_dict = get_dict_kapton_gluing_form(form)
             print(data_dict)
             save_kapton_gluing_data(data_dict)
@@ -1779,10 +1777,7 @@ def add_data():
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Kapton Gluing")
             )
-        # Unreachable: validate_on_submit crashes on the raw-int
-        # cooling_point choices (recorded wtforms bug) before this elif
-        # can be evaluated (root AGENTS.md §12, Unreachable Code):
-        elif form.view.data:  # pragma: no cover — unreachable: see above
+        elif form.view.data:
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Kapton Gluing")
             )

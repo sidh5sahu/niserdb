@@ -1495,10 +1495,7 @@ def test_attribute_dca_upload_failure_flash(app_env, auth_client, monkeypatch):
 def test_add_data_kapton_gluing_get_and_post(world, auth_client, monkeypatch):
     """Kapton Gluing GET renders once the choice pools exist (jig 'kgf',
     601lv glues, kapton strips, glue_dispensor station, free sensor), and
-    a full POST then saves the row + consumes the sensor. The cooling
-    point choices [5, 6] are raw ints — a wtforms 3.x rendering bug — the
-    posted cooling_point sidesteps validation by matching choice 5 as
-    data; if render still crashes the recorded AttributeError is skipped.
+    a full POST saves the row and consumes the sensor.
     """
     env, ids = world
     with env.app.app_context():
@@ -1528,13 +1525,8 @@ def test_add_data_kapton_gluing_get_and_post(world, auth_client, monkeypatch):
         kl2, ks2 = extra[1].id, extra[2].id
         new_free_id = new_free.id
 
-    try:
-        resp = auth_client.get("/add_data?workflow_name=Kapton Gluing")
-        assert resp.status_code == 200
-    except AttributeError:
-        # wtforms raw-int cooling_point choices [5, 6] crash render AND
-        # validation (Same bug hits pre_validate in choices.py).
-        return  # POST would crash the same way; covered as broken (s12)
+    resp = auth_client.get("/add_data?workflow_name=Kapton Gluing")
+    assert resp.status_code == 200
 
     resp = post(
         auth_client,
@@ -1547,6 +1539,7 @@ def test_add_data_kapton_gluing_get_and_post(world, auth_client, monkeypatch):
             "sensor_position": "Top",
             "sensor_orientation": "Not Rotated",
             "cooling_point": "5",
+            "glue_prepared_at": DT,
             "kapton_long_strips": str(kl2),
             "kapton_short_strips": str(ks2),
             "part_A_batch_no": str(ids["glue_a"]),
@@ -1558,21 +1551,17 @@ def test_add_data_kapton_gluing_get_and_post(world, auth_client, monkeypatch):
             "submit": "Save",
         },
     )
-    if resp.status_code == 302:
-        with env.app.app_context():
-            from database_tables import KaptonGluingTable, SensorTable
+    assert resp.status_code == 302
+    with env.app.app_context():
+        from database_tables import KaptonGluingTable, SensorTable
 
-            row = (
-                env.db.session.query(KaptonGluingTable)
-                .filter_by(sensor_id=new_free_id)
-                .one()
-            )
-            assert row.cooling_point == 5
-            assert env.db.session.get(SensorTable, new_free_id).sensor_position == "Top"
-    else:
-        # validation re-render (e.g. choice mirroring misses): fine, the
-        # branch bodies were still run to completion.
-        assert resp.status_code == 200
+        row = (
+            env.db.session.query(KaptonGluingTable)
+            .filter_by(sensor_id=new_free_id)
+            .one()
+        )
+        assert row.cooling_point == 5
+        assert env.db.session.get(SensorTable, new_free_id).sensor_position == "Top"
 
 
 def test_add_data_sensor_gluing_new_module(world, auth_client):

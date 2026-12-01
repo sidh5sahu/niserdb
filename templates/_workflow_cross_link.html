@@ -4,7 +4,7 @@
   {% set cross_link.label = 'Corr. WF Viewer' %}
   {% set cross_link.href = url_for('workflow_viewer_route', workflow_name=cross_workflow) %}
 {% elif request.endpoint == 'workflow_viewer_route' and cross_workflow
-         and cross_workflow not in ['Kapton Gluing', 'Noise Test GIPHT'] %}
+         and cross_workflow not in ['Noise Test GIPHT'] %}
   {% set cross_link.label = 'Corr. WF Editor' %}
   {% set cross_link.href = url_for('add_data', workflow_name=cross_workflow) %}
 {% elif request.endpoint == 'material_receiver_category_route' %}

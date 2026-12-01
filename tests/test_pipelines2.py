@@ -738,16 +738,14 @@ def test_add_data_visual_inspection_get(world, auth_client):
 
 
 def test_add_data_kapton_gluing_view_redirect(auth_client):
-    """POST only the View button on Kapton Gluing: validate_on_submit
-    crashes first on the raw-int cooling_point choices (recorded
-    wtforms bug) — the recorded AttributeError is the current
-    behavior."""
-    with pytest.raises(AttributeError):
-        auth_client.post(
-            "/add_data?workflow_name=Kapton Gluing",
-            data={"view": "View"},
-            content_type="multipart/form-data",
-        )
+    """POST only the View button on Kapton Gluing redirects to its viewer."""
+    resp = auth_client.post(
+        "/add_data?workflow_name=Kapton Gluing",
+        data={"view": "View"},
+        content_type="multipart/form-data",
+    )
+    assert resp.status_code == 302
+    assert "Kapton+Gluing" in resp.headers["Location"]
 
 
 def test_add_data_sensor_gluing_view_redirect(auth_client):

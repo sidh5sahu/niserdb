@@ -13,7 +13,7 @@ WORKFLOWS = [
 ] + [
     "Visual Inspection",
 ]
-BROKEN_EDITORS = {"Kapton Gluing", "Noise Test GIPHT"}
+BROKEN_EDITORS = {"Noise Test GIPHT"}
 EDITOR_WORKFLOWS = [name for name in WORKFLOWS if name not in BROKEN_EDITORS]
 
 
