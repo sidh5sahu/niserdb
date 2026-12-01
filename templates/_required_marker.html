@@ -1,0 +1,27 @@
+{# Red asterisk for labels of compulsory form controls. Included by both
+   base layouts; keep this the single source of truth. #}
+<style>
+    /* Do not add an input[required] + label rule: raw forms place the next
+       field's label immediately after a required input. The script below
+       marks the associated label through control.labels instead. */
+    label.required::after,
+    .required > label::after,
+    label:has(+ [required])::after,
+    label:has(+ * [required])::after {
+        content: " *";
+        color: var(--bs-danger, #dc3545);
+        font-weight: 700;
+    }
+</style>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        document
+            .querySelectorAll("form input[required], form select[required], form textarea[required]")
+            .forEach(function (control) {
+                if (!control.labels) return;
+                control.labels.forEach(function (label) {
+                    label.classList.add("required");
+                });
+            });
+    });
+</script>
