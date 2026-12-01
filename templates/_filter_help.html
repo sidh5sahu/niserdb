@@ -15,7 +15,7 @@
         font-size: 0.7rem;
         font-weight: 700;
         line-height: 1;
-        margin-right: 0.35rem;
+        margin-left: 0.35rem;
         vertical-align: text-top;
         cursor: help;
         position: relative;
@@ -30,7 +30,8 @@
     .filter-help::after {
         content: attr(data-tooltip);
         position: absolute;
-        left: 0;
+        right: 0;
+        left: auto;
         bottom: calc(100% + 0.5rem);
         width: max-content;
         max-width: min(22rem, calc(100vw - 2rem));
@@ -81,7 +82,7 @@
             marker.dataset.tooltip = helpByField[name];
             marker.setAttribute("aria-label", "Filtering details: " + helpByField[name]);
             marker.textContent = "?";
-            label.parentNode.insertBefore(marker, label);
+            label.parentNode.insertBefore(marker, label.nextSibling);
         });
     });
 </script>

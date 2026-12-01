@@ -1,6 +1,7 @@
 """Hoverable filtering-help markers on forms and pipeline filters."""
 
 import inspect
+import re
 
 import pytest
 from flask_wtf import FlaskForm
@@ -31,6 +32,22 @@ def test_add_data_renders_filter_help_json(auth_client):
     )
     assert '"sensor_id": "Only valid, unused sensors' in body
     assert ".filter-help" in body
+    assert "label.nextSibling" in body
+
+
+def test_help_markers_follow_label_text(auth_client):
+    """Static markers render after their filter label text."""
+    module_body = auth_client.get("/module_pipeline").get_data(as_text=True)
+    sensor_body = auth_client.get("/sensor_pipeline").get_data(as_text=True)
+    skeleton_body = auth_client.get("/skeleton_pipeline").get_data(as_text=True)
+    for body, label in (
+        (module_body, "Module finalized"),
+        (sensor_body, "Sensor not in module"),
+        (skeleton_body, "Skeleton not in module"),
+    ):
+        assert re.search(
+            rf"{re.escape(label)}\s*<span class=\"filter-help\"", body
+        ), label
 
 
 def test_burnin_module_help_markers(auth_client):
