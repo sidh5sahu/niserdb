@@ -66,7 +66,7 @@ from flask_login import (
 )
 from sqlalchemy import func, text
 from routes.resources_endpoints import endpoints_bp
-from workflow_viewer import workflow_viewer
+from workflow_viewer import workflow_viewer, elog_viewer
 from forms import (
     AddStationForm,
     SensorVisualForm,
@@ -680,6 +680,17 @@ def workflow_viewer_route():
     ``workflow_viewer.py``, which renders the workflow-viewer template.
     """
     return workflow_viewer()
+
+
+@app.route("/elog_viewer")
+@login_required
+def elog_viewer_route():
+    """GET /elog_viewer -- Delegate to the elog viewer page.
+
+    Requires login. Thin wrapper: returns `elog_viewer()` from
+    ``workflow_viewer.py``, which renders the paginated elog entries.
+    """
+    return elog_viewer()
 
 
 material_category_model_mapping = {
