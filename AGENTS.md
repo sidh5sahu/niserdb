@@ -280,6 +280,10 @@ choices now render and save), and the needle-metrology CLI removed
   opaque external components.
 - **rhapi.py Exclusion**: Borrowed code excluded from testing and
   refactoring; mocked at the consumer boundary (`batch_sensor_qc`).
+- **Gluing glue batches**: Kapton Gluing requires Polytec 601 part-A/B;
+  Sensor Gluing and Hybrid Gluing require Polytec TC437 part-A/B. All are
+  `DataRequired` select fields, so the shared required-marker partial stars
+  them.
 - **Module Pipeline live stats**: `templates/module_pipeline.html` recomputes
   the stats row in JS from `data-present-steps` (rendered with the same
   `steps.get(step)` truthiness test `app.py` uses for `step_stats`), never from
