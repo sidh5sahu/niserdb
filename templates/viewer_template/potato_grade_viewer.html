@@ -8,6 +8,13 @@
     <p class="lead">
         {{ potato.module_name }} &middot; {{ potato.test_type }} &middot; {{ potato.run_type }}
         &middot; Overall grade: <strong>{{ potato.grade }}</strong>
+        {% if detail %}
+            {% for label, grade in detail.summaries %}
+                <span class="text-nowrap">&middot; {{ label }}:
+                    <strong class="{{ grade_variant(grade) }} rounded px-1" style="background-color: var(--bs-table-bg, transparent)">{{ grade }}</strong>
+                </span>
+            {% endfor %}
+        {% endif %}
     </p>
     <ul>
         {% for name in ('working_datetime', 'temperature', 'ph2acf_version', 'analysis_version',
@@ -28,15 +35,6 @@
             <p>ROOT file unavailable.</p>
         {% endif %}
         {% for notice in detail.notices %}<p>{{ notice }}</p>{% endfor %}
-        {% if detail.summaries %}
-            <table class="table table-sm w-auto">
-                <tbody>
-                    {% for label, grade in detail.summaries %}
-                        <tr class="{{ grade_variant(grade) }}"><th scope="row">{{ label }}</th><td>{{ grade }}</td></tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        {% endif %}
         {% if detail.groups %}
             <div class="table-responsive">
                 <table class="table">

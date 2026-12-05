@@ -319,8 +319,14 @@ def test_detail_projects_exact_grader_and_analysis_scopes(
     page = _html(auth_client.get(_detail(row)))
     assert (
         _module_row(page)
-        == f"{MODULE_A} · 2SfullTest · inc_mod_final · Overall grade: B"
+        == f"{MODULE_A} · 2SfullTest · inc_mod_final · Overall grade: B · FEHR overall: B · FEHL overall: C"
     )
+    for grade, variant in zip(
+        page.select("h1 + p.lead span strong"),
+        ("table-warning", "table-danger"),
+        strict=True,
+    ):
+        assert variant in grade["class"]
     meta = _metadata(page)
     assert list(meta) == [
         "working_datetime",
@@ -362,14 +368,6 @@ def test_detail_projects_exact_grader_and_analysis_scopes(
         "Measurement",
         "Analysis",
         "Grade",
-    ]
-    summary_table = table.find_previous("table")
-    assert [
-        (_text(tr.find("th")), _text(tr.find("td")), tr["class"])
-        for tr in summary_table.select("tbody tr")
-    ] == [
-        ("FEHR overall", "B", ["table-warning"]),
-        ("FEHL overall", "C", ["table-danger"]),
     ]
     for key, grade, variant, values in (
         ("LV_CURR", "B", "table-warning", ["0", "0.5"]),
