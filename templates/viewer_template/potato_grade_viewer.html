@@ -77,16 +77,19 @@
                     <a href="{{ url_for('potato_analysis_details', potato_id=potato.id, show_all=1) }}">Show all grades</a>
                 {% endif %}
             </p>
+        <ul class="small text-muted mb-2 potato-grade-help-note">
+          <li>Hover the <strong>?</strong> beside a grade to see the thresholds applied to the analysis values and whether the test is must-pass.</li>
+        </ul>
         {% endif %}
         {% if visible_groups %}
             <div class="table-responsive">
-                <table class="table">
+                <table class="table fw-bold">
                     <thead><tr><th scope="col">Measurement</th><th scope="col">Analysis</th><th scope="col" class="text-center">Grade</th></tr></thead>
                     {% for group in visible_groups %}
                         {% set rowspan = group.inputs|length %}
                         <tbody data-measurement="{{ group.key }}">
                             {% for label, value in group.inputs %}
-                                <tr class="{{ grade_variant(group.grade) }}">
+                                <tr class="{{ grade_variant(group.grade) }}{% if group.help and group.help.must_pass %} fst-italic{% endif %}">
                                     {% if loop.first %}
                                         <th scope="rowgroup" rowspan="{{ rowspan }}" class="align-middle">
                                             {{ group.label }}
@@ -99,7 +102,14 @@
                                     {% endif %}
                                     <td>{{ label }}{% if value is not none %}: {{ value }}{% endif %}</td>
                                     {% if loop.first %}
-                                        <td rowspan="{{ rowspan }}" class="text-center align-middle">{{ group.grade }}</td>
+                                        <td rowspan="{{ rowspan }}" class="text-center align-middle">
+                                            <span class="potato-grade-letter">{{ group.grade }}</span>
+                                            {% if group.help %}
+                                            <span class="potato-grade-help ms-1" tabindex="0" role="button"
+                                                  data-bs-toggle="tooltip" data-bs-title="<strong>Weight: {{ group.help.weight }}</strong><br><strong>{{ 'MUST PASS' if group.help.must_pass else 'NOT must-pass' }}</strong>{% for line in group.help.cuts %}<br>{{ line|e }}{% endfor %}<br><em>2S cuts {{ cuts_version }}</em>"
+                                                  aria-label="Grade thresholds for {{ group.label }}">?</span>
+                                            {% endif %}
+                                        </td>
                                     {% endif %}
                                 </tr>
                             {% endfor %}
@@ -109,5 +119,19 @@
             </div>
         {% endif %}
     {% endif %}
+<style>
+  .potato-grade-tooltip .tooltip-inner { max-width: 440px; text-align: left; }
+</style>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll(".potato-grade-help").forEach(function (element) {
+      new bootstrap.Tooltip(element, {
+        html: true,
+        sanitize: false,
+        customClass: "potato-grade-tooltip",
+      });
+    });
+  });
+</script>
 </div>
 {% endblock %}

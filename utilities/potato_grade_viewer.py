@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from utilities.potato_grade_help import GradeHelp, grade_help
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
@@ -42,6 +43,7 @@ class _GradeGroup:
     grade: str
     inputs: list[tuple[str, str | None]]
     graph: list[_Plot] | None
+    help: GradeHelp | None
 
 
 @dataclass(frozen=True)
@@ -632,6 +634,7 @@ def _project_grade(
             grade,
             [("Analysis unavailable", None)],
             plots or None,
+            grade_help(key),
         )
     if (
         split
@@ -650,7 +653,9 @@ def _project_grade(
                     inputs.append(
                         (f"{label}: {field.tag}{description}", value or _MISSING)
                     )
-    return _GradeGroup(key, measurement.label, grade, inputs, projection.plots or None)
+    return _GradeGroup(
+        key, measurement.label, grade, inputs, projection.plots or None, grade_help(key)
+    )
 
 
 def load_potato_grades(artifacts: _Artifacts) -> _GradeDetail:

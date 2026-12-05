@@ -154,6 +154,7 @@ from database_tables import (
     IVCVQCTable,
 )
 from utilities.potato_grade_viewer import load_potato_grades, resolve_potato_artifacts
+from utilities.potato_grade_help import CUTS_VERSION
 from utilities.sensor_qc_helpers import (
     DCA_SENSOR_IVCVQC,
     VOLTS_COL,
@@ -6659,6 +6660,7 @@ def potato_analysis_details(potato_id):
         artifacts=artifacts,
         detail=None if artifacts.message else load_potato_grades(artifacts),
         show_all=bool(request.args.get("show_all")),
+        cuts_version=CUTS_VERSION,
     )
 
 

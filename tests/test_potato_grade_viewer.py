@@ -17,6 +17,8 @@ from database_tables import (
     PotatoTable,
 )
 from tests import factories
+from utilities.potato_grade_help import _BASE_HELP, grade_help
+from utilities.potato_grade_viewer import _REGISTRY
 
 MODULE_A = "2S_18_5_NIS-11111"
 MODULE_B = "2S_18_6_NIS-22222"
@@ -151,14 +153,52 @@ def _measurement_groups(page):
     }
 
 
-def _analysis_cells(group):
-    return [
-        row.find("td", recursive=False) for row in group.find_all("tr", recursive=False)
-    ]
+def test_every_registered_grade_has_threshold_help():
+    for key in _REGISTRY:
+        help_obj = grade_help(key)
+        assert help_obj is not None, f"Missing help for {key}"
+        assert help_obj.weight > 0
+        assert help_obj.cuts
+        for line in help_obj.cuts:
+            assert line
+
+    for key, help_obj in _BASE_HELP.items():
+        assert help_obj.cuts, f"Base help {key} has no cuts"
+    assert grade_help("NOT_A_REAL_GRADE") is None
+    assert grade_help("CIC_LPGBT_SLVS9_POL0_STR1_L1") is None
+    assert grade_help("CIC_LPGBT_SLVS1_POL0") is None
+    assert grade_help("CIC_LPGBT_SLVS1_POL0_L1_STUB") is None
 
 
-def _analysis_values(group):
-    return [_text(cell).rpartition(":")[2].strip() for cell in _analysis_cells(group)]
+def test_slvs_help_uses_setting_weights():
+
+    # SLVS1
+    h1 = grade_help("FEHR_CIC_LPGBT_SLVS1_POL1_STR7_L1")
+    assert h1.weight == 10
+    assert h1.must_pass is False
+    assert any("longest good phase chain" in line for line in h1.cuts)
+
+    # SLVS3 MUST PASS
+    h3 = grade_help("FEHL_CIC_LPGBT_SLVS3_POL0_STR4_STUB")
+    assert h3.weight == 80
+    assert h3.must_pass is True
+
+    # SLVS5 MUST PASS
+    h5 = grade_help("CIC_LPGBT_SLVS5_POL1_STR7_L1")
+    assert h5.weight == 100
+    assert h5.must_pass is True
+
+
+def test_all_a_help_survives_the_empty_default(app_env, auth_client, potato_dir):
+    row = _potato(app_env, grade="A")
+    paths = _paths(potato_dir, row, 22)
+    _xml(paths.grader, {"LV_CURR": "A"}, root_name=paths.root.name)
+    _put(paths.root, b"ROOT")
+    response = auth_client.get(_detail(row))
+    page = _html(response)
+    assert page.select_one(".potato-grade-help-note") is not None
+    assert page.select_one("table") is None
+    assert "Hover the ?" in page.get_text()
 
 
 def _assert_grade(group, grade, variant=None):
@@ -168,7 +208,11 @@ def _assert_grade(group, grade, variant=None):
     assert measurement["scope"] == "rowgroup"
     assert analysis.name == letter.name == "td"
     assert int(measurement["rowspan"]) == int(letter["rowspan"]) == len(rows)
-    assert _text(letter) == grade
+    assert _text(letter.select_one(".potato-grade-letter")) == grade
+    help_span = letter.select_one(".potato-grade-help")
+    assert help_span is not None
+    assert help_span["data-bs-toggle"] == "tooltip"
+    assert help_span["data-bs-title"]
     assert {"text-center", "align-middle"} <= set(letter.get("class", []))
     for row in rows:
         assert {cls for cls in row.get("class", []) if cls.startswith("table-")} == (
@@ -178,6 +222,16 @@ def _assert_grade(group, grade, variant=None):
         assert [cell.name for cell in row.find_all(["th", "td"], recursive=False)] == [
             "td"
         ]
+
+
+def _analysis_cells(group):
+    return [
+        row.find("td", recursive=False) for row in group.find_all("tr", recursive=False)
+    ]
+
+
+def _analysis_values(group):
+    return [_text(cell).rpartition(":")[2].strip() for cell in _analysis_cells(group)]
 
 
 def _open_root(page):
@@ -392,6 +446,31 @@ def test_detail_projects_exact_grader_and_analysis_scopes(
     ):
         _assert_grade(groups[key], grade, variant)
         assert _analysis_values(groups[key]) == values
+    assert "fw-bold" in table["class"]
+    assert "fst-italic" not in table["class"]
+    for table_row in groups["HV_CURR_350V"].find_all("tr", recursive=False):
+        assert "fst-italic" in table_row["class"]
+    for table_row in groups["LV_CURR"].find_all("tr", recursive=False):
+        assert "fst-italic" not in table_row["class"]
+    note = page.select_one(".potato-grade-help-note")
+    assert note is not None
+    assert "Hover the ?" in _text(note)
+    assert "must-pass" in _text(note)
+    lv_title = groups["LV_CURR"].select_one(".potato-grade-help")["data-bs-title"]
+    assert "Weight: 30" in lv_title
+    assert "NOT must-pass" in lv_title
+    assert "LV_CURR_MOD_UNCON_A <= 0.4 A" in lv_title
+    hv_title = groups["HV_CURR_350V"].select_one(".potato-grade-help")["data-bs-title"]
+    assert "Weight: 80" in hv_title
+    assert "MUST PASS" in hv_title
+    assert "HV_CURR_350V_UA" in hv_title
+    noise_title = groups["FEHL_NOISE_AVG"].select_one(".potato-grade-help")[
+        "data-bs-title"
+    ]
+    assert "A window by sensor spacing" in noise_title
+    text = str(page)
+    assert "new bootstrap.Tooltip" in text
+    assert "2S cuts v0-00" in text
     assert [_text(cell) for cell in _analysis_cells(groups["LV_CURR"])] == [
         "Module: LV_CURR_MOD_UNCON_A (A): 0",
         "Module: LV_CURR_MOD_CON_A (A): 0.5",
