@@ -56,8 +56,8 @@ that exact result. The module, test type, run type, and overall grade appear
 above the metadata list, alongside FEHR and FEHL grades when available.
 For 2S results, the page also shows the stored measurement grades and
 analysis values. Use **?** beside a measurement to open its plots, or
-**Open ROOT in JSROOT** to browse the full ROOT file. These links appear
-when the corresponding ROOT file is available.
+**Open ROOT in JSROOT** beside the page heading to browse the full ROOT file.
+These links appear when the corresponding ROOT file is available.
 
 ## Database Synchronization
 Refer to the script:

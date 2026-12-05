@@ -4,7 +4,13 @@
 
 {% block content %}
 <div class="container py-3">
-    <h1>Potato Grade Viewer</h1>
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+        <h1 class="mb-0">Potato Grade Viewer</h1>
+        {% if artifacts.root %}
+            <a class="btn btn-outline-primary" target="_blank" rel="noopener"
+               href="{{ url_for('potato_grade_root', potato_id=potato.id) }}">Open ROOT in JSROOT</a>
+        {% endif %}
+    </div>
     <p class="lead">
         {{ potato.module_name }} &middot; {{ potato.test_type }} &middot; {{ potato.run_type }}
         &middot; Overall grade: <strong>{{ potato.grade }}</strong>
@@ -28,10 +34,7 @@
     {% if artifacts.message %}
         <p>{{ artifacts.message }}</p>
     {% else %}
-        {% if artifacts.root %}
-            <p><a class="btn btn-outline-primary" target="_blank" rel="noopener"
-                  href="{{ url_for('potato_grade_root', potato_id=potato.id) }}">Open ROOT in JSROOT</a></p>
-        {% else %}
+        {% if not artifacts.root %}
             <p>ROOT file unavailable.</p>
         {% endif %}
         {% for notice in detail.notices %}<p>{{ notice }}</p>{% endfor %}

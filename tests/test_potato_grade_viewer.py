@@ -123,7 +123,7 @@ def _text(node):
 
 def _module_row(page):
     heading = page.find("h1", string=lambda s: s and s.strip() == "Potato Grade Viewer")
-    return _text(heading.find_next_sibling("p"))
+    return _text(heading.parent.find_next_sibling("p"))
 
 
 def _metadata(page):
@@ -322,7 +322,7 @@ def test_detail_projects_exact_grader_and_analysis_scopes(
         == f"{MODULE_A} · 2SfullTest · inc_mod_final · Overall grade: B · FEHR overall: B · FEHL overall: C"
     )
     for grade, variant in zip(
-        page.select("h1 + p.lead span strong"),
+        page.select("p.lead span strong"),
         ("table-warning", "table-danger"),
         strict=True,
     ):
@@ -400,6 +400,7 @@ def test_detail_projects_exact_grader_and_analysis_scopes(
 
     root_page_url = _detail(row) + "/root"
     whole_file = _open_root(page)
+    assert whole_file.parent.find("h1").get_text(strip=True) == "Potato Grade Viewer"
     assert whole_file["href"] == root_page_url and whole_file["target"] == "_blank"
     root_page = _html(auth_client.get(whole_file["href"]))
     assert _text(root_page.title) == files.root.name
