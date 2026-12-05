@@ -8,6 +8,7 @@ and `used` flags on consumed parents where the propagation applies.
 
 import datetime
 import io
+from unittest.mock import Mock
 
 import pytest
 from bs4 import BeautifulSoup
@@ -729,8 +730,8 @@ def test_post_module_additional_comment(postworld, auth_client):
 def test_post_noise_test_gipht(postworld, auth_client, monkeypatch):
     """POST Noise Test Gipht: 302, row saved with mod_final run type."""
     env, ids = postworld
-    calls = []
-    monkeypatch.setattr(app_module, "import_potato_data", lambda: calls.append(1))
+    thread = Mock()
+    monkeypatch.setattr(app_module, "Thread", thread)
     import yaml
 
     payload = [
@@ -764,6 +765,11 @@ def test_post_noise_test_gipht(postworld, auth_client, monkeypatch):
     }
     resp = post(auth_client, "Noise Test Gipht", data)
     assert resp.status_code == 302, resp.data[:500]
+    thread.assert_called_once_with(
+        target=app_module.import_potato_data,
+        daemon=True,
+    )
+    thread.return_value.start.assert_called_once_with()
     with env.app.app_context():
         row = env.db.session.query(NoiseTestGiphtTable).one()
         assert row.run_type == "mod_final"

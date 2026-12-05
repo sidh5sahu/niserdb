@@ -14,8 +14,8 @@ Conventions shared by most workflow-step forms:
 * ``temp``/``humidity`` label their units inline (degrees Celsius and
   percent relative humidity); ``working_datetime`` is parsed with the
   ``%Y-%m-%dT%H:%M`` format string.
-* ``submit`` ("Save") persists the step and ``view`` ("View") skips
-  saving and redirects to the workflow viewer page instead.
+* ``submit`` ("Save") persists the step. The WF Editor links to the
+  corresponding workflow viewer separately from the form.
 * SelectField choices are usually not declared here in the class body;
   each consuming route in ``app.py`` populates ``form.<field>.choices``
   from database tables (e.g. only unused/valid parts are offered).
@@ -112,7 +112,6 @@ class SensorVisualForm(FlaskForm):
     )  # compulsary
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class FEHVisualForm(FlaskForm):
@@ -139,7 +138,6 @@ class FEHVisualForm(FlaskForm):
     )  # compulsary
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class SEHVisualForm(FlaskForm):
@@ -166,7 +164,6 @@ class SEHVisualForm(FlaskForm):
     )  # compulsary
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class MainBridgeVisualForm(FlaskForm):
@@ -194,7 +191,6 @@ class MainBridgeVisualForm(FlaskForm):
     )  # compulsary
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class StumpBridgeVisualForm(FlaskForm):
@@ -222,7 +218,6 @@ class StumpBridgeVisualForm(FlaskForm):
     )  # compulsary
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 # <-------------------------- Kapton Gluing Form (workflow ) ------------------------------------
@@ -293,7 +288,6 @@ class KaptonGluing(FlaskForm):
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 # ------------------------------Kapton Gluing End Form --------------------------------->
@@ -339,7 +333,6 @@ class SensorHVTailBondingForm(FlaskForm):
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class SensorHVTailPullTestForm(FlaskForm):
@@ -376,7 +369,6 @@ class SensorHVTailPullTestForm(FlaskForm):
     multi_file = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class SensorHVTailEncapsulationForm(FlaskForm):
@@ -419,7 +411,6 @@ class SensorHVTailEncapsulationForm(FlaskForm):
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 # ------------------------------ HVIV Form (WorkFlow)------------------------------------->
@@ -460,7 +451,6 @@ class SensorKaptonHVIsolationTest(FlaskForm):
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class SensorKaptonHVIsolationTestCLI(FlaskForm):
@@ -534,7 +524,6 @@ class SensorIVTest(FlaskForm):
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class SensorIVTestCLI(FlaskForm):
@@ -659,7 +648,6 @@ class SensorGluing(FlaskForm):
     multi_file = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class NeedleMetrologyForm(FlaskForm):
@@ -695,7 +683,6 @@ class NeedleMetrologyForm(FlaskForm):
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class SkeletonForm(FlaskForm):
@@ -760,7 +747,6 @@ class SkeletonForm(FlaskForm):
     files = MultipleFileField("Upload File (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class SkeletonTestForm(FlaskForm):
@@ -793,7 +779,6 @@ class SkeletonTestForm(FlaskForm):
     files = MultipleFileField("Upload File (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class SkeletonTestFormCLI(FlaskForm):
@@ -874,7 +859,6 @@ class HybridGluingForm(FlaskForm):
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class PullTestForm(FlaskForm):
@@ -914,7 +898,6 @@ class PullTestForm(FlaskForm):
     files = MultipleFileField("Upload Files (optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class WireBondingForm(FlaskForm):
@@ -965,7 +948,6 @@ class WireBondingForm(FlaskForm):
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class ModuleEncapsulationForm(FlaskForm):
@@ -1009,7 +991,6 @@ class ModuleEncapsulationForm(FlaskForm):
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class ModuleEncapsulationGlueHeightTestForm(FlaskForm):
@@ -1049,7 +1030,6 @@ class ModuleEncapsulationGlueHeightTestForm(FlaskForm):
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class NoiseTestGiphtForm(FlaskForm):
@@ -1090,7 +1070,6 @@ class NoiseTestGiphtForm(FlaskForm):
     files = MultipleFileField("Upload File (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class NoiseTestGiphtFormCLI(FlaskForm):
@@ -1150,7 +1129,6 @@ class ModuleFinalForm(FlaskForm):
     files = MultipleFileField("Upload File (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class ModuleAdditionalCommentForm(FlaskForm):
@@ -1171,7 +1149,6 @@ class ModuleAdditionalCommentForm(FlaskForm):
     comment = TextAreaField("Comments", validators=[DataRequired()])
     files = MultipleFileField("Upload File (Optional)")
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class EditEntryForm(FlaskForm):
@@ -1245,7 +1222,6 @@ class BurninTestStartForm(FlaskForm):
     files = MultipleFileField("Upload Files (Optional): ")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class BurninTestStopForm(FlaskForm):

@@ -3,6 +3,8 @@
 import re
 from urllib.parse import parse_qs, urlsplit
 
+from bs4 import BeautifulSoup
+
 import app as app_module
 from tests import factories
 
@@ -57,8 +59,16 @@ def test_viewer_cross_links_point_to_editor(app_env, auth_client):
         _assert_target(href, "/add_data", workflow_name)
 
 
+def _assert_save_only(response):
+    html = BeautifulSoup(response.data, "html.parser")
+    buttons = html.select("form input[type=submit][name=submit][value=Save]")
+    assert len(buttons) == 1
+    assert {"btn-primary", "px-3", "py-2"} <= set(buttons[0]["class"])
+    assert html.select_one('form [name="view"]') is None
+
+
 def test_editor_cross_links_point_to_viewer(app_env, auth_client):
-    """Every working editor workflow links to its viewer."""
+    """Editors link to their viewers; step forms only offer Save."""
     _seed(app_env)
     for workflow_name in EDITOR_WORKFLOWS:
         resp = auth_client.get(
@@ -69,6 +79,12 @@ def test_editor_cross_links_point_to_viewer(app_env, auth_client):
         assert "sort-wrapper" not in body, workflow_name
         href = _cross_link(body, "Corr. WF Viewer")
         _assert_target(href, "/workflow_viewer", workflow_name)
+        if workflow_name not in {"Material Receiver", "Visual Inspection"}:
+            _assert_save_only(resp)
+
+    resp = auth_client.get("/add_data?workflow_name=Noise+Test+Gipht")
+    assert resp.status_code == 200
+    _assert_save_only(resp)
 
 
 def test_viewer_sort_control_renders_in_breadcrumb(app_env, auth_client):

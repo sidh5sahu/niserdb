@@ -44,6 +44,11 @@ source setup.sh
 python3 app.py
 ```
 
+## Workflow Editor
+
+Use **Save** to record a workflow step. To open its viewer without saving,
+follow **Corr. WF Viewer** in the breadcrumb.
+
 ## Database Synchronization
 Refer to the script:
 ```bash
