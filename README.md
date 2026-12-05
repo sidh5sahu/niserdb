@@ -54,6 +54,7 @@ follow **Corr. WF Viewer** in the breadcrumb.
 Click a grade in the Potato, Noise Test GIPHT, or Burnin viewer to inspect
 that exact result. The module, test type, run type, and overall grade appear
 above the metadata list, alongside FEHR and FEHL grades when available.
+The **Workflow** link opens the exact Noise Test GIPHT or Burnin entry.
 For 2S results, the page also shows the stored measurement grades and
 analysis values. Use **?** beside a measurement to open its plots, or
 **Open ROOT in JSROOT** beside the page heading to browse the full ROOT file.

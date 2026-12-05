@@ -23,12 +23,34 @@
         {% endif %}
     </p>
     <ul>
-        {% for name in ('working_datetime', 'temperature', 'ph2acf_version', 'analysis_version',
-                        'grader_version', 'problem_type', 'dca_upload_flag',
-                        'workflow_table', 'workflow_row') %}
+        {% for name, label in (
+            ('working_datetime', 'Working Date and Time'),
+            ('temperature', 'Temperature (°C)'),
+            ('ph2acf_version', 'Ph2ACF Version'),
+            ('analysis_version', 'Analysis Version'),
+            ('grader_version', 'Grader Version'),
+            ('problem_type', 'Problem Type'),
+            ('dca_upload_flag', 'DCA Upload Flag')
+        ) %}
             {% set value = potato|attr(name) %}
-            <li><strong>{{ 'temperature (°C)' if name == 'temperature' else name }}:</strong> {{ '—' if value is none else value }}</li>
+            <li><strong>{{ label }}:</strong> {{ '—' if value is none else value }}</li>
         {% endfor %}
+        <li><strong>Workflow:</strong>
+            {% if potato.workflow_table and potato.workflow_row is not none %}
+                {% set workflow_name = {
+                    'NoiseTestGiphtTable': 'Noise Test GIPHT',
+                    'BurninTestTable': 'Burnin Test'
+                }.get(potato.workflow_table) %}
+                {% set workflow_ref = potato.workflow_table ~ ',' ~ potato.workflow_row %}
+                {% if workflow_name %}
+                    <a href="{{ url_for('workflow_viewer_route', workflow_name=workflow_name, id=potato.workflow_row) }}">{{ workflow_ref }}</a>
+                {% else %}
+                    {{ workflow_ref }}
+                {% endif %}
+            {% else %}
+                —
+            {% endif %}
+        </li>
     </ul>
 
     {% if artifacts.message %}

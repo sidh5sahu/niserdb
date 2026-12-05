@@ -129,7 +129,7 @@ def _module_row(page):
 def _metadata(page):
     # Locate the model-order metadata list without depending on presentation classes.
     for li in page.select("ul > li"):
-        if _text(li).partition(":")[0].strip() == "working_datetime":
+        if _text(li).partition(":")[0].strip() == "Working Date and Time":
             entries = [
                 _text(item).split(":", 1)
                 for item in li.parent.find_all("li", recursive=False)
@@ -329,26 +329,24 @@ def test_detail_projects_exact_grader_and_analysis_scopes(
         assert variant in grade["class"]
     meta = _metadata(page)
     assert list(meta) == [
-        "working_datetime",
-        "temperature (°C)",
-        "ph2acf_version",
-        "analysis_version",
-        "grader_version",
-        "problem_type",
-        "dca_upload_flag",
-        "workflow_table",
-        "workflow_row",
+        "Working Date and Time",
+        "Temperature (°C)",
+        "Ph2ACF Version",
+        "Analysis Version",
+        "Grader Version",
+        "Problem Type",
+        "DCA Upload Flag",
+        "Workflow",
     ]
-    assert datetime.fromisoformat(meta.pop("working_datetime")) == TEST_TIME
-    assert meta.pop("dca_upload_flag").lower() == "false"
+    assert datetime.fromisoformat(meta.pop("Working Date and Time")) == TEST_TIME
+    assert meta.pop("DCA Upload Flag").lower() == "false"
     assert meta == {
-        "temperature (°C)": "22",
-        "ph2acf_version": "v6-32",
-        "analysis_version": "v0-23",
-        "grader_version": "v0-25",
-        "problem_type": "Power consumption",
-        "workflow_table": "NoiseTestGiphtTable",
-        "workflow_row": "73",
+        "Temperature (°C)": "22",
+        "Ph2ACF Version": "v6-32",
+        "Analysis Version": "v0-23",
+        "Grader Version": "v0-25",
+        "Problem Type": "Power consumption",
+        "Workflow": "NoiseTestGiphtTable,73",
     }
     groups = _measurement_groups(page)
     assert list(groups) == [
@@ -445,7 +443,7 @@ def test_detail_projects_exact_grader_and_analysis_scopes(
         )
 
     newer_page = _html(auth_client.get(_detail(newer)))
-    assert _metadata(newer_page)["grader_version"] == "v0-26"
+    assert _metadata(newer_page)["Grader Version"] == "v0-26"
     assert list(_measurement_groups(newer_page)) == ["SENSOR_TEMP"]
 
 
@@ -526,7 +524,7 @@ def test_raw_root_uses_exact_filename_and_upload_branch(
 
     page = _html(auth_client.get(_detail(row)))
     assert list(_measurement_groups(page)) == ["LV_CURR"]
-    flag_value = _metadata(page)["dca_upload_flag"]
+    flag_value = _metadata(page)["DCA Upload Flag"]
     assert flag_value.lower() == ("—" if dca_flag is None else str(dca_flag).lower())
     response = auth_client.get(_raw(row))
     assert response.status_code == 200
@@ -698,7 +696,7 @@ def test_filename_components_cannot_contain_separators(
     files = _paths(potato_dir, row, "+22")
     _put(files.root, b"not an approved artifact basename")
     page = _html(auth_client.get(_detail(row)))
-    assert _metadata(page)["ph2acf_version"] == version
+    assert _metadata(page)["Ph2ACF Version"] == version
     assert ROOT_NOTICE in _text(page) and _open_root(page) is None
     assert auth_client.get(_raw(row)).status_code == 404
 
@@ -721,12 +719,7 @@ def test_non_2s_and_empty_2s_results_show_distinct_messages(
     assert "No graded 2S measurements." in _text(empty_page)
     assert not _measurement_groups(empty_page)
     meta = _metadata(empty_page)
-    for field in (
-        "problem_type",
-        "dca_upload_flag",
-        "workflow_table",
-        "workflow_row",
-    ):
+    for field in ("Problem Type", "DCA Upload Flag", "Workflow"):
         assert meta[field] == "—"
 
 
@@ -772,7 +765,7 @@ def _workflow_rows(env):
     )
     env.db.session.add(other_hybrid)
     env.db.session.flush()
-    noise = NoiseTestGiphtTable(
+    noise_fields = dict(
         date_time_id=ids["dt"],
         user_id=ids["user"],
         temp_humi_dew_id=ids["thd"],
@@ -784,6 +777,8 @@ def _workflow_rows(env):
         root_file="n.root",
         dca_upload_flag=True,
     )
+    noise = NoiseTestGiphtTable(id=1829, **noise_fields)
+    other_noise = NoiseTestGiphtTable(**noise_fields)
     burnin = dict(
         run_start_date_time_id=ids["dt"],
         run_start_user_id=ids["user"],
@@ -797,7 +792,7 @@ def _workflow_rows(env):
     run88 = BurninTestTable(
         **burnin, run=88, module5L_id=other_hybrid.id, module5R_id=ids["hybrid_gluing"]
     )
-    env.db.session.add_all([noise, run77, run88])
+    env.db.session.add_all([noise, other_noise, run77, run88])
     env.db.session.flush()
     return noise, run77, run88
 
@@ -807,7 +802,7 @@ def _assert_grade_link(client, anchor, potato):
     assert anchor["href"] == _detail(potato)
     page = _html(client.get(anchor["href"]))
     assert _module_row(page).endswith(f"· Overall grade: {potato.grade}")
-    assert _metadata(page)["grader_version"] == potato.grader_version
+    assert _metadata(page)["Grader Version"] == potato.grader_version
 
 
 def test_grade_links_follow_exact_potato_and_ranked_workflow_results(
@@ -883,6 +878,12 @@ def test_grade_links_follow_exact_potato_and_ranked_workflow_results(
     )
     (noise_grade,) = noise_page.select(GRADE_LINK)
     _assert_grade_link(auth_client, noise_grade, newest_final)
+    assert len(noise_page.select(".tile")) == 2
+    noise_detail = _html(auth_client.get(noise_grade["href"]))
+    noise_workflow = noise_detail.find("a", string="NoiseTestGiphtTable,1829")
+    noise_target = _html(auth_client.get(noise_workflow["href"]))
+    (noise_tile,) = noise_target.select(".tile")
+    assert _text(noise_tile.find("strong", string="ID: ").parent) == "ID: 1829"
 
     burnin_page = _html(auth_client.get("/workflow_viewer?workflow_name=Burnin+Test"))
     assert len(burnin_page.select(GRADE_LINK)) == 5
@@ -905,3 +906,12 @@ def test_grade_links_follow_exact_potato_and_ranked_workflow_results(
         assert len(links) == len(rows)
         for link, row in zip(links, rows):
             _assert_grade_link(auth_client, link, row)
+
+    for row, run in ((left77_latest, 77), (left88, 88)):
+        detail = _html(auth_client.get(_detail(row)))
+        workflow = detail.find("a", string=f"BurninTestTable,{row.workflow_row}")
+        target = _html(auth_client.get(workflow["href"]))
+        (entry,) = target.select(".burnin-entry")
+        assert entry.find(
+            "a", string=lambda value: value and value.strip() == f"Run {run}"
+        )
