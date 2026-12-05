@@ -459,7 +459,7 @@ MISSING = {
     "Module Encapsulation Glue Height Test": (
         "No Module Encapsulation Glue Height Test records found"
     ),
-    "Noise Test GIPHT": "No Noise Test GIPHT records found",
+    "Noise Test GIPHT": "No Noise Test Gipht records found",
     "Module Additional Comment": "No Module Additional Content records found",
     "Module Final": "No Module Final records found",
     "Burnin Test": "No Burnin records found",
@@ -936,9 +936,12 @@ def test_module_encapsulation_glue_height_grid(auth_client_seeded):
 
 
 def test_noise_test_grid(auth_client_seeded):
-    """Noise Test GIPHT grid filters rows; record_id hits the KeyError leg."""
+    """Noise Test Gipht grid filters rows; record_id hits the KeyError leg."""
     client, ids = auth_client_seeded
-    hit(get_body(client, "Noise Test GIPHT"), "n.root")
+    hit(get_body(client, ""), ">Noise Test Gipht</a>")
+    body = get_body(client, "Noise Test GIPHT")
+    hit(body, "Noise Test Gipht Information")
+    hit(body, "n.root")
     hit(get_body(client, "Noise Test GIPHT", module_id=MODULE_A), "n.root")
     miss(client, "Noise Test GIPHT", module_id="2S_18_9_NIS-99999")
     # record_id filter reads entry["id"], a key the noise read model
