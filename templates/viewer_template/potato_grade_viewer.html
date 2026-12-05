@@ -5,11 +5,14 @@
 {% block content %}
 <div class="container py-3">
     <h1>Potato Grade Viewer</h1>
-    <p class="lead">{{ potato.module_name }} &middot; Overall grade: <strong>{{ potato.grade }}</strong></p>
+    <p class="lead">
+        {{ potato.module_name }} &middot; {{ potato.test_type }} &middot; {{ potato.run_type }}
+        &middot; Overall grade: <strong>{{ potato.grade }}</strong>
+    </p>
     <ul>
-        {% for name in ('id', 'module_name', 'working_datetime', 'temperature', 'test_type', 'ph2acf_version',
-                        'run_type', 'analysis_version', 'grader_version', 'grade', 'status', 'valid',
-                        'problem_type', 'comment', 'dca_upload_flag', 'workflow_table', 'workflow_row') %}
+        {% for name in ('working_datetime', 'temperature', 'ph2acf_version', 'analysis_version',
+                        'grader_version', 'status', 'problem_type', 'dca_upload_flag',
+                        'workflow_table', 'workflow_row') %}
             {% set value = potato|attr(name) %}
             <li><strong>{{ 'temperature (°C)' if name == 'temperature' else name }}:</strong> {{ '—' if value is none else value }}</li>
         {% endfor %}

@@ -121,10 +121,15 @@ def _text(node):
     return " ".join(node.get_text(" ", strip=True).split())
 
 
+def _module_row(page):
+    heading = page.find("h1", string=lambda s: s and s.strip() == "Potato Grade Viewer")
+    return _text(heading.find_next_sibling("p"))
+
+
 def _metadata(page):
     # Locate the model-order metadata list without depending on presentation classes.
     for li in page.select("ul > li"):
-        if _text(li).partition(":")[0].strip() == "id":
+        if _text(li).partition(":")[0].strip() == "working_datetime":
             entries = [
                 _text(item).split(":", 1)
                 for item in li.parent.find_all("li", recursive=False)
@@ -312,43 +317,32 @@ def test_detail_projects_exact_grader_and_analysis_scopes(
     _put(files.root, b"root bytes")
 
     page = _html(auth_client.get(_detail(row)))
-    heading = page.find("h1", string=lambda s: s and s.strip() == "Potato Grade Viewer")
-    assert _text(heading.find_next_sibling("p")) == f"{MODULE_A} · Overall grade: B"
+    assert (
+        _module_row(page)
+        == f"{MODULE_A} · 2SfullTest · inc_mod_final · Overall grade: B"
+    )
     meta = _metadata(page)
     assert list(meta) == [
-        "id",
-        "module_name",
         "working_datetime",
         "temperature (°C)",
-        "test_type",
         "ph2acf_version",
-        "run_type",
         "analysis_version",
         "grader_version",
-        "grade",
         "status",
-        "valid",
         "problem_type",
-        "comment",
         "dca_upload_flag",
         "workflow_table",
         "workflow_row",
     ]
     assert datetime.fromisoformat(meta.pop("working_datetime")) == TEST_TIME
-    assert meta.pop("valid").lower() == meta.pop("dca_upload_flag").lower() == "false"
+    assert meta.pop("dca_upload_flag").lower() == "false"
     assert meta == {
-        "id": str(row.id),
-        "module_name": MODULE_A,
         "temperature (°C)": "22",
-        "test_type": "2SfullTest",
         "ph2acf_version": "v6-32",
-        "run_type": "inc_mod_final",
         "analysis_version": "v0-23",
         "grader_version": "v0-25",
-        "grade": "B",
         "status": "Graded",
         "problem_type": "Power consumption",
-        "comment": "Reviewed manually",
         "workflow_table": "NoiseTestGiphtTable",
         "workflow_row": "73",
     }
@@ -724,7 +718,7 @@ def test_non_2s_and_empty_2s_results_show_distinct_messages(
         _xml(files.analysis, {}, root_name=files.root.name)
     ps_page = _html(auth_client.get(_detail(ps)))
     assert "Only 2S Potato results are supported." in _text(ps_page)
-    assert _metadata(ps_page)["module_name"] == ps.module_name
+    assert _module_row(ps_page).startswith(f"{ps.module_name} · ")
     assert not _measurement_groups(ps_page)
     empty_page = _html(auth_client.get(_detail(empty)))
     assert "No graded 2S measurements." in _text(empty_page)
@@ -732,7 +726,6 @@ def test_non_2s_and_empty_2s_results_show_distinct_messages(
     meta = _metadata(empty_page)
     for field in (
         "problem_type",
-        "comment",
         "dca_upload_flag",
         "workflow_table",
         "workflow_row",
@@ -815,10 +808,9 @@ def _workflow_rows(env):
 def _assert_grade_link(client, anchor, potato):
     assert _text(anchor) == potato.grade
     assert anchor["href"] == _detail(potato)
-    detail = _metadata(_html(client.get(anchor["href"])))
-    assert detail["id"] == str(potato.id)
-    assert detail["grade"] == potato.grade
-    assert detail["grader_version"] == potato.grader_version
+    page = _html(client.get(anchor["href"]))
+    assert _module_row(page).endswith(f"· Overall grade: {potato.grade}")
+    assert _metadata(page)["grader_version"] == potato.grader_version
 
 
 def test_grade_links_follow_exact_potato_and_ranked_workflow_results(
