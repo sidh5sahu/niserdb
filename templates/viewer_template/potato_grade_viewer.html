@@ -5,10 +5,10 @@
 {% block content %}
 <div class="container py-3">
     <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
-        <h1 class="mb-0">Potato Grade Viewer</h1>
+        <h1 class="mb-0">Potato Analysis Details</h1>
         {% if artifacts.root %}
             <a class="btn btn-outline-primary" target="_blank" rel="noopener"
-               href="{{ url_for('potato_grade_root', potato_id=potato.id) }}">Open ROOT in JSROOT</a>
+               href="{{ url_for('potato_analysis_details_root', potato_id=potato.id) }}">Open ROOT in JSROOT</a>
         {% endif %}
         {% for kind, label in (('root', 'Download ROOT'), ('analysis', 'Download Analysis XML'), ('grader', 'Download Grader XML')) %}
             {% if artifacts|attr(kind) %}
@@ -81,7 +81,7 @@
                                             {% if artifacts.root and group.graph %}
                                                 <a class="text-reset text-decoration-underline" target="_blank" rel="noopener"
                                                    aria-label="Open ROOT graph for {{ group.label }}"
-                                                   href="{{ url_for('potato_grade_root', potato_id=potato.id, measurement=group.key) }}">?</a>
+                                                   href="{{ url_for('potato_analysis_details_root', potato_id=potato.id, measurement=group.key) }}">?</a>
                                             {% endif %}
                                         </th>
                                     {% endif %}

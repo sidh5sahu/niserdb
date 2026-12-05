@@ -6647,9 +6647,9 @@ def potato_viewer():
     )
 
 
-@app.route("/potato_grade_viewer/<int:potato_id>")
+@app.route("/potato_analysis_details/<int:potato_id>")
 @login_required
-def potato_grade_viewer(potato_id):
+def potato_analysis_details(potato_id):
     """Show the metadata and available measurement grades for one Potato result."""
     potato = db.get_or_404(PotatoTable, potato_id)
     artifacts = resolve_potato_artifacts(potato)

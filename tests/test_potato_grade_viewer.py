@@ -21,7 +21,7 @@ from tests import factories
 MODULE_A = "2S_18_5_NIS-11111"
 MODULE_B = "2S_18_6_NIS-22222"
 TEST_TIME = datetime(2025, 2, 3, 4, 5, 6)
-GRADE_LINK = 'a[href^="/potato_grade_viewer/"]'
+GRADE_LINK = 'a[href^="/potato_analysis_details/"]'
 GRADER_NOTICE = "Grading XML unavailable."
 ANALYSIS_NOTICE = "Analysis XML unavailable."
 ROOT_NOTICE = "ROOT file unavailable."
@@ -105,7 +105,7 @@ def _xml(path, fields, *, root_name, hybrids=(), chips=(), kind="2S Module"):
 
 
 def _detail(row):
-    return f"/potato_grade_viewer/{row.id}"
+    return f"/potato_analysis_details/{row.id}"
 
 
 def _raw(row):
@@ -788,8 +788,8 @@ def test_existing_result_endpoints_redirect_anonymous_sessions(
 
 def test_result_endpoints_404_for_missing_id(auth_client):
     for path in (
-        "/potato_grade_viewer/999",
-        "/potato_grade_viewer/999/root",
+        "/potato_analysis_details/999",
+        "/potato_analysis_details/999/root",
         "/potato_root_file/999",
         "/potato_download/999/root",
     ):

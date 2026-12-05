@@ -49,7 +49,7 @@ python3 app.py
 Use **Save** to record a workflow step. To open its viewer without saving,
 follow **Corr. WF Viewer** in the breadcrumb.
 
-## Potato Grade Viewer
+## Potato Analysis Details
 
 Click a grade in the Potato, Noise Test Gipht, or Burnin viewer to inspect
 that exact result. The module, test type, run type, and overall grade appear
