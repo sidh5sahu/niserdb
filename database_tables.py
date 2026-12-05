@@ -3307,7 +3307,7 @@ class NoiseTestGiphtTable(db.Model):
     """Workflow table: noise test (GIPHT); one row records one GIPHT noise
     test run on a hybrid-glued module, storing the test configuration files,
     ROOT output and DCA upload state. Referenced by PotatoTable rows via
-    workflow_table="NoiseTestGIPHTTable"/workflow_row.
+    workflow_table="NoiseTestGiphtTable"/workflow_row.
 
     Attributes:
         id: Primary key (int).
@@ -3845,7 +3845,7 @@ class PotatoTable(db.Model):
     """Raw QC grading result ("potato") for one module test — one row per
     graded PH2ACF test run. Loose-leaf staging table: instead of FK columns
     it stores workflow_table ("BurninTestTable" or
-    "NoiseTestGIPHTTable") plus workflow_row, the PK of the associated
+    "NoiseTestGiphtTable") plus workflow_row, the PK of the associated
     workflow row; no DB-level relationship is declared. Consumed by burn-in
     QC matching and card pull-down flows during module inspection.
 
@@ -3872,7 +3872,7 @@ class PotatoTable(db.Model):
             allowing NULL-unset semantics unlike other tables (Boolean,
             nullable).
         workflow_table: Name of the workflow table this potato maps to —
-            "BurninTestTable" or "NoiseTestGIPHTTable" (String, null).
+            "BurninTestTable" or "NoiseTestGiphtTable" (String, null).
         workflow_row: PK (id) of the row within workflow_table this
             potato belongs to (Integer, null).
     """

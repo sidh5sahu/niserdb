@@ -2653,7 +2653,6 @@ def file_from_which_test(filename):
     NoiseTestGiphtTable id; else a burn-in match sets
     ``"BurninTestTable"`` with the BurninTestTable id; a known file with
     neither match, or an unknown file, ends with both fields None.
-    Note the noise table name string is ``"NoiseTestGiphtTable"``.
 
     Args:
         filename: path of the grader XML file.
@@ -2671,7 +2670,7 @@ def file_from_which_test(filename):
 
     noise_id = NOISE_LOOKUP.get(j)
     if noise_id is not None:
-        parsed["workflow_table"] = "NoiseTestGiphtTable"
+        parsed["workflow_table"] = NoiseTestGiphtTable.__tablename__
         parsed["workflow_row"] = noise_id
         return parsed
 

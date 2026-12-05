@@ -1054,7 +1054,7 @@ def workflow_viewer():
         hybrid_gluing = [t for t in hybrid_gluing if t.get("valid", True) == True]
         for entry in hybrid_gluing:
             noise = query_db(
-                "SELECT valid FROM NoiseTestGIPHTTable WHERE hybrid_gluing_id = ? AND valid = 1 LIMIT 1",
+                "SELECT valid FROM NoiseTestGiphtTable WHERE hybrid_gluing_id = ? AND valid = 1 LIMIT 1",
                 (entry["test_id"],),
                 one=True,
             )
