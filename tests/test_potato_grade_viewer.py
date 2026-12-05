@@ -126,7 +126,9 @@ def _text(node):
 
 
 def _module_row(page):
-    heading = page.find("h1", string=lambda s: s and s.strip() == "Potato Grade Viewer")
+    heading = page.find(
+        "h1", string=lambda s: s and s.strip() == "Potato Analysis Details"
+    )
     return _text(heading.parent.find_next_sibling("p"))
 
 
@@ -402,7 +404,9 @@ def test_detail_projects_exact_grader_and_analysis_scopes(
 
     root_page_url = _detail(row) + "/root"
     whole_file = _open_root(page)
-    assert whole_file.parent.find("h1").get_text(strip=True) == "Potato Grade Viewer"
+    assert (
+        whole_file.parent.find("h1").get_text(strip=True) == "Potato Analysis Details"
+    )
     assert whole_file["href"] == root_page_url and whole_file["target"] == "_blank"
     root_page = _html(auth_client.get(whole_file["href"]))
     assert _text(root_page.title) == files.root.name

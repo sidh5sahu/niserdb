@@ -6688,9 +6688,9 @@ def potato_download(potato_id, kind):
     return send_from_directory(target.parent, target.name, as_attachment=True)
 
 
-@app.route("/potato_grade_viewer/<int:potato_id>/root")
+@app.route("/potato_analysis_details/<int:potato_id>/root")
 @login_required
-def potato_grade_root(potato_id):
+def potato_analysis_details_root(potato_id):
     """Open the result's full ROOT file or the plots for a visible grade."""
     artifacts = resolve_potato_artifacts(db.get_or_404(PotatoTable, potato_id))
     if artifacts.root is None:
@@ -6714,7 +6714,7 @@ def potato_grade_root(potato_id):
         "viewer_template/jsroot.htm",
         title=artifacts.root.name,
         rootfile=url_for("potato_root_file", potato_id=potato_id),
-        browse_url=url_for("potato_grade_root", potato_id=potato_id),
+        browse_url=url_for("potato_analysis_details_root", potato_id=potato_id),
         graph_rule=graph_rule,
     )
 
