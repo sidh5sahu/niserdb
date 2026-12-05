@@ -278,6 +278,10 @@ choices now render and save), and the needle-metrology CLI removed
 
 ## 13. Decisions
 
+- **Noise workflow URLs**: `Noise Test Gipht` is the shared editor/viewer
+  key. Previously issued `GIPHT` viewer links redirect with filters intact;
+  old workflow action paths still resolve to the same records.
+
 - **1000-line Override**: AGENTS.md is allowed to exceed the 500-line global
   cap to accommodate full project context.
 - **Submodule Exclusion**: `format_py4db` and `jsroot` are treated as
