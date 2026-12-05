@@ -322,7 +322,7 @@ def test_detail_projects_exact_grader_and_analysis_scopes(
     )
     _put(files.root, b"root bytes")
 
-    page = _html(auth_client.get(_detail(row)))
+    page = _html(auth_client.get(_detail(row) + "?show_all=1"))
     assert (
         _module_row(page)
         == f"{MODULE_A} · 2SfullTest · inc_mod_final · Overall grade: B · FEHR overall: B · FEHL overall: C"
@@ -488,7 +488,9 @@ def test_one_missing_module_split_noise_value_uses_pooled_hybrid_noise(
         ),
     )
     _put(files.root, b"ROOT payload")
-    group = _measurement_groups(_html(auth_client.get(_detail(row))))["FEHL_NOISE_AVG"]
+    group = _measurement_groups(_html(auth_client.get(_detail(row) + "?show_all=1")))[
+        "FEHL_NOISE_AVG"
+    ]
     assert _analysis_values(group) == ["330", "22"]
     assert _graph_rule(auth_client, group.find("a"), row) == [
         {
@@ -768,6 +770,68 @@ def test_non_2s_and_empty_2s_results_show_distinct_messages(
     meta = _metadata(empty_page)
     for field in ("Problem Type", "DCA Uploaded", "Workflow"):
         assert meta[field] == "—"
+
+
+def test_detail_defaults_to_non_a_grades_with_one_clickable_filter(
+    app_env, auth_client, potato_dir
+):
+    row = _potato(app_env)
+    app_env.db.session.commit()
+    files = _paths(potato_dir, row, "+22")
+    _xml(
+        files.grader,
+        {"LV_CURR": "B", "IV_BREAKDOWN": "A", "PED_RMS": "A"},
+        root_name=files.root.name,
+    )
+
+    page = _html(auth_client.get(_detail(row)))
+    assert list(_measurement_groups(page)) == ["LV_CURR"]
+    filter_row = page.select_one(".potato-grade-filter")
+    assert _text(filter_row).startswith("Showing non-A grades only.")
+    (toggle,) = filter_row.find_all("a")
+    assert _text(toggle) == "Show all grades"
+    target = urlsplit(toggle["href"])
+    assert target.path == _detail(row)
+    assert parse_qs(target.query) == {"show_all": ["1"]}
+
+    page = _html(auth_client.get(toggle["href"]))
+    assert list(_measurement_groups(page)) == ["LV_CURR", "IV_BREAKDOWN", "PED_RMS"]
+    filter_row = page.select_one(".potato-grade-filter")
+    assert _text(filter_row).startswith("Showing all grades.")
+    (toggle,) = filter_row.find_all("a")
+    assert _text(toggle) == "Show non-A grades only"
+    target = urlsplit(toggle["href"])
+    assert target.path == _detail(row)
+    assert parse_qs(target.query) == {}
+
+
+def test_all_a_grades_hide_the_table_by_default(app_env, auth_client, potato_dir):
+    row = _potato(app_env)
+    app_env.db.session.commit()
+    files = _paths(potato_dir, row, "+22")
+    _xml(
+        files.grader,
+        {"LV_CURR": "A", "PED_RMS": "A"},
+        root_name=files.root.name,
+    )
+
+    page = _html(auth_client.get(_detail(row)))
+    assert not page.select("tbody[data-measurement]")
+    assert page.select_one(".table-responsive") is None
+    assert "No graded 2S measurements." not in _text(page)
+    filter_row = page.select_one(".potato-grade-filter")
+    assert _text(filter_row).startswith("Showing non-A grades only.")
+    (toggle,) = filter_row.find_all("a")
+    assert _text(toggle) == "Show all grades"
+
+    page = _html(auth_client.get(toggle["href"]))
+    assert list(_measurement_groups(page)) == ["LV_CURR", "PED_RMS"]
+    table = page.select_one(".table-responsive table")
+    assert [_text(th) for th in table.select("thead th")] == [
+        "Measurement",
+        "Analysis",
+        "Grade",
+    ]
 
 
 def test_existing_result_endpoints_redirect_anonymous_sessions(

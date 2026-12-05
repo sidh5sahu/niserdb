@@ -6658,6 +6658,7 @@ def potato_analysis_details(potato_id):
         potato=potato,
         artifacts=artifacts,
         detail=None if artifacts.message else load_potato_grades(artifacts),
+        show_all=bool(request.args.get("show_all")),
     )
 
 

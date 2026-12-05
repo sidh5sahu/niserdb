@@ -66,11 +66,23 @@
             <p>ROOT file unavailable.</p>
         {% endif %}
         {% for notice in detail.notices %}<p>{{ notice }}</p>{% endfor %}
+        {% set visible_groups = detail.groups if show_all else detail.groups|selectattr('grade', 'ne', 'A')|list %}
         {% if detail.groups %}
+            <p class="small text-muted mb-2 potato-grade-filter">
+                {% if show_all %}
+                    Showing all grades.
+                    <a href="{{ url_for('potato_analysis_details', potato_id=potato.id) }}">Show non-A grades only</a>
+                {% else %}
+                    Showing non-A grades only.
+                    <a href="{{ url_for('potato_analysis_details', potato_id=potato.id, show_all=1) }}">Show all grades</a>
+                {% endif %}
+            </p>
+        {% endif %}
+        {% if visible_groups %}
             <div class="table-responsive">
                 <table class="table">
                     <thead><tr><th scope="col">Measurement</th><th scope="col">Analysis</th><th scope="col" class="text-center">Grade</th></tr></thead>
-                    {% for group in detail.groups %}
+                    {% for group in visible_groups %}
                         {% set rowspan = group.inputs|length %}
                         <tbody data-measurement="{{ group.key }}">
                             {% for label, value in group.inputs %}
