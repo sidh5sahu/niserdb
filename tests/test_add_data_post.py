@@ -10,6 +10,7 @@ import datetime
 import io
 
 import pytest
+from bs4 import BeautifulSoup
 
 import app as app_module
 from database_tables import (
@@ -35,6 +36,7 @@ from database_tables import (
 )
 from database_tables import (
     BondWireTable,
+    BurninTestTable,
     ModuleFinalTable,
     NeedleMetrologyTable,
     SensorGluingTable,
@@ -767,33 +769,66 @@ def test_post_noise_test_gipht(postworld, auth_client, monkeypatch):
         assert row.run_type == "mod_final"
 
 
-def test_post_burnin_test(postworld, auth_client):
-    """POST Burnin Test: 302, one row with run 1 and status Started."""
-    env, ids = postworld
-    data = {
+def _burnin_post_data(ids):
+    """Build fresh multipart data with one occupied Burnin slot."""
+    return {
         "run_start_date_time": DT,
         "station_id": str(ids["station"]["burnin_1"].id),
         "run": "1",
         "iteration_plan": "1,2,3",
         "module1L_id": str(ids["hybrid_gluing"]),
-        "module2L_id": str(ids["hybrid_gluing"]),
-        "module3L_id": str(ids["hybrid_gluing"]),
-        "module4L_id": str(ids["hybrid_gluing"]),
-        "module5L_id": str(ids["hybrid_gluing"]),
-        "module1R_id": str(ids["hybrid_gluing"]),
-        "module2R_id": str(ids["hybrid_gluing"]),
-        "module3R_id": str(ids["hybrid_gluing"]),
-        "module4R_id": str(ids["hybrid_gluing"]),
-        "module5R_id": str(ids["hybrid_gluing"]),
+        "module2L_id": "",
+        "module3L_id": "",
+        "module4L_id": "",
+        "module5L_id": "",
+        "module1R_id": "",
+        "module2R_id": "",
+        "module3R_id": "",
+        "module4R_id": "",
+        "module5R_id": "",
         "files": [fh("bi.png")],
         "comment": "c",
         "submit": "Save",
     }
+
+
+def test_post_burnin_test(postworld, auth_client):
+    """POST Burnin Test: 302, one row with run 1 and status Started."""
+    env, ids = postworld
+    data = _burnin_post_data(ids)
     resp = post(auth_client, "Burnin Test", data)
     assert resp.status_code == 302, resp.data[:500]
     with env.app.app_context():
-        from database_tables import BurninTestTable
-
         row = env.db.session.query(BurninTestTable).one()
         assert row.run == 1
         assert row.run_status == "Started"
+        assert row.module1L_id == ids["hybrid_gluing"]
+
+
+@pytest.mark.parametrize("second_slot", ["5L", "5R"])
+def test_post_burnin_test_rejects_duplicate_module(
+    postworld, auth_client, tmp_path, second_slot
+):
+    """Reject a duplicate without clearing either slot or saving the run."""
+    env, ids = postworld
+    data = _burnin_post_data(ids)
+    second_field = f"module{second_slot}_id"
+    data[second_field] = data["module1L_id"]
+    resp = post(auth_client, "Burnin Test", data)
+    assert resp.status_code == 200, resp.data[:500]
+
+    html = BeautifulSoup(resp.data, "html.parser")
+    alert = html.select_one(".alert-danger")
+    assert alert is not None
+    assert alert.get_text(strip=True) == (
+        f"The same module is selected in slots 1L and {second_slot}. "
+        "Choose a different module or clear one slot."
+    )
+    for field in ("module1L_id", second_field):
+        selected = html.select_one(f"select#{field} option[selected]")
+        assert selected is not None
+        assert selected["value"] == data[field]
+
+    with env.app.app_context():
+        assert env.db.session.query(BurninTestTable).count() == 0
+    assert not (tmp_path / "DATABASE/UPLOADS/burnin_test_resources").exists()

@@ -2709,13 +2709,20 @@ def add_data():
             fetch_tuples(StationTable, "station_name"), "burnin"
         )
         if form.validate_on_submit():
-            data_dict = burnin_test_start_form_dict(form)
-            logger_add(f"Form Data: {data_dict}")
-            save_burnin_test_start_data(data_dict)
-            print(data_dict)
-            return redirect(
-                url_for("workflow_viewer_route", workflow_name="Burnin Test")
-            )
+            try:
+                data_dict = burnin_test_start_form_dict(form)
+            except ValueError as err:
+                flash(str(err), "danger")
+            else:
+                logger_add(f"Form Data: {data_dict}")
+                save_burnin_test_start_data(data_dict)
+                print(data_dict)
+                return redirect(
+                    url_for(
+                        "workflow_viewer_route",
+                        workflow_name="Burnin Test",
+                    )
+                )
 
         select2_fields = [
             name for name, field in form._fields.items() if field.type == "SelectField"
