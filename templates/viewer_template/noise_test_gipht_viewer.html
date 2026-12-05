@@ -43,7 +43,7 @@
     </a>
 
     {% if test.potato_grade %}
-    <span style="
+    <a class="potato-grade text-decoration-none" href="{{ url_for('potato_grade_viewer', potato_id=test.potato_id) }}" style="
         color:
             {% if test.temperature > 15 %}
                 red
@@ -73,7 +73,7 @@
         {% else %}
             {{ test.potato_grade }}
         {% endif %}
-    </span>
+    </a>
     {% endif %}
 </h4>
               <p><strong>ID: </strong>{{ test.test_id }}</p>

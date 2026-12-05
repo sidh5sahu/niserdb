@@ -15,6 +15,18 @@
 
    </head>
    <body>
+   {% if graph_rule %}
+      <main>
+         <p><a href="{{ browse_url }}">Browse full ROOT file</a></p>
+         <label id="potato-root-picker" hidden>Plot <select id="potato-root-plot"></select></label>
+         <p id="potato-root-status" role="status">Loading ROOT graph…</p>
+         <div id="potato-root-drawing" style="height: 80vh" hidden></div>
+      </main>
+      <script type="module">
+         import { showPotatoGraph } from {{ url_for('static', filename='js/potato_grade_root.js') | tojson }};
+         await showPotatoGraph({{ rootfile | tojson }}, {{ graph_rule | tojson }});
+      </script>
+   {% else %}
    <div id="simpleGUI" noselect layout="tabs" expand="Detector/Board_0" file="{{ rootfile }}">
          loading modules ..
       </div>
@@ -27,5 +39,6 @@
               console.error(err);
            }
       </script>
+   {% endif %}
    </body>
 </html>

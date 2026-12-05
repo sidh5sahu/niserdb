@@ -24,6 +24,7 @@ from werkzeug.utils import secure_filename
 from flask import request, jsonify
 from collections import defaultdict, OrderedDict
 from flask import (
+    abort,
     g,
     has_request_context,
     Flask,
@@ -151,6 +152,7 @@ from database_tables import (
     PotatoTable,
     IVCVQCTable,
 )
+from utilities.potato_grade_viewer import load_potato_grades, resolve_potato_artifacts
 from utilities.sensor_qc_helpers import (
     DCA_SENSOR_IVCVQC,
     VOLTS_COL,
@@ -6629,6 +6631,63 @@ def potato_viewer():
         "./viewer_template/potato_viewer.html",
         potatoes=potatoes,
         burnin_groups=burnin_groups,
+    )
+
+
+@app.route("/potato_grade_viewer/<int:potato_id>")
+@login_required
+def potato_grade_viewer(potato_id):
+    """Show the metadata and available measurement grades for one Potato result."""
+    potato = db.get_or_404(PotatoTable, potato_id)
+    artifacts = resolve_potato_artifacts(potato)
+    return render_template(
+        "viewer_template/potato_grade_viewer.html",
+        potato=potato,
+        artifacts=artifacts,
+        detail=None if artifacts.message else load_potato_grades(artifacts),
+    )
+
+
+@app.route("/potato_root_file/<int:potato_id>")
+@login_required
+def potato_root_file(potato_id):
+    """Serve the result's ROOT file inline, with support for Range requests."""
+    artifacts = resolve_potato_artifacts(db.get_or_404(PotatoTable, potato_id))
+    if artifacts.root is None:
+        abort(404)
+    return send_from_directory(
+        artifacts.root.parent, artifacts.root.name, conditional=True
+    )
+
+
+@app.route("/potato_grade_viewer/<int:potato_id>/root")
+@login_required
+def potato_grade_root(potato_id):
+    """Open the result's full ROOT file or the plots for a visible grade."""
+    artifacts = resolve_potato_artifacts(db.get_or_404(PotatoTable, potato_id))
+    if artifacts.root is None:
+        abort(404)
+
+    graph_rule = None
+    measurement = request.args.get("measurement")
+    if measurement is not None:
+        graph_rule = next(
+            (
+                group.graph
+                for group in load_potato_grades(artifacts).groups
+                if group.key == measurement
+            ),
+            None,
+        )
+        if not graph_rule:
+            abort(404)
+
+    return render_template(
+        "viewer_template/jsroot.htm",
+        title=artifacts.root.name,
+        rootfile=url_for("potato_root_file", potato_id=potato_id),
+        browse_url=url_for("potato_grade_root", potato_id=potato_id),
+        graph_rule=graph_rule,
     )
 
 

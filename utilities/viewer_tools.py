@@ -1943,6 +1943,7 @@ def get_noise_test():
                 st.station_name, u.username,th.temperature, th.dew_point, th.humidity, hg.module_id,
                 rfe.hybrid_gluing_id AS rfe_hybrid_gluing_id,
 
+                pt.id AS potato_id,
                 pt.grade AS potato_grade,
                 pt.status AS potato_status,
                 pt.grader_version AS potato_grader_version,
@@ -2209,6 +2210,7 @@ def get_burnin_test_data():
 
             cur.execute(f"""
                 SELECT
+                    id AS potato_id,
                     workflow_row,
                     module_name,
                     grade,
@@ -2248,6 +2250,7 @@ def get_burnin_test_data():
                 potato_lookup[
                     (p["workflow_row"], p["module_name"])
                 ].append({
+                    "potato_id": p["potato_id"],
                     "grade": p["grade"],
                     "temperature": p["temperature"],
                     "run_type": p["run_type"],
