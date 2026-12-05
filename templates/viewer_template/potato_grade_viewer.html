@@ -30,7 +30,7 @@
             ('analysis_version', 'Analysis Version'),
             ('grader_version', 'Grader Version'),
             ('problem_type', 'Problem Type'),
-            ('dca_upload_flag', 'DCA Upload Flag')
+            ('dca_upload_flag', 'DCA Uploaded')
         ) %}
             {% set value = potato|attr(name) %}
             <li><strong>{{ label }}:</strong> {{ '—' if value is none else value }}</li>

@@ -335,11 +335,11 @@ def test_detail_projects_exact_grader_and_analysis_scopes(
         "Analysis Version",
         "Grader Version",
         "Problem Type",
-        "DCA Upload Flag",
+        "DCA Uploaded",
         "Workflow",
     ]
     assert datetime.fromisoformat(meta.pop("Working Date and Time")) == TEST_TIME
-    assert meta.pop("DCA Upload Flag").lower() == "false"
+    assert meta.pop("DCA Uploaded").lower() == "false"
     assert meta == {
         "Temperature (°C)": "22",
         "Ph2ACF Version": "v6-32",
@@ -524,7 +524,7 @@ def test_raw_root_uses_exact_filename_and_upload_branch(
 
     page = _html(auth_client.get(_detail(row)))
     assert list(_measurement_groups(page)) == ["LV_CURR"]
-    flag_value = _metadata(page)["DCA Upload Flag"]
+    flag_value = _metadata(page)["DCA Uploaded"]
     assert flag_value.lower() == ("—" if dca_flag is None else str(dca_flag).lower())
     response = auth_client.get(_raw(row))
     assert response.status_code == 200
@@ -719,7 +719,7 @@ def test_non_2s_and_empty_2s_results_show_distinct_messages(
     assert "No graded 2S measurements." in _text(empty_page)
     assert not _measurement_groups(empty_page)
     meta = _metadata(empty_page)
-    for field in ("Problem Type", "DCA Upload Flag", "Workflow"):
+    for field in ("Problem Type", "DCA Uploaded", "Workflow"):
         assert meta[field] == "—"
 
 
