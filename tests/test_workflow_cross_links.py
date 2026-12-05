@@ -15,8 +15,6 @@ WORKFLOWS = [
 ] + [
     "Visual Inspection",
 ]
-BROKEN_EDITORS = {"Noise Test GIPHT"}
-EDITOR_WORKFLOWS = [name for name in WORKFLOWS if name not in BROKEN_EDITORS]
 
 
 def _cross_link(body, label):
@@ -44,7 +42,7 @@ def _seed(app_env):
 
 
 def test_viewer_cross_links_point_to_editor(app_env, auth_client):
-    """Every viewer workflow links to its editor, except broken editors."""
+    """Every viewer workflow links to its editor."""
     _seed(app_env)
     for workflow_name in WORKFLOWS:
         resp = auth_client.get(
@@ -52,9 +50,6 @@ def test_viewer_cross_links_point_to_editor(app_env, auth_client):
         )
         assert resp.status_code == 200, workflow_name
         body = resp.get_data(as_text=True)
-        if workflow_name in BROKEN_EDITORS:
-            assert "Corr. WF Editor" not in body, workflow_name
-            continue
         href = _cross_link(body, "Corr. WF Editor")
         _assert_target(href, "/add_data", workflow_name)
 
@@ -70,7 +65,7 @@ def _assert_save_only(response):
 def test_editor_cross_links_point_to_viewer(app_env, auth_client):
     """Editors link to their viewers; step forms only offer Save."""
     _seed(app_env)
-    for workflow_name in EDITOR_WORKFLOWS:
+    for workflow_name in WORKFLOWS:
         resp = auth_client.get(
             "/add_data", query_string={"workflow_name": workflow_name}
         )
@@ -81,10 +76,6 @@ def test_editor_cross_links_point_to_viewer(app_env, auth_client):
         _assert_target(href, "/workflow_viewer", workflow_name)
         if workflow_name not in {"Material Receiver", "Visual Inspection"}:
             _assert_save_only(resp)
-
-    resp = auth_client.get("/add_data?workflow_name=Noise+Test+Gipht")
-    assert resp.status_code == 200
-    _assert_save_only(resp)
 
 
 def test_viewer_sort_control_renders_in_breadcrumb(app_env, auth_client):

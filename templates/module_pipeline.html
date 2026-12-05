@@ -304,7 +304,7 @@
                 {% else %}
                   {% if cell and cell.date %}
                     <td class="{{ cell_classes }}">
-                      <a href="{{ url_for('workflow_viewer_route') }}?workflow_name={{ (cell.workflow_name or step)|urlencode }}&module_id={{ cell.module_id|urlencode }}"
+                      <a href="{{ url_for('workflow_viewer_route', workflow_name=cell.workflow_name or step, module_id=cell.module_id) }}"
                          class="text-black text-decoration-underline">
                         {{ cell.date }}
                       </a>

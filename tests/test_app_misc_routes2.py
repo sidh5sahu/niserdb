@@ -771,6 +771,7 @@ def test_cli_noise_test_post_success(cli_world, auth_client):
         follow_redirects=False,
     )
     assert resp.status_code == 302, resp.data[:500]
+    assert resp.headers["Location"] == "/workflow_viewer?workflow_name=Noise+Test+Gipht"
     with env.app.app_context():
         from database_tables import NoiseTestGiphtTable
 
@@ -1054,7 +1055,7 @@ def test_mark_uploaded_noise_test_gipht_multi_gluing_flash(app_env, auth_client)
         follow_redirects=False,
     )
     assert resp.status_code == 302
-    assert "Noise+Test+GIPHT" in resp.headers["Location"]
+    assert resp.headers["Location"] == "/workflow_viewer?workflow_name=Noise+Test+Gipht"
     with env.app.app_context():
         from database_tables import NoiseTestGiphtTable
 
@@ -1114,7 +1115,7 @@ def test_preview_sensor_iv_renders_csv(app_env, auth_client, monkeypatch):
 
 def test_edit_entry_file_legs(app_env, auth_client):
     """Post with a file on a generic workflow (files column updated) and
-    the Noise Test GIPHT sub_directory branch."""
+    the Noise Test Gipht sub_directory branch using a previously issued URL."""
     env = app_env
     with env.app.app_context():
         p = factories.seed_parents(env)

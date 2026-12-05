@@ -1,6 +1,5 @@
 """/add_data POST happy paths per workflow family, against a seeded
-full-chain DB. Families with recorded-broken GETs (Noise Test GIPHT key
-mismatch) keep current behavior elsewhere.
+full-chain DB.
 
 Each POST asserts: 302 redirect, row inserted in the workflow model,
 and `used` flags on consumed parents where the propagation applies.
@@ -765,6 +764,7 @@ def test_post_noise_test_gipht(postworld, auth_client, monkeypatch):
     }
     resp = post(auth_client, "Noise Test Gipht", data)
     assert resp.status_code == 302, resp.data[:500]
+    assert resp.headers["Location"] == "/workflow_viewer?workflow_name=Noise+Test+Gipht"
     thread.assert_called_once_with(
         target=app_module.import_potato_data,
         daemon=True,

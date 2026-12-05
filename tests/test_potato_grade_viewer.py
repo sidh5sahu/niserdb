@@ -874,13 +874,16 @@ def test_grade_links_follow_exact_potato_and_ranked_workflow_results(
     assert "overline" in bonded_link.find("span")["style"]
 
     noise_page = _html(
-        auth_client.get("/workflow_viewer?workflow_name=Noise+Test+GIPHT")
+        auth_client.get("/workflow_viewer?workflow_name=Noise+Test+Gipht")
     )
     (noise_grade,) = noise_page.select(GRADE_LINK)
     _assert_grade_link(auth_client, noise_grade, newest_final)
     assert len(noise_page.select(".tile")) == 2
     noise_detail = _html(auth_client.get(noise_grade["href"]))
     noise_workflow = noise_detail.find("a", string="NoiseTestGiphtTable,1829")
+    assert noise_workflow["href"] == (
+        "/workflow_viewer?workflow_name=Noise+Test+Gipht&id=1829"
+    )
     noise_target = _html(auth_client.get(noise_workflow["href"]))
     (noise_tile,) = noise_target.select(".tile")
     assert _text(noise_tile.find("strong", string="ID: ").parent) == "ID: 1829"

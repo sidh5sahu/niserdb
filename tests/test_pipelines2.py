@@ -781,7 +781,7 @@ def test_add_data_noise_test_gipht_post_tail(world, auth_client, monkeypatch):
         follow_redirects=False,
     )
     assert resp.status_code == 302, resp.data[:500]
-    assert "Noise+Test+GIPHT" in resp.headers["Location"]
+    assert resp.headers["Location"] == "/workflow_viewer?workflow_name=Noise+Test+Gipht"
     with env.app.app_context():
         from database_tables import NoiseTestGiphtTable
 

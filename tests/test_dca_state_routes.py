@@ -574,6 +574,7 @@ def test_ready_for_encapsulation_success(auth_client, app_env):
         follow_redirects=False,
     )
     assert resp.status_code == 302
+    assert resp.headers["Location"] == "/workflow_viewer?workflow_name=Noise+Test+Gipht"
     with app_env.app.app_context():
         row = (
             app_env.db.session.query(ReadyForEncapsulationTable)
@@ -597,6 +598,7 @@ def test_ready_for_encapsulation_failure(auth_client, app_env, monkeypatch):
     )
     resp = auth_client.get("/ready_for_encapsulation/1/MOD", follow_redirects=False)
     assert resp.status_code == 302
+    assert resp.headers["Location"] == "/workflow_viewer?workflow_name=Noise+Test+Gipht"
     with app_env.app.app_context():
         from database_tables import ReadyForEncapsulationTable
 

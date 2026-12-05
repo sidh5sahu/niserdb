@@ -60,6 +60,8 @@ analysis values. Use **?** beside a measurement to open its plots, or
 **Open ROOT in JSROOT** beside the page heading to browse the full ROOT file.
 These links appear when the corresponding ROOT file is available.
 
+The Noise Test Gipht viewer uses `/workflow_viewer?workflow_name=Noise+Test+Gipht`.
+
 ## Database Synchronization
 Refer to the script:
 ```bash

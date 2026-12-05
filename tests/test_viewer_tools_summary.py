@@ -800,7 +800,7 @@ def test_get_module_comments_full_grid(summary_seeds):
         "Wire Bonding",
         "Module Encapsulation",
         "Module Encapsulation Glue Height Test",
-        "Noise Test GIPHT",
+        "Noise Test Gipht",
         "Module Additional Comment",
         "Module Final",
     } <= processes
@@ -840,7 +840,7 @@ def test_get_module_process_summary_all_processes(summary_seeds):
         "Wire Bonding",
         "Module Encapsulation",
         "Module Encapsulation Glue Height Test",
-        "Noise Test GIPHT",
+        "Noise Test Gipht",
         "Burnin Test",
         "Module Final",
         "Module Additional Comment",

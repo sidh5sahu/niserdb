@@ -19,6 +19,7 @@ import time
 import sqlite3
 import sqlparse
 import re
+from urllib.parse import urlencode
 from sqlalchemy import inspect
 from werkzeug.utils import secure_filename
 from flask import request, jsonify
@@ -321,7 +322,7 @@ workflow_model_map = {
     "Wire Bonding": WireBondingTable,
     "Module Encapsulation Glue Height Test": ModuleEncapsulationGlueHeightTestTable,
     "Module Encapsulation": ModuleEncapsulationTable,
-    "Noise Test GIPHT": NoiseTestGiphtTable,
+    "Noise Test Gipht": NoiseTestGiphtTable,
     "Module Final": ModuleFinalTable,
     "Module Additional Comment": ModuleAdditionalCommentTable,
     "Burnin Test": BurninTestTable,
@@ -673,14 +674,26 @@ def work_flow():
     return render_template("workflow_editor.html")
 
 
+@app.url_value_preprocessor
+def normalize_workflow_path(_endpoint, values):
+    """Keep previously issued Noise Test workflow action URLs usable."""
+    if values and values.get("workflow_name") == "Noise Test GIPHT":
+        values["workflow_name"] = "Noise Test Gipht"
+
+
 @app.route("/workflow_viewer")
 @login_required
 def workflow_viewer_route():
     """GET /workflow_viewer -- Delegate to the workflow viewer page.
 
-    Requires login. Thin wrapper: returns `workflow_viewer()` from
-    ``workflow_viewer.py``, which renders the workflow-viewer template.
+    Requires login. Redirects old Noise Test Gipht bookmarks to the
+    canonical viewer URL, preserving filters, then delegates rendering.
     """
+    if request.args.get("workflow_name") == "Noise Test GIPHT":
+        args = request.args.copy()
+        args["workflow_name"] = "Noise Test Gipht"
+        query = urlencode(list(args.items(multi=True)))
+        return redirect(f"{url_for('workflow_viewer_route')}?{query}")
     return workflow_viewer()
 
 
@@ -1523,7 +1536,7 @@ def CLI_Noise_test_form():
     Requires login. CLI variant with string ID fields. Valid POSTs go
     through `get_noise_test_Gipht_form_data_cli` and `save_noise_Gipht_data`
     (commits a NoiseTestGiphtTable row), then 302-redirect to the workflow
-    viewer for workflow "Noise Test GIPHT". Errors flash as danger.
+    viewer for workflow "Noise Test Gipht". Errors flash as danger.
     Renders ``visual_inspection.html`` with process name
     "CLI_Noise_test_Gipht_form".
     """
@@ -1534,7 +1547,7 @@ def CLI_Noise_test_form():
             form_data_dict = get_noise_test_Gipht_form_data_cli(form)
             save_noise_Gipht_data(form_data_dict)
             return redirect(
-                url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
+                url_for("workflow_viewer_route", workflow_name="Noise Test Gipht")
             )
         except Exception as e:
             flash(f"{type(e).__name__}: {e}", "danger")
@@ -1569,7 +1582,7 @@ def add_data():
     for that workflow. The Material Receiver branch renders
     ``material_reciever.html`` directly; "Visual Inspection" renders
     ``visual_type.html``; Burnin Test renders ``burnin_test_start.html``;
-    every other workflow renders ``visual_inspection.html``. Noise Test GIPHT
+    every other workflow renders ``visual_inspection.html``. Noise Test Gipht
     also spawns a background `import_potato_data` thread on successful save.
     """
     workflow_name = request.args.get("workflow_name", "Workflow Editor")
@@ -2546,7 +2559,7 @@ def add_data():
             print(data_dict)
             Thread(target=import_potato_data, daemon=True).start()
             return redirect(
-                url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
+                url_for("workflow_viewer_route", workflow_name="Noise Test Gipht")
             )
 
     elif workflow_name == "Module Final":
@@ -2809,7 +2822,7 @@ def edit_entry(workflow_name, entry_id):
         current_datetime = datetime.datetime.now()
         time_stamp = current_datetime.strftime("%Y%m%d_%H%M%S.%f")
         if form.file.data:
-            if workflow_name == "Noise Test GIPHT":
+            if model_class is NoiseTestGiphtTable:
                 sub_directory = "noise_test_resources"
             else:
                 sub_directory = f"{workflow_name.lower().replace(' ', '_')}_resources"
@@ -3511,7 +3524,7 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, dat
     `run_type` contains "mod_final" and the module has no ModuleFinalTable
     row, it also creates one with status "Under test" (via
     `save_module_final_data`); ambiguous sensor-gluing matches flash an
-    error instead. Redirects to ``next`` or the "Noise Test GIPHT"
+    error instead. Redirects to ``next`` or the "Noise Test Gipht"
     viewer.
     """
     user_id = get_current_user_id()
@@ -3534,7 +3547,7 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, dat
                 f"More than one sensor gluing entries for module {module_id}", "danger"
             )
             return redirect(
-                url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
+                url_for("workflow_viewer_route", workflow_name="Noise Test Gipht")
             )
 
         sensor_gluing_id = sensor_gluing_tuple[0][0]
@@ -3561,7 +3574,7 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, dat
     flash(f"Marked DCA upload for module {module_id}", "success")
     return redirect(
         request.args.get("next")
-        or url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
+        or url_for("workflow_viewer_route", workflow_name="Noise Test Gipht")
     )
 
 
@@ -3575,7 +3588,7 @@ def ready_for_encapsulation(hybrid_gluing_id, module_name):
 
     Requires login. Inserts a ReadyForEncapsulationTable row (date,
     current user, hybrid-gluing id) and commits; on DB error it rolls
-    back, flashes the error and redirects to the "Noise Test GIPHT"
+    back, flashes the error and redirects to the "Noise Test Gipht"
     viewer. On success it writes a "Marked Ready for Encapsulation" elog
     entry and redirects to ``next`` or the same viewer with a success
     flash.
@@ -3604,13 +3617,13 @@ def ready_for_encapsulation(hybrid_gluing_id, module_name):
         db.session.rollback()
         flash(f"Error: {str(e)}", "danger")
         return redirect(
-            url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
+            url_for("workflow_viewer_route", workflow_name="Noise Test Gipht")
         )
 
     flash(f"Marked {module_name} Ready for Encapsulation", "success")
     return redirect(
         request.args.get("next")
-        or url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
+        or url_for("workflow_viewer_route", workflow_name="Noise Test Gipht")
     )
 
 
@@ -4623,7 +4636,7 @@ def module_pipeline():
             "module_id": rec["module_id"],
         }
 
-    # Noise Test GIPHT
+    # Noise Test Gipht
     nt_sql = text("""
         SELECT hg.module_id, d.working_datetime, nt.dca_upload_flag, nt.test_type, nt.run_type
         FROM NoiseTestGiphtTable nt
@@ -4652,7 +4665,7 @@ def module_pipeline():
             "dca_upload_flag": rec["dca_upload_flag"],
             "test_type": rec["test_type"],
             "run_type": rec["run_type"],
-            "workflow_name": "Noise Test GIPHT",
+            "workflow_name": "Noise Test Gipht",
         }
         existing = noise_tests.setdefault(m, {}).get(step_name)
 

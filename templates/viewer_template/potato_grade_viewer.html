@@ -38,7 +38,7 @@
         <li><strong>Workflow:</strong>
             {% if potato.workflow_table and potato.workflow_row is not none %}
                 {% set workflow_name = {
-                    'NoiseTestGiphtTable': 'Noise Test GIPHT',
+                    'NoiseTestGiphtTable': 'Noise Test Gipht',
                     'BurninTestTable': 'Burnin Test'
                 }.get(potato.workflow_table) %}
                 {% set workflow_ref = potato.workflow_table ~ ',' ~ potato.workflow_row %}
