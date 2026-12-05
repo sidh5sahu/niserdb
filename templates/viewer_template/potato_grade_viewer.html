@@ -11,7 +11,7 @@
     </p>
     <ul>
         {% for name in ('working_datetime', 'temperature', 'ph2acf_version', 'analysis_version',
-                        'grader_version', 'status', 'problem_type', 'dca_upload_flag',
+                        'grader_version', 'problem_type', 'dca_upload_flag',
                         'workflow_table', 'workflow_row') %}
             {% set value = potato|attr(name) %}
             <li><strong>{{ 'temperature (°C)' if name == 'temperature' else name }}:</strong> {{ '—' if value is none else value }}</li>
