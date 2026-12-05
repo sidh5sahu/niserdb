@@ -6673,6 +6673,21 @@ def potato_root_file(potato_id):
     )
 
 
+@app.route("/potato_download/<int:potato_id>/<kind>")
+@login_required
+def potato_download(potato_id, kind):
+    """Download one resolved Potato artifact as an attachment."""
+    artifacts = resolve_potato_artifacts(db.get_or_404(PotatoTable, potato_id))
+    target = {
+        "root": artifacts.root,
+        "analysis": artifacts.analysis,
+        "grader": artifacts.grader,
+    }.get(kind)
+    if target is None:
+        abort(404)
+    return send_from_directory(target.parent, target.name, as_attachment=True)
+
+
 @app.route("/potato_grade_viewer/<int:potato_id>/root")
 @login_required
 def potato_grade_root(potato_id):

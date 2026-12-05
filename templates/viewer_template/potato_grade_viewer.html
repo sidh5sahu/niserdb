@@ -10,6 +10,12 @@
             <a class="btn btn-outline-primary" target="_blank" rel="noopener"
                href="{{ url_for('potato_grade_root', potato_id=potato.id) }}">Open ROOT in JSROOT</a>
         {% endif %}
+        {% for kind, label in (('root', 'Download ROOT'), ('analysis', 'Download Analysis XML'), ('grader', 'Download Grader XML')) %}
+            {% if artifacts|attr(kind) %}
+                <a class="btn btn-outline-secondary" download
+                   href="{{ url_for('potato_download', potato_id=potato.id, kind=kind) }}">{{ label }}</a>
+            {% endif %}
+        {% endfor %}
     </div>
     <p class="lead">
         {{ potato.module_name }} &middot; {{ potato.test_type }} &middot; {{ potato.run_type }}

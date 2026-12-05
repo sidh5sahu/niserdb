@@ -112,6 +112,10 @@ def _raw(row):
     return f"/potato_root_file/{row.id}"
 
 
+def _download(row, kind):
+    return f"/potato_download/{row.id}/{kind}"
+
+
 def _html(response):
     assert response.status_code == 200
     return BeautifulSoup(response.data, "html.parser")
@@ -536,6 +540,45 @@ def test_raw_root_uses_exact_filename_and_upload_branch(
     assert response.headers["Content-Range"] == f"bytes 0-3/{len(payload)}"
 
 
+def test_artifact_downloads_serve_resolved_files(app_env, auth_client, potato_dir):
+    row = _potato(app_env)
+    app_env.db.session.commit()
+    files = _paths(potato_dir, row, "+22")
+    payloads = {
+        "root": (files.root, ("Download ROOT", b"ROOT payload")),
+        "analysis": (
+            files.analysis,
+            ("Download Analysis XML", b"<ROOT>analysis</ROOT>"),
+        ),
+        "grader": (files.grader, ("Download Grader XML", b"<ROOT>grader</ROOT>")),
+    }
+    for path, (_, payload) in payloads.values():
+        _put(path, payload)
+
+    page = _html(auth_client.get(_detail(row)))
+    links = {anchor["href"]: _text(anchor) for anchor in page.select("a[download]")}
+    assert links == {
+        _download(row, kind): label for kind, (_, (label, _)) in payloads.items()
+    }
+
+    for kind, (path, (_, payload)) in payloads.items():
+        response = auth_client.get(_download(row, kind))
+        assert response.status_code == 200
+        assert response.data == payload
+        assert response.headers["Content-Disposition"] == (
+            f"attachment; filename={path.name}"
+        )
+
+    files.analysis.unlink()
+    page = _html(auth_client.get(_detail(row)))
+    assert [a["href"] for a in page.select("a[download]")] == [
+        _download(row, "root"),
+        _download(row, "grader"),
+    ]
+    assert auth_client.get(_download(row, "analysis")).status_code == 404
+    assert auth_client.get(_download(row, "latest")).status_code == 404
+
+
 def test_custom_artifact_directories_retain_dropbox_spelling_fallback(
     app_env,
     auth_client,
@@ -730,7 +773,12 @@ def test_existing_result_endpoints_redirect_anonymous_sessions(
     app_env.db.session.commit()
     files = _paths(potato_dir, row, "+22")
     _put(files.root, b"ROOT payload")
-    for path in (_detail(row), _detail(row) + "/root", _raw(row)):
+    for path in (
+        _detail(row),
+        _detail(row) + "/root",
+        _raw(row),
+        _download(row, "grader"),
+    ):
         response = client.get(path)
         assert response.status_code == 302
         location = urlsplit(response.headers["Location"])
@@ -743,6 +791,7 @@ def test_result_endpoints_404_for_missing_id(auth_client):
         "/potato_grade_viewer/999",
         "/potato_grade_viewer/999/root",
         "/potato_root_file/999",
+        "/potato_download/999/root",
     ):
         assert auth_client.get(path).status_code == 404
 
