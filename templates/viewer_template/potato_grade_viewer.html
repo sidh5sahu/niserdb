@@ -106,7 +106,7 @@
                                         <td rowspan="{{ rowspan }}" class="text-center align-middle {% if group.help and group.help.must_pass %}fw-bold{% else %}fw-normal{% endif %}">
                                             <span class="potato-grade-letter">{{ group.grade }}</span>
                                             {% if group.help %}
-                                            <span class="filter-help ms-1" tabindex="0"
+                                            <span class="filter-help potato-grade-help ms-1" tabindex="0"
                                                   data-tooltip="Weight: {{ group.help.weight }}
 {{ 'MUST PASS' if group.help.must_pass else 'NOT must-pass' }}
 {% for line in group.help.cuts %}{{ line }}
@@ -124,4 +124,7 @@
         {% endif %}
     {% endif %}
 </div>
+<style>
+  .filter-help.potato-grade-help::after { white-space: pre-wrap; }
+</style>
 {% endblock %}
