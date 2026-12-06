@@ -83,7 +83,7 @@
         {% endif %}
         {% if visible_groups %}
             <div class="table-responsive">
-                <table class="table fw-bold">
+                <table class="table">
                     <thead><tr><th scope="col">Measurement</th><th scope="col">Analysis</th><th scope="col" class="text-center">Grade</th></tr></thead>
                     {% for group in visible_groups %}
                         {% set rowspan = group.inputs|length %}
@@ -91,7 +91,7 @@
                             {% for label, value in group.inputs %}
                                 <tr class="{{ grade_variant(group.grade) }}{% if group.help and group.help.must_pass %} fst-italic{% endif %}">
                                     {% if loop.first %}
-                                        <th scope="rowgroup" rowspan="{{ rowspan }}" class="align-middle">
+                                        <th scope="rowgroup" rowspan="{{ rowspan }}" class="align-middle fw-bold">
                                             {{ group.label }}
                                             {% if artifacts.root and group.graph %}
                                                 <a class="text-reset text-decoration-underline" target="_blank" rel="noopener"
@@ -100,9 +100,9 @@
                                             {% endif %}
                                         </th>
                                     {% endif %}
-                                    <td>{{ label }}{% if value is not none %}: {{ value }}{% endif %}</td>
+                                    <td class="fw-normal">{{ label }}{% if value is not none %}: {{ value }}{% endif %}</td>
                                     {% if loop.first %}
-                                        <td rowspan="{{ rowspan }}" class="text-center align-middle">
+                                        <td rowspan="{{ rowspan }}" class="text-center align-middle fw-normal">
                                             <span class="potato-grade-letter">{{ group.grade }}</span>
                                             {% if group.help %}
                                             <span class="potato-grade-help ms-1" tabindex="0" role="button"

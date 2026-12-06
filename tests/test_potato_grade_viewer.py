@@ -446,7 +446,16 @@ def test_detail_projects_exact_grader_and_analysis_scopes(
     ):
         _assert_grade(groups[key], grade, variant)
         assert _analysis_values(groups[key]) == values
-    assert "fw-bold" in table["class"]
+    assert "fw-bold" not in table["class"]
+    # Measurement cells stay bold; Analysis and Grade cells are unbolded
+    first_row = groups["LV_CURR"].find("tr")
+    th = first_row.find("th")
+    assert "fw-bold" in th.get("class", [])
+    analysis_td, grade_td = first_row.find_all("td", recursive=False)
+    assert "fw-bold" not in analysis_td.get("class", [])
+    assert "fw-bold" not in grade_td.get("class", [])
+    assert "fw-normal" in analysis_td.get("class", [])
+    assert "fw-normal" in grade_td.get("class", [])
     assert "fst-italic" not in table["class"]
     for table_row in groups["HV_CURR_350V"].find_all("tr", recursive=False):
         assert "fst-italic" in table_row["class"]
