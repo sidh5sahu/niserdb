@@ -5727,8 +5727,9 @@ def sensor_pipeline():
         if "_kapton_raw" in steps:
             steps = {k: v for k, v in steps.items() if k != "_kapton_raw"}
         sorted_data[sensor_name] = steps
-    # Stats row: count of entries currently recorded for each workflow step
-    sensor_total = len(fetch_array(SensorTable, "sensor_id", filters={"valid": True}))
+    # Header total must equal the JS visible-row count (sensor_pipeline.html):
+    # valid inventory sensors with no workflow row have no table row.
+    sensor_total = len(sorted_data)
     step_stats = {}
     for step in workflow_steps:
         step_stats[step] = sum(1 for steps in sorted_data.values() if steps.get(step))

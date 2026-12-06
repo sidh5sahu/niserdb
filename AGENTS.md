@@ -279,6 +279,14 @@ now computed by `calculate_and_plot_metrology` from the CSV scans).
   `steps.get(step)` truthiness test `app.py` uses for `step_stats`), never from
   cell text — a present step can render `—`. `app.py` server counts stay the
   no-JS/initial fallback; keep the two rules in sync.
+- **Sensor Pipeline live stats**: `templates/sensor_pipeline.html` does the
+  same from `data-present-steps` / `data-has-sensor-gluing`, and derives its
+  `sensor_total` header from `len(sorted_data)` (listed rows), not from the
+  valid-`SensorTable` inventory count — an inventory sensor with no workflow
+  row has no table row, so the two numbers would otherwise drift on first
+  paint. "Problematic" is exactly `damaged_sensors`
+  (`status IN ('Damaged','Bad','Not Usable') AND valid = 1`), "good" its
+  complement.
 
 - **Docstring Campaign (agent/docstring, 2026-11)**: Google-style docstrings
   added repo-wide (381 docs commits), one commit per object, docstrings only
