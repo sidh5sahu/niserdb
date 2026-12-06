@@ -374,7 +374,10 @@ def auth_client_seeded(app_env, auth_client):
 
 
 def url(workflow_name, **params):
-    """Build a /workflow_viewer query string.
+    """Build the viewer URL for a workflow.
+
+    ``elog`` uses the dedicated ``/elog_viewer`` endpoint; every other
+    workflow stays on ``/workflow_viewer?workflow_name=...``.
 
     Args:
         workflow_name: workflow_name query parameter value.
@@ -385,6 +388,9 @@ def url(workflow_name, **params):
     """
     from urllib.parse import urlencode
 
+    if workflow_name == "elog":
+        qs = urlencode(params)
+        return "/elog_viewer" + (f"?{qs}" if qs else "")
     qs = urlencode({"workflow_name": workflow_name, **params})
     return f"/workflow_viewer?{qs}"
 
@@ -1032,6 +1038,10 @@ def test_elog_grid(auth_client_seeded):
     )
     # page past the end clamps to the last page -> entries remain
     assert "ReadyForEncapsulationTable" in get_body(client, "elog", page=99, per_page=1)
+    # pagination links stay on the dedicated endpoint
+    assert 'href="/elog_viewer?' in get_body(client, "elog", page=99, per_page=1)
+    # per_page <= 0 resets to the 30 default instead of blanking the page
+    assert "KaptonGluingTable" in get_body(client, "elog", per_page=-5)
 
 
 def test_workflow_viewer_unknown_branch(auth_client):

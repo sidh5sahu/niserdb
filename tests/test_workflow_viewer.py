@@ -28,7 +28,6 @@ WORKFLOW_VIEWER_NAMES = [
     "Module Additional Comment",
     "Module Final",
     "Burnin Test",
-    "elog",
     "",  # no workflow_name arg at all
 ]
 
@@ -82,3 +81,11 @@ def test_workflow_viewer_invalid_id_filter(app_env, auth_client):
         query_string={"workflow_name": "Material Receiver", "id": "not-an-int"},
     )
     assert resp.status_code == 200
+
+
+def test_elog_viewer_route_and_nav(auth_client):
+    """GET /elog_viewer renders the elog page and marks Elog nav active."""
+    body = auth_client.get("/elog_viewer").get_data(as_text=True)
+    assert "ELog Viewer" in body
+    assert 'class="nav-link active" href="/elog_viewer' in body
+    assert 'class="nav-link active" href="/workflow_viewer"' not in body
