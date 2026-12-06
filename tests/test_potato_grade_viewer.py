@@ -467,6 +467,8 @@ def test_detail_projects_exact_grader_and_analysis_scopes(
     note = page.select_one(".potato-grade-help-note")
     assert note is not None
     assert "Hover the ?" in _text(note)
+    assert "MUST PASS measurements are italicized" in _text(note)
+    assert "grades are bold" in _text(note)
     assert "must-pass" in _text(note)
     lv_title = groups["LV_CURR"].select_one(".potato-grade-help")["data-bs-title"]
     assert "Weight: 30" in lv_title
