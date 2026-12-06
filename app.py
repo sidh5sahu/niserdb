@@ -66,7 +66,7 @@ from flask_login import (
 )
 from sqlalchemy import func, text
 from routes.resources_endpoints import endpoints_bp
-from workflow_viewer import workflow_viewer
+from workflow_viewer import workflow_viewer, elog_viewer
 from forms import (
     AddStationForm,
     SensorVisualForm,
@@ -680,6 +680,17 @@ def workflow_viewer_route():
     ``workflow_viewer.py``, which renders the workflow-viewer template.
     """
     return workflow_viewer()
+
+
+@app.route("/elog_viewer")
+@login_required
+def elog_viewer_route():
+    """GET /elog_viewer -- Delegate to the elog viewer page.
+
+    Requires login. Thin wrapper: returns `elog_viewer()` from
+    ``workflow_viewer.py``, which renders the paginated elog entries.
+    """
+    return elog_viewer()
 
 
 material_category_model_mapping = {
@@ -5727,8 +5738,9 @@ def sensor_pipeline():
         if "_kapton_raw" in steps:
             steps = {k: v for k, v in steps.items() if k != "_kapton_raw"}
         sorted_data[sensor_name] = steps
-    # Stats row: count of entries currently recorded for each workflow step
-    sensor_total = len(fetch_array(SensorTable, "sensor_id", filters={"valid": True}))
+    # Header total must equal the JS visible-row count (sensor_pipeline.html):
+    # valid inventory sensors with no workflow row have no table row.
+    sensor_total = len(sorted_data)
     step_stats = {}
     for step in workflow_steps:
         step_stats[step] = sum(1 for steps in sorted_data.values() if steps.get(step))

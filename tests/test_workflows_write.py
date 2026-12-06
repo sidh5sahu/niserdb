@@ -179,7 +179,7 @@ def test_add_data_burnin_get(app_env, auth_client):
 # ------------------ workflow_viewer ------------------
 
 
-def test_workflow_viewer_elog(app_env, auth_client):
-    """GET /workflow_viewer for Elog renders 200."""
-    resp = auth_client.get("/workflow_viewer?workflow_name=Elog")
+def test_elog_viewer(app_env, auth_client):
+    """GET /elog_viewer renders 200."""
+    resp = auth_client.get("/elog_viewer")
     assert resp.status_code == 200

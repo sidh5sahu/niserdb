@@ -6,6 +6,7 @@ Every grid entry asserts a consumer-visible outcome: seeded rows in the
 rendered table, or the template's own no-records marker for the
 ghost/nonmatching cases."""
 
+import re
 import sqlite3
 
 import pytest
@@ -374,7 +375,10 @@ def auth_client_seeded(app_env, auth_client):
 
 
 def url(workflow_name, **params):
-    """Build a /workflow_viewer query string.
+    """Build the viewer URL for a workflow.
+
+    ``elog`` uses the dedicated ``/elog_viewer`` endpoint; every other
+    workflow stays on ``/workflow_viewer?workflow_name=...``.
 
     Args:
         workflow_name: workflow_name query parameter value.
@@ -385,6 +389,9 @@ def url(workflow_name, **params):
     """
     from urllib.parse import urlencode
 
+    if workflow_name == "elog":
+        qs = urlencode(params)
+        return "/elog_viewer" + (f"?{qs}" if qs else "")
     qs = urlencode({"workflow_name": workflow_name, **params})
     return f"/workflow_viewer?{qs}"
 
@@ -403,6 +410,33 @@ def get_body(client, workflow_name, **params):
     resp = client.get(url(workflow_name, **params), follow_redirects=False)
     assert resp.status_code == 200
     return resp.get_data(as_text=True)
+
+
+def _pagination_href(body, label):
+    """Return the href of the pagination anchor labelled ``label``."""
+    match = re.search(r'href="([^"]+)"[^>]*>\s*' + label + r"\s*</a>", body)
+    assert match, f"missing {label} pagination link"
+    return match.group(1)
+
+
+def test_pagination_links_keep_per_page(auth_client_seeded):
+    """Pagination links keep the selected per_page instead of the 30 default.
+
+    Regression: with per_page=100, Next dropped per_page, so page 2 rendered
+    entries 31-60.
+    """
+    client, _ = auth_client_seeded
+    body = get_body(client, "Material Receiver", page=1, per_page=1)
+    next_href = _pagination_href(body, "Next")
+    assert "per_page=1" in next_href
+    assert "page=2" in next_href
+    assert "per_page=1" in _pagination_href(body, "Last")
+    # elog_viewer builds its own pagination block; cover that copy too.
+    elog_body = get_body(client, "elog", page=1, per_page=1)
+    assert "per_page=1" in _pagination_href(elog_body, "Next")
+    # Request without an explicit per_page still carries the effective 30.
+    default_body = get_body(client, "Material Receiver", page=1)
+    assert "per_page=30" in _pagination_href(default_body, "Next")
 
 
 MISSING = {
@@ -1032,6 +1066,10 @@ def test_elog_grid(auth_client_seeded):
     )
     # page past the end clamps to the last page -> entries remain
     assert "ReadyForEncapsulationTable" in get_body(client, "elog", page=99, per_page=1)
+    # pagination links stay on the dedicated endpoint
+    assert 'href="/elog_viewer?' in get_body(client, "elog", page=99, per_page=1)
+    # per_page <= 0 resets to the 30 default instead of blanking the page
+    assert "KaptonGluingTable" in get_body(client, "elog", per_page=-5)
 
 
 def test_workflow_viewer_unknown_branch(auth_client):

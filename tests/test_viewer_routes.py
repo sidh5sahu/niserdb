@@ -8,6 +8,7 @@ VIEWER_ROUTES = [
     "/home",
     "/workflow_editor",
     "/workflow_viewer",
+    "/elog_viewer",
     "/sensor_summary_all",
     "/module_summary_all",
     "/module_enotes",

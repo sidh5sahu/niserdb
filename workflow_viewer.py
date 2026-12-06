@@ -11,8 +11,9 @@ the app writes exclusively through the form routes.
 
 The selected workflow arrives via the ``workflow_name`` query parameter and
 dispatches to a per-workflow branch (Material Receiver, Visual Inspection,
-Kapton Gluing, ..., elog); each branch applies optional id/user/sort filters
-and returns a paginated template render.
+Kapton Gluing, ...); each branch applies optional id/user/sort filters and
+returns a paginated template render. The elog page is not a workflow branch:
+it is served by ``elog_viewer()`` at ``/elog_viewer``.
 """
 import sqlite3
 from flask import render_template, request, redirect, url_for
@@ -152,7 +153,7 @@ def _render_paginated(template_name, data_key, data, extra_context, page, per_pa
 
     base_params = request.args.to_dict(flat=True)
     base_params.pop("page", None)
-    base_params.pop("per_page", None)
+    base_params["per_page"] = per_page
 
     def _build_url(target_page):
         return url_for(request.endpoint, **base_params, page=target_page)
@@ -334,8 +335,8 @@ def workflow_viewer():
     Inputs (query parameters): ``workflow_name`` (required selector; e.g.
     ``"Material Receiver"``, ``"Visual Inspection"``, ``"Kapton Gluing"``,
     ``"Sensor Gluing"``, ``"Needle Metrology"``, ``"Skeleton Test"``,
-    ``"Wire Bonding"``, ``"Noise Test GIPHT"``, ``"elog"`` and other workflow
-    labels), plus filters that vary per workflow: ``id`` (row or part id),
+    ``"Wire Bonding"``, ``"Noise Test GIPHT"`` and other workflow labels), plus
+    filters that vary per workflow: ``id`` (row or part id),
     ``user`` (username, matched case-insensitively), ``sort_by``
     (``"date"`` or ``"insertion"``, or a field name for the natural sort),
     ``order`` (``"asc"``/``"desc"``, default ``asc``), ``page`` (default 1),
@@ -1485,121 +1486,149 @@ def workflow_viewer():
 
 
 
-    elif workflow_name == "elog":
-        elog_data = get_elog_data()
-        from app import workflow_model_map
-        from database_tables import db
-
-        model_to_workflow_name = {v.__name__: k for k, v in workflow_model_map.items()}
-        for entry in elog_data:
-            for field in ["record_insertion_datetime", "working_datetime"]:
-                if isinstance(entry.get(field), datetime):  # pragma: no branch -- unreachable true-arc: get_elog_data strftime/COALESCE always yields str (root AGENTS.md §12)
-                    entry[field] = entry[field].strftime(  # pragma: no cover -- unreachable: see guard above (root AGENTS.md §12)
-                        "%Y-%m-%d %H:%M:%S"
-                    )
-
-            table_name = entry.get("table_name")
-            row_id = entry.get("table_rows")
-            action = entry.get("action", "").lower()
-
-            workflow_display_name = model_to_workflow_name.get(table_name)
-
-            try:
-                row_id = int(row_id)
-            except (ValueError, TypeError):
-                entry["viewer_url"] = "#"
-                continue
-
-            if action == "invalidated":
-                entry["viewer_url"] = url_for(
-                    "show_database_table", table_name=table_name, invert=True, id=row_id
-                )
-            elif workflow_display_name:
-                entry["viewer_url"] = url_for(
-                    "workflow_viewer_route",
-                    workflow_name=workflow_display_name,
-                    id=row_id,
-                )
-            elif table_name == "StationTable":
-                entry["viewer_url"] = url_for(
-                    "stations", id=row_id
-                )
-            else:
-                entry["viewer_url"] = "#"
-
-        if raw_id:
-            try:
-                raw_id = int(raw_id)
-                elog_data = [e for e in elog_data if e["id"] == raw_id]
-            except ValueError:
-                elog_data = []
-        if username:
-            elog_data = [
-                e for e in elog_data if e.get("username", "").lower() == username
-            ]
-        if sort_by == "date":
-            elog_data = sort_by_datetime(elog_data, order)
-        elif sort_by == "insertion":
-            elog_data = sort_by_insertion_datetime(elog_data, order)
-
-        # Paginate first, then enrich only the current page with comment/files
-        items, pagination = _paginate_list(list(elog_data), page, per_page)
-
-        for entry in items:
-            table_name = entry.get("table_name")
-            row_id = entry.get("table_rows")
-            entry["comment"] = ""
-            entry["files_count"] = 0
-            model_class = workflow_model_map.get(
-                model_to_workflow_name.get(table_name)
-            )
-            if model_class is None or not row_id:
-                continue
-            try:
-                row_id_int = int(row_id)
-            except (ValueError, TypeError):
-                continue
-            try:
-                row_obj = db.session.get(model_class, row_id_int)
-            except Exception:  # pragma: no cover -- unreachable: session.get on a mapped model with an int pk cannot raise (root AGENTS.md §12)
-                row_obj = None
-            if row_obj is None:
-                continue
-            comment_val = getattr(row_obj, "comment", None)
-            if comment_val:
-                entry["comment"] = comment_val
-            files_val = getattr(row_obj, "files", None)
-            if files_val:
-                entry["files_count"] = len(
-                    [f for f in files_val.split(",") if f.strip()]
-                )
-
-        base_params = request.args.to_dict(flat=True)
-        base_params.pop("page", None)
-        base_params.pop("per_page", None)
-
-        def _build_url(target_page):
-            return url_for(request.endpoint, **base_params, page=target_page)
-
-        pagination.update(
-            {
-                "first_url": _build_url(pagination["first_page"]),
-                "prev_url": _build_url(pagination["prev_page"]),
-                "next_url": _build_url(pagination["next_page"]),
-                "last_url": _build_url(pagination["last_page"]),
-            }
-        )
-
-        return render_template(
-            "viewer_template/elog_viewer.html",
-            elog_entries=items,
-            pagination=pagination,
-            workflow_name=workflow_name,
-            sort_enabled=True,
-            custom_sort_fields=["username", "record_insertion_datetime"],
-        )
-
     return render_template(
         "viewer_template/workflow_viewer.html",
         workflow_name=workflow_name,
+    )
+
+
+def elog_viewer():
+    """GET /elog_viewer -- render the paginated elog entries.
+
+    Reached through the ``elog_viewer_route`` wrapper in ``app.py`` (login
+    required there); this function itself carries no decorator.
+
+    Inputs (query parameters): ``id`` (elog row id), ``user`` (username,
+    matched case-insensitively), ``sort_by`` (``"date"`` or ``"insertion"``),
+    ``order`` (``"asc"``/``"desc"``, default ``asc``), ``page`` (default 1),
+    ``per_page`` (default 30; <=0 resets to 30).
+
+    Pulls rows via ``utilities.viewer_tools.get_elog_data`` (read-only), adds
+    a ``viewer_url`` per entry pointing at the row in its workflow viewer,
+    database table or station page, paginates, then enriches only the current
+    page with ``comment`` and ``files_count`` from the backing model rows.
+
+    Response:
+        200 with ``viewer_template/elog_viewer.html``; no redirects.
+    """
+    raw_id = request.args.get("id")
+    username = request.args.get("user", "").lower()
+    sort_by = request.args.get("sort_by")
+    order = request.args.get("order", "asc")
+    page = request.args.get("page", default=1, type=int) or 1
+    per_page = request.args.get("per_page", default=30, type=int) or 30
+    if per_page <= 0:
+        per_page = 30
+
+    elog_data = get_elog_data()
+    from app import workflow_model_map
+    from database_tables import db
+
+    model_to_workflow_name = {v.__name__: k for k, v in workflow_model_map.items()}
+    for entry in elog_data:
+        for field in ["record_insertion_datetime", "working_datetime"]:
+            if isinstance(entry.get(field), datetime):  # pragma: no branch -- unreachable true-arc: get_elog_data strftime/COALESCE always yields str (root AGENTS.md §12)
+                entry[field] = entry[field].strftime(  # pragma: no cover -- unreachable: see guard above (root AGENTS.md §12)
+                    "%Y-%m-%d %H:%M:%S"
+                )
+
+        table_name = entry.get("table_name")
+        row_id = entry.get("table_rows")
+        action = entry.get("action", "").lower()
+
+        workflow_display_name = model_to_workflow_name.get(table_name)
+
+        try:
+            row_id = int(row_id)
+        except (ValueError, TypeError):
+            entry["viewer_url"] = "#"
+            continue
+
+        if action == "invalidated":
+            entry["viewer_url"] = url_for(
+                "show_database_table", table_name=table_name, invert=True, id=row_id
+            )
+        elif workflow_display_name:
+            entry["viewer_url"] = url_for(
+                "workflow_viewer_route",
+                workflow_name=workflow_display_name,
+                id=row_id,
+            )
+        elif table_name == "StationTable":
+            entry["viewer_url"] = url_for(
+                "stations", id=row_id
+            )
+        else:
+            entry["viewer_url"] = "#"
+
+    if raw_id:
+        try:
+            raw_id = int(raw_id)
+            elog_data = [e for e in elog_data if e["id"] == raw_id]
+        except ValueError:
+            elog_data = []
+    if username:
+        elog_data = [
+            e for e in elog_data if e.get("username", "").lower() == username
+        ]
+    if sort_by == "date":
+        elog_data = sort_by_datetime(elog_data, order)
+    elif sort_by == "insertion":
+        elog_data = sort_by_insertion_datetime(elog_data, order)
+
+    # Paginate first, then enrich only the current page with comment/files
+    items, pagination = _paginate_list(list(elog_data), page, per_page)
+
+    for entry in items:
+        table_name = entry.get("table_name")
+        row_id = entry.get("table_rows")
+        entry["comment"] = ""
+        entry["files_count"] = 0
+        model_class = workflow_model_map.get(
+            model_to_workflow_name.get(table_name)
+        )
+        if model_class is None or not row_id:
+            continue
+        try:
+            row_id_int = int(row_id)
+        except (ValueError, TypeError):
+            continue
+        try:
+            row_obj = db.session.get(model_class, row_id_int)
+        except Exception:  # pragma: no cover -- unreachable: session.get on a mapped model with an int pk cannot raise (root AGENTS.md §12)
+            row_obj = None
+        if row_obj is None:
+            continue
+        comment_val = getattr(row_obj, "comment", None)
+        if comment_val:
+            entry["comment"] = comment_val
+        files_val = getattr(row_obj, "files", None)
+        if files_val:
+            entry["files_count"] = len(
+                [f for f in files_val.split(",") if f.strip()]
+            )
+
+    base_params = request.args.to_dict(flat=True)
+    base_params.pop("page", None)
+    base_params["per_page"] = per_page
+
+    def _build_url(target_page):
+        return url_for(request.endpoint, **base_params, page=target_page)
+
+    pagination.update(
+        {
+            "first_url": _build_url(pagination["first_page"]),
+            "prev_url": _build_url(pagination["prev_page"]),
+            "next_url": _build_url(pagination["next_page"]),
+            "last_url": _build_url(pagination["last_page"]),
+        }
+    )
+
+    return render_template(
+        "viewer_template/elog_viewer.html",
+        elog_entries=items,
+        pagination=pagination,
+        workflow_name="elog",
+        sort_enabled=True,
+        custom_sort_fields=["username", "record_insertion_datetime"],
     )

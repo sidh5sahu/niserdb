@@ -138,7 +138,6 @@ WORKFLOWS = [
     "Module Additional Comment",
     "Module Final",
     "Burnin Test",
-    "elog",
 ]
 
 

@@ -3,6 +3,7 @@ inventory, and the three pipelines against seeded rows. Pipeline rows are
 inserted with direct ORM/sqlite seeding (factories + raw inserts)."""
 
 import io
+import re
 import sqlite3
 
 import pytest
@@ -337,6 +338,52 @@ def test_skeleton_pipeline_seeded(world, auth_client):
     resp = auth_client.get("/skeleton_pipeline", follow_redirects=False)
     assert resp.status_code == 200
     assert b"SKEL_FREE_1" in resp.data
+
+
+def test_skeleton_pipeline_filters_mark_rows_and_stats(world, auth_client):
+    """skeleton_pipeline exposes filter controls and data for live stats.
+
+    The module filter targets skeletons without Hybrid Gluing; Working and
+    Disassembled split rows on the red-row is_flagged criterion.
+    """
+    conn = sqlite3.connect("DATABASE/DB/nisers.db")
+    conn.execute(
+        "UPDATE SkeletonTable SET used = 1 WHERE skeleton_id = ?",
+        ("SKEL_FREE_1",),
+    )
+    conn.execute(
+        "UPDATE SkeletonTable SET status = 'Disassemble' "
+        "WHERE skeleton_id = 'SKEL_FREE_2'"
+    )
+    conn.commit()
+    conn.close()
+
+    resp = auth_client.get("/skeleton_pipeline", follow_redirects=False)
+    assert resp.status_code == 200
+    body = resp.get_data(as_text=True)
+
+    assert 'id="show-skeleton-not-in-module">' in body
+    assert 'id="show-working-skeleton" checked>' in body
+    assert 'id="show-disassembled-skeleton" checked>' in body
+
+    assert "data-stat-total-value>2</span>" in body
+    assert 'data-step="Skeleton Preparation">2<' in body
+    assert 'data-step="Skeleton Test">0<' in body
+    assert 'data-step="Hybrid Gluing">1<' in body
+    assert "data-stat-module>1</th>" in body
+
+    row_html = re.findall(r"<tr\b.*?</tr>", body, re.S)
+    working = next(row for row in row_html if "SKEL_FREE_1" in row)
+    assert 'data-disassembled="false"' in working
+    assert 'data-in-module="true"' in working
+    present = 'data-present-steps="Skeleton Preparation|Hybrid Gluing|"'
+    assert present in working
+
+    disassembled = next(row for row in row_html if "SKEL_FREE_2" in row)
+    assert 'class="damaged-row"' in disassembled
+    assert 'data-disassembled="true"' in disassembled
+    assert 'data-in-module="false"' in disassembled
+    assert 'data-present-steps="Skeleton Preparation|"' in disassembled
 
 
 def test_module_pipeline_full_chain(world, auth_client):
