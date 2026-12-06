@@ -209,10 +209,10 @@ def _assert_grade(group, grade, variant=None):
     assert analysis.name == letter.name == "td"
     assert int(measurement["rowspan"]) == int(letter["rowspan"]) == len(rows)
     assert _text(letter.select_one(".potato-grade-letter")) == grade
-    help_span = letter.select_one(".potato-grade-help")
+    help_span = letter.select_one(".filter-help")
     assert help_span is not None
-    assert help_span["data-bs-toggle"] == "tooltip"
-    assert help_span["data-bs-title"]
+    assert help_span["data-tooltip"]
+    assert help_span["tabindex"] == "0"
     assert {"text-center", "align-middle"} <= set(letter.get("class", []))
     for row in rows:
         assert {cls for cls in row.get("class", []) if cls.startswith("table-")} == (
@@ -470,20 +470,17 @@ def test_detail_projects_exact_grader_and_analysis_scopes(
     assert "MUST PASS measurements are italicized" in _text(note)
     assert "grades are bold" in _text(note)
     assert "must-pass" in _text(note)
-    lv_title = groups["LV_CURR"].select_one(".potato-grade-help")["data-bs-title"]
+    lv_title = groups["LV_CURR"].select_one(".filter-help")["data-tooltip"]
     assert "Weight: 30" in lv_title
     assert "NOT must-pass" in lv_title
     assert "LV_CURR_MOD_UNCON_A <= 0.4 A" in lv_title
-    hv_title = groups["HV_CURR_350V"].select_one(".potato-grade-help")["data-bs-title"]
+    hv_title = groups["HV_CURR_350V"].select_one(".filter-help")["data-tooltip"]
     assert "Weight: 80" in hv_title
     assert "MUST PASS" in hv_title
     assert "HV_CURR_350V_UA" in hv_title
-    noise_title = groups["FEHL_NOISE_AVG"].select_one(".potato-grade-help")[
-        "data-bs-title"
-    ]
+    noise_title = groups["FEHL_NOISE_AVG"].select_one(".filter-help")["data-tooltip"]
     assert "A window by sensor spacing" in noise_title
     text = str(page)
-    assert "new bootstrap.Tooltip" in text
     assert "2S cuts v0-00" in text
     assert [_text(cell) for cell in _analysis_cells(groups["LV_CURR"])] == [
         "Module: LV_CURR_MOD_UNCON_A (A): 0",
