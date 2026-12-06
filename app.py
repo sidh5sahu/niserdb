@@ -153,7 +153,10 @@ from database_tables import (
     PotatoTable,
     IVCVQCTable,
 )
-from utilities.potato_analysis_details import load_potato_grades, resolve_potato_artifacts
+from utilities.potato_analysis_details import (
+    load_potato_grades,
+    resolve_potato_artifacts,
+)
 from utilities.potato_grade_help import CUTS_VERSION
 from utilities.sensor_qc_helpers import (
     DCA_SENSOR_IVCVQC,
