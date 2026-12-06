@@ -1,4 +1,5 @@
 {% from "bootstrap5/form.html" import render_form %}
+{% from "_filter_help.html" import filter_help_script %}
 {% extends "postlogin_base.html" %} {% block content %}
 
 <script
@@ -50,6 +51,7 @@
         {{ ckeditor.config(name='comment') }}
 
         {{ render_form(form, novalidate=True, button_map={"submit": "primary"}, enctype="multipart/form-data") }}
+        {{ filter_help_script(form.filter_help|default({}, true)) }}
       </div>
     </div>
   </div>

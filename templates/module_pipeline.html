@@ -1,4 +1,5 @@
 {% extends "postlogin_base.html" %}
+{% from "_filter_help.html" import help_marker %}
 {% block content %}
 
 <style>
@@ -73,37 +74,37 @@
 
 	  <label class= "form-check-label">
 	    <input type= "checkbox" class= "form-check-input me-2" id= "show-module-final" checked>
-		Module finalized
+		Module finalized {{ help_marker("Show modules that have a Module Final entry.") }}
 	  </label>
 
 	  <label class= "form-check-label">
 	    <input type= "checkbox" class= "form-check-input me-2" id= "show-without-module-final" checked>
-	    Module not finalized
+	    Module not finalized {{ help_marker("Show modules without a Module Final entry.") }}
 	  </label>
 	  <label class= "form-check-label">
 	    <input type= "checkbox" class= "form-check-input me-2" id= "show-module-encap-ongoing">
-		Encapsulation ongoing
+		Encapsulation ongoing {{ help_marker("Show only modules with encapsulation in progress: not finalized and fewer than two sides encapsulated.") }}
 	  </label>
     <label class = "form-check-label">
       <input type= "checkbox" class= "form-check-input me-2" id= "show-burnin-complete">
-      Burnin complete
+      Burnin complete {{ help_marker("Show modules whose burn-in run has completed.") }}
     </label>
 
     <label class= "form-check-label">
       <input type= "checkbox" class ="form-check-input me-2" id= "show-burnin-pending">
-      Burnin pending
+      Burnin pending {{ help_marker("Show modules whose burn-in run has not completed.") }}
     </label>
     <label class= "form-check-label">
       <input type= "checkbox" class= "form-check-input me-2" id= "show-DCA-upload-pending-rows">
-      DCA upload pending
+      DCA upload pending {{ help_marker("Show only modules with at least one workflow cell marked DCA upload pending.") }}
     </label>
     <label class="form-check-label">
       <input type="checkbox" class="form-check-input me-2" id="filter-carrier-y" checked>
-      Carrier: Y
+      Carrier: Y {{ help_marker("Show modules recorded with a module carrier in Sensor Gluing.") }}
     </label>
     <label class="form-check-label">
       <input type="checkbox" class="form-check-input me-2" id="filter-carrier-n" checked>
-      Carrier: N
+      Carrier: N {{ help_marker("Show modules recorded without a module carrier in Sensor Gluing.") }}
     </label>
     </div>
     <div class="table-responsive" style="max-height: 750px; overflow-y: auto;">

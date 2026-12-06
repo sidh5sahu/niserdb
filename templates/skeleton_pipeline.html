@@ -1,4 +1,5 @@
 {% extends "postlogin_base.html" %}
+{% from "_filter_help.html" import help_marker %}
 {% block content %}
 
 <style>
@@ -45,15 +46,15 @@
     <div class="dca-filters">
       <label class="form-check-label">
         <input type="checkbox" class="form-check-input me-2" id="show-skeleton-not-in-module">
-        Skeleton not in module
+        Skeleton not in module {{ help_marker("Show only skeletons not linked to a module through Hybrid Gluing.") }}
       </label>
       <label class="form-check-label">
         <input type="checkbox" class="form-check-input me-2" id="show-working-skeleton" checked>
-        Working
+        Working {{ help_marker("Show skeletons whose Skeleton Preparation is not flagged as disassembled.") }}
       </label>
       <label class="form-check-label">
         <input type="checkbox" class="form-check-input me-2" id="show-disassembled-skeleton" checked>
-        Disassembled
+        Disassembled {{ help_marker("Show skeletons flagged as disassembled in Skeleton Preparation.") }}
       </label>
     </div>
     <div class="table-responsive" style="max-height: 700px; overflow-y: auto;">
