@@ -1,3 +1,14 @@
+"""Read-model query helpers backing the dropdown/choice lists on the
+tracker's data-entry and resource-endpoint pages.
+
+The functions here never write to the database; they only issue ``SELECT``
+queries through ``db.session`` (the caller owns commit boundaries, but
+these helpers never open a transaction themselves). Tuples returned by
+the fetchers follow the WTForms ``choices`` convention ``(value, label)``
+and, by default, are prefixed with a blank ``("", "---")`` option
+(:data:`DEFAULT_EMPTY_OPTION`) so forms start empty.
+"""
+
 from typing import Any, Dict, List, Tuple, Optional
 from sqlalchemy import inspect
 from sqlalchemy.orm import aliased
@@ -12,14 +23,46 @@ DEFAULT_EMPTY_OPTION = [("", "---")]
 # =========================================================
 
 def sort_alphabetically(data):
+    """Sort choice tuples alphabetically by their label (second element)."""
+
     return sorted(data, key=lambda x: str(x[1]).lower())
 
 
 def filter_tuple_list(tuple_list, filter_value):
+    """Filter choice tuples to those whose label contains a substring.
+
+    Case-insensitive containment test on the label (second element); the
+    placeholder entry with an empty value is always kept so forms retain
+    their blank option.
+
+    Args:
+        tuple_list: ``[(value, label), ...]`` tuples, typically the
+            output of :func:`fetch_tuples`.
+        filter_value: Substring to look for in labels, lowercased before
+            comparison.
+
+    Returns:
+        Filtered list; the ``("", "---")`` empty option is preserved.
+    """
+
     return [(x, y) for x, y in tuple_list if x == "" or filter_value in y.lower()]
 
 # requires only module_name
 def sort_list_by_module_number(modules):
+    """Sort a list of module names by their trailing number, newest first.
+
+    Keys on the integer after the last ``-`` of each string (e.g. the
+    ``04`` of ``M2S1L-04``); strings without a numeric suffix sort as
+    ``-1`` and therefore sink to the end. ``app.py`` uses this for the
+    module-name dropdown lists.
+
+    Args:
+        modules: List of module name strings.
+
+    Returns:
+        New list sorted descending by module number.
+    """
+
     return sorted(
         modules,
         key=lambda x: (int(x.split("-")[-1]) if x.split("-")[-1].isdigit() else -1),
@@ -28,6 +71,18 @@ def sort_list_by_module_number(modules):
 
 
 def sort_by_module_number(data):
+    """Sort choice tuples by the trailing number of their labels, newest first.
+
+    Same ordering as :func:`sort_list_by_module_number` but for
+    ``(value, label)`` tuples: keys on the integer after the last ``-``
+    of the label; labels without a numeric suffix sort as ``-1``.
+
+    Args:
+        data: ``[(value, label), ...]`` tuples.
+
+    Returns:
+        New list sorted descending by the label's module number.
+    """
     return sorted(
         data,
         key=lambda x: (
@@ -44,17 +99,32 @@ def sort_by_module_number(data):
 # =========================================================
 
 def build_filters(model, filters: Optional[Dict] = None):
-    """
+    """Build a list of SQLAlchemy conditions from a dict-style filter spec.
+
     Supported operators:
 
-    field=value
-    field__ne=value
+    field=value (equality, default when no ``__`` suffix)
+    field__ne=value (not equal; rows where the column is NULL also match)
     field__in=[...]
     field__like="%abc%"
     field__gte=value
     field__lte=value
     field__contains="abc"
-    field__not_in=[...]
+    field__not_in=[...] (NULL rows also match)
+
+    Keys naming columns the model does not have, and unknown operators,
+    are silently skipped (the filter is dropped, not an error). All
+    conditions are ANDed by the caller via ``query.filter(*conditions)``.
+
+    Args:
+        model: SQLAlchemy model class the conditions are built against;
+            may also be an ``aliased()`` of one (used with
+            :func:`fetch_foreign_key_tuples`).
+        filters: Mapping of ``field`` or ``field__operator`` keys to
+            comparison values; ``None`` or empty yields ``[]``.
+
+    Returns:
+        List of SQLAlchemy binary expressions, possibly empty.
     """
 
     if not filters:
@@ -105,10 +175,33 @@ def fetch_tuples(
     sorter=sort_alphabetically,
 ):
     """
-    Generic tuple fetcher.
+    Generic tuple fetcher: primary key plus requested fields as a sorted
+    list of ``(value, label)`` choice tuples.
+
+    Preconditions: called within an active Flask application context /
+    ``db.session``; read-only (never commits or writes).
+
+    Args:
+        model: SQLAlchemy model class to query.
+        *fields: Names of columns to select; the first primary key column
+            is always prepended. Unknown names raise ``ValueError``.
+        filters: Optional :func:`build_filters`-style filter dict.
+        sort: Sort the result list (post-query, in Python) before
+            prefixing the empty option.
+        include_empty: When True (default), prefix the list with the
+            ``("", "---")`` placeholder so the result can be assigned
+            straight to a WTForms ``choices`` attribute.
+        sorter: Sort key callable applied to the tuple list; defaults to
+            :func:`sort_alphabetically` (by label, case-insensitive).
 
     Returns:
-        [(id, field1, field2)]
+        ``[(primary_key_value, field1_value, ...), ...]``; the empty
+        option tuple is ``("", "---")``. Rows load via
+        ``query.all()``, so the session is left clean (no write).
+
+    Raises:
+        ValueError: when a requested field name does not exist on the
+            model.
     """
 
     mapper = inspect(model)
@@ -148,8 +241,27 @@ def fetch_array(
     field,
     filters=None,
 ):
+    """Fetch a flat list of one column's values.
+
+    Read-only ``SELECT`` on a single column; app.py uses this for the
+    lists of valid (not invalidated) part IDs fed to choice validators.
+
+    Args:
+        model: SQLAlchemy model class to query.
+        field: Column name to select.
+        filters: Optional :func:`build_filters`-style filter dict
+            (typically ``{"valid": True}``).
+
+    Returns:
+        Flat list of the column's values, one per matching row, in
+        database order. Never prefixed with an empty option.
+
+    Raises:
+        ValueError: when ``field`` is not an attribute of ``model``, to
+            fail fast with a clear message instead of an opaque query error.
+    """
     if not hasattr(model, field):
-        raise ValueError(...)
+        raise ValueError(f"Field '{field}' does not exist on model '{model.__name__}'.")
 
     query = db.session.query(getattr(model, field))
 
@@ -169,9 +281,11 @@ def fetch_available_ids(
     source_filters=None,
     used_filters=None,
 ):
-    """
-    Returns source_model primary keys whose IDs are NOT already used
-    in used_model.
+    """Return source IDs that do not appear in a "used" table.
+
+    Computes (in Python, not SQL) the set difference between the selected
+    source column values and the used column values, so parts already
+    referenced by a workflow row can be excluded from selection dropdowns.
 
     Example:
         fetch_available_ids(
@@ -183,8 +297,27 @@ def fetch_available_ids(
             used_filters={"valid": True},
         )
 
+    Read-only: two ``SELECT`` queries via ``db.session``; commits nothing.
+
+    Args:
+        source_model: Model providing candidate IDs (the inventory part).
+        source_field: Column of ``source_model`` holding the candidate
+            IDs (commonly the primary key).
+        used_model: Model whose rows mark IDs as consumed.
+        used_field: Column of ``used_model`` storing the referenced ID.
+        source_filters: Optional filters for the source query (e.g.
+            ``{"valid": True}`` to limit to non-invalidated parts).
+        used_filters: Optional filters for the used query (e.g.
+            ``{"valid": True}`` so invalidated workflow rows release
+            their parts again).
+
     Returns:
-        [1, 2, 5, 8]
+        List of IDs present in the source query result but absent from
+        the used query result, in set-iteration (arbitrary) order.
+
+    Raises:
+        ValueError: when ``source_field`` is missing on ``source_model``
+            or ``used_field`` is missing on ``used_model``.
     """
 
     # -----------------------------
@@ -254,6 +387,23 @@ def fetch_available_ids(
 # =========================================================
 
 def get_related_model(model, foreign_key_field):
+    """Resolve the model class a foreign key column points to.
+
+    Introspects the model's SQLAlchemy relationships and returns the
+    related class whose relationship has ``foreign_key_field`` among its
+    local columns.
+
+    Args:
+        model: SQLAlchemy model class owning the foreign key column.
+        foreign_key_field: Column name (e.g. ``"sensor_id"``).
+
+    Returns:
+        The related model class.
+
+    Raises:
+        ValueError: when no relationship of ``model`` uses
+            ``foreign_key_field`` as a local column.
+    """
 
     mapper = inspect(model)
 
@@ -275,6 +425,35 @@ def fetch_foreign_key_tuples(
     sort=True,
     include_empty=True,
 ):
+    """Fetch ``(foreign key value, related label)`` choice tuples.
+
+    Joins the model's foreign key column to the related model (aliased)
+    and returns one tuple per referencing row, suitable for value/label
+    dropdowns that must display the parent part's name instead of its ID.
+    Note the join assumes the related model's primary key column is
+    literally named ``id``. Read-only; commits nothing.
+
+    Args:
+        model: SQLAlchemy model class owning the foreign key.
+        foreign_key_field: Column name of the foreign key on ``model``.
+        related_field: Column of the related model to use as the label.
+        filters: Optional :func:`build_filters`-style filters on
+            ``model`` itself.
+        related_filters: Optional filters applied to the aliased related
+            model in the join.
+        sort: Sort results alphabetically by label before prefixing the
+            empty option.
+        include_empty: When True (default), prefix ``("", "---")``.
+
+    Returns:
+        ``[(foreign_key_value, related_field_value), ...]`` plus the
+        leading empty option when ``include_empty``.
+
+    Raises:
+        ValueError: when ``foreign_key_field`` is not a relationship FK
+            of ``model`` (via :func:`get_related_model`) or
+            ``related_field`` is missing on the related model.
+    """
 
     related_model = get_related_model(
         model,
@@ -325,6 +504,26 @@ def fetch_foreign_key_tuples(
 
 
 def get_table_data_dict_with_parent(model, session):
+    """Build per-foreign-key column arrays of parent (related) row values.
+
+    Loads all rows of ``model`` and, for every non-primary-key foreign
+    key, collects the parent object's column values positionally aligned
+    with the child rows. ``app.py`` uses this to render the parent-part
+    columns shown next to each entry in table detail pages.
+
+    Read-only via the ``session`` passed in (the caller's session); never
+    commits or flushes.
+
+    Args:
+        model: SQLAlchemy model class to walk.
+        session: SQLAlchemy session to query through (``db.session``).
+
+    Returns:
+        Dict ``{fk_column_name: {parent_column_name: [values...]}}`` where
+        each list has one entry per row of ``model``, in query order;
+        ``None`` fills positions whose row has no related parent object
+        (or a NULL foreign key).
+    """
     # Fetch all rows for the given model
     rows = session.query(model).all()
 
@@ -372,4 +571,14 @@ def get_table_data_dict_with_parent(model, session):
 # =========================================================
 
 def tuples_to_array(tuple_list):
+    """Extract labels from choice tuples, skipping the empty option.
+
+    Args:
+        tuple_list: ``[(value, label), ...]`` tuples, typically a
+            :func:`fetch_tuples` result that carries the leading
+            ``("", "---")`` placeholder.
+
+    Returns:
+        List of labels (second elements) with the first entry dropped.
+    """
     return [x[1] for x in tuple_list[1:]]

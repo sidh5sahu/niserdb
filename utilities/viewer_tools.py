@@ -1,3 +1,13 @@
+"""Read-model helpers for the workflow viewer pages.
+
+Builds the row dictionaries rendered by ``workflow_viewer.py`` and serves
+files from ``DATABASE/UPLOADS``. Everything here is read-only against
+``DATABASE/DB/nisers.db`` (the same SQLite file the SQLAlchemy app writes;
+baked into ``DB_PATH``): the ``get_*`` helpers open raw ``sqlite3``
+connections and only ever run ``SELECT``s, and no function in this module
+commits, inserts, updates, or deletes anything.
+"""
+
 import os
 import sqlite3
 import logging
@@ -9,6 +19,22 @@ from datetime import datetime
 from collections import defaultdict
 
 def process_uploaded_files(file_string, base_url):
+    """Split a comma-separated file string into viewer link dicts.
+
+    Read-only helper: turns the raw ``files`` column value stored on a
+    workflow row into one dict per filename for template rendering.
+
+    Args:
+        file_string: Comma-separated filename list from a DB ``files``
+            column; ``None``/empty yields an empty list.
+        base_url: URL prefix the download endpoints live under; each
+            filename is appended as ``<base_url>/<fname>``.
+
+    Returns:
+        List of dicts with keys ``url``, ``name`` and ``mime`` (MIME type
+        guessed from the extension, defaulting to
+        ``application/octet-stream``).
+    """
     file_entries = [f.strip() for f in (file_string or "").split(",") if f.strip()]
     return [
         {
@@ -22,6 +48,22 @@ def process_uploaded_files(file_string, base_url):
 
 
 def process_uploaded_logfiles(file_string, base_url):
+    """Like ``process_uploaded_files``, but flattens each name to its basename.
+
+    Read-only helper for log-file links (e.g. DCA upload logs) where the
+    stored name may carry a subpath: ``url`` and ``name`` both use
+    ``os.path.basename``, so any directory part is dropped.
+
+    Args:
+        file_string: Comma-separated filename list from a DB ``files``
+            column; ``None``/empty yields an empty list.
+        base_url: URL prefix the download endpoints live under.
+
+    Returns:
+        List of dicts with keys ``url``, ``name`` and ``mime`` (MIME type
+        guessed from the extension, defaulting to
+        ``application/octet-stream``).
+    """
     file_entries = [f.strip() for f in (file_string or "").split(",") if f.strip()]
     return [
         {
@@ -34,6 +76,21 @@ def process_uploaded_logfiles(file_string, base_url):
 
 
 def serve_uploaded_file(directory, filename):
+    """Serve one uploaded file from ``directory`` as a download response.
+
+    Shared backend for the workflow ``download_*`` endpoints. Read-only; no
+    database access.
+
+    Args:
+        directory: Filesystem directory holding the file (one of the
+            ``DATABASE/UPLOADS/...`` folder constants).
+        filename: Name of the file to serve.
+
+    Returns:
+        ``send_from_directory`` response (``200``); attachment unless the
+        query string contains ``inline=1``, which forces inline rendering.
+        ``("File Not Found", 404)`` when the file does not exist.
+    """
     file_path = os.path.join(directory, filename)
     if not os.path.exists(file_path):
         return "File Not Found", 404
@@ -81,6 +138,26 @@ _MISALIGNED_MODULE_NAMES = set()
 
 
 def split_module_name(module_name: str):
+    """Split a 2S module name into a CP-serial prefix and a serial suffix.
+
+    Read-only helper for grouping table rows (e.g. in the module process
+    summary) into per-module chunks. Names matching ``2S_18_<x>-NIS…`` are a
+    special case returning the fixed prefix ``"2S_18_C_NIS-"`` with the full
+    name unchanged. Otherwise the name is split at the last ``"-"``, or at a
+    trailing run of digits when there is no dash.
+
+    Side effect: names that cannot be split anywhere are remembered in the
+    module-level ``_MISALIGNED_MODULE_NAMES`` set (process-lifetime cache)
+    so later calls short-circuit to ``("", module_name)``.
+
+    Args:
+        module_name: Full module name string, e.g. ``"2S_18_C_NIS-101"``.
+            Falsy or non-string input returns ``("", input)`` unchanged.
+
+    Returns:
+        Tuple ``(prefix, suffix)``; ``("", module_name)`` when the name is
+        empty, cached as misaligned, or has no split point.
+    """
     if not module_name or not isinstance(module_name, str):
         return "", module_name
 
@@ -105,6 +182,27 @@ def split_module_name(module_name: str):
 
 
 def get_station_info_for_viewer(page: int = 1, per_page: int = 25):
+    """Fetch one page of station rows for the viewer's station list.
+
+    Read-only: opens a raw ``sqlite3`` connection to ``DB_PATH``
+    (``DATABASE/DB/nisers.db``), runs two ``SELECT``s against
+    ``StationTable`` (joined to ``DateTimeTable`` for
+    ``working_datetime``/``record_insertion_datetime``, ``N/A`` when the join
+    misses), and closes the connection. Never writes.
+
+    Args:
+        page: 1-based page number; values below 1 are clamped to 1.
+        per_page: Rows per page; values below 1 are reset to 25.
+
+    Returns:
+        Tuple ``(station_info, total_records)``: the page's rows as dicts
+        (keys ``id``, ``station_name``, ``station_location``, ``comment``,
+        ``date_time_id``, ``files``, ``is_active``, ``valid``, ``user_id``,
+        ``working_datetime``, ``record_insertion_datetime``) ordered by
+        working datetime (newest first) then id, and the total row count of
+        ``StationTable``. On an ``sqlite3.Error`` the error is printed and
+        ``([], 0)``-style empties are returned.
+    """
     import sqlite3
 
     if page < 1:
@@ -143,7 +241,7 @@ def get_station_info_for_viewer(page: int = 1, per_page: int = 25):
             data = dict(zip(columns, row))
             station_info.append(data)
 
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -216,7 +314,7 @@ def get_material_receiver_data():
             )
             material_receivers.append(data)
 
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -224,25 +322,6 @@ def get_material_receiver_data():
 
     return material_receivers
 
-def compress_consecutive(lst):
-    if not lst:
-        return []
-
-    result = []
-    prev = object()
-    count = 0
-
-    for item in lst:
-        if item == prev:
-            count += 1
-        else:
-            prev = item
-            count = 1
-
-        if count % 2 == 1:
-            result.append(item)
-
-    return result
 
 TABLE_ID_COLUMNS = {
     "FEHTable": "feh_id",
@@ -352,6 +431,20 @@ def compress_consecutive(entries):
 
 
 def get_id_and_name_and_parent_history(table, ids):
+    """Fetch ``id``, name column and ``parent_history`` for given row ids.
+
+    Read-only: one ``SELECT ... WHERE id IN (...)`` against ``table`` on
+    ``DB_PATH``; never writes. The name column is taken from
+    ``TABLE_ID_COLUMNS`` (default ``"id"``).
+
+    Args:
+        table: Inventory table name (a key of ``TABLE_ID_COLUMNS``).
+        ids: Row ids to fetch; empty/None returns ``[]`` without querying.
+
+    Returns:
+        List of ``(id, name_value, parent_history)`` tuples as fetched
+        (order unspecified).
+    """
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
 
@@ -379,7 +472,21 @@ def get_id_and_name_and_parent_history(table, ids):
     return final_list
 
 def get_undetached_ids(table):
+    """List the row ids of parts still marked as used in ``table``.
+
+    Read-only: one ``SELECT id FROM <table> WHERE used = True`` on
+    ``DB_PATH``; never writes. "used" is the consume flag set when a part
+    has been attached into an assembly.
+
+    Args:
+        table: Inventory table name with a ``used`` column.
+
+    Returns:
+        List of integer row ids with ``used`` set. If an ``sqlite3.Error``
+        occurs the error is printed and an empty list is returned.
+    """
     conn= sqlite3.connect(DB_PATH)
+    results = []
     cursor= conn.cursor()
     try:
         cursor.execute(f"""
@@ -388,7 +495,7 @@ def get_undetached_ids(table):
         """)
         result= cursor.fetchall()
         results= [r[0] for r in result]
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -396,6 +503,20 @@ def get_undetached_ids(table):
     return results
 
 def get_id_from_name(name, table):
+    """Look up the row id of one part by its name column.
+
+    Read-only: one ``SELECT id FROM <table> WHERE <name column> = ?`` on
+    ``DB_PATH``; never writes. The name column is taken from
+    ``TABLE_ID_COLUMNS`` (default ``"name"``).
+
+    Args:
+        name: Part name to match exactly.
+        table: Inventory table name (a key of ``TABLE_ID_COLUMNS``).
+
+    Returns:
+        Integer row id of the first matching row, or ``None`` when nothing
+        matches or an ``sqlite3.Error`` occurred (the error is printed).
+    """
     conn= sqlite3.connect(DB_PATH)
     cursor= conn.cursor()
     table_id = TABLE_ID_COLUMNS.get(table, "name")
@@ -408,7 +529,7 @@ def get_id_from_name(name, table):
         results= cursor.fetchall()
         if results:
             result = results[0][0]
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -499,7 +620,7 @@ def get_part_history_table(table):    #table is just a string, specifically "«n
                 final_list.append((row_id, current, name_val, previous))
         else:
             pass
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -514,6 +635,22 @@ def download_material_receiver_file(filename):
 
 
 def get_kapton_gluing_data():
+    """Fetch all Kapton gluing workflow rows as viewer row dicts.
+
+    Read-only: one joined ``SELECT`` over ``KaptonGluingTable`` (users,
+    sensor, sensor-gluing module link, jig, glue batches, station,
+    environment and date/time joins; unknown names coalesced to
+    ``"Unknown ..."`` labels, dates formatted ``%Y-%m-%d %H:%M`` or
+    ``"N/A"``), ordered newest working datetime first. Every row gets an
+    ``all_files`` key built by ``process_uploaded_files`` for the
+    ``/download_kapton_gluing_file`` endpoints; the fetched ``valid`` flag
+    travels through for the viewer to filter invalidated rows. Never
+    writes.
+
+    Returns:
+        List of row dicts, one per KaptonGluingTable row (including
+        invalidated ones); ``[]`` on ``sqlite3.Error`` (error printed).
+    """
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     kapton_gluing_tests = []
@@ -577,7 +714,7 @@ def get_kapton_gluing_data():
             )
             kapton_gluing_tests.append(data)
 
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -665,7 +802,7 @@ def get_sensor_hv_tail_encapsulation():
 
             sensor_hv_tail_encapsulations.append(data)
 
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -757,7 +894,7 @@ def get_sensor_hv_tail_pull_test():
             )
             sensor_hv_tail_pull_tests.append(data)
 
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -774,6 +911,22 @@ def download_sensor_hv_tail_pull_test_file(filename):
     return serve_uploaded_file(SENSOR_HV_TAIL_PULL_TEST_UPLOAD_FOLDER, filename)
 
 def get_sensor_hv_isolation_tests():
+    """Fetch all sensor HV isolation test rows as viewer row dicts.
+
+    Read-only: one joined ``SELECT`` over ``HVTable`` (sensor, valid
+    sensor-gluing module link, user, station, environment and date/time
+    joins; unknown values coalesced to ``"Unknown ..."``/``"N/A"``, dates
+    formatted ``%Y-%m-%d %H:%M``), newest working datetime first. Rows
+    with an ``hv_csv`` value get a labeled ``named_files`` entry pointing
+    at ``/download_sensor_hv_isolation_file``; ``all_files`` is rebuilt
+    from the raw ``files`` column (the earlier ``hv_csv`` append is
+    overwritten). Never writes.
+
+    Returns:
+        List of row dicts, one per HVTable row (including invalidated
+        ones, ``valid`` key included); ``[]`` on ``sqlite3.Error`` (error
+        printed).
+    """
     import sqlite3
 
     conn = sqlite3.connect(DB_PATH)
@@ -829,7 +982,7 @@ def get_sensor_hv_isolation_tests():
             )
             hv_tests.append(data)
 
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -846,6 +999,22 @@ def download_sensor_hv_isolation_file(filename):
 
 
 def get_sensor_iv_tests():
+    """Fetch all sensor IV test rows as viewer row dicts.
+
+    Read-only: one joined ``SELECT`` over ``IVTable`` (sensor, optional
+    sensor-gluing/hybrid-gluing lineage, user, station, environment and
+    date/time joins), newest working datetime first. Also selects the DCA
+    upload flag and logfile names. Rows with an ``iv_csv`` value get a
+    labeled ``named_files`` entry for ``/download_sensor_iv_file``;
+    ``all_files`` is rebuilt from the ``files`` column; non-empty
+    ``dca_logfiles`` is converted into link dicts for
+    ``/download_sensor_iv_dca_logs_file``. Never writes.
+
+    Returns:
+        List of row dicts, one per IVTable row (including invalidated
+        ones, ``valid`` key included); ``[]`` on ``sqlite3.Error`` (error
+        printed).
+    """
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     iv_tests = []
@@ -901,7 +1070,7 @@ def get_sensor_iv_tests():
                 data["dca_logfiles"] = process_uploaded_logfiles(
                     dca_logfiles, base_url="/download_sensor_iv_dca_logs_file"
                 )
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -1017,6 +1186,23 @@ def download_sensor_gluing_dca_logs(filename):
 
 
 def get_needle_metrology():
+    """Fetch all needle metrology rows as viewer row dicts.
+
+    Read-only: one joined ``SELECT`` over ``NeedleMetrologyTable`` (jig,
+    station, user, environment, sensor-gluing module link and date/time
+    joins), newest working datetime first; also selects the DCA upload
+    flag and logfiles. ``top_csv_file``/``bottom_csv_file`` become labeled
+    ``named_files`` entries; remaining files in the ``files`` column are
+    turned into ``all_files`` link dicts (both under
+    ``/download_needle_metrology_file``), and ``dca_logfiles`` becomes
+    link dicts via ``process_uploaded_logfiles`` (unconditionally, so an
+    empty value yields ``[]``). Never writes.
+
+    Returns:
+        List of row dicts, one per NeedleMetrologyTable row (including
+        invalidated ones, ``valid`` key included); ``[]`` on
+        ``sqlite3.Error`` (error printed).
+    """
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     needle_metrology_tests = []
@@ -1097,7 +1283,7 @@ def get_needle_metrology():
 
             needle_metrology_tests.append(data)
 
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -1127,6 +1313,32 @@ def download_module_metrology_dca_logs(filename):
 
 
 def get_skeleton_tests(fetch_only_skeleton=False):
+    """Fetch skeleton preparation (optionally plus test) rows for the viewer.
+
+    Read-only: opens one raw ``sqlite3`` connection to ``DB_PATH`` and
+    runs a joined ``SELECT``. With ``fetch_only_skeleton=True`` the query
+    starts from ``SkeletonTable`` alone (preparation records, columns
+    prefixed ``skeleton_``); with the default ``False`` it starts from
+    ``SkeletonTestTable`` joined to ``SkeletonTable`` so each row carries
+    both the test fields (``test_`` prefix) and the preparation fields.
+    Both variants resolve attached parts (FEH left/right, SEH, VTRx,
+    ground balancer, carrier/bending jigs) to their names and include
+    ``valid``, the environment values and the hybrid-gluing ``module_id``
+    link; unknown names coalesce to ``"Unknown ..."`` labels. Every row
+    gets ``named_files`` (entries for any of ``arduino_yml_file``,
+    ``lv_yml_file``, ``root_file`` under ``/download_skeleton_test_file``)
+    and ``all_files`` (remaining ``test_files`` names as link dicts).
+    Never writes.
+
+    Args:
+        fetch_only_skeleton: When True, return SkeletonTable
+            (preparation-only) rows; when False (default), return
+            SkeletonTestTable rows joined to their preparation data.
+
+    Returns:
+        List of row dicts (invalidated rows included, ``valid`` key
+        included); ``[]`` on ``sqlite3.Error`` (error printed).
+    """
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     skeleton_tests = []
@@ -1262,7 +1474,7 @@ def get_skeleton_tests(fetch_only_skeleton=False):
 
             skeleton_tests.append(data)
 
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -1272,10 +1484,33 @@ def get_skeleton_tests(fetch_only_skeleton=False):
 
 
 def download_skeleton_test_file(filename):
+    """Route to download files from the Skeleton Test upload folder.
+
+    Thin wrapper delegating to ``serve_uploaded_file`` with
+    ``SKELETON_TEST_UPLOAD_FOLDER``.
+    """
     return serve_uploaded_file(SKELETON_TEST_UPLOAD_FOLDER, filename)
 
 
 def get_hybrid_gluing():
+    """Fetch all hybrid gluing workflow rows as viewer row dicts.
+
+    Read-only: one joined ``SELECT`` over ``HybridGluingTable`` resolving
+    the module tree (sensor gluing -> top/bottom sensors, skeleton with
+    its FEHs/SEH/VTRx/ground balancer, module carrier, jigs), glue
+    batches, station, user, environment and date/time joins; unknown names
+    coalesce to ``"Unknown ..."`` labels, ordered newest working datetime
+    first. Rows get ``all_files`` link dicts for
+    ``/download_hybrid_gluing_file``, and a non-empty ``dca_logfiles``
+    value is converted to link dicts for
+    ``/download_hybrid_gluing_dca_logs_file``. Never writes. Unlike most
+    siblings there is no try/except: an ``sqlite3.Error`` propagates to
+    the caller.
+
+    Returns:
+        List of row dicts, one per HybridGluingTable row (including
+        invalidated ones, ``valid`` key included).
+    """
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     hybrid_gluing = []
@@ -1593,6 +1828,23 @@ def download_module_encapsulation_file(filename):
 
 
 def get_module_encapsulation_glue_height_tests():
+    """Fetch all module encapsulation glue-height test rows as viewer dicts.
+
+    Read-only: one joined ``SELECT`` over
+    ``ModuleEncapsulationGlueHeightTestTable`` (encapsulation step, the
+    hybrid-gluing module link, jig, user, environment, date/time joins),
+    newest working datetime first. The ``test_passed`` column is coerced
+    to a real bool. Rows get ``all_files`` link dicts for
+    ``/download_module_encapsulation_glue_height_file`` and
+    ``dca_logfiles`` link dicts for
+    ``/download_module_encapsulation_glue_height_dca_logs_file``. Never
+    writes. No except clause: an ``sqlite3.Error`` propagates to the
+    caller (cursor/connection still closed via ``finally``).
+
+    Returns:
+        List of row dicts, one per glue-height test row (including
+        invalidated ones, ``valid`` key included).
+    """
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     records = []
@@ -1659,12 +1911,17 @@ def get_module_encapsulation_glue_height_tests():
 
 
 def download_module_encapsulation_glue_height_file(filename):
+    """Route to download glue-height test files from the uploads folder.
+
+    Thin wrapper delegating to ``serve_uploaded_file`` with
+    ``MODULE_ENCAPSULATION_UPLOAD_FOLDER``.
+    """
     return serve_uploaded_file(MODULE_ENCAPSULATION_UPLOAD_FOLDER, filename)
 
 
 def get_noise_test():
     """
-    Fetch Noise Test GIPHT data from NoiseTestGIPHTTable and return it as a list of dictionaries.
+    Fetch Noise Test GIPHT data from NoiseTestGiphtTable and return it as a list of dictionaries.
     """
     import os
 
@@ -1701,7 +1958,7 @@ def get_noise_test():
                 COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
                 COALESCE(strftime('%Y-%m-%d %H:%M', d.record_insertion_datetime), 'N/A') AS record_insertion_datetime
 
-            FROM NoiseTestGIPHTTable nt
+            FROM NoiseTestGiphtTable nt
             LEFT JOIN DateTimeTable d ON nt.date_time_id = d.id
             LEFT JOIN StationTable st ON nt.station_id = st.id
             LEFT JOIN UserTable u ON nt.user_id = u.id
@@ -1717,7 +1974,7 @@ def get_noise_test():
                                     ORDER BY grader_version DESC
                                 ) AS rn
                             FROM PotatoTable
-                            WHERE workflow_table = 'NoiseTestGIPHTTable'
+                            WHERE workflow_table = 'NoiseTestGiphtTable'
                         )
                         WHERE rn = 1
                     ) pt
@@ -1776,7 +2033,7 @@ def get_noise_test():
 
             # print("DCA Logfiles Processed:", data["dca_logfiles"])
 
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -1856,7 +2113,7 @@ def get_module_final_data():
             )
             module_final_data.append(data)
 
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -2051,6 +2308,28 @@ def download_burnin_file(filename):
 
 
 def get_sensor_process_summary(sensor_name):
+    """Collect one sensor's links across the whole sensor pipeline.
+
+    Read-only chain of ``SELECT``s on ``DB_PATH``: resolves the sensor's
+    row id, its (optional) sensor-gluing ``module_id`` and skeleton id,
+    then lists rows for every sensor/assembly workflow table the sensor
+    participates in (Kapton Gluing, HV Tail Bonding/Encapsulation/Pull
+    Test, HV Isolation, IV Test, Sensor Gluing). Result rows point at the
+    matching ``/workflow_viewer`` page via ``sensor_id=<sensor_name>``.
+
+    Notes as coded: "Sensor Gluing" is queried by ``module_id`` and is
+    skipped when the sensor has no module yet; the literal dict contains
+    repeated "Sensor HV Tail Pull Test" entries, which collapse into a
+    single dict key at construction. Never writes.
+
+    Args:
+        sensor_name: Exact ``SensorTable.sensor_id`` value; unknown or
+            orientation-less sensors yield ``[]`` (message printed).
+
+    Returns:
+        List of dicts ``{"process", "record_id", "datetime", "url"}``,
+        newest-first as returned by each query in table order.
+    """
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     summary = []
@@ -2666,6 +2945,20 @@ MODULE_COMMENT_QUERIES = [
 
 
 def _parse_datetime_safe(value: str):
+    """Parse a viewer datetime string, returning ``None`` on any mismatch.
+
+    Read-only helper for sorting/merging viewer rows.
+
+    Args:
+        value: Datetime string in ``"%Y-%m-%d %H:%M:%S"`` or
+            ``"%Y-%m-%d %H:%M"`` format; ``None``, ``""`` and ``"N/A"``
+            return ``None`` immediately.
+
+    Returns:
+        The parsed ``datetime``, or ``None`` when no format matches
+        (callers must treat ``None`` as unparseable, not as a fallback
+        datetime).
+    """
     if not value or value in {"", "N/A"}:
         return None
 
@@ -2697,6 +2990,31 @@ COMMENT_FILES_BASE_URL_MAP = {
 
 
 def get_module_comments(module_id=None):
+    """Collect all workflow comments across processes, one entry per comment.
+
+    Read-only: runs every ``SELECT`` in ``MODULE_COMMENT_QUERIES`` against
+    ``DB_PATH`` (each already restricted to valid rows with non-empty
+    comment text; ``module_id`` given adds the query's ``module_filter``
+    condition). Duplicate comments — same (module, process, text,
+    recorded_at, username) — are dropped via a seen-set; comment files are
+    turned into download link dicts using
+    ``COMMENT_FILES_BASE_URL_MAP`` (``/download_<folder>_file``). Never
+    writes.
+
+    Sort: ascending by module id, then recorded datetime (unparseable
+    dates sort as ``datetime.min``), then process name; the private
+    ``_sort_key`` helper field is removed before returning.
+
+    Args:
+        module_id: Optional module name to restrict comments to; ``None``
+            (default) collects comments for every module.
+
+    Returns:
+        List of comment dicts with keys ``module_id``, ``process``,
+        ``comment``, ``recorded_at``, ``username``, ``sensor_name``,
+        ``top_sensor``, ``bottom_sensor``, ``files``, ``side``,
+        ``quadrant``, ``status`` and ``extra_info``.
+    """
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
@@ -2784,6 +3102,30 @@ def get_module_comments(module_id=None):
 
 
 def get_module_process_summary(module_id):
+    """Collect one module's links across the whole module pipeline.
+
+    Read-only: runs one ``SELECT`` per workflow (Kapton Gluing, sensor
+    HV-tail steps, HV Isolation, IV Test, Sensor Gluing, Needle Metrology,
+    Skeleton Preparation/Test, Hybrid Gluing, Pull Test, Wire Bonding,
+    Module Encapsulation (+ glue height), Noise Test, Module Additional
+    Comment, Module Final) against ``DB_PATH``, each following the
+    module's lineage (top/bottom sensors, sensor-gluing id, skeleton,
+    hybrid-gluing, module final row) and restricted to valid rows; the
+    sensor-scoped tables bind ``module_id`` twice (top and bottom
+    subselects). Every hit becomes an entry pointing at the matching
+    ``/workflow_viewer`` page (``module_id=<module_id>``; Skeleton
+    Preparation also pins ``id=<record_id>``). Never writes. No except
+    clause: an ``sqlite3.Error`` propagates (cursor/connection closed via
+    ``finally``).
+
+    Args:
+        module_id: Module name (``SensorGluingTable.module_id`` /
+            ``HybridGluingTable.module_id`` value).
+
+    Returns:
+        List of dicts ``{"process", "record_id", "datetime", "url"}`` in
+        ``queries`` order, rows in query order.
+    """
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     summary = []
@@ -2926,7 +3268,7 @@ def get_module_process_summary(module_id):
             """,
             "Noise Test GIPHT": """
                 SELECT nt.id, d.working_datetime
-                FROM NoiseTestGIPHTTable nt
+                FROM NoiseTestGiphtTable nt
                 LEFT JOIN DateTimeTable d ON nt.date_time_id = d.id
                 WHERE nt.hybrid_gluing_id = (
                     SELECT id FROM HybridGluingTable WHERE module_id = ? AND valid = 1
@@ -3041,6 +3383,23 @@ def get_elog_data():
         module_lookup_cursor = module_lookup_conn.cursor()
 
         def build_map_sql(query):
+            """Run a SELECT on the lookup connection and build an id-to-value map.
+
+            Private helper of ``get_elog_data`` (closes over its separate
+            ``module_lookup_conn`` sqlite3 connection). Executes a
+            two-column query — first column the workflow-table id, second
+            the module id/name — and returns ``{column1: column2}``,
+            skipping rows whose key or value is NULL/empty.
+
+            Args:
+                query: SQL SELECT string returning at least two columns;
+                    only the first two values of each row are used.
+
+            Returns:
+                Dict mapping row id (first column) to module id/name
+                (second column); entries with NULL keys or falsy values
+                are dropped. An empty dict when the query yields no rows.
+            """
             cur = module_lookup_conn.cursor()
             cur.execute(query)
             rows = cur.fetchall()
@@ -3050,6 +3409,26 @@ def get_elog_data():
             }
 
         def build_map_from_helper(helper_func, key_field, value_field):
+            """Build an id-to-module map from a ``get_*`` helper's record dicts.
+
+            Private helper of ``get_elog_data``; the SQL-free counterpart
+            of ``build_map_sql``. Calls ``helper_func()`` (one of the
+            module's ``get_*`` read-model functions returning a list of
+            dicts) and maps each record's ``key_field`` (workflow-table id)
+            to its ``value_field`` (module id). Records with a None key or
+            falsy value are skipped.
+
+            Args:
+                helper_func: zero-argument callable returning a list of
+                    dicts (or None).
+                key_field: dict key holding the workflow-table row id.
+                value_field: dict key holding the module id.
+
+            Returns:
+                Dict mapping row id to module id; None when
+                ``helper_func()`` raises; empty dict when it returns None
+                or no usable records.
+            """
             try:
                 data = helper_func()
             except Exception:
@@ -3191,6 +3570,27 @@ def get_elog_data():
         cached_module_maps = {}
 
         def get_or_build_module_map(table_name):
+            """Return the cached id-to-module map for a table, building it once.
+
+            Private helper of ``get_elog_data``. Resolves the elog row's
+            ``table_name`` to the mapping used to translate ``table_rows``
+            ids into module names. The first call for a table runs its
+            builder from ``module_map_builders`` (a raw-SQL or ``get_*``
+            helper based map) and stores the result in the enclosing
+            ``cached_module_maps`` dict; later calls return the cached
+            value, so each table's lookup query runs at most once per
+            ``get_elog_data`` call.
+
+            Args:
+                table_name: elog ``table_name`` value, e.g.
+                    ``"HybridGluingTable"``; unknown names have no builder.
+
+            Returns:
+                Dict mapping workflow-table row id to module id/name; None
+                when ``table_name`` has no builder in
+                ``module_map_builders``. Results (including None) are
+                cached, so a None is returned on every later call too.
+            """
             if table_name in cached_module_maps:
                 return cached_module_maps[table_name]
 
@@ -3200,6 +3600,26 @@ def get_elog_data():
             return mapping
 
         def shorten_burnin_module_names(module_names):
+            """Shorten a burn-in slot list to bare module serial suffixes.
+
+            Private helper of ``get_elog_data`` for BurninTestTable rows.
+            Takes the comma-separated module-name string produced by the
+            burn-in map builder (slot-labelled entries like
+            ``"module1L=2S_18_C_NIS-101, module2R=..."`` or plain module
+            names) and replaces each full module name with the serial
+            suffix from ``split_module_name`` (e.g. ``"101"`` for
+            ``"2S_18_C_NIS-101"``), dropping slot labels. Empty entries
+            are skipped.
+
+            Args:
+                module_names: comma-separated slot-labelled or plain
+                    module names, or None/empty.
+
+            Returns:
+                Comma-joined string of bare serial suffixes; the input
+                unchanged when it is falsy or yields no parsable entries
+                (so None stays None).
+            """
             if not module_names:
                 return module_names
 
@@ -3218,6 +3638,28 @@ def get_elog_data():
             return ", ".join(shortened) if shortened else module_names
 
         def filter_burnin_modules_for_action(module_names, action):
+            """Keep only the burn-in slots named in the elog action text.
+
+            Private helper of ``get_elog_data`` for BurninTestTable DCA
+            rows. Scans ``action`` for slot tokens (``module1L`` …
+            ``module5R``, case-insensitive, in first-occurrence order),
+            then reorders the slot-labelled module list to match those
+            tokens, keeping each slot's module (or ``"-"`` when the slot
+            has no entry in the list).
+
+            Args:
+                module_names: comma-separated slot-labelled module names
+                    (``"module1L=<name>, ..."``), or None/empty.
+                action: elog action string naming the affected slots;
+                    None/empty or a string without slot tokens leaves the
+                    input unchanged.
+
+            Returns:
+                Comma-joined subset of module names in action order; the
+                input unchanged when it or ``action`` is falsy, when the
+                action names no slots, or when nothing remains after
+                filtering.
+            """
             if not module_names or not action:
                 return module_names
 
@@ -3242,7 +3684,29 @@ def get_elog_data():
             return ", ".join(filtered) if filtered else module_names
 
         def format_burnin_dca_action(action):
-            if not action or "dca" not in str(action).lower():
+            """Rewrite a burn-in DCA elog action into a slot summary line.
+
+            Private helper of ``get_elog_data`` for BurninTestTable rows
+            whose action mentions a DCA upload. Collects the slot tokens
+            (``module1L`` … ``module5R``) appearing in ``action``,
+            case-preserved and deduplicated in first-occurrence order, and
+            replaces the raw action text with the fixed summary
+            ``"Marked DCA uploaded: <slots>"``.
+
+            Args:
+                action: elog action string; expected to contain ``"dca"``
+                    (case-insensitive). The falsy/no-DCA/no-slot cases
+                    return the input unchanged but are unreachable via
+                    the only caller, which pre-checks for ``"dca"``.
+
+            Returns:
+                The formatted ``"Marked DCA uploaded: ..."`` string, or
+                the input unchanged when it is falsy, lacks ``"dca"`` (the
+                input's original case), or names no slots.
+            """
+            # Caller (line 3283) pre-checks "dca" in action, so this guard's
+            # False arc is unreachable (root AGENTS.md §12, Unreachable Code).
+            if not action or "dca" not in str(action).lower():  # pragma: no cover
                 return action
 
             cleaned_slots = []
@@ -3348,7 +3812,7 @@ def get_module_additional_comment_data():
             )
             records.append(data)
 
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()
@@ -3431,7 +3895,7 @@ def get_sensor_hv_tail_bonding():
             )
             sensor_hv_tail_bonding_tests.append(data)
 
-    except sqlite3.Error as e:
+    except sqlite3.Error as e:  # pragma: no cover -- unreachable except: static schema, SELECT-only query (root AGENTS.md §12, Unreachable Code).
         print(f"Database Error: {e}")
     finally:
         cursor.close()

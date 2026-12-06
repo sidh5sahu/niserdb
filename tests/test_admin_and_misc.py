@@ -12,6 +12,21 @@ from database_tables import PotatoTable, UserTable
 
 
 def make_potato_xml(path, module="2S_18_5_NIS-12345", run_type="mod_final", grade="A"):
+    """Write a potato-result XML file at ``path`` for import-parsing tests.
+
+    Creates parent directories as needed. For grade != "A", adds TYPE
+    elements so that the file carries a problem_type when parsed.
+
+    Args:
+        path: Target file path; parent directories are created.
+        module: Module name; accepted for symmetry with
+            ``potato_filename`` but not written into the XML.
+        run_type: Text of the RUN_TYPE element.
+        grade: Text of the GRADE element.
+
+    Returns:
+        None. The XML file is written to disk.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
     root = ET.Element("ROOT")
     rt = ET.SubElement(root, "RUN_TYPE")
@@ -36,6 +51,21 @@ def potato_filename(
     grade="A",
     grader="g1",
 ):
+    """Build a canonical potato test-result XML file name.
+
+    Args:
+        module: Module name segment.
+        dt: Working datetime; defaults to 2025-01-01 12:00:00.
+        temp: Temperature segment in degrees Celsius.
+        test_type: Test type segment (e.g. "physics").
+        ph2: PH2 version segment.
+        analysis: Analysis version segment.
+        grade: Grade segment.
+        grader: Grader version segment.
+
+    Returns:
+        The formatted file-name string with a ``.xml`` extension.
+    """
     dt = dt or datetime.datetime(2025, 1, 1, 12, 0, 0)
     return (
         f"{module}_{dt.strftime('%Y-%m-%d_%Hh%Mm%Ss')}"
@@ -44,6 +74,7 @@ def potato_filename(
 
 
 def test_extract_data_from_file_name():
+    """extract_data_from_file_name parses module, dt, temp, type, grade."""
     fn = potato_filename()
     d = sdb.extract_data_from_file_name(fn)
     assert d["module_name"] == "2S_18_5_NIS-12345"
@@ -54,6 +85,7 @@ def test_extract_data_from_file_name():
 
 
 def test_noise_test_diff_array():
+    """noise_test_diff_array matches parsed runs inside the one-hour window."""
     import datetime as _dt
 
     parsed = [
@@ -68,6 +100,7 @@ def test_noise_test_diff_array():
 
 
 def test_burnin_test_diff_array():
+    """burnin_test_diff_array matches runs, incl. an open-ended stop time."""
     import datetime as _dt
 
     parsed = [
@@ -91,6 +124,7 @@ def test_burnin_test_diff_array():
 
 
 def test_already_exists_and_save_potato_data(app_env):
+    """already_exists is False before save, True for the saved row."""
     with app_env.app.app_context():
         assert sdb.already_exists({"module_name": "X", "comment": "c"}) is False
         sdb.save_potato_data(
@@ -142,11 +176,13 @@ def test_already_exists_and_save_potato_data(app_env):
 
 
 def test_get_potato_data(app_env):
+    """get_potato_data returns an empty list on an empty PotatoTable."""
     with app_env.app.app_context():
         assert sdb.get_potato_data() == []
 
 
 def test_file_from_which_test_no_match(app_env, tmp_path):
+    """Non-matching dir yields no workflow table and dca_upload_flag False."""
     fn = potato_filename(dt=datetime.datetime(2025, 2, 2, 3, 4, 5))
     make_potato_xml(tmp_path / "NotUploading" / "Grader" / fn)
     with app_env.app.app_context():
@@ -157,6 +193,7 @@ def test_file_from_which_test_no_match(app_env, tmp_path):
 
 
 def test_extract_data_from_file_problem_type(app_env, tmp_path):
+    """Problem TYPE elements in a grade-C XML parse into the problem_type."""
     fn = potato_filename(dt=datetime.datetime(2025, 2, 2, 3, 4, 5), grade="C")
     p = tmp_path / "NotUploading" / "Grader" / fn
     make_potato_xml(p, grade="C")
@@ -170,6 +207,7 @@ def test_extract_data_from_file_problem_type(app_env, tmp_path):
 
 
 def test_run_potato_import_route(app_env, auth_client, monkeypatch, tmp_path):
+    """/run_potato_import with one XML file imports and redirects (302)."""
     potato_dir = tmp_path / "potatosrc" / "Grader"
     fn = potato_filename(dt=datetime.datetime(2025, 3, 3, 4, 5, 6))
     make_potato_xml(potato_dir / fn)
@@ -186,6 +224,7 @@ def test_run_potato_import_route(app_env, auth_client, monkeypatch, tmp_path):
 
 
 def test_run_potato_import_empty_dirs(app_env, auth_client, monkeypatch, tmp_path):
+    """/run_potato_import with empty data dirs completes with a 302."""
     empty = tmp_path / "emptydir"
     empty.mkdir()
     monkeypatch.setattr(sdb, "DATA_DIRS", [str(empty)])
@@ -195,6 +234,7 @@ def test_run_potato_import_empty_dirs(app_env, auth_client, monkeypatch, tmp_pat
 
 
 def test_full_reset_potato_table(app_env, auth_client, monkeypatch, tmp_path):
+    """/full_reset_potato_table with an empty data dir completes with a 302."""
     empty = tmp_path / "emptydir2"
     empty.mkdir()
     monkeypatch.setattr(sdb, "DATA_DIRS", [str(empty)])
@@ -209,6 +249,7 @@ def test_full_reset_potato_table(app_env, auth_client, monkeypatch, tmp_path):
 
 
 def test_potato_viewer_seeded(app_env, auth_client):
+    """/potato_viewer renders 200 when one potato row is seeded."""
     with app_env.app.app_context():
         sdb.save_potato_data(
             {
@@ -238,22 +279,26 @@ def test_potato_viewer_seeded(app_env, auth_client):
 
 
 def test_nologin(client):
+    """Anonymous /nologin redirects to /login (302)."""
     resp = client.get("/nologin", follow_redirects=False)
     assert resp.status_code == 302
     assert "/login" in resp.headers["Location"]
 
 
 def test_secret(auth_client):
+    """/secret renders 200 for an authenticated client."""
     resp = auth_client.get("/secret")
     assert resp.status_code == 200
 
 
 def test_station_form_get(auth_client):
+    """GET /station_form renders 200 for an authenticated client."""
     resp = auth_client.get("/station_form")
     assert resp.status_code == 200
 
 
 def test_station_form_post_invalid(auth_client):
+    """Empty POST re-renders /station_form with validation errors (200)."""
     resp = auth_client.post("/station_form", data={})
     assert resp.status_code == 200  # re-render with validation errors
 
@@ -262,6 +307,7 @@ def test_station_form_post_invalid(auth_client):
 
 
 def test_add_user_function(app_env):
+    """add_user creates an active user row with the given name."""
     import utilities.add_user as au
 
     with app_env.app.app_context():
@@ -272,6 +318,7 @@ def test_add_user_function(app_env):
 
 
 def test_reset_password_function(app_env):
+    """reset_password stores a hash that verifies against the new password."""
     import utilities.reset_password as rp
     from werkzeug.security import check_password_hash
 
@@ -287,8 +334,139 @@ def test_reset_password_function(app_env):
 
 
 def test_reset_password_unknown_user(app_env, capsys):
+    """reset_password for an unknown user prints a "not found" message."""
     import utilities.reset_password as rp
 
     with app_env.app.app_context():
         rp.reset_password("ghost", "Anotherlongpw1!", "Anotherlongpw1!")
         assert "not found" in capsys.readouterr().out
+
+
+# ------------------ console __main__ blocks ------------------
+
+
+def test_add_user_main_block(app_env, monkeypatch, capsys):
+    """Console add_user __main__ block creates a verified, hashed user."""
+    import runpy
+
+    # CWD is tmp_path via app_env; drive the interactive console block.
+    monkeypatch.setattr(
+        "builtins.input",
+        lambda prompt="": {
+            "Enter the name: ": "Console User",
+            "Enter the username: ": "consoleuser",
+            "Enter the password: ": "Verylongpassword1!",
+        }[prompt],
+    )
+    import getpass
+
+    monkeypatch.setattr(getpass, "getpass", lambda prompt="": "Verylongpassword1!")
+
+    runpy.run_module("utilities.add_user", run_name="__main__")
+    assert "added successfully" in capsys.readouterr().out
+    with app_env.app.app_context():
+        row = (
+            app_env.db.session.query(UserTable).filter_by(username="consoleuser").one()
+        )
+        assert row.name == "Console User"
+        from werkzeug.security import check_password_hash
+
+        assert check_password_hash(row.password, "Verylongpassword1!")
+
+
+def test_reset_password_main_block(app_env, monkeypatch, capsys):
+    """Console reset_password __main__ updates and rehashes the password."""
+    import runpy
+
+    from tests import factories as fac
+
+    # Seed a user first (same pattern as test_reset_password_function)
+    with app_env.app.app_context():
+        fac.seed_user(app_env, username="pwconsole")
+        app_env.db.session.commit()
+
+    monkeypatch.setattr(
+        "builtins.input",
+        lambda prompt="": {
+            "Enter the username: ": "pwconsole",
+            "Enter the password: ": "Anotherconsolepw1!",
+        }[prompt],
+    )
+    import getpass
+
+    monkeypatch.setattr(getpass, "getpass", lambda prompt="": "Anotherconsolepw1!")
+
+    runpy.run_module("utilities.reset_password", run_name="__main__")
+    out = capsys.readouterr().out
+    assert "Password updated for 'pwconsole' successfully" in out
+    with app_env.app.app_context():
+        from werkzeug.security import check_password_hash
+
+        row = app_env.db.session.query(UserTable).filter_by(username="pwconsole").one()
+        assert check_password_hash(row.password, "Anotherconsolepw1!")
+
+
+def test_add_user_integrity_error(app_env, capsys):
+    """Duplicate username hits the IntegrityError handler in add_user."""
+    import utilities.add_user as au
+
+    with app_env.app.app_context():
+        au.add_user("New User", "dupuser", "Verylongpassword1!", "Verylongpassword1!")
+        app_env.db.session.commit()
+        au.add_user("New User", "dupuser", "Verylongpassword1!", "Verylongpassword1!")
+    assert "integrity error" in capsys.readouterr().out.lower()
+
+
+def test_add_user_unexpected_error(app_env, capsys, monkeypatch):
+    """Non-Integrity failure (UserTable construction blows up) hits the
+    broad except handler."""
+    import utilities.add_user as au
+
+    def boom(*a, **k):
+        """Raise unconditionally, standing in for a failing UserTable."""
+        raise RuntimeError("kaboom")
+
+    monkeypatch.setattr(au, "password_checks", lambda *a: ("n", "u", "h"))
+    monkeypatch.setattr(au, "UserTable", boom)
+    au.add_user("n", "u", "p1", "p2")
+    assert "unexpected error" in capsys.readouterr().out.lower()
+
+
+def test_reset_password_error_handlers(app_env, monkeypatch, capsys):
+    """IntegrityError and unexpected exceptions raised while beginning the
+    update transaction hit the two except handlers in reset_password."""
+    import contextlib
+
+    import utilities.reset_password as rp
+    from sqlalchemy.exc import IntegrityError
+    from tests import factories as fac
+
+    with app_env.app.app_context():
+        fac.seed_user(app_env, username="errcase")
+        app_env.db.session.commit()
+
+    def raising_begin(exc):
+        """Return a callable yielding a context manager that raises ``exc``."""
+
+        @contextlib.contextmanager
+        def cm():
+            """Context manager body that raises before yielding."""
+            raise exc
+            yield  # pragma: no cover
+
+        return cm()
+
+    monkeypatch.setattr(rp, "password_checks", lambda *a: ("n", "u", "h"))
+    monkeypatch.setattr(
+        app_env.db.session,
+        "begin",
+        lambda: raising_begin(IntegrityError("stmt", {}, Exception("dup"))),
+    )
+    rp.reset_password("errcase", "Anotherlongpw1!", "Anotherlongpw1!")
+    assert "integrity error" in capsys.readouterr().out.lower()
+
+    monkeypatch.setattr(
+        app_env.db.session, "begin", lambda: raising_begin(RuntimeError("kaboom"))
+    )
+    rp.reset_password("errcase", "Anotherlongpw1!", "Anotherlongpw1!")
+    assert "unexpected error" in capsys.readouterr().out.lower()

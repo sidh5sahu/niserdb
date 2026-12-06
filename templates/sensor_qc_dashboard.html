@@ -529,6 +529,11 @@
   .iv-tests th{ text-align:left; font-family: var(--font-mono); font-size: 10.5px; text-transform: uppercase; color: var(--text-faint); font-weight: 500; padding: 4px 6px; border-bottom:1px solid var(--border); }
   .iv-tests td{ padding: 6px; border-bottom: 1px solid var(--border-soft); vertical-align: middle; }
   .iv-tests tr.picked td{ background: rgba(217,82,78,.07); }
+  .iv-tests tr.chosen td{ background: rgba(47,114,184,.08); }
+  .dca-note{ display:flex; align-items:center; justify-content:space-between; gap: 12px; flex-wrap: wrap;
+    background: rgba(201,122,15,.12); color:#8a520a; border:1px solid rgba(201,122,15,.35);
+    border-radius: 10px; padding: 10px 14px; margin: -2px 0 14px; font-size: 13px; }
+  .dca-note b{ font-weight: 600; }
   .iv-tests label{ display:flex; align-items:center; gap:8px; cursor:pointer; }
   .iv-swatch{ width: 12px; height: 12px; border-radius: 3px; flex: none; }
   .step-foot{ display:flex; justify-content: space-between; align-items:center; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--border-soft); padding-top: 12px; margin-top: 12px; }
@@ -984,6 +989,7 @@
     </div>
 
     <div class="kpi-row" id="aKpis"></div>
+    <div id="aDcaNote"></div>
 
     <div class="analysis-charts">
       <div class="chart-card">
@@ -1229,6 +1235,7 @@ function normalizeRows(rows){
     module_name: Array.isArray(r.modules) && r.modules.length ? r.modules.map(m => m.module).join(', ') : '',
     module_position: Array.isArray(r.modules) && r.modules.length ? r.modules.map(m => m.position).join(', ') : '',
     iv_dca_status: r.iv_dca_status || 'none',
+    iv_dca_older_id: r.iv_dca_older_id ?? null,
     niser_current_800: num(r.niser_current_800),
     niser_v_max: num(r.niser_v_max),
     received_date: r.received_date ?? r.received_time ?? '',
@@ -1390,7 +1397,7 @@ function sensorCardHTML(sensor){
       <span>SQC: ${fmt(sensor.max_current_sqc,0)}${sensor.max_current_sqc!==null?' nA':''}</span>
       <span>${niserAt800HTML(sensor)}</span>
     </div></div>
-    <div class="sensor-tags">${statusTagHTML(sensor.sensor_status)}${dcaTagHTML(sensor.iv_dca_status)}${ivCountTagHTML(sensor.iv_valid_count)}${moduleTagHTML(sensor)}</div>
+    <div class="sensor-tags">${statusTagHTML(sensor.sensor_status)}${dcaTagHTML(sensor.iv_dca_status,sensor.iv_dca_older_id)}${ivCountTagHTML(sensor.iv_valid_count)}${moduleTagHTML(sensor)}</div>
     ${dupMode&&hasDup?`<div class="sensor-plots"><div class="dup-panel open" data-qc="${sensor.id}" data-sensor="${escapeHtml(sensor.sensor_label)}"></div></div>`:`<div class="sensor-plots">
       ${sensor.iv_plot_path?`<div class="mini-chart-card image-card"><div class="mini-chart-title">IV Curve</div><img class="sensor-plot-image plot-click" src="${sensor.iv_plot_path}" data-kind="iv" data-sensor="${escapeHtml(sensor.sensor_label)}" data-title="IV Curve · ${escapeHtml(sensor.sensor_label)}" loading="lazy" alt="IV curve"></div>`:`<div class="mini-chart-card empty-state">IV Curve: NA</div>`}
     </div>
@@ -1505,7 +1512,7 @@ function dupDetailsHTML(tests, s){
   const t2=v=>v==='N/A'||v===null||v===undefined?'NA':escapeHtml(v);
   return info+`<div class="dup-table-wrap"><table class="dup-table"><thead><tr>
       <th>NISER IV test</th><th>Measured · operator · station</th><th class="num">T / RH</th><th class="num">I @ −800 V</th></tr></thead><tbody>${tests.map((t,k)=>`<tr>
-      <td><span class="iv-swatch" style="display:inline-block;vertical-align:-1px;margin-right:6px;background:${col(k)}"></span><b>#${t.id}</b><br>${t.dca_upload_flag?'<span class="tag tag-outline tag-ok">in DCA</span>':'<span class="tag tag-outline tag-warn">not in DCA</span>'}${k===0?'<span class="tag tag-info" title="Latest valid IV: the one used for the dashboard values and the DCA upload">latest · used</span>':''}</td>
+      <td><span class="iv-swatch" style="display:inline-block;vertical-align:-1px;margin-right:6px;background:${col(k)}"></span><b>#${t.id}</b><br>${t.dca_upload_flag?'<span class="tag tag-outline tag-ok">in DCA</span>':'<span class="tag tag-outline tag-warn">not in DCA</span>'}${k===0?'<span class="tag tag-info" title="Latest valid IV: used for the dashboard values and preselected for the DCA upload">latest · used</span>':''}</td>
       <td class="wrap"><b>${escapeHtml(t.working_datetime)}</b><div class="sub">${escapeHtml(t.username)} · ${escapeHtml(t.station_name)}</div></td>
       <td class="num">${t2(t.temperature)} °C<div class="sub">${t2(t.humidity)} %</div></td>
       <td class="num"><b>${nA(t.i_800)}</b>${t.v_max!=null&&Math.abs(t.v_max-800)>10?`<div class="sub">max ${fmt(t.v_max,0)} V</div>`:''}</td></tr>`).join('')}</tbody></table></div>`;
@@ -1527,9 +1534,12 @@ function ivCountTagHTML(n){
   return n>1?`<span class="tag tag-bad" title="${n} valid NISER IV tests in the DB">${n} valid IVs</span>`:'';
 }
 const DCA_LABEL={uploaded:'IV in DCA', not_uploaded:'IV not in DCA', none:'No NISER IV'};
-function dcaTagHTML(st){
+// Per sensor, following its LATEST valid IV test. olderId: an older duplicate
+// that is in DCA while the latest is not.
+function dcaTagHTML(st, olderId){
   const tone=st==='uploaded'?'ok':st==='not_uploaded'?'warn':'muted';
-  return `<span class="tag tag-outline tag-${tone}">${DCA_LABEL[st]||DCA_LABEL.none}</span>`;
+  const tag=`<span class="tag tag-outline tag-${tone}">${DCA_LABEL[st]||DCA_LABEL.none}</span>`;
+  return olderId?tag+`<span class="tag tag-warn" title="An older IV test (#${olderId}) is in DCA, but the latest IV test is not">older IV #${olderId} in DCA</span>`:tag;
 }
 
 let currentSensorBatch=null;
@@ -1913,7 +1923,9 @@ let STATUS_OPTIONS=[];
 try{ STATUS_OPTIONS=JSON.parse(document.getElementById('status-options-json').textContent||'[]'); }catch(e){}
 if(!STATUS_OPTIONS.length) STATUS_OPTIONS=['Good','Bad','Damaged','Needs retest','Needs repair','Untested','Under test','Not Usable'];
 const NO_STATUS='__none__';
-const DCA_OPTIONS=[{v:'uploaded',label:'Uploaded'},{v:'not_uploaded',label:'Not uploaded'},{v:'none',label:'No NISER IV'}];
+// 'older' is a subset of 'not_uploaded': latest test not in DCA, an older duplicate is.
+const DCA_OPTIONS=[{v:'uploaded',label:'Uploaded'},{v:'not_uploaded',label:'Not uploaded'},{v:'older',label:'Older IV in DCA, latest not'},{v:'none',label:'No NISER IV'}];
+const dcaMatch=(s,set)=>set.has(s.iv_dca_status)||(set.has('older')&&s.iv_dca_older_id!=null);
 const IVC_OPTIONS=[{v:'dup',label:'Duplicates'},{v:'single',label:'Single'},{v:'zero',label:'None'}];
 const ivcKey=s=>s.iv_valid_count>1?'dup':s.iv_valid_count===1?'single':'zero';
 const MOD_OPTIONS=[{v:'in',label:'In a module'},{v:'out',label:'Not in a module'}];
@@ -1938,7 +1950,7 @@ function curRange(){
 function matchesFilters(s, skip){
   if(skip!=='batch'&&AF.batches.size&&!AF.batches.has(s.batch_number)) return false;
   if(skip!=='status'&&AF.statuses.size&&!AF.statuses.has(statusKey(s))) return false;
-  if(skip!=='dca'&&AF.dca.size&&!AF.dca.has(s.iv_dca_status)) return false;
+  if(skip!=='dca'&&AF.dca.size&&!dcaMatch(s,AF.dca)) return false;
   if(skip!=='ivc'&&AF.ivc.size&&!AF.ivc.has(ivcKey(s))) return false;
   if(skip!=='mod'&&AF.mod.size&&!AF.mod.has(modKey(s))) return false;
   if(skip!=='cur'){
@@ -2041,7 +2053,7 @@ function applyAnalysis(){
   AS.counts={
     batch:facetCounts('batch',s=>s.batch_number),
     status:facetCounts('status',statusKey),
-    dca:facetCounts('dca',s=>s.iv_dca_status),
+    dca:(m=>{ m.set('older',liveRows.filter(s=>s.iv_dca_older_id!=null&&matchesFilters(s,'dca')).length); return m; })(facetCounts('dca',s=>s.iv_dca_status)),
     ivc:facetCounts('ivc',ivcKey),
     mod:facetCounts('mod',modKey),
   };
@@ -2079,6 +2091,13 @@ function renderAnalysisKpis(){
     kpiCard('NISER I @ −800 V (median)',med!==null?fmt(med,0)+' nA':'NA',cur.length?`${cur.length} measured · max ${fmt(mx,0)} nA`:'no NISER value at −800 V',mx!==null&&mx>2000?'warn':'accent')+
     kpiCard('Average Depletion Voltage',dv.mean!==null?fmt(dv.mean,1)+' ± '+fmt(dv.std,1)+' V':'NA',dv.n+' sensors with Vfd','accent')+
     kpiCard('IV uploaded to DCA',`${up} / ${up+notUp}`,`${notUp} not uploaded · ${none} no NISER IV`,notUp?'warn':'accent');
+  // Latest IV not in DCA although an older duplicate is: counted as not uploaded.
+  const older=rows.filter(s=>s.iv_dca_older_id!=null).length;
+  document.getElementById('aDcaNote').innerHTML=older?`<div class="dca-note">
+      <span><b>${older} sensor${older>1?'s have':' has'} an older IV test in DCA, but ${older>1?'their':'its'} latest IV test is not in DCA.</b>
+      ${older>1?'They are':'It is'} counted as <i>not uploaded</i>; the latest test can be uploaded with “Upload IV to DCA…”.</span>
+      ${AF.dca.size===1&&AF.dca.has('older')?'':'<button type="button" class="btn btn-sm no-plus" id="aDcaNoteShow">Show them</button>'}</div>`:'';
+  document.getElementById('aDcaNoteShow')?.addEventListener('click',()=>{ AF.dca.clear(); AF.dca.add('older'); applyAnalysis(); });
 }
 function renderAnalysisHist(){
   const box=document.getElementById('aHist'); if(!box||document.getElementById('panel-dca-analysis').hidden) return;
@@ -2112,7 +2131,7 @@ function renderTable(){
       <td class="num">${curCell(s.max_current_vqc)}</td>
       <td class="num">${curCell(s.max_current_sqc)}</td>
       <td class="num">${s.depletion_voltage!==null?fmt(s.depletion_voltage,0):'<span class="na">NA</span>'}</td>
-      <td>${dcaTagHTML(s.iv_dca_status)} ${ivCountTagHTML(s.iv_valid_count)}</td>
+      <td>${dcaTagHTML(s.iv_dca_status,s.iv_dca_older_id)} ${ivCountTagHTML(s.iv_valid_count)}</td>
       <td>${moduleTagHTML(s)}</td></tr>`;
   }).join('');
   updateSelectAll();
@@ -2237,7 +2256,7 @@ function exportCsv(){
   const rows=targets(); if(!rows.length){ showToast('Nothing to export.'); return; }
   const cols=[['sensor_label','sensor'],['batch_number','batch'],['received_date','received'],['sensor_status','status'],
     ['niser_current_800','niser_current_at_800V_nA'],['niser_v_max','niser_max_voltage_V'],['max_current_vqc','vqc_max_current_nA'],
-    ['max_current_sqc','sqc_max_current_nA'],['depletion_voltage','depletion_voltage_V'],['iv_dca_status','iv_dca_upload'],['iv_valid_count','valid_niser_iv_tests'],['module_name','module'],['module_position','module_position']];
+    ['max_current_sqc','sqc_max_current_nA'],['depletion_voltage','depletion_voltage_V'],['iv_dca_status','iv_dca_upload'],['iv_dca_older_id','older_iv_in_dca'],['iv_valid_count','valid_niser_iv_tests'],['module_name','module'],['module_position','module_position']];
   const esc=v=>{ if(v===null||v===undefined) return ''; const s=typeof v==='number'?String(+v.toFixed(4)):String(v); return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; };
   const val=(r,k)=>k==='iv_dca_status'?(DCA_OPTIONS.find(o=>o.v===r[k])?.label||''):r[k];
   const csv=[cols.map(c=>c[1]).join(','),...rows.map(r=>cols.map(([k])=>esc(val(r,k))).join(','))].join('\r\n');
@@ -2346,7 +2365,7 @@ const STEP_ACTIONS={
           ${s.iv_plot_path?`<img class="step-plot" src="${escapeHtml(s.iv_plot_path)}" alt="IV plot of ${escapeHtml(s.sensor_label)}">`:'<div class="step-note">No IV plot.</div>'}
         </div>
         <div>
-          ${stepKv([['Current status',statusTagHTML(cur)],['NISER I @ −800 V',s.niser_current_800!==null?fmt(s.niser_current_800,1)+' nA':'NA'],['IV in DCA',dcaTagHTML(s.iv_dca_status)+' '+ivCountTagHTML(s.iv_valid_count)]])}
+          ${stepKv([['Current status',statusTagHTML(cur)],['NISER I @ −800 V',s.niser_current_800!==null?fmt(s.niser_current_800,1)+' nA':'NA'],['IV in DCA',dcaTagHTML(s.iv_dca_status,s.iv_dca_older_id)+' '+ivCountTagHTML(s.iv_valid_count)]])}
           ${ctx.status_history?`<div class="step-sec">Status history</div><div class="step-history">${escapeHtml(ctx.status_history)}</div>`:''}
           <div class="form-field"><div class="step-sec">New status</div>
             <select id="stepStatus"><option value="">— choose —</option>${opts.map(o=>`<option ${o===def?'selected':''}>${escapeHtml(o)}</option>`).join('')}</select></div>
@@ -2369,27 +2388,36 @@ const STEP_ACTIONS={
   dca:{
     title:'Upload IV to DCA',
     confirmLabel:'Upload to DCA',
+    // Always the LATEST valid IV test is uploaded; older duplicates are kept
+    // and only shown for reference. The sensor's DCA state follows the latest
+    // test, so it is skipped only if that one is already in DCA.
     async render(ctx, s){
-      const t=ctx.iv_tests[0];
-      const plot=ctx.iv_tests.length?ivMiniSvg(ctx.iv_tests.slice(0,1).map(x=>({x:x.x,y:x.y,color:IV_COLORS[0]}))):'';
-      let right;
-      if(ctx.iv_tests.length===1&&!t.dca_upload_flag){
-        const pv=await apiJson(`/api/sensor_qc/sensor/${ctx.qc_id}/dca_preview`,{});
-        STEP.extra=pv;
-        right=pv.success
-          ?`<div class="step-sec">File that will be uploaded</div><pre class="dca-pre">${escapeHtml(pv.csv_data)}</pre>
-            <div class="form-field"><div class="step-sec">DCA comment (optional)</div><input type="text" id="stepDcaComment" placeholder="Same as the comment box in the IV viewer"></div>`
-          :`<p class="step-note bad">${escapeHtml(pv.error||'Cannot upload this sensor.')}</p>`;
-      } else {
-        STEP.extra={success:false,error:!ctx.iv_tests.length?'No valid NISER IV test.':ctx.iv_tests.length>1?`${ctx.iv_tests.length} valid IV tests. Invalidate the duplicates first (Invalidate IV…).`:'IV is already uploaded to DCA.'};
-        right=`<p class="step-note ${ctx.iv_tests.length>1?'bad':'warn'}">${escapeHtml(STEP.extra.error)} This sensor will be skipped.</p>`;
+      const tests=ctx.iv_tests, latest=tests[0], older=tests.slice(1).filter(t=>t.dca_upload_flag);
+      const col=k=>IV_COLORS[k%IV_COLORS.length];
+      const plot=tests.length?ivMiniSvg(tests.map((t,k)=>({x:t.x,y:t.y,color:col(k)}))):'<div class="step-note">No NISER IV.</div>';
+      const info=latest?stepKv([['IV test',ivTestLine(latest)+' · latest'],['Station',escapeHtml(latest.station_name)],['T / RH',`${escapeHtml(latest.temperature)} °C / ${escapeHtml(latest.humidity)} %`],['|V|max · |I|',latest.v_max!==null?`${fmt(latest.v_max,0)} V · ${fmt(latest.i_max,1)} nA`:'NA'],['Valid IV tests',String(tests.length)]]):'';
+      const left=`<div class="step-sec">${tests.length>1?`Valid NISER IVs (${tests.length}) · latest in blue`:'Latest valid NISER IV'}</div>${plot}${info}`;
+      if(!latest||latest.dca_upload_flag){
+        STEP.extra={success:false,error:!latest?'No valid NISER IV test.':`The latest IV #${latest.id} is already uploaded to DCA.`};
+        return `<div class="step-grid"><div>${left}</div><div><p class="step-note warn">${escapeHtml(STEP.extra.error)} This sensor will be skipped.</p></div></div>`;
       }
-      return `<div class="step-grid">
-        <div>
-          <div class="step-sec">Latest valid NISER IV</div>${plot||'<div class="step-note">No NISER IV.</div>'}
-          ${t?stepKv([['IV test',ivTestLine(t)],['Station',escapeHtml(t.station_name)],['T / RH',`${escapeHtml(t.temperature)} °C / ${escapeHtml(t.humidity)} %`],['|V|max · |I|',t.v_max!==null?`${fmt(t.v_max,0)} V · ${fmt(t.i_max,1)} nA`:'NA'],['Valid IV tests',String(ctx.iv_tests.length)],['In DCA',t.dca_upload_flag?'yes':'no']]):''}
-        </div>
-        <div>${right}</div></div>`;
+      const olderNote=older.length?`<p class="step-note warn">Older IV ${older.map(t=>'#'+t.id).join(', ')} ${older.length>1?'are':'is'} already in DCA, but the latest IV #${latest.id} is not, so the sensor counts as not uploaded.</p>`:'';
+      const table=tests.length>1?`<div class="step-sec">All valid IV tests (for reference)</div>
+        <table class="iv-tests"><thead><tr><th>IV test</th><th>Measured</th><th>Max |V| / |I|</th><th>DCA</th></tr></thead><tbody>${tests.map((t,k)=>`<tr class="${k===0?'chosen':''}">
+          <td><span class="iv-swatch" style="display:inline-block;vertical-align:-1px;margin-right:6px;background:${col(k)}"></span><b>#${t.id}</b>${k===0?'<br><span class="tag tag-info">latest · will be uploaded</span>':''}</td>
+          <td>${escapeHtml(t.working_datetime)}<br><span class="na">${escapeHtml(t.username)} · ${escapeHtml(t.station_name)}</span></td>
+          <td class="num">${t.v_max!==null?fmt(t.v_max,0)+' V<br>'+fmt(t.i_max,1)+' nA':'NA'}</td>
+          <td>${t.dca_upload_flag?'<span class="tag tag-outline tag-ok">in DCA</span>':'<span class="tag tag-outline tag-warn">not in DCA</span>'}</td></tr>`).join('')}</tbody></table>
+        <p class="step-note">Only the latest test is uploaded. The older tests stay valid in the database.</p>`:'';
+      let pv;
+      try{ pv=await apiJson(`/api/sensor_qc/sensor/${ctx.qc_id}/dca_preview`,{}); }
+      catch(e){ pv={success:false,error:e.message}; }
+      STEP.extra=pv;
+      const preview=pv.success
+        ?`<div class="step-sec">File that will be uploaded (latest IV #${pv.iv_id})</div><pre class="dca-pre">${escapeHtml(pv.csv_data)}</pre>
+          <div class="form-field"><div class="step-sec">DCA comment (optional)</div><input type="text" id="stepDcaComment" placeholder="Same as the comment box in the IV viewer"></div>`
+        :`<p class="step-note bad">${escapeHtml(pv.error||'Cannot upload this sensor.')}</p>`;
+      return `<div class="step-grid"><div>${left}</div><div>${olderNote}${table}${preview}</div></div>`;
     },
     wire(){ setConfirmEnabled(!!STEP.extra?.success); },
     autoSkip(){ return STEP.extra&&!STEP.extra.success?STEP.extra.error:null; },

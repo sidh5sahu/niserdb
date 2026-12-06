@@ -11,6 +11,8 @@ import workflow_viewer as wv
 
 
 def test_process_uploaded_files():
+    """builds url/name/mime dicts for a comma list and returns [] for None."""
+
     out = vt.process_uploaded_files("a.png, b.txt", "/files")
     assert out[0]["url"] == "/files/a.png"
     assert out[0]["name"] == "a.png"
@@ -19,12 +21,16 @@ def test_process_uploaded_files():
 
 
 def test_process_uploaded_logfiles_basenames():
+    """uses only the basename for log file urls and display names."""
+
     out = vt.process_uploaded_logfiles("dir/sub/x.log", "/logs")
     assert out[0]["url"] == "/logs/x.log"
     assert out[0]["name"] == "x.log"
 
 
 def test_serve_uploaded_file_missing(app_env, monkeypatch):
+    """returns a 404 when the requested uploaded file does not exist."""
+
     from flask import Flask
 
     with Flask(__name__).test_request_context():
@@ -33,6 +39,8 @@ def test_serve_uploaded_file_missing(app_env, monkeypatch):
 
 
 def test_split_module_name():
+    """splits a module name into a fixed prefix and number."""
+
     # 2S_18_x_NIS- pattern collapses to a fixed prefix
     assert vt.split_module_name("2S_18_5_NIS-12345") == ("2S_18_5_NIS-", "12345")
     assert vt.split_module_name("ABC-01") == ("ABC-", "01")
@@ -57,6 +65,8 @@ def test_compress_consecutive_entries():
 
 
 def test_strip_invalidated_lines():
+    """drops the line preceding each Invalidate; stale pops are no-ops."""
+
     history = (
         "Attach in <T|1> A at 2025-01-01 10:00\n"
         "Invalidate <T|1> at 2025-01-01 10:05\n"
@@ -74,6 +84,8 @@ def test_strip_invalidated_lines():
 
 
 def test_parse_history_entries():
+    """parses Attach/Detach history lines into A/D letter entries."""
+
     history = (
         "Attach in <SensorGluingTable|49> 2S_18_5_NIS-10042 at 2025-09-08 16:15\n"
         "Detach in <SensorGluingTable|50> 2S_18_5_NIS-10042 at 2025-09-09 16:15\n"
@@ -85,12 +97,16 @@ def test_parse_history_entries():
 
 
 def test_title_case_to_snake_case():
+    """lowercases camel-case to snake_case; all-caps acronyms stay intact."""
+
     assert vt.title_case_to_snake_case("VTRxTable") == "vtrx_table"
     # GIPHT is all-caps: no lower-case follower -> no underscore inserted
     assert "gipht" in vt.title_case_to_snake_case("Noise Test GIPHT")
 
 
 def test_parse_datetime_safe():
+    """parses valid datetime strings and returns None for garbage input."""
+
     assert vt._parse_datetime_safe("2025-01-01 10:00:00") is not None
     assert vt._parse_datetime_safe("garbage") is None
 
@@ -115,6 +131,8 @@ def seed_viewer_rows():
 
 
 def test_query_db_seam(app_env):
+    """queries rows via the db_dir seam; one=True returns the first row."""
+
     seed_viewer_rows()
     with app_env.app.test_request_context():
         rows = wv.query_db("SELECT station_name FROM StationTable WHERE valid=1")
@@ -126,12 +144,16 @@ def test_query_db_seam(app_env):
 
 
 def test_get_material_receiver_data_empty(app_env):
+    """returns [] or an empty dict from an unseeded MaterialReceiverTable."""
+
     with app_env.app.test_request_context():
         data = vt.get_material_receiver_data()
         assert data == [] or isinstance(data, (list, dict))
 
 
 def test_get_station_info_for_viewer(app_env):
+    """returns a non-empty result once a valid station row is seeded."""
+
     seed_viewer_rows()
     with app_env.app.test_request_context():
         result = vt.get_station_info_for_viewer()
@@ -139,31 +161,43 @@ def test_get_station_info_for_viewer(app_env):
 
 
 def test_get_kapton_gluing_data_empty(app_env):
+    """returns [] from an empty KaptonGluingTable."""
+
     with app_env.app.test_request_context():
         assert vt.get_kapton_gluing_data() == []
 
 
 def test_get_noise_test_empty(app_env):
+    """returns [] from an empty NoiseTestTable."""
+
     with app_env.app.test_request_context():
         assert vt.get_noise_test() == []
 
 
 def test_get_module_final_data_empty(app_env):
+    """returns [] from an empty ModuleFinal table."""
+
     with app_env.app.test_request_context():
         assert vt.get_module_final_data() == []
 
 
 def test_get_burnin_test_data_empty(app_env):
+    """returns [] from an empty BurninTest table."""
+
     with app_env.app.test_request_context():
         assert vt.get_burnin_test_data() == []
 
 
 def test_get_elog_data_empty(app_env):
+    """returns [] from an empty elog data source."""
+
     with app_env.app.test_request_context():
         assert vt.get_elog_data() == []
 
 
 def test_get_part_history_table_unknown(app_env):
+    """returns []/None for an unknown part-history table name."""
+
     with app_env.app.test_request_context():
         result = vt.get_part_history_table("NoSuchTable")
         assert result == [] or result is None
@@ -173,6 +207,8 @@ def test_get_part_history_table_unknown(app_env):
 
 
 def test_sort_by_datetime():
+    """sorts by datetime; unparseable values return the input unchanged."""
+
     data = [
         {"id": 1, "working_datetime": "2025-02-01 10:00:00"},
         {"id": 2, "working_datetime": "2025-01-01 10:00:00"},
@@ -185,6 +221,8 @@ def test_sort_by_datetime():
 
 
 def test_sort_by_field_tiebreak():
+    """breaks field ties by insertion datetime with natural number ordering."""
+
     data = [
         {"id": 1, "grade": "A", "record_insertion_datetime": "2025-01-02 10:00"},
         {"id": 2, "grade": "A", "record_insertion_datetime": "2025-01-01 10:00"},
@@ -201,6 +239,8 @@ def test_sort_by_field_tiebreak():
 
 
 def test_paginate_list():
+    """slices by page/per_page; per_page=0 returns the whole list."""
+
     data = list(range(10))
     sliced, pagination = wv._paginate_list(data, page=2, per_page=3)
     assert sliced == [3, 4, 5]

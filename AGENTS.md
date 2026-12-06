@@ -67,6 +67,27 @@ These components are upstream submodules or borrowed code. Treat as external/opa
 
 ### 5.3 Maintenance
 
+- **Docs build**: `python -m mkdocs build --strict` (deps in
+  `requirements-dev.txt`); **Docs lint**: `mdl docs/` (style:
+  `.mdlrc` + `docs_style.rb`, MD013 off, MD029 ordered)
+- **Theme overrides**: `docs/css/extra.css`, registered via top-level
+  `extra_css: [css/extra.css]` in `mkdocs.yml`. MkDocs emits it after
+  `css/base.css`, so no `!important` needed. It widens the TOC `col-md-3` to
+  one-third and gives `#toc-collapse.card` (not `.bs-sidebar.card`, which the
+  theme's `max-height: 90%` rule targets and never matches) a viewport-bound
+  scroll area; all behind `@media (min-width: 768px)`. TOC links also use
+  `--bs-body-color`/`--bs-emphasis-color` (gray, black on hover/active) to
+  match the light header instead of the theme's blue links.
+- **Header**: `theme.nav_style: light` in `mkdocs.yml` selects the theme's
+  stock Bootstrap light navbar (`navbar-light bg-light`) instead of the
+  default blue `primary`; header height stays 3.5rem, which the TOC scroll
+  `max-height` calc depends on.
+- **Color mode**: `theme.color_mode: light` + `user_color_mode_toggle: true`
+  render the theme's Light/Dark/Auto menu in the topbar
+  (`js/darkmode.js`, persisted in localStorage `mkdocs-colormode`). Bootstrap's
+  `.navbar.bg-light` paints a fixed light gradient, so `extra.css` clears
+  `background-image` and swaps the surface plus `--bs-navbar-*` vars under
+  `[data-bs-theme="dark"]`; without that the header stays light on a dark page.
 - **Lint**: `black FILES`, `flake8 FILES`, `mdl AGENTS.md`
 - **Services**: `systemctl --user {status,stop,start,restart} flask-app.service`
 - **Crontab**: `./services/crontab.sh | crontab -e`
@@ -227,17 +248,23 @@ For every route group, test:
 
 ## 12. Known Code Gotchas
 
-- **Unreachable Code**: `save_files.save_multi_files` (duplicate except);
-  `app.py::inventory` (double return); `viewer_tools.py` (duplicate
-  `compress_consecutive`).
-- **Name/Type Errors**: `status_update` NameError on undefined
-  `workflow_name`; `toggle_used` missing None-check;
-  `StationTable.valid` typed `Mapped[str]` vs Boolean column.
-- **Logic Bugs**: `password_checks` unpack bug in user helpers;
-  `Noise Test GIPHT` vs `Gipht` key mismatch;
-  `get_dict_needle_metrology_cli` double-save side effect.
-- **Auth**: `login` reads `username` from `request.form` despite
-  form field being `email`.
+- **Unreachable Code**: `app.py::inventory` (double return); `toggle_used`
+  missing None-check; `StationTable.valid` typed `Mapped[str]` vs Boolean
+  column.
+- **Auth**: `login` reads `username` from `request.form` despite form
+  field being `email`.
+
+Fixed this session (no longer blockers): `save_files.save_multi_files`
+duplicate except, `viewer_tools.py` duplicate `compress_consecutive`,
+`password_checks` username case-sensitivity + unpack bug in
+`add_user`/`reset_password`, `Noise Test GIPHT` vs `Gipht` key mismatch
+ (code + migration `b8d7f9e9466f`), `get_undetached_ids`
+UnboundLocalError path, `_paginate_list` unreachable branch, `fetch_array`
+`ValueError(Ellipsis)` placeholder, `register`/`login`/`ModuleData` dead
+forms removed, `SensorIVTest.station` renamed to `station_id`, and the
+needle-metrology CLI removed (`NeedleMetrologyFormCLI`,
+`CLI_needle_metrology_form`, `get_dict_needle_metrology_cli`; deltas are
+now computed by `calculate_and_plot_metrology` from the CSV scans).
 
 ## 13. Decisions
 
@@ -247,3 +274,13 @@ For every route group, test:
   opaque external components.
 - **rhapi.py Exclusion**: Borrowed code excluded from testing and
   refactoring; mocked at the consumer boundary (`batch_sensor_qc`).
+
+- **Docstring Campaign (agent/docstring, 2026-11)**: Google-style docstrings
+  added repo-wide (381 docs commits), one commit per object, docstrings only
+  (docstring-only verified via AST diff vs develop). Model class docstrings
+  must sit above `__tablename__` (PEP 257) or they are not real docstrings.
+  Open questions logged in `DOCSTRING_QUESTIONS.md`; per-module status in
+  `DOCSTRING_PROGRESS.md`. `mkdocs.yml` + `docs/` added for mkdocstrings
+  (`mkdocs build --strict` passes on mkdocstrings-python 2.x with
+  `docstring_options:` nesting; install mkdocs+mkdocstrings[python] in the
+  venv to build).

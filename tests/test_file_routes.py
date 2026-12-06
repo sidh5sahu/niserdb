@@ -89,6 +89,12 @@ RESOURCE_ENDPOINTS = [
 
 
 def put_file(relpath, content=b"hello"):
+    """Write bytes to DATABASE/UPLOADS/<relpath>, creating parent dirs.
+
+    Args:
+        relpath: upload-relative path of the file to create.
+        content: bytes written to the file.
+    """
     os.makedirs(os.path.dirname(f"DATABASE/UPLOADS/{relpath}"), exist_ok=True)
     with open(f"DATABASE/UPLOADS/{relpath}", "wb") as fh:
         fh.write(content)
@@ -96,6 +102,7 @@ def put_file(relpath, content=b"hello"):
 
 @pytest.mark.parametrize("folder", DOWNLOAD_FOLDERS + DCA_LOG_FOLDERS)
 def test_download_folder_file_found(app_env, client, folder):
+    """serves a staged file with 200 and its bytes for every folder route."""
     sub = FOLDER_DIR_MAP[folder]
     put_file(f"{sub}/probe.txt")
     resp = client.get(f"/download_{folder}_file/probe.txt")
@@ -104,28 +111,33 @@ def test_download_folder_file_found(app_env, client, folder):
 
 
 def test_download_folder_file_missing(app_env, client):
+    """returns 404 when the requested folder file does not exist."""
     resp = client.get("/download_material_file/does_not_exist.txt")
     assert resp.status_code == 404
 
 
 def test_download_folder_invalid_name(app_env, client):
+    """returns 404 for an unknown download folder route name."""
     resp = client.get("/download_bogus_folder_file/x.txt")
     assert resp.status_code == 404
 
 
 def test_download_inline_param(app_env, client):
+    """still serves the file with 200 when inline=1 is passed."""
     put_file("material_receiver_resources/inline.txt")
     resp = client.get("/download_material_file/inline.txt?inline=1")
     assert resp.status_code == 200
 
 
 def test_download_generic(app_env, client):
+    """generic /download/<path> serves a staged top-level uploads file."""
     put_file("top.txt")
     resp = client.get("/download/top.txt")
     assert resp.status_code == 200
 
 
 def test_get_image(app_env, client):
+    """get_image serves the raw staged image bytes with 200."""
     put_file("material_receiver_resources/pic.png", b"PNGDATA")
     resp = client.get("/get_image/pic.png")
     assert resp.status_code == 200
@@ -133,11 +145,13 @@ def test_get_image(app_env, client):
 
 
 def test_jsroot_page(auth_client):
+    """jsroot page renders with 200 for an authenticated client."""
     resp = auth_client.get("/jsroot/files/some.root")
     assert resp.status_code == 200
 
 
 def test_sensor_qc_file(app_env, auth_client):
+    """sensor_qc_file serves the staged plot bytes with 200 when authed."""
     put_file("sensor_qc_dca/plots/iv.png", b"IVPNG")
     resp = auth_client.get("/sensor_qc_file/plots/iv.png")
     assert resp.status_code == 200
@@ -146,6 +160,7 @@ def test_sensor_qc_file(app_env, auth_client):
 
 @pytest.mark.parametrize("endpoint", RESOURCE_ENDPOINTS)
 def test_resources_endpoint_found(app_env, auth_client, endpoint):
+    """each resources endpoint serves a staged file with 200 and its bytes."""
     put_file(f"{endpoint}/res.bin", b"RES")
     resp = auth_client.get(f"/{endpoint}/res.bin")
     assert resp.status_code == 200
@@ -154,5 +169,6 @@ def test_resources_endpoint_found(app_env, auth_client, endpoint):
 
 @pytest.mark.parametrize("endpoint", RESOURCE_ENDPOINTS)
 def test_resources_endpoint_missing(app_env, auth_client, endpoint):
+    """each resources endpoint returns 404 for a missing file."""
     resp = auth_client.get(f"/{endpoint}/no_such_file.bin")
     assert resp.status_code == 404

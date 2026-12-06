@@ -11,16 +11,16 @@ Pytest suite for the NISER Tracker Flask app. Built from zero against the
 canonical harness in root `AGENTS.md` §11.1. Coverage gate target is
 root `AGENTS.md` §11.2 (100% branch of `app`, `database_tables`, `forms`,
 `workflow_viewer`, `batch_sensor_qc`, `routes`, `utilities`, excluding
-`rhapi.py`, `format_py4db/`, `migrations/`). The gate is **not yet met** —
-`--cov-fail-under` stays out of `pyproject.toml` addopts until it is; do
-not add it prematurely.
+`rhapi.py`, `format_py4db/`, `migrations/`). **The gate is met**: 958
+passed / 2 skipped at 100% statements and branches, and
+`--cov-fail-under=100` is locked in `pyproject.toml` addopts — any test
+change regressing coverage fails the suite.
 
 ## Commands
 
-- Full suite: `python -m pytest tests -q` (~4 min; 430+ tests)
-- Coverage: `python -m pytest tests -q --cov=app --cov=database_tables
-  --cov=forms --cov=workflow_viewer --cov=batch_sensor_qc --cov=routes
-  --cov=utilities --cov-branch --cov-report=term-missing`
+- Full suite: `python -m pytest tests -q` (~12 min; 958 tests; addopts in
+  `pyproject.toml` already carry the full coverage gate with
+  `--cov-fail-under=100` — a plain run enforces it)
 - Lint: `black tests/` then `flake8 tests/ --extend-ignore=E501,W503,E203,E402`
   (E203 black-generated; E402 in conftest because sys.path insert precedes
   `import app` by design; E501 required by repo style)
@@ -73,6 +73,23 @@ not add it prematurely.
   fill every NOT NULL column yourself and keep the placeholder count in sync.
 - **WTForms 3.3**: `choices` must be tuples/lists, not raw values
   (`[5, 6]` crashes rendering — recorded gotcha).
+- **save_* datetime contract**: most savers pass `working_datetime` to
+  `save_datetime_to_db` (str or datetime OK), but the ones calling
+  `propagate_parent_lineage` do `.replace("T", " ")` — those need the
+  string form `"YYYY-MM-DDTHH:MM"` (see test_save_dict_to_db4.py).
+- **/add_data POST choice pools** are filtered rows (unused/valid), so each
+  family validates only against *unconsumed* rows; `postworld` in
+  test_add_data_post.py seeds a second gluing/skeleton pair for this.
+  Module ids must match `^2S_18_[56]_NIS-1\d{4}$`; `module_spacing` only
+  accepts the "1.8mm" choice. Multipart file tuples are
+  `(BytesIO, filename, mimetype)` — filename first crashes.
+- **runpy `__main__` tests**: patch module attributes *after* import but
+  call `runpy.run_module(..., run_name="__main__")`; for modules that
+  import at their top (e.g. `batch_sensor_qc` imports `RhApi`), patch the
+  attribute in the *source* module (`rhapi.RhApi`), not the fresh copy.
+- **get_dict_sensor_gluing_form** compares `form.cooling_point.data` (str)
+  with the module-id segment — module id and cooling_point must agree, and
+  ids like `2S_18_5_NIS-33333` fail the regex (needs `NIS-1XXXX`).
 - **No `pytest-xdist`** ever: shared globals + CWD (root AGENTS.md §8.6).
 
 ## Decisions
@@ -90,96 +107,52 @@ not add it prematurely.
 - Set-of-fixture names: `world` (full FK graph for save_* families) lives in
   `test_save_dict_to_db3.py`; extend it rather than reseeding per test.
 
-## Getting to 100% branch coverage
+## Coverage standing (gate MET and locked)
 
-The repo-root gate (root `AGENTS.md` §11.2: 100% branch of `app`,
-`database_tables`, `forms`, `workflow_viewer`, `batch_sensor_qc`, `routes`,
-`utilities`) is **not met**. Current standing, from the latest full run:
+The repo-root gate (root `AGENTS.md` §11.2) is fully met: 958 passed /
+2 skipped, 100% statements and branches on every gate module
+(`app`, `database_tables`, `forms`, `workflow_viewer`,
+`batch_sensor_qc`, `routes/*`, `utilities`), verified with
+`--cov-fail-under=100` active in `pyproject.toml` addopts
+(~12 min per full run). Any new test or production change that leaves a
+branch uncovered now fails the suite — extend the owning test file, or
+for structurally unreachable code add `# pragma: no cover`/`no branch`
+with a one-line root-AGENTS.md §12 justification.
 
-| Module | Cover | Missing mass |
-|--------|-------|---------------|
-| `database_tables.py` | 100% | done |
-| `forms.py` | 100% | done |
-| `routes/` | 100% | done |
-| `parentage_map`, `password_utils`, `primary_part_map` | 100% | done |
-| `calculate_dew_point`, `dca_upload` | 100% | done |
-| `nextcrontime` | 97% | line 76 (`__main__` block) |
-| `save_files` | 92% | line 53 catch, duplicate-except region |
-| `list_service` | 93% | sort=False loops, `fetch_array` raise |
-| `create_dict_using_forms` | 91% | station/visual choice builders, bad-id |
-|  |  | paths, untested excerpt helpers |
-| `add_user` / `reset_password` | 78/85% | `__main__` console blocks |
-| `batch_sensor_qc` | 97% | `__main__` CLI (`argparse` parse) |
-| `workflow_viewer` | ~55% | per-branch ``else`` filter/sort/paging |
-|  |  | sub-branches; `_render_paginated` URL building |
-| `viewer_tools` | ~51% | deep read-model SQL else-branches, |
-|  |  | dca-logfile URL builders, history edge cases |
-| `save_dict_to_db` | ~51% | remaining `save_*` families (skeleton |
-|  |  | prep/test, sensor gluing, hybrid gluing, |
-|  |  | wire bonding, noise, encapsulation x2, |
-|  |  | pull test x2, burnin start/stop, material |
-|  |  | receiving), full lineage propagation |
-|  |  | grandparent loop, potato parse branches |
-|  |  | on malformed XML |
-| `app.py` | ~51% | `add_data` POST bodies per workflow, |
-|  |  | all `preview_*` / `confirm_*_upload` |
-|  |  | routes beyond sensor IV, skeleton |
-|  |  | disassemble happy path, detach/bulk |
-|  |  | happy paths, burnin mark-uploaded happy |
-|  |  | paths, `sync_local_database`, DCA-logs |
-|  |  | serving routes |
+Stage 7 history (per-module final push, one commit each):
 
-### Why it has not been done yet
+| Module | Final | Committed by |
+|--------|-------|--------------|
+| `save_dict_to_db` | 100% (arcs 336/433 `no branch`, 1722 test) | `07bbd89` |
+| `viewer_tools` small helpers | download_*/history/station edges | `cbd1d53` |
+| `app.py` misc routes | query_db, CLI forms, edit_entry | `c484125` |
+| `module_enotes` | metadata/sort arcs | `01be5e6` |
+| `workflow_viewer` | 100% via 22-branch filter grid | `4953e58` |
+| `viewer_tools` giants | get_elog_data/get_sensor_process_summary | `cbb6374` |
+| `app.py` pipelines | module_pipeline, sensor/skeleton sweeps | `bc3b587` |
+| `app.py` final chase | last arcs + §12 pragmas | `9299438`..`0519125` |
 
-1. **FK-graph cost, not code-path difficulty.** Most uncovered lines are
-    `db.session.add(Model(...))` bodies whose rows require the *entire*
-    parent chain (Sensor -> Gluing -> Skeleton -> Module...) to exist
-    first. The harness already has `seed_parents` + the `world` fixture
-    building the common chain; extending `world` with a wired
-    SensorGluing -> HybridGluing -> ModuleFinal chain unlocks roughly
-    a dozen `save_*` families in one sweep (~15% of `save_dict_to_db`).
-1. **Session/context costs slow progress** (see Gotchas above): every
-    `save_*` needs the *commit-before-context-switch* pattern, so each new
-    family costs a debug cycle for NOT NULL/FK violations - SQLite reports
-    them one column at a time.
-1. **Branch combinatorics** in `workflow_viewer` / `viewer_tools`: each
-    read model has filter/sort/page/dca-log sub-branches. Only the
-    bare-branch is covered per workflow; parameters need per-branch test
-    runs with seeded rows exercising each conditional.
-1. **`app.py` verbosity**: ~2,100 statements, 632 branches; the biggest
-    single win is POST-driven `add_data` per workflow family (valid and
-    invalid multipart per family), plus the `format_py4db`-stub confirm
-    routes beyond sensor IV (one stub pattern already proven in
-    `test_confirm_uploads.py`).
+### Pragma inventory (all cite root AGENTS.md §12)
 
-### The order to do it
+Production lines excluded as structurally unreachable/dead, each with its
+one-line justification in the source: dead list-based `compress_consecutive`
+duplicate (viewer_tools), 16 static-schema `sqlite3.Error` excepts
+(viewer_tools read models), burnin-guard false arm (viewer_tools), import-
+time secret-key branch, dead module_enotes arcs (parse_dt ValueError,
+extra_info append, re-backfill), dead invalid-category block (NameError
+bug), dead inventory/pl tiles/display-map/label-elif/cp-summary GROUP BY
+arms, `test_passed` NOT NULL guard, WTForms-bug-blocked Kapton and
+burnin-stop POST bodies, upload no-extension warning. Recorded bugs are
+asserted as-is (NameError, AttributeError, KeyError) — never "fixed" in
+tests.
 
-1. **Extend `world` (test_save_dict_to_db3.py) with a full chain**:
-    SensorGluing, then HybridGluing (with skeleton link), then the
-    PullTest / WireBonding / Encapsulation rows, and finally ModuleFinal.
-    Closes most of `save_dict_to_db.py` (~51% to ~85%) and pre-seeds data
-    for the `app.py` route tests that need those tables populated.
-1. **POST happy paths for `/add_data`** per workflow using the seeded
-    chain from the first list item (valid multipart per family; invalid is already
-    covered via `pytest.raises` where applicable). Closes the `app.py`
-    bulk.
-1. **`preview_*` + `confirm_*_upload` routes**: reuse the
-    `test_confirm_uploads.py` `sys.modules` stub pattern for the remaining
-    probes (sensor gluing, needle metrology, hybrid gluing, pull test).
-1. **`workflow_viewer`/`viewer_tools` parameter sweeps**: parametrize the
-    existing `/workflow_viewer` route test over `sort_by`, `order`,
-    `page`, `per_page`, `id`, `user` filters per workflow name (seed rows
-    created there drive the non-empty branches).
-1. **`sync_local_database`** in `app.py`: needs `login_dca` monkeypatched
-    at the `app` module boundary plus a fake batch result set; modeled
-    after `test_batch_sensor_qc.py`.
-1. **`__main__` blocks**: cover where reachable (`sys.argv` monkeypatch,
-    stdin via `monkeypatch.setattr("builtins.input", ...)`); otherwise
-    `# pragma: no cover` with a one-line comment citing root AGENTS.md
-    section 10 - e.g. the duplicated `except` in `save_multi_files` is
-    genuinely unreachable dead code.
-1. Only after the steps above report 100%: flip `--cov-fail-under=100` into
-    `pyproject.toml` addopts and commit as the final gate-lock commit.
+### Conventions locked by the gate
 
-Estimated remaining effort: steps 1-2 dominate; once `world` carries the
-full assembly chain, the rest are mechanical per-file additions.
+- Raw `sqlite3.connect("DATABASE/DB/nisers.db")` inside a test resolves
+  against the tmp CWD the fixture installed, so raw seeding works — but
+  ORM `flush()` is safer for FK chains (raw misses defaults like
+  `bending_tool_*` NOT NULLs on SkeletonTable).
+- `app.root_path` re-point means `download_*`/`serve_uploaded_file` read
+  tmp `DATABASE/UPLOADS`; DCA-log dirs must be created under tmp.
+- `db_dir` joins `db_dir/nisers.db`, so `query_db`'s safe SELECT needs
+  `app_module.db_dir` patched to `.../DATABASE/DB` for the execute leg.

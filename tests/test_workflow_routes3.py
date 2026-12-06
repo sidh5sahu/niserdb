@@ -2,6 +2,8 @@
 detach_part, stations POST, visual_inspection_data."""
 
 import io
+import sys
+import types
 
 import pytest
 
@@ -12,7 +14,21 @@ from database_tables import (
 from tests import factories
 
 
+def _stub_detach_part(monkeypatch):
+    mod = types.ModuleType("format_py4db.detachPart")
+    mod.detachPart = lambda **kwargs: {}
+    monkeypatch.setitem(sys.modules, "format_py4db.detachPart", mod)
+
+
 def seed_mr_row(env):
+    """Seed one Assembled MaterialReceivingCommonTable row with parents.
+
+    Args:
+        env: app_env fixture module with an active db session.
+
+    Returns:
+        The persisted MaterialReceivingCommonTable instance.
+    """
     p = factories.seed_parents(env)
     m = MaterialReceivingCommonTable(
         received_from="X",
@@ -29,15 +45,14 @@ def seed_mr_row(env):
     return m
 
 
-# ------------------ skeleton disassemble ------------------
-
-
 def test_disassemble_unknown_workflow(auth_client):
+    """disassemble redirects when the workflow name is unknown."""
     resp = auth_client.post("/Nope/skeleton/1/disassemble", follow_redirects=False)
     assert resp.status_code == 302
 
 
 def test_disassemble_missing_row(auth_client):
+    """disassemble redirects when the skeleton row does not exist."""
     resp = auth_client.post(
         "/Material Receiver/skeleton/999/disassemble", follow_redirects=False
     )
@@ -45,6 +60,7 @@ def test_disassemble_missing_row(auth_client):
 
 
 def test_disassemble_soft_contract(app_env, auth_client):
+    """disassemble is soft: status+comment updated and an Elog row added."""
     eid = seed_mr_row(app_env).id
     resp = auth_client.post(
         "/Material Receiver/skeleton/" + str(eid) + "/disassemble",
@@ -71,6 +87,7 @@ def test_disassemble_soft_contract(app_env, auth_client):
 
 
 def test_stations_post_add_station(app_env, auth_client, tmp_path):
+    """POST station_form with full fields creates the station."""
     with app_env.app.app_context():
         factories.seed_parents(app_env)
         app_env.db.session.commit()
@@ -101,6 +118,7 @@ def test_stations_post_add_station(app_env, auth_client, tmp_path):
     ],
 )
 def test_visual_inspection_data_get(auth_client, material_type):
+    """visual_inspection_data renders 200 for each material_type."""
     resp = auth_client.get(f"/visual_inspection_data?material_type={material_type}")
     assert resp.status_code == 200
 
@@ -115,6 +133,7 @@ def test_visual_inspection_data_unknown_type_current_behavior(auth_client):
 
 
 def test_mark_uploaded_burnin_missing(app_env, auth_client):
+    """mark_uploaded_burnin_module redirects when the run is missing."""
     resp = auth_client.post(
         "/mark_uploaded_burnin_module/999/module1L", follow_redirects=False
     )
@@ -122,6 +141,7 @@ def test_mark_uploaded_burnin_missing(app_env, auth_client):
 
 
 def test_mark_uploaded_burnin_invalid_slot(app_env, auth_client):
+    """mark_uploaded_burnin_module redirects when the slot name is unknown."""
     resp = auth_client.post(
         "/mark_uploaded_burnin_module/999/bogus", follow_redirects=False
     )
@@ -129,6 +149,7 @@ def test_mark_uploaded_burnin_invalid_slot(app_env, auth_client):
 
 
 def test_mark_uploaded_burnin_all_missing(app_env, auth_client):
+    """mark_uploaded_burnin_all_modules redirects when the run is missing."""
     resp = auth_client.post(
         "/mark_uploaded_burnin_all_modules/999", follow_redirects=False
     )
@@ -139,11 +160,13 @@ def test_mark_uploaded_burnin_all_missing(app_env, auth_client):
 
 
 def test_bulk_detach_get(auth_client):
+    """GET bulk_detach for a known category renders or redirects."""
     resp = auth_client.get("/bulk_detach/sensor")
     assert resp.status_code in (200, 302)
 
 
 def test_bulk_detach_unknown_category(auth_client):
+    """bulk_detach for an unknown category renders or redirects."""
     resp = auth_client.get("/bulk_detach/nope")
     assert resp.status_code in (200, 302)
 
@@ -151,11 +174,15 @@ def test_bulk_detach_unknown_category(auth_client):
 # ------------------ detach_part ------------------
 
 
-def test_detach_part_missing(app_env, auth_client):
+def test_detach_part_missing(app_env, auth_client, monkeypatch):
+    """detach_part for a missing row renders or redirects."""
+    _stub_detach_part(monkeypatch)
     resp = auth_client.get("/detach_part/sensor/999/1", follow_redirects=False)
     assert resp.status_code in (200, 302)
 
 
-def test_detach_part_dca_upload_invalid_category(app_env, auth_client):
+def test_detach_part_dca_upload_invalid_category(app_env, auth_client, monkeypatch):
+    """detach_part_dca_upload redirects when the category is unknown."""
+    _stub_detach_part(monkeypatch)
     resp = auth_client.get("/detach_part_dca_upload/nope/999/1", follow_redirects=False)
     assert resp.status_code == 302

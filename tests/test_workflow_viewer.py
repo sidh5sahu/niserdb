@@ -35,6 +35,7 @@ WORKFLOW_VIEWER_NAMES = [
 
 @pytest.mark.parametrize("workflow_name", WORKFLOW_VIEWER_NAMES)
 def test_workflow_viewer_each_branch(app_env, auth_client, workflow_name):
+    """renders 200 for every workflow_name branch (missing arg included)."""
     with app_env.app.app_context():
         factories.seed_parents(app_env)
         app_env.db.session.commit()
@@ -45,6 +46,7 @@ def test_workflow_viewer_each_branch(app_env, auth_client, workflow_name):
 
 
 def test_workflow_viewer_paging_params(app_env, auth_client):
+    """renders 200 with page/per_page/sort/order params set."""
     resp = auth_client.get(
         "/workflow_viewer",
         query_string={
@@ -59,6 +61,7 @@ def test_workflow_viewer_paging_params(app_env, auth_client):
 
 
 def test_workflow_viewer_username_and_id_filters(app_env, auth_client):
+    """renders 200 with user/id/category/insertion filters combined."""
     resp = auth_client.get(
         "/workflow_viewer",
         query_string={
@@ -73,6 +76,7 @@ def test_workflow_viewer_username_and_id_filters(app_env, auth_client):
 
 
 def test_workflow_viewer_invalid_id_filter(app_env, auth_client):
+    """renders 200 when the id filter is not an int."""
     resp = auth_client.get(
         "/workflow_viewer",
         query_string={"workflow_name": "Material Receiver", "id": "not-an-int"},
