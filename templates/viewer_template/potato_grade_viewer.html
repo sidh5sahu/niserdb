@@ -107,7 +107,10 @@
                                             <span class="potato-grade-letter">{{ group.grade }}</span>
                                             {% if group.help %}
                                             <span class="filter-help ms-1" tabindex="0"
-                                                  data-tooltip="Weight: {{ group.help.weight }} | {{ 'MUST PASS' if group.help.must_pass else 'NOT must-pass' }}{% for line in group.help.cuts %} | {{ line|e }}{% endfor %} | 2S cuts {{ cuts_version }}"
+                                                  data-tooltip="Weight: {{ group.help.weight }}
+{{ 'MUST PASS' if group.help.must_pass else 'NOT must-pass' }}
+{% for line in group.help.cuts %}{{ line }}
+{% endfor %}2S cuts {{ cuts_version }}"
                                                   aria-label="Grade thresholds for {{ group.label }}">?</span>
                                             {% endif %}
                                         </td>
