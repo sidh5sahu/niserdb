@@ -15,6 +15,8 @@ import pytest
 import sys
 import types
 
+from bs4 import BeautifulSoup
+
 import app as app_module
 from tests import factories
 from utilities.sensor_qc_helpers import _row_to_sensor_dict
@@ -81,17 +83,6 @@ def test_stations_past_end_page(app_env, auth_client):
     _seed_stations(app_env, 30)
     resp = auth_client.get("/stations?page=9", follow_redirects=False)
     assert resp.status_code == 200
-
-
-def test_kapton_view_button_redirect(auth_client):
-    """Kapton Gluing POST with only the View button redirects to its viewer."""
-    resp = auth_client.post(
-        "/add_data?workflow_name=Kapton Gluing",
-        data={"view": "View"},
-        content_type="multipart/form-data",
-    )
-    assert resp.status_code == 302
-    assert "Kapton+Gluing" in resp.headers["Location"]
 
 
 def test_burnin_all_missing_entry(app_env, auth_client):
@@ -795,32 +786,32 @@ def test_module_pipeline_garbage_datetime(app_env, auth_client):
 
 
 # ===========================================================================
-# Chase 3: the last true arcs (noise view/post-elif, module-final skip,
-# pipeline cp fallbacks, burnin compare-skip, comment map, inventory
-# breakdowns, upload cleanup, potato viewer, reset os.open failure).
+# Chase 3: the last true arcs (module-final skip, pipeline cp fallbacks,
+# burnin compare-skip, comment map, inventory breakdowns, upload cleanup,
+# potato viewer, reset os.open failure).
 # ===========================================================================
 
 
-def test_noise_gipht_view_thread_leg(app_env, auth_client, monkeypatch):
-    """Noise Test Gipht POST with only the View button: the elif fires the
-    import Thread and redirects."""
-    started = []
-    monkeypatch.setattr(app_module, "import_potato_data", lambda: started.append(1))
+def test_noise_gipht_legacy_view_post_cannot_start_import(
+    auth_client,
+    monkeypatch,
+):
+    """A stale View-only POST re-renders without launching the import."""
+
+    def unexpected_thread(*args, **kwargs):
+        pytest.fail("A legacy View POST must not launch an import thread")
+
+    monkeypatch.setattr(app_module, "Thread", unexpected_thread)
     resp = auth_client.post(
         "/add_data?workflow_name=Noise Test Gipht",
         data={"view": "View"},
         content_type="multipart/form-data",
         follow_redirects=False,
     )
-    assert resp.status_code == 302
-
-
-def test_noise_gipht_get_skips_view_elif(app_env, auth_client):
-    """GET the Noise Test Gipht branch: neither submit nor view, the elif
-    false arc falls to the NEXT workflow branch within the same request
-    dispatch (render path)."""
-    resp = auth_client.get("/add_data?workflow_name=Noise Test Gipht")
     assert resp.status_code == 200
+    assert "Location" not in resp.headers
+    html = BeautifulSoup(resp.data, "html.parser")
+    assert html.select_one("form input[type=submit][name=submit][value=Save]")
 
 
 def test_mark_uploaded_noise_module_final_exists(app_env, auth_client, monkeypatch):

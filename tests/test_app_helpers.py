@@ -1,6 +1,6 @@
 """app.py helper functions and small add_data tails: process_data, query_db,
-get_port, sensor-sync CSV helpers, _plot_combined, view-button redirects,
-Material Receiver POST failure."""
+get_port, sensor-sync CSV helpers, _plot_combined, Material Receiver POST
+failure."""
 
 import pytest
 
@@ -144,66 +144,6 @@ def test_query_db_sql_error(auth_client):
     body = resp.get_data(as_text=True)
     assert "NoTableHere" in body
     assert "Only SELECT queries are allowed" not in body
-
-
-# ------------------ add_data view-button redirects ------------------
-
-VIEW_WORKFLOWS = [
-    "Sensor HV Tail Bonding",
-    "Sensor HV Tail Pull Test",
-    "Sensor HV Tail Encapsulation",
-    "Sensor-Kapton HV Isolation Test",
-    "Sensor IV Test",
-    "Needle Metrology",
-    "Skeleton Preparation",
-    "Skeleton Test",
-    "Hybrid Gluing",
-    "Wire Bonding",
-    "Pull Test",
-    "Module Encapsulation",
-    "Module Encapsulation Glue Height Test",
-    "Module Final",
-    "Module Additional Comment",
-]
-
-
-@pytest.mark.parametrize("workflow_name", VIEW_WORKFLOWS)
-def test_add_data_view_button_redirect(auth_client, workflow_name):
-    """Posting only the View button: validate fails, view branch redirects."""
-    resp = auth_client.post(
-        f"/add_data?workflow_name={workflow_name}",
-        data={"view": "View"},
-        content_type="multipart/form-data",
-        follow_redirects=False,
-    )
-    assert resp.status_code == 302
-    assert "/workflow_viewer" in resp.headers["Location"]
-
-
-def test_add_data_view_button_burnin(auth_client):
-    """Burnin Test has no view branch: a View-only POST re-renders (200)."""
-    # Burnin Test has no view branch: falls to render (200)
-    resp = auth_client.post(
-        "/add_data?workflow_name=Burnin Test",
-        data={"view": "View"},
-        content_type="multipart/form-data",
-        follow_redirects=False,
-    )
-    assert resp.status_code == 200
-
-
-def test_add_data_noise_test_gipht_view_button(auth_client, monkeypatch):
-    """spawns the potato-import thread, then redirects (302)."""
-    # Noise Test Gipht view branch spawns the potato-import thread before
-    # redirecting; patch the import at the app boundary.
-    monkeypatch.setattr(app_module, "import_potato_data", lambda: None)
-    resp = auth_client.post(
-        "/add_data?workflow_name=Noise Test Gipht",
-        data={"view": "View"},
-        content_type="multipart/form-data",
-        follow_redirects=False,
-    )
-    assert resp.status_code == 302
 
 
 # ------------------ Material Receiver POST failure ------------------
