@@ -1,4 +1,5 @@
 {% from "bootstrap5/form.html" import render_form %}
+{% from "_filter_help.html" import filter_help_script %}
 {% extends "postlogin_base.html" %} {% block content %}
 
 <script
@@ -34,6 +35,7 @@
           }}
         </li>
       {% endif %}
+      {% include "_workflow_cross_link.html" %}
     </ol>
   </nav>
 
@@ -48,7 +50,9 @@
         {{ ckeditor.load() }}
         {{ ckeditor.config(name='comment') }}
 
-        {{ render_form(form, novalidate=True, button_map={"submit": "primary"}, enctype="multipart/form-data") }}
+        {% set save_style = "primary px-3 py-2 d-block mx-auto" if request.endpoint in ["add_data", "visual_inspection_data"] else "primary" %}
+        {{ render_form(form, novalidate=True, button_map={"submit": save_style}, enctype="multipart/form-data") }}
+        {{ filter_help_script(form.filter_help|default({}, true)) }}
       </div>
     </div>
   </div>

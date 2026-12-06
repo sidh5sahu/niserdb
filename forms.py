@@ -14,8 +14,8 @@ Conventions shared by most workflow-step forms:
 * ``temp``/``humidity`` label their units inline (degrees Celsius and
   percent relative humidity); ``working_datetime`` is parsed with the
   ``%Y-%m-%dT%H:%M`` format string.
-* ``submit`` ("Save") persists the step and ``view`` ("View") skips
-  saving and redirects to the workflow viewer page instead.
+* ``submit`` ("Save") persists the step. The WF Editor links to the
+  corresponding workflow viewer separately from the form.
 * SelectField choices are usually not declared here in the class body;
   each consuming route in ``app.py`` populates ``form.<field>.choices``
   from database tables (e.g. only unused/valid parts are offered).
@@ -112,7 +112,6 @@ class SensorVisualForm(FlaskForm):
     )  # compulsary
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class FEHVisualForm(FlaskForm):
@@ -139,7 +138,6 @@ class FEHVisualForm(FlaskForm):
     )  # compulsary
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class SEHVisualForm(FlaskForm):
@@ -166,7 +164,6 @@ class SEHVisualForm(FlaskForm):
     )  # compulsary
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class MainBridgeVisualForm(FlaskForm):
@@ -194,7 +191,6 @@ class MainBridgeVisualForm(FlaskForm):
     )  # compulsary
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class StumpBridgeVisualForm(FlaskForm):
@@ -222,7 +218,6 @@ class StumpBridgeVisualForm(FlaskForm):
     )  # compulsary
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 # <-------------------------- Kapton Gluing Form (workflow ) ------------------------------------
@@ -234,14 +229,37 @@ class KaptonGluing(FlaskForm):
     Posted to ``GET/POST /add_data`` when the ``workflow_name`` query
     argument is ``"Kapton Gluing"``. The route pre-populates the
     choices: only unused/valid sensors, Kapton long/short strips,
-    Polytec 601 part-A/part-B glue batches, ``kgf`` jigs and
-    glue-dispenser stations are offered; ``sensor_position`` offers
+    Polytec 601 part-A/part-B glue batches (both compulsory), ``kgf``
+    jigs and glue-dispenser stations are offered; ``sensor_position`` offers
     ``Top``/``Bottom`` and ``sensor_orientation`` offers
     ``Rotated``/``Not Rotated``.
 
     Temperature is in degrees Celsius and humidity in percent. Uploads
     via ``files`` and the comment are optional.
     """
+
+    filter_help = {
+        "sensor_id": (
+            "Only valid, unused sensors not already used in a valid Kapton "
+            "Gluing entry are listed."
+        ),
+        "kapton_long_strips": (
+            "Only valid, unused Kapton strips whose ID contains kapton_long "
+            "are listed."
+        ),
+        "kapton_short_strips": (
+            "Only valid, unused Kapton strips whose ID contains kapton_short "
+            "are listed."
+        ),
+        "part_A_batch_no": (
+            "Only valid, unused Polytec 601 part-A batches are listed."
+        ),
+        "part_B_batch_no": (
+            "Only valid, unused Polytec 601 part-B batches are listed."
+        ),
+        "jig_id": "Only valid, unused jigs whose name contains kgf are listed.",
+        "station": "Only valid, active glue-dispenser stations are listed.",
+    }
 
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
@@ -252,8 +270,12 @@ class KaptonGluing(FlaskForm):
     sensor_position = SelectField("Sensor Position", validators=[DataRequired()])
     sensor_orientation = SelectField("Sensor Orientation", validators=[DataRequired()])
     cooling_point = SelectField("Cooling Point", validators=[DataRequired()])
-    part_A_batch_no = SelectField("Polytec 601 partA / Batch No :")
-    part_B_batch_no = SelectField("Polytec 601 partB / Batch No :")
+    part_A_batch_no = SelectField(
+        "Polytec 601 partA / Batch No :", validators=[DataRequired()]
+    )
+    part_B_batch_no = SelectField(
+        "Polytec 601 partB / Batch No :", validators=[DataRequired()]
+    )
     glue_prepared_at = DateTimeLocalField(
         "Glue Prepared At", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
@@ -266,7 +288,6 @@ class KaptonGluing(FlaskForm):
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 # ------------------------------Kapton Gluing End Form --------------------------------->
@@ -284,6 +305,19 @@ class SensorHVTailBondingForm(FlaskForm):
     and the comment are optional.
     """
 
+    filter_help = {
+        "sensor_id": (
+            "Only valid, unused sensors with a valid Kapton Gluing entry and "
+            "no valid HV tail bonding entry are listed."
+        ),
+        "jig_id": "Only valid, unused jigs whose name contains wbtf are listed.",
+        "bond_wire_id": "Only valid, unused bond wire spools are listed.",
+        "wire_bonder_wedge_tool_id": (
+            "Only valid, unused wire-bonder wedge tools are listed."
+        ),
+        "station_id": "Only valid, active wire-bonder stations are listed.",
+    }
+
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField(
@@ -299,7 +333,6 @@ class SensorHVTailBondingForm(FlaskForm):
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class SensorHVTailPullTestForm(FlaskForm):
@@ -315,6 +348,15 @@ class SensorHVTailPullTestForm(FlaskForm):
     uploads and the comment are optional.
     """
 
+    filter_help = {
+        "sensor_id": (
+            "Only valid, unused sensors with a valid HV tail bonding entry "
+            "are listed."
+        ),
+        "station_id": "Only valid, active pull-test stations are listed.",
+        "jig_id": "Only valid, unused jigs whose name contains wbtf are listed.",
+    }
+
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField(
@@ -327,7 +369,6 @@ class SensorHVTailPullTestForm(FlaskForm):
     multi_file = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class SensorHVTailEncapsulationForm(FlaskForm):
@@ -342,6 +383,17 @@ class SensorHVTailEncapsulationForm(FlaskForm):
     Temperature is in degrees Celsius and humidity in percent; uploads
     and the comment are optional.
     """
+
+    filter_help = {
+        "sensor_id": (
+            "Only valid, unused sensors with a valid HV tail bonding entry "
+            "and no valid encapsulation entry are listed."
+        ),
+        "jig_id": "Only valid, unused jigs whose name contains wbtf are listed.",
+        "glue_part_A_id": ("Only valid, unused Sylgard 186 part-A batches are listed."),
+        "glue_part_B_id": ("Only valid, unused Sylgard 186 part-B batches are listed."),
+        "station_id": "Only valid, active glue-dispenser stations are listed.",
+    }
 
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
@@ -359,7 +411,6 @@ class SensorHVTailEncapsulationForm(FlaskForm):
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 # ------------------------------ HVIV Form (WorkFlow)------------------------------------->
@@ -377,6 +428,14 @@ class SensorKaptonHVIsolationTest(FlaskForm):
     optional.
     """
 
+    filter_help = {
+        "sensor_id": (
+            "Only valid sensors with a valid HV tail encapsulation that are "
+            "not top or bottom sensors of a finalized module are listed."
+        ),
+        "station_id": "Only valid, active probe stations are listed.",
+    }
+
     temp = FloatField(
         "Temperature (°C) Inside Probe Station", validators=[DataRequired()]
     )
@@ -392,7 +451,6 @@ class SensorKaptonHVIsolationTest(FlaskForm):
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class SensorKaptonHVIsolationTestCLI(FlaskForm):
@@ -441,6 +499,14 @@ class SensorIVTest(FlaskForm):
     optional.
     """
 
+    filter_help = {
+        "sensor_id": (
+            "Only valid sensors with a valid HV tail encapsulation that are "
+            "not top or bottom sensors of a finalized module are listed."
+        ),
+        "station_id": "Only valid, active probe stations are listed.",
+    }
+
     temp = FloatField(
         "Temperature (°C) Inside Probe Station", validators=[DataRequired()]
     )
@@ -458,7 +524,6 @@ class SensorIVTest(FlaskForm):
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class SensorIVTestCLI(FlaskForm):
@@ -511,14 +576,43 @@ class SensorGluing(FlaskForm):
     only ``1.8mm`` while ``cooling_point`` offers ``5`` or ``6``.
 
     ``glue_prepared_at``/``part_A_batch_no``/``part_B_batch_no`` track
-    the Polytec TC437 glue. Temperature is in degrees Celsius and
-    humidity in percent; uploads and the comment are optional.
+    the Polytec TC437 glue; both batch fields are compulsory. Temperature
+    is in degrees Celsius and humidity in percent; uploads and the comment
+    are optional.
     """
+
+    filter_help = {
+        "part_A_batch_no": (
+            "Only valid, unused Polytec TC437 part-A batches are listed."
+        ),
+        "part_B_batch_no": (
+            "Only valid, unused Polytec TC437 part-B batches are listed."
+        ),
+        "jig_id": "Only valid, unused jigs whose name contains sgf are listed.",
+        "top_sensor_id": (
+            "Only valid, unused Top-position sensors with a valid HV tail "
+            "encapsulation are listed."
+        ),
+        "bottom_sensor_id": (
+            "Only valid, unused Bottom-position sensors with a valid HV tail "
+            "encapsulation are listed."
+        ),
+        "main_bridge_L_id": "Only valid, unused main bridges are listed.",
+        "main_bridge_R_id": "Only valid, unused main bridges are listed.",
+        "stump_bridge_seh_id": "Only valid, unused stump bridges are listed.",
+        "stump_bridge_gb_id": "Only valid, unused stump bridges are listed.",
+        "module_carrier_id": "Only valid, unused module carriers are listed.",
+        "station_id": ("Only valid, active center-assembly stations are listed."),
+    }
 
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
-    part_A_batch_no = SelectField("Polytec TC437 partA / Batch No")
-    part_B_batch_no = SelectField("Polytec TC437 partB / Batch No")
+    part_A_batch_no = SelectField(
+        "Polytec TC437 partA / Batch No", validators=[DataRequired()]
+    )
+    part_B_batch_no = SelectField(
+        "Polytec TC437 partB / Batch No", validators=[DataRequired()]
+    )
     glue_prepared_at = DateTimeLocalField(
         "Glue Prepared At", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
@@ -554,7 +648,6 @@ class SensorGluing(FlaskForm):
     multi_file = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class NeedleMetrologyForm(FlaskForm):
@@ -571,6 +664,12 @@ class NeedleMetrologyForm(FlaskForm):
     CSV scans. Extra uploads and the comment are optional.
     """
 
+    filter_help = {
+        "module_id": ("Only valid, unused modules from Sensor Gluing are listed."),
+        "jig_id": "Only valid, unused jigs whose name contains nmf are listed.",
+        "station_id": "Only valid, active Mitutoyo stations are listed.",
+    }
+
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField(
@@ -584,7 +683,6 @@ class NeedleMetrologyForm(FlaskForm):
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class SkeletonForm(FlaskForm):
@@ -600,6 +698,30 @@ class SkeletonForm(FlaskForm):
     Temperature is in degrees Celsius and humidity in percent; uploads
     and the comment are optional.
     """
+
+    filter_help = {
+        "feh_L_id": (
+            "Only valid, unused FEH units whose ID contains FEH18L are listed."
+        ),
+        "feh_R_id": (
+            "Only valid, unused FEH units whose ID contains FEH18R are listed."
+        ),
+        "seh_id": "Only valid, unused SEH units are listed.",
+        "vtrx_id": "Only valid, unused VTRx+ units are listed.",
+        "ground_balancer_id": ("Only valid, unused ground balancers are listed."),
+        "carrier_id": (
+            "Only valid, unused skeleton carrier fixtures whose name contains "
+            "skcf are listed."
+        ),
+        "bending_tool_seh_id": (
+            "Only valid, unused SEH bending tools whose name contains sehbt "
+            "are listed."
+        ),
+        "bending_tool_gb_id": (
+            "Only valid, unused ground-balancer bending tools whose name "
+            "contains gbbt are listed."
+        ),
+    }
 
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
@@ -625,7 +747,6 @@ class SkeletonForm(FlaskForm):
     files = MultipleFileField("Upload File (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class SkeletonTestForm(FlaskForm):
@@ -641,6 +762,14 @@ class SkeletonTestForm(FlaskForm):
     ``gipht_version`` records the GIPHT software version used.
     """
 
+    filter_help = {
+        "skeleton_id": (
+            "Only valid skeletons without a valid Hybrid Gluing entry and "
+            "whose status is not Disassemble are listed."
+        ),
+        "station_id": "Only valid, active system-test stations are listed.",
+    }
+
     skeleton_id = SelectField("Skeleton ID", validators=[DataRequired()])
     station_id = SelectField("Station ID", validators=[DataRequired()])
     gipht_version = FloatField("Gipht Version", validators=[DataRequired()])
@@ -650,7 +779,6 @@ class SkeletonTestForm(FlaskForm):
     files = MultipleFileField("Upload File (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class SkeletonTestFormCLI(FlaskForm):
@@ -688,10 +816,27 @@ class HybridGluingForm(FlaskForm):
     (assembled via sensor gluing), skeleton, Polytec TC437 part-A and
     part-B glue batches, the station and the jig.
 
-    ``glue_prepared_at`` captures when the two glue parts were mixed.
+    ``glue_prepared_at`` captures when the two glue parts were mixed;
+    the Polytec TC437 part-A/part-B batches are both compulsory.
     Temperature is in degrees Celsius and humidity in percent; uploads
     and the comment are optional.
     """
+
+    filter_help = {
+        "module_id": (
+            "Only valid, unused Sensor Gluing modules not already used in "
+            "Hybrid Gluing are listed."
+        ),
+        "skeleton_id": "Only valid, unused skeletons are listed.",
+        "part_A_batch_no": (
+            "Only valid, unused Polytec TC437 part-A batches are listed."
+        ),
+        "part_B_batch_no": (
+            "Only valid, unused Polytec TC437 part-B batches are listed."
+        ),
+        "station_id": ("Only valid, active center-assembly stations are listed."),
+        "jig_id": "Only valid, unused jigs whose name contains hgf are listed.",
+    }
 
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
@@ -700,8 +845,12 @@ class HybridGluingForm(FlaskForm):
     )
     module_id = SelectField("Module Name", validators=[DataRequired()])
     skeleton_id = SelectField("Skeleton ID", validators=[DataRequired()])
-    part_A_batch_no = SelectField("Polytec TC437 partA / Batch No :")
-    part_B_batch_no = SelectField("Polytec TC437 partB / Batch No :")
+    part_A_batch_no = SelectField(
+        "Polytec TC437 partA / Batch No :", validators=[DataRequired()]
+    )
+    part_B_batch_no = SelectField(
+        "Polytec TC437 partB / Batch No :", validators=[DataRequired()]
+    )
     glue_prepared_at = DateTimeLocalField(
         "Glue Prepared At", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
@@ -710,7 +859,6 @@ class HybridGluingForm(FlaskForm):
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class PullTestForm(FlaskForm):
@@ -728,6 +876,15 @@ class PullTestForm(FlaskForm):
     uploads and the comment are optional.
     """
 
+    filter_help = {
+        "hybrid_gluing_id": (
+            "Only valid, unused Hybrid Gluing modules without a valid "
+            "Module Final entry are listed."
+        ),
+        "station_id": "Only valid, active pull-test stations are listed.",
+        "jig_id": "Only valid, unused jigs whose name contains wbf are listed.",
+    }
+
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField(
@@ -741,7 +898,6 @@ class PullTestForm(FlaskForm):
     files = MultipleFileField("Upload Files (optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class WireBondingForm(FlaskForm):
@@ -755,6 +911,26 @@ class WireBondingForm(FlaskForm):
     Temperature is in degrees Celsius and humidity in percent; uploads
     and the comment are optional.
     """
+
+    filter_help = {
+        "hybrid_gluing_id": (
+            "Only valid, unused Hybrid Gluing modules not yet used in Module "
+            "Encapsulation are listed."
+        ),
+        "station_id": "Only valid, active wire-bonder stations are listed.",
+        "top_jig_id": (
+            "Only valid, unused wire-bonding fixtures whose name contains wbf "
+            "and top are listed."
+        ),
+        "bottom_jig_id": (
+            "Only valid, unused wire-bonding fixtures whose name contains wbf "
+            "and bot are listed."
+        ),
+        "bond_wire_id": "Only valid, unused bond wire spools are listed.",
+        "wire_bonder_wedge_tool_id": (
+            "Only valid, unused wire-bonder wedge tools are listed."
+        ),
+    }
 
     temperature = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
@@ -772,7 +948,6 @@ class WireBondingForm(FlaskForm):
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class ModuleEncapsulationForm(FlaskForm):
@@ -787,6 +962,17 @@ class ModuleEncapsulationForm(FlaskForm):
     Temperature is in degrees Celsius and humidity in percent; uploads
     and the comment are optional.
     """
+
+    filter_help = {
+        "hybrid_gluing_id": (
+            "Only valid, unused Wire Bonding modules with fewer than two "
+            "Module Encapsulation entries are listed."
+        ),
+        "glue_part_A_id": ("Only valid, unused Sylgard 186 part-A batches are listed."),
+        "glue_part_B_id": ("Only valid, unused Sylgard 186 part-B batches are listed."),
+        "jig_id": "Only valid, unused jigs whose name contains enf are listed.",
+        "station_id": "Only valid, active glue-dispenser stations are listed.",
+    }
 
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
@@ -805,7 +991,6 @@ class ModuleEncapsulationForm(FlaskForm):
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class ModuleEncapsulationGlueHeightTestForm(FlaskForm):
@@ -823,6 +1008,14 @@ class ModuleEncapsulationGlueHeightTestForm(FlaskForm):
     and the comment are optional.
     """
 
+    filter_help = {
+        "module_encapsulation_id": (
+            "Only valid, unused Bottom-side Module Encapsulation entries that "
+            "have not passed a glue-height test are listed."
+        ),
+        "jig_id": "Only valid, unused jigs whose name contains enht are listed.",
+    }
+
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
     working_datetime = DateTimeLocalField(
@@ -837,7 +1030,6 @@ class ModuleEncapsulationGlueHeightTestForm(FlaskForm):
     files = MultipleFileField("Upload Files (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class NoiseTestGiphtForm(FlaskForm):
@@ -857,6 +1049,13 @@ class NoiseTestGiphtForm(FlaskForm):
     thread.
     """
 
+    filter_help = {
+        "hybrid_gluing_id": (
+            "Only valid, unused modules from Hybrid Gluing are listed."
+        ),
+        "station_id": "Only valid, active system-test stations are listed.",
+    }
+
     hybrid_gluing_id = SelectField("Module ID", validators=[DataRequired()])
     station_id = SelectField("Station ID", validators=[DataRequired()])
     gipht_version = FloatField("Gipht Version", validators=[DataRequired()])
@@ -871,7 +1070,6 @@ class NoiseTestGiphtForm(FlaskForm):
     files = MultipleFileField("Upload File (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class NoiseTestGiphtFormCLI(FlaskForm):
@@ -916,6 +1114,13 @@ class ModuleFinalForm(FlaskForm):
     Uploads and the comment are optional.
     """
 
+    filter_help = {
+        "sensor_gluing_id": (
+            "Only valid Sensor Gluing modules without a valid Module Final "
+            "entry are listed."
+        ),
+    }
+
     working_datetime = DateTimeLocalField(
         "Working Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
@@ -924,7 +1129,6 @@ class ModuleFinalForm(FlaskForm):
     files = MultipleFileField("Upload File (Optional)")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class ModuleAdditionalCommentForm(FlaskForm):
@@ -937,11 +1141,14 @@ class ModuleAdditionalCommentForm(FlaskForm):
     itself is data-required, while the file upload is optional.
     """
 
+    filter_help = {
+        "sensor_gluing_id": "Only valid Sensor Gluing modules are listed.",
+    }
+
     sensor_gluing_id = SelectField("Module ID", validators=[DataRequired()])
     comment = TextAreaField("Comments", validators=[DataRequired()])
     files = MultipleFileField("Upload File (Optional)")
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class EditEntryForm(FlaskForm):
@@ -992,6 +1199,10 @@ class BurninTestStartForm(FlaskForm):
     planned cycle iterations; uploads and the comment are optional.
     """
 
+    filter_help = {
+        "station_id": "Only stations whose name contains burnin are listed.",
+    }
+
     run_start_date_time = DateTimeLocalField(
         "Run Start Datetime", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
@@ -1011,7 +1222,6 @@ class BurninTestStartForm(FlaskForm):
     files = MultipleFileField("Upload Files (Optional): ")
     comment = TextAreaField("Comments", validators=[Optional()])
     submit = SubmitField("Save")
-    view = SubmitField("View")
 
 
 class BurninTestStopForm(FlaskForm):

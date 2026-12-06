@@ -253,6 +253,14 @@ For every route group, test:
   column.
 - **Auth**: `login` reads `username` from `request.form` despite form
   field being `email`.
+- **Required markers**: `templates/_required_marker.html` is included by both
+  base layouts and is the only place for the red `*` CSS/script. Never add an
+  `input[required] + label` rule; raw forms put the next field's label after a
+  required input. Use `control.labels` (already in the partial) instead.
+- **Filter help**: each workflow form declares a `filter_help` dict of field
+  name to tooltip text. `templates/_filter_help.html` is the only place for
+  the marker CSS and the client-side injection; pipeline pages use its
+  `help_marker` macro.
 
 Fixed this session (no longer blockers): `save_files.save_multi_files`
 duplicate except, `viewer_tools.py` duplicate `compress_consecutive`,
@@ -261,10 +269,12 @@ duplicate except, `viewer_tools.py` duplicate `compress_consecutive`,
  (code + migration `b8d7f9e9466f`), `get_undetached_ids`
 UnboundLocalError path, `_paginate_list` unreachable branch, `fetch_array`
 `ValueError(Ellipsis)` placeholder, `register`/`login`/`ModuleData` dead
-forms removed, `SensorIVTest.station` renamed to `station_id`, and the
-needle-metrology CLI removed (`NeedleMetrologyFormCLI`,
-`CLI_needle_metrology_form`, `get_dict_needle_metrology_cli`; deltas are
-now computed by `calculate_and_plot_metrology` from the CSV scans).
+forms removed, `SensorIVTest.station` renamed to `station_id`, the
+Kapton Gluing editor's raw-int `cooling_point` choices fixed (string
+choices now render and save), and the needle-metrology CLI removed
+(`NeedleMetrologyFormCLI`, `CLI_needle_metrology_form`,
+`get_dict_needle_metrology_cli`; deltas are now computed by
+`calculate_and_plot_metrology` from the CSV scans).
 
 ## 13. Decisions
 
@@ -274,6 +284,10 @@ now computed by `calculate_and_plot_metrology` from the CSV scans).
   opaque external components.
 - **rhapi.py Exclusion**: Borrowed code excluded from testing and
   refactoring; mocked at the consumer boundary (`batch_sensor_qc`).
+- **Gluing glue batches**: Kapton Gluing requires Polytec 601 part-A/B;
+  Sensor Gluing and Hybrid Gluing require Polytec TC437 part-A/B. All are
+  `DataRequired` select fields, so the shared required-marker partial stars
+  them.
 - **Module Pipeline live stats**: `templates/module_pipeline.html` recomputes
   the stats row in JS from `data-present-steps` (rendered with the same
   `steps.get(step)` truthiness test `app.py` uses for `step_stats`), never from

@@ -1,7 +1,6 @@
 """Stage 7.6: module_pipeline DCA/type aggregation arcs, cp_summary /
 sensor_pipeline / skeleton_pipeline residual combos, the small route
-stragglers (station_form POST, Visual Inspection GET, view-button
-redirects for Kapton/Sensor Gluing, Noise Test GIPHT POST tail,
+stragglers (station_form POST, Visual Inspection GET, Noise Test GIPHT POST,
 mark_uploaded_noise 2SfullTest module-final leg, attribute_dca_upload
 prefix-dict arc, invalidate/disassemble fallback-next legs,
 full_reset_potato_table legs, get_port covered user), plus direct
@@ -737,33 +736,6 @@ def test_add_data_visual_inspection_get(world, auth_client):
     assert resp.status_code == 200
 
 
-def test_add_data_kapton_gluing_view_redirect(auth_client):
-    """POST only the View button on Kapton Gluing: validate_on_submit
-    crashes first on the raw-int cooling_point choices (recorded
-    wtforms bug) — the recorded AttributeError is the current
-    behavior."""
-    with pytest.raises(AttributeError):
-        auth_client.post(
-            "/add_data?workflow_name=Kapton Gluing",
-            data={"view": "View"},
-            content_type="multipart/form-data",
-        )
-
-
-def test_add_data_sensor_gluing_view_redirect(auth_client):
-    """POST only the View button on Sensor Gluing: validate fails hard on
-    bare rendering, view.data True -> redirect to the Sensor Gluing
-    viewer."""
-    resp = auth_client.post(
-        "/add_data?workflow_name=Sensor Gluing",
-        data={"view": "View"},
-        content_type="multipart/form-data",
-        follow_redirects=False,
-    )
-    assert resp.status_code == 302
-    assert "Sensor+Gluing" in resp.headers["Location"]
-
-
 def test_add_data_noise_test_gipht_post_tail(world, auth_client, monkeypatch):
     """Noise Test Gipht POST success tail with REAL dict-builder + saver:
     full multipart (arduino/hv/lv ymls per the form contract) drives
@@ -821,16 +793,9 @@ def test_add_data_noise_test_gipht_post_tail(world, auth_client, monkeypatch):
         assert row.run_type == "mod_final"
 
 
-def test_add_data_module_comment_post_and_module_final_get(
-    world, auth_client, monkeypatch
-):
-    """Module Additional Comment POST (2331->2443 region): saved comment
-    row + redirect, then the burnin-template GET tail (2431-2443) renders
-    with the seeded module pool; Noise Test GIPHT view-tail fires the
-    import thread once and redirects."""
+def test_add_data_module_comment_post_and_burnin_get(world, auth_client):
+    """Save a module comment and render the Burnin form for the seeded pool."""
     env, ids = world
-    calls = []
-    monkeypatch.setattr(app_module, "import_potato_data", lambda: calls.append(1))
     resp = auth_client.post(
         "/add_data?workflow_name=Module Additional Comment",
         data={
@@ -854,14 +819,6 @@ def test_add_data_module_comment_post_and_module_final_get(
         )
     resp = auth_client.get("/add_data?workflow_name=Burnin Test")
     assert resp.status_code == 200
-    resp = auth_client.post(
-        "/add_data?workflow_name=Noise Test Gipht",
-        data={"view": "View"},
-        content_type="multipart/form-data",
-        follow_redirects=False,
-    )
-    assert resp.status_code == 302
-    assert calls
 
 
 # ===========================================================================

@@ -6,6 +6,7 @@ import sys
 import types
 
 import pytest
+from bs4 import BeautifulSoup
 
 from database_tables import (
     ElogTable,
@@ -118,9 +119,17 @@ def test_stations_post_add_station(app_env, auth_client, tmp_path):
     ],
 )
 def test_visual_inspection_data_get(auth_client, material_type):
-    """visual_inspection_data renders 200 for each material_type."""
-    resp = auth_client.get(f"/visual_inspection_data?material_type={material_type}")
+    """Each material-specific visual inspection form offers Save only."""
+    resp = auth_client.get(
+        "/visual_inspection_data",
+        query_string={"material_type": material_type},
+    )
     assert resp.status_code == 200
+    html = BeautifulSoup(resp.data, "html.parser")
+    buttons = html.select("form input[type=submit][name=submit][value=Save]")
+    assert len(buttons) == 1
+    assert {"btn-primary", "px-3", "py-2"} <= set(buttons[0]["class"])
+    assert html.select_one('form [name="view"]') is None
 
 
 def test_visual_inspection_data_unknown_type_current_behavior(auth_client):

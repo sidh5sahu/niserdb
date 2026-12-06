@@ -1567,10 +1567,8 @@ def add_data():
     for that workflow. The Material Receiver branch renders
     ``material_reciever.html`` directly; "Visual Inspection" renders
     ``visual_type.html``; Burnin Test renders ``burnin_test_start.html``;
-    every other workflow renders ``visual_inspection.html``. The Kapton
-    Gluing success path is unreachable as coded (raw-int cooling_point
-    choices crash wtforms validation). Noise Test GIPHT also spawns a
-    background `import_potato_data` thread on submit/view.
+    every other workflow renders ``visual_inspection.html``. Noise Test GIPHT
+    also spawns a background `import_potato_data` thread on successful save.
     """
     workflow_name = request.args.get("workflow_name", "Workflow Editor")
     breadcrumbs = [("Home", url_for("home")), ("Workflow Editor", url_for("work_flow"))]
@@ -1755,7 +1753,11 @@ def add_data():
             ("Rotated", "Rotated"),
             ("Not Rotated", "Not Rotated"),
         ]
-        form.cooling_point.choices = [5, 6]
+        form.cooling_point.choices = [
+            ("", "---"),
+            ("5", "5"),
+            ("6", "6"),
+        ]
         form.jig_id.choices = filter_tuple_list(
             fetch_tuples(JigTable, "name", filters={"valid": True, "used": False}),
             "kgf",
@@ -1767,22 +1769,11 @@ def add_data():
             "glue_dispensor",
         )
 
-        # Unreachable success body: the branch's cooling_point.choices =
-        # [5, 6] (raw ints) crash wtforms 3.x rendering and pre_validate
-        # (recorded bug, root AGENTS.md §12; tests/test_add_data_forms.py
-        # asserts the AttributeError).
-        if form.validate_on_submit():  # pragma: no cover
+        if form.validate_on_submit():
             data_dict = get_dict_kapton_gluing_form(form)
             print(data_dict)
             save_kapton_gluing_data(data_dict)
             flash("Details saved successfully!")
-            return redirect(
-                url_for("workflow_viewer_route", workflow_name="Kapton Gluing")
-            )
-        # Unreachable: validate_on_submit crashes on the raw-int
-        # cooling_point choices (recorded wtforms bug) before this elif
-        # can be evaluated (root AGENTS.md §12, Unreachable Code):
-        elif form.view.data:  # pragma: no cover — unreachable: see above
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Kapton Gluing")
             )
@@ -1827,10 +1818,6 @@ def add_data():
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Sensor HV Tail Bonding")
             )
-        elif form.view.data:
-            return redirect(
-                url_for("workflow_viewer_route", workflow_name="Sensor HV Tail Bonding")
-            )
 
     elif workflow_name == "Sensor HV Tail Pull Test":
         form = SensorHVTailPullTestForm()
@@ -1863,12 +1850,6 @@ def add_data():
             )
             save_sensor_hv_tail_pull_test_data(sensor_hv_tail_pull_test_data_dict)
             print(sensor_hv_tail_pull_test_data_dict)
-            return redirect(
-                url_for(
-                    "workflow_viewer_route", workflow_name="Sensor HV Tail Pull Test"
-                )
-            )
-        elif form.view.data:
             return redirect(
                 url_for(
                     "workflow_viewer_route", workflow_name="Sensor HV Tail Pull Test"
@@ -1922,13 +1903,6 @@ def add_data():
                     workflow_name="Sensor HV Tail Encapsulation",
                 )
             )
-        elif form.view.data:
-            return redirect(
-                url_for(
-                    "workflow_viewer_route",
-                    workflow_name="Sensor HV Tail Encapsulation",
-                )
-            )
 
     elif workflow_name == "Sensor-Kapton HV Isolation Test":
         form = SensorKaptonHVIsolationTest()
@@ -1976,13 +1950,6 @@ def add_data():
                     workflow_name="Sensor-Kapton HV Isolation Test",
                 )
             )
-        elif form.view.data:
-            return redirect(
-                url_for(
-                    "workflow_viewer_route",
-                    workflow_name="Sensor-Kapton HV Isolation Test",
-                )
-            )
 
     elif workflow_name == "Sensor IV Test":
         form = SensorIVTest()
@@ -2024,10 +1991,6 @@ def add_data():
             dict_iv_data = get_dict_iv_form(form)
             save_iv_data(dict_iv_data)
             # print("iv test data ", dict_iv_data)
-            return redirect(
-                url_for("workflow_viewer_route", workflow_name="Sensor IV Test")
-            )
-        elif form.view.data:
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Sensor IV Test")
             )
@@ -2116,10 +2079,6 @@ def add_data():
                 )
             else:
                 flash("Some error occured, kindly re-check the form", "danger")
-        elif form.view.data:
-            return redirect(
-                url_for("workflow_viewer_route", workflow_name="Sensor Gluing")
-            )
 
     elif workflow_name == "Needle Metrology":
         form = NeedleMetrologyForm()
@@ -2143,10 +2102,6 @@ def add_data():
             data_needle_form = get_dict_needle_metrology(form)
             print(data_needle_form)
             save_needle_data(data_needle_form)
-            return redirect(
-                url_for("workflow_viewer_route", workflow_name="Needle Metrology")
-            )
-        elif form.view.data:
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Needle Metrology")
             )
@@ -2199,10 +2154,6 @@ def add_data():
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Skeleton Preparation")
             )
-        elif form.view.data:
-            return redirect(
-                url_for("workflow_viewer_route", workflow_name="Skeleton Preparation")
-            )
 
     elif workflow_name == "Skeleton Test":
         form = SkeletonTestForm()
@@ -2233,10 +2184,6 @@ def add_data():
             skeleton_test_dict = get_skeleton_test_form_data(form)
             print(skeleton_test_dict)
             save_skeleton_test_data(skeleton_test_dict)
-            return redirect(
-                url_for("workflow_viewer_route", workflow_name="Skeleton Test")
-            )
-        elif form.view.data:
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Skeleton Test")
             )
@@ -2286,10 +2233,6 @@ def add_data():
             hybrid_data_dict = get_hybrid_gluing_form_data(form)
             print(hybrid_data_dict)
             save_hybrid_gluing_data(hybrid_data_dict)
-            return redirect(
-                url_for("workflow_viewer_route", workflow_name="Hybrid Gluing")
-            )
-        elif form.view.data:
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Hybrid Gluing")
             )
@@ -2344,10 +2287,6 @@ def add_data():
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Wire Bonding")
             )
-        elif form.view.data:
-            return redirect(
-                url_for("workflow_viewer_route", workflow_name="Wire Bonding")
-            )
 
     elif workflow_name == "Pull Test":
         form = PullTestForm()
@@ -2380,11 +2319,6 @@ def add_data():
             pull_test_data_dict = get_pull_test_form_data(form)
             save_pull_test_data(pull_test_data_dict)
             print(pull_test_data_dict)
-            return redirect(
-                request.args.get("next")
-                or url_for("workflow_viewer_route", workflow_name="Pull Test")
-            )
-        elif form.view.data:
             return redirect(
                 request.args.get("next")
                 or url_for("workflow_viewer_route", workflow_name="Pull Test")
@@ -2447,10 +2381,6 @@ def add_data():
             module_encapsulation_data_dict = get_module_encapsulation_form_data(form)
             save_module_encapsulation_data(module_encapsulation_data_dict)
             print(module_encapsulation_data_dict)
-            return redirect(
-                url_for("workflow_viewer_route", workflow_name="Module Encapsulation")
-            )
-        elif form.view.data:
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Module Encapsulation")
             )
@@ -2543,13 +2473,6 @@ def add_data():
                     workflow_name="Module Encapsulation Glue Height Test",
                 )
             )
-        elif form.view.data:
-            return redirect(
-                url_for(
-                    "workflow_viewer_route",
-                    workflow_name="Module Encapsulation Glue Height Test",
-                )
-            )
 
     elif workflow_name == "Noise Test Gipht":
         form = NoiseTestGiphtForm()
@@ -2623,11 +2546,6 @@ def add_data():
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
             )
-        elif form.view.data:
-            Thread(target=import_potato_data, daemon=True).start()
-            return redirect(
-                url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
-            )
 
     elif workflow_name == "Module Final":
         form = ModuleFinalForm()
@@ -2663,10 +2581,6 @@ def add_data():
             return redirect(
                 url_for("workflow_viewer_route", workflow_name="Module Final")
             )
-        elif form.view.data:
-            return redirect(
-                url_for("workflow_viewer_route", workflow_name="Module Final")
-            )
 
     elif workflow_name == "Module Additional Comment":
         form = ModuleAdditionalCommentForm()
@@ -2681,12 +2595,6 @@ def add_data():
             data_dict = get_module_additional_comment_form_data(form)
             print(data_dict)
             save_module_additional_comment_data(data_dict)
-            return redirect(
-                url_for(
-                    "workflow_viewer_route", workflow_name="Module Additional Comment"
-                )
-            )
-        elif form.view.data:
             return redirect(
                 url_for(
                     "workflow_viewer_route", workflow_name="Module Additional Comment"
@@ -2714,13 +2622,20 @@ def add_data():
             fetch_tuples(StationTable, "station_name"), "burnin"
         )
         if form.validate_on_submit():
-            data_dict = burnin_test_start_form_dict(form)
-            logger_add(f"Form Data: {data_dict}")
-            save_burnin_test_start_data(data_dict)
-            print(data_dict)
-            return redirect(
-                url_for("workflow_viewer_route", workflow_name="Burnin Test")
-            )
+            try:
+                data_dict = burnin_test_start_form_dict(form)
+            except ValueError as err:
+                flash(str(err), "danger")
+            else:
+                logger_add(f"Form Data: {data_dict}")
+                save_burnin_test_start_data(data_dict)
+                print(data_dict)
+                return redirect(
+                    url_for(
+                        "workflow_viewer_route",
+                        workflow_name="Burnin Test",
+                    )
+                )
 
         select2_fields = [
             name for name, field in form._fields.items() if field.type == "SelectField"

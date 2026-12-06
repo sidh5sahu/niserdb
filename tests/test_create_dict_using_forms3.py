@@ -466,8 +466,28 @@ def test_burnin_test_start_form_dict(app_env):
     assert d["run_status"] == "Started"
     assert d["run"] == "run_1"
     assert d["station_id"] == 4
+    assert d["module1L_id"] == "M1L"
+    assert d["module5R_id"] == "M5R"
     # files stored under date-stamped subdirectory
     assert d["files"] and "/" in d["files"]
+
+
+def test_burnin_test_start_form_dict_keeps_empty_slots(app_env):
+    """Repeated empty slots keep their original payload values."""
+    form = burnin_start_form()
+    form.module2L_id.data = form.module2R_id.data = ""
+    form.module3L_id.data = form.module3R_id.data = None
+    d = cdf.burnin_test_start_form_dict(form)
+    assert d["module2L_id"] == d["module2R_id"] == ""
+    assert d["module3L_id"] is d["module3R_id"] is None
+
+
+def test_burnin_test_start_form_dict_rejects_duplicate_module(app_env):
+    """Burnin-start builder rejects duplicate module IDs across slots."""
+    form = burnin_start_form()
+    form.module5R_id.data = form.module1L_id.data
+    with pytest.raises(ValueError, match="slots 1L and 5R"):
+        cdf.burnin_test_start_form_dict(form)
 
 
 def test_burnin_test_stop_form_dict(app_env):
