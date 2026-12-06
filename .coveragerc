@@ -1,0 +1,14 @@
+[run]
+branch = True
+source = app, database_tables, forms, workflow_viewer, batch_sensor_qc, routes, utilities
+omit =
+    */rhapi.py
+    */format_py4db/*
+    migrations/*
+    static/*
+
+[report]
+show_missing = True
+exclude_lines =
+    pragma: no cover
+    if __name__ == .__main__.:

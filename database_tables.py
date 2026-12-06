@@ -9,6 +9,13 @@ import datetime
 
 
 class Base(DeclarativeBase):
+    """Declarative base class for every ORM model in this module.
+
+    The module-level ``db`` object is built as
+    ``SQLAlchemy(model_class=Base, metadata=metadata)`` using a MetaData with
+    explicit naming conventions, so all tables below share that metadata and
+    constraint naming scheme.
+    """
     pass
 
 
@@ -25,6 +32,31 @@ db = SQLAlchemy(model_class=Base, metadata=metadata)
 # There are some unique field requirements in some database tables so later add something
 # so that it check it then return something without giving any error.
 class UserTable(UserMixin, db.Model):
+    """Application user; one row per login account.
+
+    Used by Flask-Login (``UserMixin``) for authentication and referenced by
+    nearly every workflow and visual-inspection table as the operator who
+    performed the recorded action.
+
+    Attributes:
+        id: Primary key.
+        username: Unique login name (String(100), unique).
+        password: PBKDF2-SHA256 password hash (String(100)); never plain text.
+        name: Display name of the user (String(100)).
+        created_at: Account creation timestamp; defaults to UTC now.
+        is_active: Login-allowed flag; defaults to True.
+        elog: Elog entries authored by this user (back_populates "user").
+        station / jig / material_receiver_common: Rows this user created in
+            the respective tables.
+        iv_cv_qc / v_sensor / v_feh / v_seh / v_main_bridge / v_stump_bridge:
+            IVCVQC and visual-inspection rows authored by this user.
+        kapton_gluing / sensor_hv_tail_bonding / sensor_hv_tail_pull_test / sensor_hv_tail_encapsulation / hv / iv / sensor_gluing / needle_metrology / skeleton / skeleton_test / hybrid_gluing / ready_for_encapsulation / module_encapsulation / module_encapsulation_glue_height_test / pull_test / wire_bonding / noise_test / module_final / module_additional_comment: Workflow
+            rows authored by this user in the named table.
+        run_start_burnin_test: Burnin runs started by this user
+            (BurninTestTable.run_start_user_id).
+        run_stop_burnin_test: Burnin runs stopped by this user
+            (BurninTestTable.run_stop_user_id).
+    """
     __tablename__ = "UserTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # ---------------------------- Fields ------------------------------
@@ -100,6 +132,36 @@ class UserTable(UserMixin, db.Model):
 
 
 class DateTimeTable(db.Model):
+    """Timestamp pair shared by workflow rows; one row records when the
+    step's work was done plus when the DB row was inserted.
+
+    Nearly every workflow, visual-inspection and QC table carries a
+    ``date_time_id`` FK here, so this is the single place where the
+    "working" time (physical action time, entered by the operator) and the
+    audit insertion time are captured.
+
+    Attributes:
+        id: Primary key.
+        working_datetime: Date/time the physical work was performed
+            (DateTime, not null).
+        record_insertion_datetime: When the row was written to the DB
+            (DateTime, default ``datetime.now``).
+        relationships: Child rows pointing at this record via their
+            ``date_time_id`` FK, one ``back_populates "date_time"``
+            relationship per table: station / elog /
+            material_receiver_common / v_sensor / v_feh / v_seh /
+            v_main_bridge / v_stump_bridge / kapton_gluing /
+            sensor_hv_tail_encapsulation / hv / iv / needle_metrology /
+            skeleton / skeleton_test / hybrid_gluing /
+            ready_for_encapsulation / module_encapsulation /
+            module_encapsulation_glue_height_test / pull_test /
+            wire_bonding / noise_test / module_final /
+            module_additional_comment / kapton_gluing / iv_cv_qc.
+        run_start_burnin_test: Burnin runs whose start timestamp is this row
+            (``BurninTestTable.run_start_date_time_id``).
+        run_stop_burnin_test: Burnin runs whose stop timestamp is this row
+            (``BurninTestTable.run_stop_date_time_id``).
+    """
     __tablename__ = "DateTimeTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # --------------------------Fields------------------------------------------------
@@ -167,6 +229,36 @@ class DateTimeTable(db.Model):
 
 
 class StationTable(db.Model):
+    """Physical workstation where a workflow step was performed; one row per
+    distinct station (name + location combination).
+
+    Workflow and visual-inspection rows point here via ``station_id`` to
+    record where the step happened.
+
+    Attributes:
+        id: Primary key.
+        station_name: Name of the station (String(100), not null).
+        station_location: Location of the station (String(100), not null).
+        comment: Free-text note (String(4000), null).
+        date_time_id: FK to DateTimeTable (not null), giving this station
+            record's working/insertion timestamps.
+        date_time: Related DateTimeTable row (back_populates "station").
+        files: Files attached to the station record (String(4000), not null).
+        is_active: Whether the station is currently in use; default True.
+        valid: Soft-delete flag (invalidate); default True.
+        user_id: FK to UserTable (not null), operator who registered the
+            station.
+        user: Related UserTable row (back_populates "station").
+        relationships: Child rows performed at this station via their
+            ``station_id`` FK, one ``back_populates "station"``
+            relationship per table: material_receiver_common / v_sensor /
+            v_feh / v_seh / v_main_bridge / v_stump_bridge /
+            kapton_gluing / sensor_hv_tail_bonding /
+            sensor_hv_tail_pull_test / sensor_hv_tail_encapsulation / hv /
+            iv / sensor_gluing / needle_metrology / skeleton_test /
+            hybrid_gluing / module_encapsulation / pull_test /
+            wire_bonding / noise_test / burnin_test.
+    """
     __tablename__ = "StationTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # ------------------------------- Fields ---------------------------
@@ -220,6 +312,30 @@ class StationTable(db.Model):
 
 
 class TempHumiDewTable(db.Model):
+    """Environmental conditions under which a workflow/gluing step was
+    performed; one row per ambient reading.
+
+    Gluing and testing steps are humidity/temperature sensitive, so workflow
+    and visual-inspection rows reference this via ``temp_humi_dew_id``.
+
+    Attributes:
+        id: Primary key.
+        temperature: Ambient temperature in degrees Celsius (Float, not
+            null); see ``utilities/calculate_dew_point.py``.
+        dew_point: Dew point in degrees Celsius (Float, not null); the
+            sentinel ``-999`` is stored when the calculation failed.
+        humidity: Relative humidity in percent (Float, not null).
+        relationships: Child rows recorded under these conditions via
+            their ``temp_humi_dew_id`` FK, one ``back_populates
+            "temp_humi_dew"`` relationship per table:
+            material_receiver_common / hybrid_gluing / sensor_gluing /
+            module_encapsulation / module_encapsulation_glue_height_test /
+            pull_test / wire_bonding / noise_test / needle_metrology /
+            skeleton / skeleton_test / hv / iv / v_sensor / v_feh / v_seh /
+            v_main_bridge / v_stump_bridge / kapton_gluing /
+            sensor_hv_tail_bonding / sensor_hv_tail_pull_test /
+            sensor_hv_tail_encapsulation.
+    """
     __tablename__ = "TempHumiDewTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # Fields
@@ -267,6 +383,30 @@ class TempHumiDewTable(db.Model):
 
 
 class ElogTable(db.Model):
+    """Electronic-logbook audit record; one row per add/update/invalidate
+    action performed on another table's row.
+
+    Written by the app's row-add, update and invalidate flows to keep a
+    human-readable history of what was done to which row by whom.
+
+    Attributes:
+        id: Primary key.
+        date_time_id: FK to DateTimeTable (not null) for when the elog entry
+            was made.
+        date_time: Related DateTimeTable row (back_populates "elog").
+        user_id: FK to UserTable (not null), the operator who performed the
+            action.
+        user: Related UserTable row (back_populates "elog").
+        action: Short free-form action verb describing the change, e.g.
+            "added", "Updated", "Invalidated" or "Disassembled" (String(255),
+            not null).
+        table_name: Name of the table the action was performed on
+            (String(255), not null).
+        table_rows: Row identifier(s) the action targeted (String(400), not
+            null).
+        remarks_material_receiver: Free-text remarks, used by material
+            receiving flows (String(4000), null).
+    """
     __tablename__ = "ElogTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     date_time_id: Mapped[int] = mapped_column(
@@ -287,6 +427,49 @@ class ElogTable(db.Model):
 # ---- will be refered to the material table -----------------
 # material id ,
 class MaterialReceivingCommonTable(db.Model):
+    """Material-receiving record; one row per delivery of parts into the
+    inventory — the common parent of every part (jig, module carrier,
+    sensor, FEH, SEH, bridge, kapton, glue, wire etc.).
+
+    Each part row in the individual part tables points here via
+    ``material_receiver_common_id``, so the receiving context (supplier, PO
+    number, date, station, environmental conditions) is shared.
+
+    Attributes:
+        id: Primary key.
+        received_from: Supplier/source the material came from (String(255),
+            not null).
+        po_number: Purchase order number (String(255), null).
+        material_name: Name of the received material (String(255), not
+            null).
+        files: Image paths for the received material (String(1000), null).
+        comment: Additional free-text comments (String(4000), null).
+        status: QC status chosen from STATUS_LIST ("", "Good", "Bad",
+            "Damaged", "Needs retest", "Needs repair", "Untested",
+            "Under test", "Not Usable") (String(255), null).
+        status_history: Human-readable log of status changes so far
+            (String, null).
+        valid: Soft-delete flag; valid=False marks the receiving record
+            invalidated (Boolean, not null, default True).
+        user_id: FK to UserTable (not null), operator who recorded the
+            receipt.
+        user: Related UserTable row (back_populates
+            "material_receiver_common").
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "material_receiver_common").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "material_receiver_common").
+        station_id: FK to StationTable (not null).
+        station: Related StationTable row (back_populates
+            "material_receiver_common").
+        parts: The part rows received under this record, via their
+            ``material_receiver_common_id`` FK — one relationship per part
+            table: sensor / feh / seh / main_bridge / stump_bridge /
+            kapton_strips / ground_balancer / vtrx / glue / bond_wire /
+            wire_bonder_wedge_tool / other / jig / module_carrier.
+    """
     __tablename__ = "MaterialReceivingCommonTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # Fields
@@ -358,6 +541,42 @@ class MaterialReceivingCommonTable(db.Model):
 # ----------------------------- Material Tables -------------------
 # foreign key : Module , Visual table , temp_humi_dew , Datetime , matreccomm., bareModule id and Skeleton test id
 class JigTable(db.Model):
+    """Inventory part: an assembly jig or tool used at workflow steps; one
+    row per jig instance.
+
+    Jigs double as skeleton carriers and bending tools (see SkeletonTable),
+    and are referenced by the gluing/bonding/metrology workflow tables.
+
+    Attributes:
+        id: Primary key.
+        name: Name of the jig (String(100), not null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null); the receipt this jig arrived with.
+        material_receiver_common: Related receiving row (back_populates
+            "jig").
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Human-readable log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        used: Consumed flag; True once the jig has been used in assembly
+            (Boolean, not null, default False).
+        comment: Free-text note (String, null).
+        files: Attached file paths (String, null).
+        user_id: FK to UserTable (not null).
+        user: Related UserTable row (back_populates "jig").
+        skeleton_carrier: Skeleton rows where this jig is the carrier
+            (``SkeletonTable.carrier_id``, back_populates "carrier").
+        skeleton_bending_tool_seh: Skeleton rows where this jig is the SEH
+            bending tool (``SkeletonTable.bending_tool_seh_id``).
+        skeleton_bending_tool_gb: Skeleton rows where this jig is the ground
+            balancer bending tool (``SkeletonTable.bending_tool_gb_id``).
+        workflows: Workflow rows that used this jig, via their respective
+            jig FK — one relationship per table: hybrid_gluing /
+            pull_test / wire_bonding_top / wire_bonding_bottom /
+            sensor_gluing / needle_metrology / kapton_gluing /
+            sensor_hv_tail_bonding / sensor_hv_tail_pull_test /
+            sensor_hv_tail_encapsulation / module_encapsulation /
+            module_encapsulation_glue_height_test.
+    """
     __tablename__ = "JigTable"
 
     # fields
@@ -427,6 +646,41 @@ class JigTable(db.Model):
 
 
 class ModuleCarrierTable(db.Model):
+    """Inventory part: a module carrier on which a gluing stack is built; one
+    row per carrier instance.
+
+    Unlike most part tables it has its own DCA upload flags for attach,
+    detach and status uploads (via utilities/dca_upload and the
+    accompanying *_dca_logfiles fields).
+
+    Attributes:
+        id: Primary key.
+        module_carrier_id: Human-readable carrier identifier (String(255),
+            not null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        comment: Free-text note (String, null).
+        used: Consumed flag (Boolean, not null, default False).
+        parent_history: Human-readable log of parent assemblies this carrier
+            took part in (String, null).
+        dca_upload_flag: True after the carrier's DCA (RestHub) upload
+            succeeded (Boolean, not null, default False).
+        dca_logfiles: DCA upload log output (String, null).
+        detach_dca_upload_flag: DCA upload state for the detach operation
+            (Boolean, not null, default False).
+        detach_dca_logfiles: DCA detach upload log output (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Human-readable log of status changes (String, null).
+        status_dca_upload_flag: DCA upload state for status uploads
+            (Boolean, not null, default False).
+        status_dca_logfiles: DCA status upload log output (String, null).
+        files: Attached file paths (String, null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null).
+        material_receiver_common: Related receiving row (back_populates
+            "module_carrier").
+        sensor_gluing: SensorGluingTable rows built on this carrier
+            (back_populates "module_carrier").
+    """
     __tablename__ = "ModuleCarrierTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     module_carrier_id: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -461,6 +715,50 @@ class ModuleCarrierTable(db.Model):
 
 
 class SensorTable(db.Model):
+    """Inventory part: a silicon sensor; one row per received sensor, the
+    root of the sensor pipeline (kapton gluing, HV tail work, HV/IV tests,
+    QC).
+
+    Attributes:
+        id: Primary key (int); distinct from the human-readable
+            ``sensor_id`` label.
+        sensor_id: Human-readable sensor identifier string, e.g. the QC
+            NAME_LABEL (String(255), not null).
+        sensor_position: Position assigned to this sensor (String(255),
+            null).
+        sensor_orientation: Orientation assigned to this sensor (String(255),
+            null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        comment: Free-text note (String, null).
+        used: Consumed flag; True once glued into an assembly (Boolean, not
+            null, default False).
+        parent_history: Human-readable log of parent steps this sensor took
+            part in (String, null).
+        dca_upload_flag: DCA (RestHub) upload state for this part
+            (Boolean, not null, default False).
+        dca_logfiles: DCA upload log output (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Human-readable log of status changes (String, null).
+        status_dca_upload_flag: DCA upload state for status uploads
+            (Boolean, not null, default False).
+        status_dca_logfiles: DCA status upload log output (String, null).
+        files: Attached file paths (String, null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null).
+        material_receiver_common: Related receiving row (back_populates
+            "sensor").
+        workflows: Sensor-pipeline workflow rows for this sensor
+            (back_populates "sensor") — one relationship per table:
+            kapton_gluing / sensor_hv_tail_bonding /
+            sensor_hv_tail_pull_test / sensor_hv_tail_encapsulation /
+            iv_cv_qc / hv / iv.
+        sensor_gluing_top: SensorGluingTable rows where this sensor is the
+            top sensor (``top_sensor_id``, back_populates "top_sensor").
+        sensor_gluing_bottom: SensorGluingTable rows where this sensor is
+            the bottom sensor (``bottom_sensor_id``).
+        v_sensor: Visual-inspection rows for this sensor (VSensorTable,
+            back_populates "sensor").
+    """
     __tablename__ = "SensorTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # Fields
@@ -519,6 +817,42 @@ class SensorTable(db.Model):
 
 
 class FEHTable(db.Model):
+    """Inventory part: a Front-End Hybrid (FEH); one row per received FEH,
+    mounted left/right on a skeleton (see SkeletonTable.feh_L_id/feh_R_id).
+
+    Attributes:
+        id: Primary key (int).
+        feh_id: Human-readable FEH identifier (String(255), not null).
+        soldered: True after the FEH was soldered (Boolean, not null,
+            default False).
+        soldered_upload_flag: DCA upload state for the soldering step
+            (Boolean, not null, default False).
+        soldered_logfiles: Soldering DCA upload log output (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        comment: Free-text note (String, null).
+        used: Consumed flag (Boolean, not null, default False).
+        parent_history: Log of parent assemblies this FEH took part in
+            (String, null).
+        dca_upload_flag: DCA upload state for this part (Boolean, not null,
+            default False).
+        dca_logfiles: DCA upload log output (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        status_dca_upload_flag: DCA upload state for status uploads
+            (Boolean, not null, default False).
+        status_dca_logfiles: DCA status upload log output (String, null).
+        files: Attached file paths (String, null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null).
+        material_receiver_common: Related receiving row (back_populates
+            "feh").
+        v_feh: Visual-inspection rows for this FEH (VFEHTable,
+            back_populates "feh").
+        skeleton_L: Skeleton rows where this FEH is the left FEH
+            (``SkeletonTable.feh_L_id``, back_populates "feh_L").
+        skeleton_R: Skeleton rows where this FEH is the right FEH
+            (``SkeletonTable.feh_R_id``, back_populates "feh_R").
+    """
     __tablename__ = "FEHTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
@@ -561,6 +895,42 @@ class FEHTable(db.Model):
 
 
 class SEHTable(db.Model):
+    """Inventory part: a Sensor End Hybrid (SEH); one row per received SEH,
+    mounted centrally on a skeleton (see SkeletonTable.seh_id).
+
+    Attributes:
+        id: Primary key (int).
+        seh_id: Human-readable SEH identifier (String(255), not null).
+        soldered: True after the SEH was soldered (Boolean, not null,
+            default False).
+        soldered_upload_flag: DCA upload state for the soldering step
+            (Boolean, not null, default False).
+        soldered_logfiles: Soldering DCA upload log output (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        comment: Free-text note (String, null).
+        used: Consumed flag (Boolean, not null, default False).
+        parent_history: Log of parent assemblies this SEH took part in
+            (String, null).
+        dca_upload_flag: DCA upload state for this part (Boolean, not null,
+            default False).
+        dca_logfiles: DCA upload log output (String, null).
+        detach_dca_upload_flag: DCA upload state for the detach operation
+            (Boolean, not null, default False).
+        detach_dca_logfiles: DCA detach upload log output (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        status_dca_upload_flag: DCA upload state for status uploads
+            (Boolean, not null, default False).
+        status_dca_logfiles: DCA status upload log output (String, null).
+        files: Attached file paths (String, null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null).
+        material_receiver_common: Related receiving row (back_populates
+            "seh").
+        v_seh: Visual-inspection rows for this SEH (VSEHTable,
+            back_populates "seh").
+        skeleton: Skeleton rows using this SEH (back_populates "seh").
+    """
     __tablename__ = "SEHTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
@@ -602,6 +972,33 @@ class SEHTable(db.Model):
 
 
 class MainBridgeTable(db.Model):
+    """Inventory part: a main bridge joining the two sensors of a module
+    stack; one row per received bridge, glued left/right in SensorGluing.
+
+    Attributes:
+        id: Primary key (int).
+        main_bridge_id: Human-readable bridge identifier (String(255), not
+            null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        comment: Free-text note (String, null).
+        used: Consumed flag (Boolean, not null, default False).
+        parent_history: Log of parent assemblies this bridge took part in
+            (String, null).
+        files: Attached file paths (String, null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null).
+        material_receiver_common: Related receiving row (back_populates
+            "main_bridge").
+        sensor_gluing_bridge_R: SensorGluingTable rows where this bridge is
+            the right bridge (``main_bridge_R_id``, back_populates
+            "main_bridge_R").
+        sensor_gluing_bridge_L: SensorGluingTable rows where this bridge is
+            the left bridge (``main_bridge_L_id``).
+        v_main_bridge: Visual-inspection rows for this bridge
+            (VMainBridgeTable, back_populates "main_bridge").
+    """
     __tablename__ = "MainBridgeTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
@@ -637,6 +1034,33 @@ class MainBridgeTable(db.Model):
 
 
 class StumpBridgeTable(db.Model):
+    """Inventory part: a stump bridge connecting a sensor stack to the SEH or
+    ground balancer; one row per received bridge, glued in SensorGluing
+    (stump_bridge_seh_id / stump_bridge_gb_id).
+
+    Attributes:
+        id: Primary key (int).
+        stump_bridge_id: Human-readable bridge identifier (String(255), not
+            null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        comment: Free-text note (String, null).
+        used: Consumed flag (Boolean, not null, default False).
+        parent_history: Log of parent assemblies this bridge took part in
+            (String, null).
+        files: Attached file paths (String, null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null).
+        material_receiver_common: Related receiving row (back_populates
+            "stump_bridge").
+        sensor_gluing_bridge_seh: SensorGluingTable rows where this bridge
+            serves the SEH side (``stump_bridge_seh_id``).
+        sensor_gluing_bridge_gb: SensorGluingTable rows where this bridge
+            serves the ground balancer side (``stump_bridge_gb_id``).
+        v_stump_bridge: Visual-inspection rows for this bridge
+            (VStumpBridgeTable, back_populates "stump_bridge").
+    """
     __tablename__ = "StumpBridgeTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # Fields
@@ -672,6 +1096,27 @@ class StumpBridgeTable(db.Model):
 
 
 class KaptonStripsTable(db.Model):
+    """Inventory part: a kapton strip; one row per received strip, used as
+    long or short strips in KaptonGluing on top of a sensor.
+
+    Attributes:
+        id: Primary key (int).
+        kapton_id: Kapton tape identifier (String(255), not null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        used: Consumed flag (Boolean, not null, default False).
+        comment: Free-text note (String, null).
+        files: Attached file paths (String, null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null).
+        material_receiver_common: Related receiving row (back_populates
+            "kapton_strips").
+        kapton_gluing_long_strips: KaptonGluingTable rows where this strip is
+            a long strip (``kapton_long_strips_id``).
+        kapton_gluing_short_strips: KaptonGluingTable rows where this strip
+            is a short strip (``kapton_short_strips_id``).
+    """
     __tablename__ = "KaptonStripsTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
@@ -705,6 +1150,21 @@ class KaptonStripsTable(db.Model):
 
 
 class OtherTable(db.Model):
+    """Inventory part: catch-all for received items that do not fit a
+    dedicated part table; one row per item.
+
+    Attributes:
+        id: Primary key (int).
+        status: QC status from STATUS_LIST (String(255), null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        material_id: Description/identifier of the item (String(255), not
+            null).
+        files: Attached file paths (String, null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null).
+        material_receiver_common: Related receiving row (back_populates
+            "other").
+    """
     __tablename__ = "OtherTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     status: Mapped[str] = mapped_column(String(255), nullable=True)
@@ -724,6 +1184,35 @@ class OtherTable(db.Model):
 
 
 class VTRxTable(db.Model):
+    """Inventory part: a VTRx (optical transceiver); one row per received
+    VTRx, optionally mounted on a skeleton (see SkeletonTable.vtrx_id).
+
+    Attributes:
+        id: Primary key (int).
+        vtrx_id: VTRx identifier (String(255), not null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        comment: Free-text note (String, null).
+        used: Consumed flag (Boolean, not null, default False).
+        parent_history: Log of parents this VTRx took part in (String,
+            null).
+        dca_upload_flag: DCA upload state for this part (Boolean, not null,
+            default False).
+        dca_logfiles: DCA upload log output (String, null).
+        detach_dca_upload_flag: DCA upload state for the detach operation
+            (Boolean, not null, default False).
+        detach_dca_logfiles: DCA detach upload log output (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        status_dca_upload_flag: DCA upload state for status uploads
+            (Boolean, not null, default False).
+        status_dca_logfiles: DCA status upload log output (String, null).
+        files: Attached file paths (String, null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null).
+        material_receiver_common: Related receiving row (back_populates
+            "vtrx").
+        skeleton: Skeleton rows using this VTRx (back_populates "vtrx").
+    """
     __tablename__ = "VTRxTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields ------------------
@@ -761,6 +1250,31 @@ class VTRxTable(db.Model):
 
 
 class GroundBalancerTable(db.Model):
+    """Inventory part: a ground balancer; one row per received unit, mounted
+    on a skeleton (see SkeletonTable.ground_balancer_id) or joined via a
+    stump bridge.
+
+    Attributes:
+        id: Primary key (int).
+        ground_balancer_id: Ground balancer identifier (String(255), not
+            null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        comment: Free-text note (String, null).
+        used: Consumed flag (Boolean, not null, default False).
+        parent_history: Log of parents this unit took part in (String,
+            null).
+        detach_dca_upload_flag: DCA upload state for the detach operation
+            (Boolean, not null, default False).
+        files: Attached file paths (String, null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null).
+        material_receiver_common: Related receiving row (back_populates
+            "ground_balancer").
+        skeleton: Skeleton rows using this ground balancer (back_populates
+            "ground_balancer").
+    """
     __tablename__ = "GroundBalancerTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
@@ -789,6 +1303,37 @@ class GroundBalancerTable(db.Model):
 
 
 class GlueTable(db.Model):
+    """Inventory part: a two-part glue batch; one row per received batch,
+    referenced as part A / part B by every gluing workflow table.
+
+    Attributes:
+        id: Primary key (int).
+        glue_batch_id: Glue batch identifier (String(255), not null).
+        expiry_date: Expiry date of the glue (Date, not null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        used: Consumed flag (Boolean, not null, default False).
+        comment: Free-text note (String, null).
+        files: Attached file paths (String, null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null).
+        material_receiver_common: Related receiving row (back_populates
+            "glue").
+        sensor_gluing_part_A / sensor_gluing_part_B: SensorGluingTable rows
+            using this batch as part A / part B (``glue_part_A_id`` /
+            ``glue_part_B_id``).
+        kapton_gluing_part_A / kapton_gluing_part_B: KaptonGluingTable rows
+            using this batch as part A / part B.
+        module_encapsulation_part_A / module_encapsulation_part_B:
+            ModuleEncapsulationTable rows using this batch as part A /
+            part B.
+        sensor_hv_tail_encapsulation_part_A / sensor_hv_tail_encapsulation_part_B:
+            SensorHVTailEncapsulationTable rows using this batch as part A
+            / part B.
+        hybrid_gluing_part_A / hybrid_gluing_part_B: HybridGluingTable rows
+            using this batch as part A / part B.
+    """
     __tablename__ = "GlueTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
@@ -865,6 +1410,29 @@ class GlueTable(db.Model):
 
 
 class BondWireTable(db.Model):
+    """Inventory part: a spool of bond wire; one row per received spool, used
+    by wire bonding and sensor HV tail bonding steps.
+
+    Attributes:
+        id: Primary key (int).
+        spool_id: Spool identifier (String(255), not null).
+        expiry_date: Expiry date of the wire bond material (Date, not
+            null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        used: Consumed flag (Boolean, not null, default False).
+        comment: Free-text note (String, null).
+        files: Attached file paths (String, null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null).
+        material_receiver_common: Related receiving row (back_populates
+            "bond_wire").
+        wire_bonding: WireBondingTable rows that used this spool
+            (back_populates "bond_wire").
+        sensor_hv_tail_bonding: SensorHVTailBondingTable rows that used this
+            spool (back_populates "bond_wire").
+    """
     __tablename__ = "BondWireTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
@@ -895,6 +1463,27 @@ class BondWireTable(db.Model):
 
 
 class WireBonderWedgeToolTable(db.Model):
+    """Inventory part: a wire bonder wedge tool; one row per received tool,
+    used by wire bonding and sensor HV tail bonding steps.
+
+    Attributes:
+        id: Primary key (int).
+        wedge_tool_id: Wedge tool identifier (String(255), not null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        used: Consumed flag (Boolean, not null, default False).
+        comment: Free-text note (String, null).
+        files: Attached file paths (String, null).
+        material_receiver_common_id: FK to MaterialReceivingCommonTable (not
+            null).
+        material_receiver_common: Related receiving row (back_populates
+            "wire_bonder_wedge_tool").
+        wire_bonding: WireBondingTable rows that used this tool
+            (back_populates "wire_bonder_wedge_tool").
+        sensor_hv_tail_bonding: SensorHVTailBondingTable rows that used this
+            tool (back_populates "wire_bonder_wedge_tool").
+    """
     __tablename__ = "WireBonderWedgeToolTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
@@ -928,6 +1517,28 @@ class WireBonderWedgeToolTable(db.Model):
 
 
 class VSensorTable(db.Model):
+    """Visual-inspection (V-) record for a sensor; one row per inspection
+    performed, storing images and judgement for a SensorTable part.
+
+    Attributes:
+        id: Primary key (int).
+        files: Inspection image paths (String(2000), null).
+        comment: Observations/notes for the inspection (String(4000), null).
+        status: Resulting QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates "v_sensor").
+        user_id: FK to UserTable (not null), the inspector.
+        user: Related UserTable row (back_populates "v_sensor").
+        sensor_id: FK to SensorTable (not null), the inspected sensor.
+        sensor: Related SensorTable row (back_populates "v_sensor").
+        station_id: FK to StationTable (not null).
+        station: Related StationTable row (back_populates "v_sensor").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "v_sensor").
+    """
     __tablename__ = "VSensorTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # Fields -------------------------------
@@ -962,6 +1573,27 @@ class VSensorTable(db.Model):
 
 
 class VFEHTable(db.Model):
+    """Visual-inspection (V-) record for an FEH; one row per inspection
+    performed, storing images and judgement for a FEHTable part.
+
+    Attributes:
+        id: Primary key (int).
+        files: Inspection image paths (String(2000), null).
+        comment: Observations/notes for the inspection (String(4000), null).
+        status: Resulting QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates "v_feh").
+        user_id: FK to UserTable (not null), the inspector.
+        user: Related UserTable row (back_populates "v_feh").
+        feh_id: FK to FEHTable (not null), the inspected FEH.
+        feh: Related FEHTable row (back_populates "v_feh").
+        station_id: FK to StationTable (not null).
+        station: Related StationTable row (back_populates "v_feh").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates "v_feh").
+    """
     __tablename__ = "VFEHTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
@@ -994,6 +1626,27 @@ class VFEHTable(db.Model):
 
 
 class VSEHTable(db.Model):
+    """Visual-inspection (V-) record for an SEH; one row per inspection
+    performed, storing images and judgement for a SEHTable part.
+
+    Attributes:
+        id: Primary key (int).
+        files: Inspection image paths (String(2000), null).
+        comment: Observations/notes for the inspection (String(4000), null).
+        status: Resulting QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates "v_seh").
+        user_id: FK to UserTable (not null), the inspector.
+        user: Related UserTable row (back_populates "v_seh").
+        seh_id: FK to SEHTable (not null), the inspected SEH.
+        seh: Related SEHTable row (back_populates "v_seh").
+        station_id: FK to StationTable (not null).
+        station: Related StationTable row (back_populates "v_seh").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates "v_seh").
+    """
     __tablename__ = "VSEHTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields ------------
@@ -1027,6 +1680,32 @@ class VSEHTable(db.Model):
 
 
 class VMainBridgeTable(db.Model):
+    """Visual-inspection (V-) record for a main bridge; one row per
+    inspection performed, storing images and judgement for a MainBridgeTable
+    part.
+
+    Attributes:
+        id: Primary key (int).
+        files: Inspection image paths (String(2000), null).
+        comment: Observations/notes for the inspection (String(4000), null).
+        status: Resulting QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "v_main_bridge").
+        user_id: FK to UserTable (not null), the inspector.
+        user: Related UserTable row (back_populates "v_main_bridge").
+        main_bridge_id: FK to MainBridgeTable (not null), the inspected
+            bridge.
+        main_bridge: Related MainBridgeTable row (back_populates
+            "v_main_bridge").
+        station_id: FK to StationTable (not null).
+        station: Related StationTable row (back_populates "v_main_bridge").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "v_main_bridge").
+    """
     __tablename__ = "VMainBridgeTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields -----------
@@ -1062,6 +1741,32 @@ class VMainBridgeTable(db.Model):
 
 
 class VStumpBridgeTable(db.Model):
+    """Visual-inspection (V-) record for a stump bridge; one row per
+    inspection performed, storing images and judgement for a
+    StumpBridgeTable part.
+
+    Attributes:
+        id: Primary key (int).
+        files: Inspection image paths (String(2000), null).
+        comment: Observations/notes for the inspection (String(4000), null).
+        status: Resulting QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "v_stump_bridge").
+        user_id: FK to UserTable (not null), the inspector.
+        user: Related UserTable row (back_populates "v_stump_bridge").
+        stump_bridge_id: FK to StumpBridgeTable (not null), the inspected
+            bridge.
+        stump_bridge: Related StumpBridgeTable row (back_populates
+            "v_stump_bridge").
+        station_id: FK to StationTable (not null).
+        station: Related StationTable row (back_populates "v_stump_bridge").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "v_stump_bridge").
+    """
     __tablename__ = "VStumpBridgeTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
@@ -1098,6 +1803,47 @@ class VStumpBridgeTable(db.Model):
 
 # ------------------------- Kapton Gluing Tables ----------------------------
 class KaptonGluingTable(db.Model):
+    """Workflow table: kapton gluing on a sensor; one row records one gluing
+    of long and short kapton strips (from KaptonStripsTable) onto a sensor
+    using a two-part glue batch.
+
+    Attributes:
+        id: Primary key (int).
+        glue_prepared_at: Date/time the glue was mixed (DateTime, not
+            null).
+        cooling_point: Cooling point reached after gluing (Integer, not
+            null).
+        files: Image paths of the step result (String(2000), null).
+        comment: Free-text note (Text, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        dca_upload_flag: DCA (RestHub) upload state for this step
+            (Boolean, not null, default False).
+        dca_logfiles: DCA upload log output (String(2000), null).
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "kapton_gluing").
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates "kapton_gluing").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "kapton_gluing").
+        sensor_id: FK to SensorTable (not null), the sensor glued.
+        sensor: Related SensorTable row (back_populates "kapton_gluing").
+        glue_part_A_id / glue_part_A: FK to GlueTable part A and its
+            relationship (back_populates "kapton_gluing_part_A").
+        glue_part_B_id / glue_part_B: FK to GlueTable part B and its
+            relationship (back_populates "kapton_gluing_part_B").
+        kapton_long_strips_id / kapton_long_strips: FK to the long-strip
+            KaptonStripsTable row and its relationship.
+        kapton_short_strips_id / kapton_short_strips: FK to the short-strip
+            KaptonStripsTable row and its relationship.
+        jig_id / jig: FK to JigTable used for this step and its
+            relationship (back_populates "kapton_gluing").
+        station_id / station: FK to StationTable and its relationship
+            (back_populates "kapton_gluing").
+    """
     __tablename__ = "KaptonGluingTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
@@ -1176,6 +1922,37 @@ class KaptonGluingTable(db.Model):
 
 
 class SensorHVTailBondingTable(db.Model):
+    """Workflow table: sensor HV tail bonding; one row records the wire
+    bonding of a sensor's HV tail, using a bond wire spool and a wedge tool.
+
+    Attributes:
+        id: Primary key (int).
+        comment: Free-text note (String, null).
+        files: Image/upload paths (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates
+            "sensor_hv_tail_bonding").
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "sensor_hv_tail_bonding").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "sensor_hv_tail_bonding").
+        sensor_id: FK to SensorTable (not null), the sensor worked on.
+        sensor: Related SensorTable row (back_populates
+            "sensor_hv_tail_bonding").
+        jig_id / jig: FK to the JigTable used and its relationship
+            (back_populates "sensor_hv_tail_bonding").
+        bond_wire_id / bond_wire: FK to the BondWireTable spool used and its
+            relationship.
+        wire_bonder_wedge_tool_id / wire_bonder_wedge_tool: FK to the
+            WireBonderWedgeToolTable used and its relationship.
+        station_id / station: FK to StationTable and its relationship
+            (back_populates "sensor_hv_tail_bonding").
+    """
     __tablename__ = "SensorHVTailBondingTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
@@ -1218,6 +1995,33 @@ class SensorHVTailBondingTable(db.Model):
 
 
 class SensorHVTailPullTestTable(db.Model):
+    """Workflow table: sensor HV tail pull test; one row records one pull
+    test of a bonded sensor HV tail, including the tester's data file.
+
+    Attributes:
+        id: Primary key (int).
+        comment: Free-text note (String, null).
+        files: Image/upload paths (String, null).
+        excel_file: Tester's data file (CSV/Excel) path (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates
+            "sensor_hv_tail_pull_test").
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "sensor_hv_tail_pull_test").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "sensor_hv_tail_pull_test").
+        sensor_id: FK to SensorTable (not null), the sensor tested.
+        sensor: Related SensorTable row (back_populates
+            "sensor_hv_tail_pull_test").
+        station_id / station: FK to StationTable and its relationship
+            (back_populates "sensor_hv_tail_pull_test").
+        jig_id / jig: FK to the JigTable used and its relationship.
+    """
     __tablename__ = "SensorHVTailPullTestTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
@@ -1253,6 +2057,41 @@ class SensorHVTailPullTestTable(db.Model):
 
 
 class SensorHVTailEncapsulationTable(db.Model):
+    """Workflow table: sensor HV tail encapsulation; one row records the
+    encapsulation of a bonded sensor HV tail using a two-part glue batch.
+
+    Attributes:
+        id: Primary key (int).
+        glue_prepared_at: Date/time the glue was mixed (DateTime, not
+            null).
+        comment: Free-text note (String, null).
+        files: Image paths (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "sensor_hv_tail_encapsulation").
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates
+            "sensor_hv_tail_encapsulation").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "sensor_hv_tail_encapsulation").
+        sensor_id: FK to SensorTable (not null), the sensor worked on.
+        sensor: Related SensorTable row (back_populates
+            "sensor_hv_tail_encapsulation").
+        jig_id / jig: FK to the JigTable used and its relationship
+            (back_populates "sensor_hv_tail_encapsulation").
+        glue_part_A_id / glue_part_A: FK to GlueTable part A and its
+            relationship (back_populates
+            "sensor_hv_tail_encapsulation_part_A").
+        glue_part_B_id / glue_part_B: FK to GlueTable part B and its
+            relationship (back_populates
+            "sensor_hv_tail_encapsulation_part_B").
+        station_id / station: FK to StationTable and its relationship
+            (back_populates "sensor_hv_tail_encapsulation").
+    """
     __tablename__ = "SensorHVTailEncapsulationTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
@@ -1312,6 +2151,30 @@ class SensorHVTailEncapsulationTable(db.Model):
 # ---------------------------  HV & IV Tables -------------------------------
 # Foreign key : temp_dew , datetime , sensor ,  station id
 class HVTable(db.Model):
+    """Workflow table: sensor-kapton HV isolation test; one row records one
+    HV test performed on a sensor (kapton glued), storing the measured HV
+    curve as a CSV file.
+
+    Attributes:
+        id: Primary key (int).
+        hv_csv: Path to the HV measurement CSV (String(1000), null).
+        files: Other attached file paths (String(2000), null).
+        comment: Free-text note (Text, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates "hv").
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates "hv").
+        sensor_id: FK to SensorTable (nullable) — a NULL here allows rows
+            not tied to an inventoried sensor.
+        sensor: Related SensorTable row (back_populates "hv").
+        station_id: FK to StationTable (not null).
+        station: Related StationTable row (back_populates "hv").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates "hv").
+    """
     __tablename__ = "HVTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
@@ -1349,6 +2212,33 @@ class HVTable(db.Model):
 
 
 class IVTable(db.Model):
+    """Workflow table: sensor IV test; one row records one current-voltage
+    scan of a sensor, storing the measured IV curve CSV. Supports DCA
+    uploads (status flags + log output) and an additional DCA comment.
+
+    Attributes:
+        id: Primary key (int).
+        iv_csv: Path to the IV measurement CSV (String(1000), null).
+        files: Other attached file paths (String(2000), null).
+        comment: Free-text note (Text, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        dca_upload_flag: DCA (RestHub) upload state for this step
+            (Boolean, not null, default False).
+        dca_logfiles: DCA upload log output (String(2000), null).
+        dca_comment: Additional DCA-upload note (Text, null).
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates "iv").
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates "iv").
+        sensor_id: FK to SensorTable (not null), the tested sensor.
+        sensor: Related SensorTable row (back_populates "iv").
+        station_id: FK to StationTable (not null).
+        station: Related StationTable row (back_populates "iv").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates "iv").
+    """
     __tablename__ = "IVTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
@@ -1392,6 +2282,72 @@ class IVTable(db.Model):
 # -----------------------Sensor Gluing Tables -------------------------------
 # foreign key , Temp , datetime , station id , jig ,
 class SensorGluingTable(db.Model):
+    """Workflow table: sensor gluing; one row records the gluing of a top
+    and bottom sensor (with bridges) into a module stack — the central hub
+    of the module pipeline. Subsequent rows (needle metrology, hybrid
+    gluing, module final, comments) reference it, and it is also the FK
+    target propagation walks for part parents.
+
+    Attributes:
+        id: Primary key (int).
+        module_id: Human-readable module/stack identifier for this gluing
+            (String(1000), not null); distinct from the row id.
+        module_spacing: Spacing between sensors; stored via an Integer
+            column (not null).
+        cooling_point: Cooling point reached after gluing (Integer, not
+            null).
+        glue_prepared_at: Date/time the glue was mixed (DateTime, not
+            null).
+        files: Image paths of the step result (String(2000), null).
+        comment: Free-text note (Text, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        dca_upload_flag: DCA (RestHub) upload state for this step
+            (Boolean, not null, default False).
+        dca_logfiles: DCA upload log output (String(2000), null).
+        used: Consumed flag; True once this stack is used downstream
+            (Boolean, not null, default False).
+        parent_history: Log of parent steps/rows this row belongs to or was
+            propagated into (String, null).
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "sensor_gluing").
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates "sensor_gluing").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "sensor_gluing").
+        top_sensor_id / top_sensor: FK to the SensorTable row of the top
+            sensor and its relationship (back_populates
+            "sensor_gluing_top").
+        bottom_sensor_id / bottom_sensor: FK to the bottom sensor row and
+            its relationship (back_populates "sensor_gluing_bottom").
+        main_bridge_R_id / main_bridge_R: FK to the right MainBridgeTable
+            row and its relationship (back_populates
+            "sensor_gluing_bridge_R").
+        main_bridge_L_id / main_bridge_L: FK to the left MainBridgeTable row
+            and its relationship (back_populates "sensor_gluing_bridge_L").
+        stump_bridge_seh_id / stump_bridge_seh: FK to the SEH-side
+            StumpBridgeTable row and its relationship (not null).
+        stump_bridge_gb_id / stump_bridge_gb: FK to the ground-balancer-side
+            StumpBridgeTable row and its relationship (nullable).
+        jig_id / jig: FK to the JigTable used and its relationship
+            (back_populates "sensor_gluing").
+        glue_part_A_id / glue_part_A: FK to GlueTable part A and its
+            relationship (back_populates "sensor_gluing_part_A").
+        glue_part_B_id / glue_part_B: FK to GlueTable part B and its
+            relationship (back_populates "sensor_gluing_part_B").
+        station_id / station: FK to StationTable and its relationship
+            (back_populates "sensor_gluing").
+        module_carrier_id / module_carrier: FK to the ModuleCarrierTable the
+            stack was built on (nullable) and its relationship
+            (back_populates "sensor_gluing").
+        child_workflows: Child workflow rows that reference this gluing
+            via their ``sensor_gluing_id`` FK — one relationship per
+            table: needle_metrology / hybrid_gluing / module_final /
+            module_additional_comment.
+    """
     __tablename__ = "SensorGluingTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
@@ -1518,10 +2474,47 @@ class SensorGluingTable(db.Model):
 
 
 class NeedleMetrologyTable(db.Model):
+    """Workflow table: needle metrology; one row records the metrology
+    (delta_x/delta_y/rotation) measurement of a glued sensor stack,
+    attached to a SensorGluingTable row (orphaned when that FK is later
+    cleared).
+
+    Attributes:
+        id: Primary key (int).
+        user_id: FK to UserTable (not null), operator.
+        delta_x: X displacement measured (Float, not null).
+        delta_y: Y displacement measured (Float, not null).
+        rotation: Rotation measured (Float, not null).
+        top_csv_file: Metrology CSV path for the top sensor (String, null).
+        bottom_csv_file: Metrology CSV path for the bottom sensor (String,
+            null).
+        files: Image paths (String, null).
+        comment: Free-text note (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        dca_upload_flag: DCA (RestHub) upload state for this step
+            (Boolean, not null, default False).
+        dca_logfiles: DCA upload log output (String(2000), null).
+        dca_comment: Additional DCA-upload note (Text, null).
+        user: Related UserTable row (back_populates "needle_metrology").
+        date_time: Related DateTimeTable row (back_populates
+            "needle_metrology").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "needle_metrology").
+        sensor_gluing_id: FK to SensorGluingTable (not null), the measured
+            stack.
+        sensor_gluing: Related SensorGluingTable row (back_populates
+            "needle_metrology").
+        jig_id / jig: FK to the JigTable used and its relationship
+            (back_populates "needle_metrology").
+        station_id / station: FK to StationTable and its relationship
+            (back_populates "needle_metrology").
+    """
     __tablename__ = "NeedleMetrologyTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
-    user_id: Mapped[int] = mapped_column(Integer, nullable=False)
     delta_x: Mapped[float] = mapped_column(Float, nullable=False)
     delta_y: Mapped[float] = mapped_column(Float, nullable=False)
     rotation: Mapped[float] = mapped_column(Float, nullable=False)
@@ -1566,6 +2559,54 @@ class NeedleMetrologyTable(db.Model):
 
 
 class SkeletonTable(db.Model):
+    """Workflow/part table: skeleton preparation; one row records one
+    assembled skeleton (carbon structure holding the hybrids), combining
+    jig-based tools with mounted FEH/SEH/VTRx/ground balancer parts.
+
+    Attributes:
+        id: Primary key (int).
+        skeleton_id: Human-readable skeleton identifier (String, not
+            null).
+        files: Image paths (String, null).
+        comment: Free-text note (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        used: Consumed flag; True once used in hybrid gluing (Boolean, not
+            null, default False).
+        parent_history: Log of parent steps this skeleton took part in
+            (String, null).
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates "skeleton").
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates "skeleton").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "skeleton").
+        vtrx_id: FK to the mounted VTRxTable part (nullable).
+        vtrx: Related VTRxTable row (back_populates "skeleton").
+        carrier_id / carrier: FK to the jig acting as skeleton carrier
+            (JigTable, not null; back_populates "skeleton_carrier").
+        bending_tool_seh_id / bending_tool_seh: FK to the SEH bending-tool
+            jig (not null; back_populates "skeleton_bending_tool_seh").
+        bending_tool_gb_id / bending_tool_gb: FK to the ground-balancer
+            bending-tool jig (not null; back_populates
+            "skeleton_bending_tool_gb").
+        ground_balancer_id: FK to the mounted GroundBalancerTable part
+            (nullable).
+        ground_balancer: Related GroundBalancerTable row (back_populates
+            "skeleton").
+        feh_R_id / feh_R: FK to the right FEHTable part (not null;
+            back_populates "skeleton_R").
+        feh_L_id / feh_L: FK to the left FEHTable part (not null;
+            back_populates "skeleton_L").
+        seh_id: FK to the mounted SEHTable part (nullable).
+        seh: Related SEHTable row (back_populates "skeleton").
+        hybrid_gluing: HybridGluingTable rows built on this skeleton
+            (back_populates "skeleton").
+        skeleton_test: SkeletonTestTable rows for this skeleton
+            (back_populates "skeleton").
+    """
     __tablename__ = "SkeletonTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     skeleton_id: Mapped[str] = mapped_column(String, nullable=False)
@@ -1638,6 +2679,36 @@ class SkeletonTable(db.Model):
 
 
 class SkeletonTestTable(db.Model):
+    """Workflow table: skeleton test; one row records one GIPHT test run on
+    an assembled skeleton, storing the test configuration files and ROOT
+    output.
+
+    Attributes:
+        id: Primary key (int).
+        gipht_version: GIPHT software version used for the test (String,
+            not null).
+        lv_yml_file: Low-voltage YML config path (String, null).
+        arduino_yml_file: Arduino YML config path (String, null).
+        root_file: ROOT output file path (String, null).
+        files: Other attached file paths (String, null).
+        comment: Free-text note (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates "skeleton_test").
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "skeleton_test").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "skeleton_test").
+        skeleton_id: FK to SkeletonTable (not null), the tested skeleton.
+        skeleton: Related SkeletonTable row (back_populates
+            "skeleton_test").
+        station_id / station: FK to StationTable and its relationship
+            (back_populates "skeleton_test").
+    """
     __tablename__ = "SkeletonTestTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     gipht_version: Mapped[str] = mapped_column(String, nullable=False)
@@ -1675,6 +2746,59 @@ class SkeletonTestTable(db.Model):
 
 
 class HybridGluingTable(db.Model):
+    """Workflow table: hybrid gluing; one row attaches a prepared skeleton
+    to a sensor-gluing stack, forming a module — the hub every post-gluing
+    module step (wire bonding, pull test, noise test, encapsulation, burnin
+    slots) references.
+
+    Attributes:
+        id: Primary key (int).
+        module_id: Human-readable module identifier (String, not null).
+        glue_prepared_at: Date/time the glue was mixed (DateTime, not
+            null).
+        files: Image paths (String, null).
+        comment: Free-text note (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        dca_upload_flag: DCA (RestHub) upload state for this step
+            (Boolean, not null, default False).
+        dca_logfiles: DCA upload log output (String(2000), null).
+        used: Consumed flag; True once this module moved to a later step
+            (Boolean, not null, default False).
+        parent_history: Log of parent steps/rows this row belongs to
+            (String, null).
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates "hybrid_gluing").
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "hybrid_gluing").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "hybrid_gluing").
+        glue_part_A_id / glue_part_A: FK to GlueTable part A and its
+            relationship (back_populates "hybrid_gluing_part_A").
+        glue_part_B_id / glue_part_B: FK to GlueTable part B and its
+            relationship (back_populates "hybrid_gluing_part_B").
+        sensor_gluing_id: FK to SensorGluingTable (not null), the stack the
+            skeleton is glued onto.
+        sensor_gluing: Related SensorGluingTable row (back_populates
+            "hybrid_gluing").
+        skeleton_id: FK to SkeletonTable (not null), the glued skeleton.
+        skeleton: Related SkeletonTable row (back_populates
+            "hybrid_gluing").
+        jig_id / jig: FK to the JigTable used and its relationship
+            (back_populates "hybrid_gluing").
+        station_id / station: FK to StationTable and its relationship
+            (back_populates "hybrid_gluing").
+        module_steps: Post-gluing module-step rows that reference this
+            module — one relationship per table: module_encapsulation /
+            pull_test / wire_bonding / noise_test /
+            ready_for_encapsulation.
+        burnin_test_module1L ... burnin_test_module5R: BurninTestTable rows
+            where this module occupies burnin slot 1L-5L / 1R-5R
+            (separate relationships per slot).
+    """
     __tablename__ = "HybridGluingTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
@@ -1804,6 +2928,39 @@ class HybridGluingTable(db.Model):
 
 
 class WireBondingTable(db.Model):
+    """Workflow table: wire bonding; one row records the bonding of a hybrid-
+    glued module, using bond wire, wedge tool and top/bottom jigs.
+
+    Attributes:
+        id: Primary key (int).
+        comment: Free-text note (String, null).
+        files: Image/upload paths (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates "wire_bonding").
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "wire_bonding").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "wire_bonding").
+        hybrid_gluing_id: FK to HybridGluingTable (not null), the module
+            bonded.
+        hybrid_gluing: Related HybridGluingTable row (back_populates
+            "wire_bonding").
+        top_jig_id / top_jig: FK to the top JigTable used and its
+            relationship (back_populates "wire_bonding_top").
+        bottom_jig_id / bottom_jig: FK to the bottom JigTable used and its
+            relationship (back_populates "wire_bonding_bottom").
+        bond_wire_id / bond_wire: FK to the BondWireTable spool used and
+            its relationship.
+        wire_bonder_wedge_tool_id / wire_bonder_wedge_tool: FK to the
+            WireBonderWedgeToolTable used and its relationship.
+        station_id / station: FK to StationTable and its relationship
+            (back_populates "wire_bonding").
+    """
     __tablename__ = "WireBondingTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
@@ -1854,6 +3011,38 @@ class WireBondingTable(db.Model):
 
 
 class PullTestTable(db.Model):
+    """Workflow table: pull test; one row records a pull test of wires for a
+    module's quadrant, attaching the tester's data file.
+
+    Attributes:
+        id: Primary key (int).
+        quadrant: Which module quadrant was tested (String, not null).
+        comment: Free-text note (String, null).
+        files: Image/upload paths (String, null).
+        excel_file: Tester's data file (CSV/Excel) path (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        dca_upload_flag: DCA (RestHub) upload state for this step
+            (Boolean, not null, default False).
+        dca_logfiles: DCA upload log output (String(2000), null).
+        dca_comment: Additional DCA-upload note (Text, null).
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates "pull_test").
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates "pull_test").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "pull_test").
+        hybrid_gluing_id: FK to HybridGluingTable (not null), the module
+            tested.
+        hybrid_gluing: Related HybridGluingTable row (back_populates
+            "pull_test").
+        station_id / station: FK to StationTable and its relationship
+            (back_populates "pull_test").
+        jig_id / jig: FK to the JigTable used and its relationship
+            (back_populates "pull_test").
+    """
     __tablename__ = "PullTestTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
@@ -1895,6 +3084,24 @@ class PullTestTable(db.Model):
 
 
 class ReadyForEncapsulationTable(db.Model):
+    """Workflow table: ready-for-encapsulation marker; one row flags a
+    hybrid-glued module as cleared for encapsulation.
+
+    Attributes:
+        id: Primary key (int).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        comment: Free-text note (String, null).
+        hybrid_gluing_id: FK to HybridGluingTable (not null), the module
+            marked ready.
+        hybrid_gluing: Related HybridGluingTable row (back_populates
+            "ready_for_encapsulation").
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates
+            "ready_for_encapsulation").
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "ready_for_encapsulation").
+    """
     __tablename__ = "ReadyForEncapsulationTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     valid: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
@@ -1915,6 +3122,45 @@ class ReadyForEncapsulationTable(db.Model):
 
 
 class ModuleEncapsulationTable(db.Model):
+    """Workflow table: module encapsulation; one row records the
+    encapsulation of one side of a hybrid-glued module using a two-part
+    glue batch.
+
+    Attributes:
+        id: Primary key (int).
+        glue_prepared_at: Date/time the glue was mixed (DateTime, not
+            null).
+        comment: Free-text note (String, null).
+        files: Image paths (String, null).
+        encapsulation_side: Which module side was encapsulated (String,
+            not null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "module_encapsulation").
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates
+            "module_encapsulation").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "module_encapsulation").
+        hybrid_gluing_id: FK to HybridGluingTable (not null), the module
+            encapsulated.
+        hybrid_gluing: Related HybridGluingTable row (back_populates
+            "module_encapsulation").
+        jig_id / jig: FK to the JigTable used and its relationship
+            (back_populates "module_encapsulation").
+        glue_part_A_id / glue_part_A: FK to GlueTable part A and its
+            relationship (back_populates "module_encapsulation_part_A").
+        glue_part_B_id / glue_part_B: FK to GlueTable part B and its
+            relationship (back_populates "module_encapsulation_part_B").
+        station_id / station: FK to StationTable and its relationship
+            (back_populates "module_encapsulation").
+        module_encapsulation_glue_height_test: Glue-height test rows for
+            this encapsulation (back_populates "module_encapsulation").
+    """
     __tablename__ = "ModuleEncapsulationTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
@@ -1978,6 +3224,41 @@ class ModuleEncapsulationTable(db.Model):
 
 
 class ModuleEncapsulationGlueHeightTestTable(db.Model):
+    """Workflow table: module encapsulation glue height test; one row
+    records the glue-height measurement check for one encapsulated module
+    side. Supports DCA uploads and status messaging like the other module
+    steps.
+
+    Attributes:
+        id: Primary key (int).
+        comment: Free-text note (String, null).
+        files: Image paths (String, null).
+        test_side: Module side the test applies to (String, not null).
+        test_passed: Whether the glue-height test passed (Boolean, not
+            null); no default.
+        height_test: Measured height value as a string (String, not null).
+        dca_upload_flag: DCA (RestHub) upload state for this step
+            (Boolean, not null, default False).
+        dca_logfiles: DCA upload log output (String(2000), null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "module_encapsulation_glue_height_test").
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates
+            "module_encapsulation_glue_height_test").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "module_encapsulation_glue_height_test").
+        module_encapsulation_id: FK to ModuleEncapsulationTable (not null),
+            the encapsulation checked.
+        module_encapsulation: Related ModuleEncapsulationTable row
+            (back_populates "module_encapsulation_glue_height_test").
+        jig_id / jig: FK to the JigTable used and its relationship
+            (back_populates "module_encapsulation_glue_height_test").
+    """
     __tablename__ = "ModuleEncapsulationGlueHeightTestTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     comment: Mapped[str] = mapped_column(String, nullable=True)  # Optional comment
@@ -2023,6 +3304,45 @@ class ModuleEncapsulationGlueHeightTestTable(db.Model):
 
 
 class NoiseTestGiphtTable(db.Model):
+    """Workflow table: noise test (GIPHT); one row records one GIPHT noise
+    test run on a hybrid-glued module, storing the test configuration files,
+    ROOT output and DCA upload state. Referenced by PotatoTable rows via
+    workflow_table="NoiseTestGIPHTTable"/workflow_row.
+
+    Attributes:
+        id: Primary key (int).
+        arduino_yml_file: Arduino YML config path (String, null).
+        hv_yml_file: High-voltage YML config path (String, null).
+        lv_yml_file: Low-voltage YML config path (String, null).
+        iv_yml_file: IV YML config path (String, null).
+        root_file: ROOT output file path (String, null).
+        files: Other attached file paths (String, null).
+        gipht_version: GIPHT software version used (String, not null).
+        run_type: GIPHT run type (String, not null).
+        test_type: Test type performed (String(255), not null).
+        test_path: Path to the test data directory (String(4000), null).
+        comment: Free-text note (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        dca_upload_flag: DCA (RestHub) upload state for this step
+            (Boolean, not null, default False).
+        dca_logfiles: DCA upload log output (String(2000), null).
+        dca_comment: Additional DCA-upload note (Text, null).
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates "noise_test").
+        date_time_id: FK to DateTimeTable (not null).
+        date_time: Related DateTimeTable row (back_populates
+            "noise_test").
+        temp_humi_dew_id: FK to TempHumiDewTable (not null).
+        temp_humi_dew: Related TempHumiDewTable row (back_populates
+            "noise_test").
+        hybrid_gluing_id: FK to HybridGluingTable (not null), the module
+            tested.
+        hybrid_gluing: Related HybridGluingTable row (back_populates
+            "noise_test").
+        station_id / station: FK to StationTable and its relationship
+            (back_populates "noise_test").
+    """
     __tablename__ = "NoiseTestGiphtTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
@@ -2067,6 +3387,35 @@ class NoiseTestGiphtTable(db.Model):
 
 
 class ModuleFinalTable(db.Model):
+    """Workflow table: module final; one row declares a fully assembled
+    module complete, recording its final name and production date.
+
+    Attributes:
+        id: Primary key (int).
+        module_name: Final module name (String, not null).
+        production_date: Production completion date (Date, not null).
+        files: Image/upload paths (String, null).
+        comment: Free-text note (String, null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        dca_upload_flag: DCA (RestHub) upload state for this step
+            (Boolean, not null, default False).
+        dca_logfiles: DCA upload log output (String(2000), null).
+        status_dca_upload_flag: DCA upload state for status uploads
+            (Boolean, not null, default False).
+        status_dca_logfiles: DCA status upload log output (String, null).
+        user_id: FK to UserTable (not null), operator.
+        user: Related UserTable row (back_populates "module_final").
+        date_time_id: FK to DateTimeTable (not null); declared without a
+            Mapped[] annotation.
+        date_time: Related DateTimeTable row (back_populates
+            "module_final").
+        sensor_gluing_id: FK to SensorGluingTable (not null), the module's
+            sensor-gluing stack; declared without a Mapped[] annotation.
+        sensor_gluing: Related SensorGluingTable row (back_populates
+            "module_final").
+    """
     __tablename__ = "ModuleFinalTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     module_name: Mapped[str] = mapped_column(String, nullable=False)
@@ -2080,8 +3429,6 @@ class ModuleFinalTable(db.Model):
         Boolean, nullable=False, default=False
     )
     dca_logfiles: Mapped[str] = mapped_column(String(2000), nullable=True)
-    status: Mapped[str] = mapped_column(String(255), nullable=True)
-    status_history: Mapped[str] = mapped_column(String, nullable=True)
     status_dca_upload_flag: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False
     )
@@ -2097,6 +3444,28 @@ class ModuleFinalTable(db.Model):
 
 
 class ModuleAdditionalCommentTable(db.Model):
+    """Workflow table: module additional comment; one row attaches extra
+    remarks or files to a finished module's sensor-gluing stack, after the
+    module was finalized.
+
+    Attributes:
+        id: Primary key (int).
+        comment: Free-text remark (String, null).
+        files: Attached file paths (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        user_id: FK to UserTable (not null), operator; declared without a
+            Mapped[] annotation.
+        user: Related UserTable row (back_populates
+            "module_additional_comment").
+        date_time_id: FK to DateTimeTable (not null); declared without a
+            Mapped[] annotation.
+        date_time: Related DateTimeTable row (back_populates
+            "module_additional_comment").
+        sensor_gluing_id: FK to SensorGluingTable (not null), the module's
+            sensor-gluing stack; declared without a Mapped[] annotation.
+        sensor_gluing: Related SensorGluingTable row (back_populates
+            "module_additional_comment").
+    """
     __tablename__ = "ModuleAdditionalCommentTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     comment: Mapped[str] = mapped_column(String, nullable=True)
@@ -2117,6 +3486,57 @@ class ModuleAdditionalCommentTable(db.Model):
 
 
 class BurninTestTable(db.Model):
+    """Workflow table: burn-in test; one row tracks one burn-in run in the
+    test box — its lifecycle (start/stop user and timestamps), iteration
+    plan and results — with ten module slots (1L-5L, 1R-5R) each holding a
+    HybridGluingTable module. Per-slot DCA upload flags track which
+    modules' test data was uploaded to CERN. Referenced by PotatoTable rows
+    via workflow_table="BurninTestTable"/workflow_row (row = burnin run).
+
+    Attributes:
+        id: Primary key (int).
+        run: Burn-in run number (Integer, not null).
+        run_status: Burn-in run status, e.g. "started"/"stopped" style
+            values produced by the start/stop routes (String, not null).
+        iteration_plan: Burn-in iteration plan description (String, not
+            null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        module1L_dca_upload_flag ... module5R_dca_upload_flag: Per-slot
+            DCA upload flags for the ten module slots (Boolean, not null,
+            default False each).
+        files: Attached file paths (String, null).
+        module_placement: Module placement record for the run (String,
+            null).
+        burnin_box_root_file: Burn-in box ROOT output file path (String,
+            null).
+        power_supply_root_file: Power-supply ROOT output file path
+            (String, null).
+        tracker_root_file: Tracker ROOT output file path (String, null).
+        tracker_monitor_root_file: Tracker monitor ROOT output file path
+            (String, null).
+        iteration_list: List of executed iterations (String, null).
+        cycle_count: Number of completed cycles (Integer, null).
+        comment: Free-text note (String, null).
+        run_start_user_id / run_start_user: FK to UserTable (not null), who
+            started the run, and its relationship
+            (back_populates "run_start_burnin_test").
+        run_stop_user_id / run_stop_user: FK to UserTable (nullable), who
+            stopped the run, and its relationship
+            (back_populates "run_stop_burnin_test"); NULL while the run is
+            in progress.
+        run_start_date_time_id / run_start_date_time: FK to DateTimeTable
+            (not null) for the run start and its relationship.
+        run_stop_date_time_id / run_stop_date_time: FK to DateTimeTable
+            (nullable) for the run stop and its relationship; NULL while
+            the run is in progress.
+        module1L_id / module1L (through module5L and 1R-5R): FK to the
+            HybridGluingTable module occupying each slot (all nullable) and
+            its relationship.
+        station_id / station: FK to StationTable (not null) and its
+            relationship (back_populates "burnin_test").
+    """
     __tablename__ = "BurninTestTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # fields
@@ -2300,6 +3720,54 @@ class BurninTestTable(db.Model):
 
 
 class IVCVQCTable(db.Model):
+    """QA/QC result set for one sensor from one batch QC download (the
+    sensor QC pipeline, distinct from the workshop IVTable/HVTable steps);
+    one row per sensor per batch, holding the pulled VQC/SQC IV and CV
+    curves, assembly-site IV, depletion voltage and visual-inspection
+    image paths. Populated by the batch_sensor_qc pipeline.
+
+    Attributes:
+        id: Primary key (int).
+        batch_id: BATCH_NUMBER this QC data was pulled for (String(255),
+            not null).
+        sensor_label: Raw sensor NAME_LABEL string (e.g.
+            "48252_002_2-S_MAIN0"); kept separate from the integer
+            ``sensor_id`` FK below because this is the human-readable key
+            used to look the FK up (String(255), not null).
+        received_time: p1120.RECORD_LASTUPDATE_USER for this sensor
+            (String(255), null).
+        vqc_csv_path: Path to the <sensor>_VQC_IV.csv file (String(2000),
+            null).
+        sqc_csv_path: Path to the <sensor>_SQC_IV.csv file (String(2000),
+            null).
+        iv_plot_path: Path to the combined VQC+SQC IV plot,
+            <sensor>_IV.png (String(2000), null).
+        VQC_MAX_VOL / VQC_MAX_CURRENT: Maximum voltage/current of the VQC
+            IV curve (Float, null).
+        SQC_MAX_VOL / SQC_MAX_CURRENT: Maximum voltage/current of the SQC
+            IV curve (Float, null).
+        vqc_cv_path / sqc_cv_path: Paths to the <sensor>_VQC_CV.csv and
+            <sensor>_SQC_CV.csv files (String(2000), null).
+        cv_plots_path: Path to the combined CV plot, <sensor>_CV.png
+            (String(2000), null).
+        assembly_iv_csv: Path to the assembly-site IV test CSV
+            (String(2000), null).
+        assembly_I_max / assembly_V_max: Max current/voltage of the
+            assembly-site IV test (Float, null).
+        Depletion_voltage: Sensor depletion voltage, c3960 (Float, null).
+        sensor_visuals: Comma-separated visual-inspection image paths
+            (String(4000), null).
+        comment: Additional comments or notes (String(4000), null).
+        status: QC status from STATUS_LIST (String(255), null).
+        status_history: Log of status changes (String, null).
+        valid: Soft-delete flag (Boolean, not null, default True).
+        user_id: FK to UserTable (not null), who pulled/imported the QC
+            data.
+        user: Related UserTable row (back_populates "iv_cv_qc").
+        sensor_id: FK to SensorTable (not null), the sensor this QC data
+            belongs to.
+        sensor: Related SensorTable row (back_populates "iv_cv_qc").
+    """
     __tablename__ = "IVCVQCTable"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # Fields -------------------------------
@@ -2374,6 +3842,40 @@ class IVCVQCTable(db.Model):
     sensor = relationship("SensorTable", back_populates="iv_cv_qc")
 
 class PotatoTable(db.Model):
+    """Raw QC grading result ("potato") for one module test — one row per
+    graded PH2ACF test run. Loose-leaf staging table: instead of FK columns
+    it stores workflow_table ("BurninTestTable" or
+    "NoiseTestGIPHTTable") plus workflow_row, the PK of the associated
+    workflow row; no DB-level relationship is declared. Consumed by burn-in
+    QC matching and card pull-down flows during module inspection.
+
+    Attributes:
+        id: Primary key (int).
+        module_name: Module identifier the potato grade belongs to
+            (String, not null).
+        working_datetime: Date/time of the graded test run (DateTime,
+            not null).
+        temperature: Test temperature (Integer, not null).
+        test_type: Test type of the graded run (String, not null).
+        ph2acf_version: PH2ACF software version used (String, not null).
+        run_type: Run type (String, not null).
+        analysis_version: Analysis software version (String, not null).
+        grader_version: Grader software version (String, not null).
+        grade: Single-character module grade (String(1), not null).
+        status: Grading status (String, not null); not the STATUS_LIST
+            workflow status — values come from the potato-grading process.
+        valid: Soft-delete flag (Boolean, not null, default True).
+        problem_type: Problem classification found by the grader (String,
+            null).
+        comment: Free-text note (String, null).
+        dca_upload_flag: DCA (RestHub) upload state; nullable here,
+            allowing NULL-unset semantics unlike other tables (Boolean,
+            nullable).
+        workflow_table: Name of the workflow table this potato maps to —
+            "BurninTestTable" or "NoiseTestGIPHTTable" (String, null).
+        workflow_row: PK (id) of the row within workflow_table this
+            potato belongs to (Integer, null).
+    """
     __tablename__ = "PotatoTable"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)

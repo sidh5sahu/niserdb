@@ -1,0 +1,3 @@
+# `utilities.nextcrontime`
+
+::: utilities.nextcrontime

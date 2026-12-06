@@ -6,6 +6,7 @@ DCA analysis tab, and the "all valid NISER IVs" plot.
 The Flask routes live in app.py; this module has no routes and does not
 import app.py, so it can be imported from there without a cycle.
 """
+
 import io
 import logging
 import os
@@ -32,7 +33,14 @@ NISER_800V_TOL = 10.0
 
 # Colours of the NISER curves in the all-IVs plot (the dashboard table uses
 # the same list, in the same order).
-NISER_MULTI_COLORS = ["royalblue", "crimson", "darkviolet", "teal", "saddlebrown", "dimgray"]
+NISER_MULTI_COLORS = [
+    "royalblue",
+    "crimson",
+    "darkviolet",
+    "teal",
+    "saddlebrown",
+    "dimgray",
+]
 
 
 # ---------------------------------------------------------------------------
@@ -137,6 +145,18 @@ def _current_at_800(xy):
 # Dashboard rows
 # ---------------------------------------------------------------------------
 def _row_to_sensor_dict(row):
+    """Convert an IVCVQCTable row into the sensor-QC dashboard dict.
+
+    Args:
+        row: An `IVCVQCTable` ORM row.
+
+    Returns:
+        Dict of sensor QC fields (ids, dates, depletion voltage, max
+        currents, CSV/plot paths). Every file path is rewritten to a
+        ``sensor_qc_file`` URL (None when empty); the comma-separated
+        ``sensor_visuals`` column becomes a list of image URLs.
+    """
+
     def file_url(filename):
         return url_for("sensor_qc_file", filename=filename) if filename else None
 
@@ -151,21 +171,16 @@ def _row_to_sensor_dict(row):
         "sensor_id": row.sensor_id,
         "sensor_label": row.sensor_label,
         "received_date": row.received_time,
-
         "depletion_voltage": row.Depletion_voltage,
-
         "max_current_vqc": row.VQC_MAX_CURRENT,
         "max_current_sqc": row.SQC_MAX_CURRENT,
         "max_current_niser_assembly": row.assembly_I_max,
-
         "vqc_csv_path": file_url(row.vqc_csv_path),
         "sqc_csv_path": file_url(row.sqc_csv_path),
         "vqc_cv_path": file_url(row.vqc_cv_path),
         "sqc_cv_path": file_url(row.sqc_cv_path),
-
         "iv_plot_path": file_url(row.iv_plot_path),
         "cv_plot_path": file_url(row.cv_plots_path),
-
         # was hardcoded to [] — now built from row.sensor_visuals,
         # joined through sensor_qc_file the same way as every other path.
         "visual_inspection_image_paths": [
@@ -200,14 +215,14 @@ def _sensor_dca_context():
     iv_count = {
         sid: n
         for sid, n in db.session.execute(
-            text("SELECT sensor_id, COUNT(*) FROM IVTable WHERE valid = 1 GROUP BY sensor_id")
+            text(
+                "SELECT sensor_id, COUNT(*) FROM IVTable WHERE valid = 1 GROUP BY sensor_id"
+            )
         ).all()
     }
     iv_dca = {
         sid: ("uploaded", None) if latest_up else ("not_uploaded", older_id)
-        for sid, latest_up, older_id in db.session.execute(
-            text(
-                """
+        for sid, latest_up, older_id in db.session.execute(text("""
                 SELECT iv.sensor_id,
                        MAX(CASE WHEN iv.id = latest.id THEN iv.dca_upload_flag END),
                        MAX(CASE WHEN iv.id <> latest.id AND iv.dca_upload_flag = 1
@@ -218,14 +233,10 @@ def _sensor_dca_context():
                   ON latest.sensor_id = iv.sensor_id
                 WHERE iv.valid = 1
                 GROUP BY iv.sensor_id
-                """
-            )
-        ).all()
+                """)).all()
     }
     modules = {}
-    for gid, top, bottom, name in db.session.execute(
-        text(
-            """
+    for gid, top, bottom, name in db.session.execute(text("""
             SELECT g.id, g.top_sensor_id, g.bottom_sensor_id,
                    COALESCE(NULLIF(g.module_id, ''),
                             (SELECT MAX(m.module_name) FROM ModuleFinalTable m
@@ -233,11 +244,11 @@ def _sensor_dca_context():
             FROM SensorGluingTable g
             WHERE g.valid = 1
             ORDER BY g.id
-            """
-        )
-    ).all():
+            """)).all():
         for sid, pos in ((top, "top"), (bottom, "bottom")):
-            if sid is not None:
+            # Both SensorGluingTable sensor FKs are NOT NULL, so sid can
+            # never be None (AGENTS.md §12).
+            if sid is not None:  # pragma: no branch
                 modules.setdefault(sid, []).append(
                     {"module": name or f"Sensor gluing #{gid}", "position": pos}
                 )
@@ -279,7 +290,9 @@ def _ivcvqc_rows_from_request(max_rows=2000):
 def _qc_sensor(qc_id):
     """(IVCVQCTable row, SensorTable row) for qc_id, or (None, None)."""
     row = db.session.get(IVCVQCTable, qc_id)
-    if row is None or row.sensor_id is None:
+    # IVCVQCTable.sensor_id is NOT NULL, so the second half of the guard
+    # cannot occur with a persisted row (AGENTS.md §12).
+    if row is None or row.sensor_id is None:  # pragma: no branch
         return None, None
     return row, db.session.get(SensorTable, row.sensor_id)
 
@@ -290,9 +303,9 @@ def _valid_iv_tests(sensor_pk, iv_folder=None):
     With iv_folder (the folder holding the IVTable CSVs) each test also gets
     its curve (x, y), the point of largest |V| (v_max, i_max) and i_800.
     """
-    rows = db.session.execute(
-        text(
-            """
+    rows = (
+        db.session.execute(
+            text("""
             SELECT i.id, i.iv_csv, i.dca_upload_flag, i.comment,
                    COALESCE(strftime('%Y-%m-%d %H:%M', d.working_datetime), 'N/A') AS working_datetime,
                    COALESCE(u.username, 'Unknown User') AS username,
@@ -306,17 +319,19 @@ def _valid_iv_tests(sensor_pk, iv_folder=None):
             LEFT JOIN TempHumiDewTable th ON i.temp_humi_dew_id = th.id
             WHERE i.sensor_id = :sid AND i.valid = 1
             ORDER BY i.id DESC
-            """
-        ),
-        {"sid": sensor_pk},
-    ).mappings().all()
+            """),
+            {"sid": sensor_pk},
+        )
+        .mappings()
+        .all()
+    )
     tests = []
     for r in rows:
         t = dict(r)
         t["dca_upload_flag"] = bool(t["dca_upload_flag"])
         if iv_folder is not None:
             xy = _read_xy(os.path.join(iv_folder, t["iv_csv"])) if t["iv_csv"] else None
-            t["x"], t["y"] = (xy if xy else ([], []))
+            t["x"], t["y"] = xy if xy else ([], [])
             if xy:
                 k = max(range(len(xy[0])), key=lambda j: abs(xy[0][j]))
                 t["v_max"], t["i_max"] = abs(xy[0][k]), abs(xy[1][k])
@@ -361,7 +376,9 @@ def render_iv_all_png(row, tests):
         if sqc:
             ax.scatter(sqc[0], sqc[1], color="orange", marker="^", label="SQC")
         if vqc:
-            ax.plot(vqc[0], vqc[1], marker="o", color="green", linestyle="-", label="VQC")
+            ax.plot(
+                vqc[0], vqc[1], marker="o", color="green", linestyle="-", label="VQC"
+            )
         for k, t in enumerate(tests):
             if not t["x"]:
                 continue
@@ -370,16 +387,24 @@ def render_iv_all_png(row, tests):
                 label += " (latest)"
             if t["dca_upload_flag"]:
                 label += " · in DCA"
-            ax.plot(t["x"], t["y"], marker="s", markersize=4,
-                    color=NISER_MULTI_COLORS[k % len(NISER_MULTI_COLORS)],
-                    linestyle="--", label=label)
+            ax.plot(
+                t["x"],
+                t["y"],
+                marker="s",
+                markersize=4,
+                color=NISER_MULTI_COLORS[k % len(NISER_MULTI_COLORS)],
+                linestyle="--",
+                label=label,
+            )
         ax.set_xlabel(VOLTS_COL)
         ax.set_ylabel(CURRENT_COL)
         ax.set_title(f"{row.sensor_label} · {len(tests)} valid NISER IVs")
         if ax.get_legend_handles_labels()[0]:
             ax.legend(fontsize="small")
         else:
-            ax.text(0.5, 0.5, "No IV data", ha="center", va="center", transform=ax.transAxes)
+            ax.text(
+                0.5, 0.5, "No IV data", ha="center", va="center", transform=ax.transAxes
+            )
         buf = io.BytesIO()
         fig.savefig(buf, format="png")
     finally:
