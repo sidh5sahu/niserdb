@@ -457,6 +457,9 @@ def test_detail_projects_exact_grader_and_analysis_scopes(
     assert "fw-normal" in analysis_td.get("class", [])
     assert "fw-normal" in grade_td.get("class", [])
     assert "fst-italic" not in table["class"]
+    hv_first_row = groups["HV_CURR_350V"].find("tr")
+    hv_grade_td = hv_first_row.find_all("td")[1]
+    assert "fw-bold" in hv_grade_td.get("class", [])
     for table_row in groups["HV_CURR_350V"].find_all("tr", recursive=False):
         assert "fst-italic" in table_row["class"]
     for table_row in groups["LV_CURR"].find_all("tr", recursive=False):

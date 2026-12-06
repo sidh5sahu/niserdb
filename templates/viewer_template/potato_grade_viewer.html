@@ -102,7 +102,7 @@
                                     {% endif %}
                                     <td class="fw-normal">{{ label }}{% if value is not none %}: {{ value }}{% endif %}</td>
                                     {% if loop.first %}
-                                        <td rowspan="{{ rowspan }}" class="text-center align-middle fw-normal">
+                                        <td rowspan="{{ rowspan }}" class="text-center align-middle {% if group.help and group.help.must_pass %}fw-bold{% else %}fw-normal{% endif %}">
                                             <span class="potato-grade-letter">{{ group.grade }}</span>
                                             {% if group.help %}
                                             <span class="potato-grade-help ms-1" tabindex="0" role="button"
