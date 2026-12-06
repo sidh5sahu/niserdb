@@ -263,7 +263,7 @@ For every route group, test:
   `help_marker` macro.
 - **Tooltip clipping**: `.table-responsive { overflow-x: auto }` forces
   `overflow-y` to `auto`, clipping the tall `.filter-help::after` tooltip on
-  `potato_grade_viewer.html`. The grade table wrapper carries the extra
+  `potato_analysis_details.html`. The grade table wrapper carries the extra
   `potato-grade-table` class with `overflow: visible` scoped in that
   template's `<style>` block; `table-responsive` is kept for existing tests.
 
