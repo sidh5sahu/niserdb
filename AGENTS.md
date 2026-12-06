@@ -253,6 +253,10 @@ For every route group, test:
   column.
 - **Auth**: `login` reads `username` from `request.form` despite form
   field being `email`.
+- **Required markers**: `templates/_required_marker.html` is included by both
+  base layouts and is the only place for the red `*` CSS/script. Never add an
+  `input[required] + label` rule; raw forms put the next field's label after a
+  required input. Use `control.labels` (already in the partial) instead.
 
 Fixed this session (no longer blockers): `save_files.save_multi_files`
 duplicate except, `viewer_tools.py` duplicate `compress_consecutive`,
@@ -276,6 +280,10 @@ choices now render and save), and the needle-metrology CLI removed
   opaque external components.
 - **rhapi.py Exclusion**: Borrowed code excluded from testing and
   refactoring; mocked at the consumer boundary (`batch_sensor_qc`).
+- **Gluing glue batches**: Kapton Gluing requires Polytec 601 part-A/B;
+  Sensor Gluing and Hybrid Gluing require Polytec TC437 part-A/B. All are
+  `DataRequired` select fields, so the shared required-marker partial stars
+  them.
 - **Module Pipeline live stats**: `templates/module_pipeline.html` recomputes
   the stats row in JS from `data-present-steps` (rendered with the same
   `steps.get(step)` truthiness test `app.py` uses for `step_stats`), never from

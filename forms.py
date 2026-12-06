@@ -234,8 +234,8 @@ class KaptonGluing(FlaskForm):
     Posted to ``GET/POST /add_data`` when the ``workflow_name`` query
     argument is ``"Kapton Gluing"``. The route pre-populates the
     choices: only unused/valid sensors, Kapton long/short strips,
-    Polytec 601 part-A/part-B glue batches, ``kgf`` jigs and
-    glue-dispenser stations are offered; ``sensor_position`` offers
+    Polytec 601 part-A/part-B glue batches (both compulsory), ``kgf``
+    jigs and glue-dispenser stations are offered; ``sensor_position`` offers
     ``Top``/``Bottom`` and ``sensor_orientation`` offers
     ``Rotated``/``Not Rotated``.
 
@@ -252,8 +252,12 @@ class KaptonGluing(FlaskForm):
     sensor_position = SelectField("Sensor Position", validators=[DataRequired()])
     sensor_orientation = SelectField("Sensor Orientation", validators=[DataRequired()])
     cooling_point = SelectField("Cooling Point", validators=[DataRequired()])
-    part_A_batch_no = SelectField("Polytec 601 partA / Batch No :")
-    part_B_batch_no = SelectField("Polytec 601 partB / Batch No :")
+    part_A_batch_no = SelectField(
+        "Polytec 601 partA / Batch No :", validators=[DataRequired()]
+    )
+    part_B_batch_no = SelectField(
+        "Polytec 601 partB / Batch No :", validators=[DataRequired()]
+    )
     glue_prepared_at = DateTimeLocalField(
         "Glue Prepared At", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
@@ -511,14 +515,19 @@ class SensorGluing(FlaskForm):
     only ``1.8mm`` while ``cooling_point`` offers ``5`` or ``6``.
 
     ``glue_prepared_at``/``part_A_batch_no``/``part_B_batch_no`` track
-    the Polytec TC437 glue. Temperature is in degrees Celsius and
-    humidity in percent; uploads and the comment are optional.
+    the Polytec TC437 glue; both batch fields are compulsory. Temperature
+    is in degrees Celsius and humidity in percent; uploads and the comment
+    are optional.
     """
 
     temp = FloatField("Temperature (°C)", validators=[DataRequired()])
     humidity = FloatField("Humidity (%)", validators=[DataRequired()])
-    part_A_batch_no = SelectField("Polytec TC437 partA / Batch No")
-    part_B_batch_no = SelectField("Polytec TC437 partB / Batch No")
+    part_A_batch_no = SelectField(
+        "Polytec TC437 partA / Batch No", validators=[DataRequired()]
+    )
+    part_B_batch_no = SelectField(
+        "Polytec TC437 partB / Batch No", validators=[DataRequired()]
+    )
     glue_prepared_at = DateTimeLocalField(
         "Glue Prepared At", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
@@ -688,7 +697,8 @@ class HybridGluingForm(FlaskForm):
     (assembled via sensor gluing), skeleton, Polytec TC437 part-A and
     part-B glue batches, the station and the jig.
 
-    ``glue_prepared_at`` captures when the two glue parts were mixed.
+    ``glue_prepared_at`` captures when the two glue parts were mixed;
+    the Polytec TC437 part-A/part-B batches are both compulsory.
     Temperature is in degrees Celsius and humidity in percent; uploads
     and the comment are optional.
     """
@@ -700,8 +710,12 @@ class HybridGluingForm(FlaskForm):
     )
     module_id = SelectField("Module Name", validators=[DataRequired()])
     skeleton_id = SelectField("Skeleton ID", validators=[DataRequired()])
-    part_A_batch_no = SelectField("Polytec TC437 partA / Batch No :")
-    part_B_batch_no = SelectField("Polytec TC437 partB / Batch No :")
+    part_A_batch_no = SelectField(
+        "Polytec TC437 partA / Batch No :", validators=[DataRequired()]
+    )
+    part_B_batch_no = SelectField(
+        "Polytec TC437 partB / Batch No :", validators=[DataRequired()]
+    )
     glue_prepared_at = DateTimeLocalField(
         "Glue Prepared At", format="%Y-%m-%dT%H:%M", validators=[DataRequired()]
     )
