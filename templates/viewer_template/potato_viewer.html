@@ -165,9 +165,17 @@
         </ul>
       </div>
     </div>
-
-    </div>
+<div class="potato-version-toggle" style="margin: 8px 0 10px 0;">
+  {% if show_all %}
+    <span>Showing all grades</span>
+    <a href="{{ url_for('potato_viewer') }}">Show latest grades only</a>
+  {% else %}
+    <span>Showing latest grades only</span>
+    <a href="{{ url_for('potato_viewer', show_all=1) }}">Show all grades</a>
+  {% endif %}
+</div>
 <div style="max-height: 92vh; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 6px; width: 100%;">
+
 <table class="table table-bordered" id="potato-table">
         <thead>
             <tr>
