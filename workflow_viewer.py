@@ -153,7 +153,7 @@ def _render_paginated(template_name, data_key, data, extra_context, page, per_pa
 
     base_params = request.args.to_dict(flat=True)
     base_params.pop("page", None)
-    base_params.pop("per_page", None)
+    base_params["per_page"] = per_page
 
     def _build_url(target_page):
         return url_for(request.endpoint, **base_params, page=target_page)
@@ -1610,7 +1610,7 @@ def elog_viewer():
 
     base_params = request.args.to_dict(flat=True)
     base_params.pop("page", None)
-    base_params.pop("per_page", None)
+    base_params["per_page"] = per_page
 
     def _build_url(target_page):
         return url_for(request.endpoint, **base_params, page=target_page)

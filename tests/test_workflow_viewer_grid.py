@@ -6,6 +6,7 @@ Every grid entry asserts a consumer-visible outcome: seeded rows in the
 rendered table, or the template's own no-records marker for the
 ghost/nonmatching cases."""
 
+import re
 import sqlite3
 
 import pytest
@@ -409,6 +410,33 @@ def get_body(client, workflow_name, **params):
     resp = client.get(url(workflow_name, **params), follow_redirects=False)
     assert resp.status_code == 200
     return resp.get_data(as_text=True)
+
+
+def _pagination_href(body, label):
+    """Return the href of the pagination anchor labelled ``label``."""
+    match = re.search(r'href="([^"]+)"[^>]*>\s*' + label + r"\s*</a>", body)
+    assert match, f"missing {label} pagination link"
+    return match.group(1)
+
+
+def test_pagination_links_keep_per_page(auth_client_seeded):
+    """Pagination links keep the selected per_page instead of the 30 default.
+
+    Regression: with per_page=100, Next dropped per_page, so page 2 rendered
+    entries 31-60.
+    """
+    client, _ = auth_client_seeded
+    body = get_body(client, "Material Receiver", page=1, per_page=1)
+    next_href = _pagination_href(body, "Next")
+    assert "per_page=1" in next_href
+    assert "page=2" in next_href
+    assert "per_page=1" in _pagination_href(body, "Last")
+    # elog_viewer builds its own pagination block; cover that copy too.
+    elog_body = get_body(client, "elog", page=1, per_page=1)
+    assert "per_page=1" in _pagination_href(elog_body, "Next")
+    # Request without an explicit per_page still carries the effective 30.
+    default_body = get_body(client, "Material Receiver", page=1)
+    assert "per_page=30" in _pagination_href(default_body, "Next")
 
 
 MISSING = {
