@@ -6628,6 +6628,18 @@ def potato_viewer():
         PotatoTable.module_name, PotatoTable.working_datetime
     ).all()
 
+    show_all = request.args.get("show_all") == "1"
+
+    if not show_all:
+        latest_versions = {}
+        for p in potatoes:
+            current = latest_versions.get(p.module_name)
+            if current is None or p.grader_version > current:
+                latest_versions[p.module_name] = p.grader_version
+        potatoes = [
+            p for p in potatoes if p.grader_version == latest_versions[p.module_name]
+        ]
+
     burnin_groups = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
 
     for p in potatoes:
@@ -6645,6 +6657,7 @@ def potato_viewer():
         "./viewer_template/potato_viewer.html",
         potatoes=potatoes,
         burnin_groups=burnin_groups,
+        show_all=show_all,
     )
 
 

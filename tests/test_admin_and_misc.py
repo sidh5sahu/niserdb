@@ -290,6 +290,69 @@ def test_potato_viewer_seeded(app_env, auth_client):
         )
     resp = auth_client.get("/potato_viewer")
     assert resp.status_code == 200
+    html = resp.data.decode("utf-8")
+    assert "Showing latest grades only" in html
+    assert 'href="/potato_viewer?show_all=1"' in html
+
+
+def test_potato_viewer_toggle(app_env, auth_client):
+    """/potato_viewer defaults to latest grader version; show_all=1 shows all grades."""
+    with app_env.app.app_context():
+        sdb.save_potato_data(
+            {
+                "module_name": "M1",
+                "working_datetime": datetime.datetime(2025, 1, 2),
+                "temperature": 20,
+                "test_type": "physics",
+                "ph2acf_version": "v1",
+                "run_type": "mod_final",
+                "analysis_version": "AN1",
+                "grader_version": "g1",
+                "grade": "A",
+                "status": "",
+                "valid": True,
+                "problem_type": None,
+                "comment": None,
+                "dca_upload_flag": False,
+                "workflow_table": "BurninTestTable",
+                "workflow_row": 1,
+            }
+        )
+        sdb.save_potato_data(
+            {
+                "module_name": "M1",
+                "working_datetime": datetime.datetime(2025, 1, 1),
+                "temperature": 20,
+                "test_type": "physics",
+                "ph2acf_version": "v1",
+                "run_type": "mod_final",
+                "analysis_version": "AN1",
+                "grader_version": "g2",
+                "grade": "B",
+                "status": "",
+                "valid": True,
+                "problem_type": None,
+                "comment": None,
+                "dca_upload_flag": False,
+                "workflow_table": "BurninTestTable",
+                "workflow_row": 1,
+            }
+        )
+
+    resp = auth_client.get("/potato_viewer")
+    assert resp.status_code == 200
+    html = resp.data.decode("utf-8")
+    assert "Showing latest grades only" in html
+    assert "g2" in html
+    assert "g1" not in html
+
+    resp = auth_client.get("/potato_viewer?show_all=1")
+    assert resp.status_code == 200
+    html = resp.data.decode("utf-8")
+    assert "Showing all grades" in html
+    assert 'href="/potato_viewer"' in html
+    assert "g1" in html
+    assert "g2" in html
 
 
 # ------------------ misc routes ------------------
