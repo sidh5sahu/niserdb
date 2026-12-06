@@ -94,9 +94,9 @@
                                         <th scope="rowgroup" rowspan="{{ rowspan }}" class="align-middle fw-bold">
                                             {{ group.label }}
                                             {% if artifacts.root and group.graph %}
-                                                <a class="text-reset text-decoration-underline" target="_blank" rel="noopener"
+                                                <a class="link-primary text-decoration-underline" target="_blank" rel="noopener"
                                                    aria-label="Open ROOT graph for {{ group.label }}"
-                                                   href="{{ url_for('potato_analysis_details_root', potato_id=potato.id, measurement=group.key) }}">?</a>
+                                                   href="{{ url_for('potato_analysis_details_root', potato_id=potato.id, measurement=group.key) }}">TH</a>
                                             {% endif %}
                                         </th>
                                     {% endif %}

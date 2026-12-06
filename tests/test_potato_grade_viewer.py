@@ -500,10 +500,10 @@ def test_detail_projects_exact_grader_and_analysis_scopes(
     assert _text(root_page.title) == files.root.name
     assert root_page.select_one("#simpleGUI")["file"] == _raw(row)
     iv = groups["HV_CURR_350V"].find("a")
-    assert _text(iv) == "?"
+    assert _text(iv) == "TH"
     assert iv["target"] == "_blank"
     assert iv["aria-label"] == "Open ROOT graph for HV current at 350 V"
-    assert {"text-reset", "text-decoration-underline"} <= set(iv["class"])
+    assert {"link-primary", "text-decoration-underline"} <= set(iv["class"])
     target = urlsplit(iv["href"])
     assert target.path == root_page_url
     assert parse_qs(target.query) == {"measurement": ["HV_CURR_350V"]}
