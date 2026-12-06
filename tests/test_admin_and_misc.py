@@ -6,7 +6,8 @@ import datetime
 import xml.etree.ElementTree as ET
 
 import utilities.save_dict_to_db as sdb
-from database_tables import PotatoTable, UserTable
+from database_tables import NoiseTestGiphtTable, PotatoTable, UserTable
+from tests import factories
 
 # ------------------ potato helpers ------------------
 
@@ -207,20 +208,36 @@ def test_extract_data_from_file_problem_type(app_env, tmp_path):
 
 
 def test_run_potato_import_route(app_env, auth_client, monkeypatch, tmp_path):
-    """/run_potato_import with one XML file imports and redirects (302)."""
+    """Import a grader XML and persist its exact Noise Test Gipht workflow reference."""
     potato_dir = tmp_path / "potatosrc" / "Grader"
-    fn = potato_filename(dt=datetime.datetime(2025, 3, 3, 4, 5, 6))
+    with app_env.app.app_context():
+        ids = factories.seed_full_chain(app_env)
+        noise = NoiseTestGiphtTable(
+            hybrid_gluing_id=ids["hybrid_gluing"],
+            station_id=ids["station"]["center_assembly_1"],
+            user_id=ids["user"],
+            date_time_id=ids["dt"],
+            temp_humi_dew_id=ids["thd"],
+            gipht_version="v1",
+            run_type="mod_final",
+            test_type="physics",
+        )
+        app_env.db.session.add(noise)
+        app_env.db.session.commit()
+        noise_id = noise.id
+        working_datetime = noise.date_time.working_datetime
+        module_name = noise.hybrid_gluing.module_id
+    fn = potato_filename(module=module_name, dt=working_datetime)
     make_potato_xml(potato_dir / fn)
 
     monkeypatch.setattr(sdb, "DATA_DIRS", [str(potato_dir)])
     monkeypatch.setattr(sdb, "LOCK_FILE_PATH", str(tmp_path / "lock.json"))
-    import app as app_module
-
-    monkeypatch.setattr(app_module, "DATA_DIRS", [str(potato_dir)], raising=False)
-
-    # route references import_potato_data through module global in app.py
     resp = auth_client.get("/run_potato_import", follow_redirects=False)
     assert resp.status_code == 302
+    with app_env.app.app_context():
+        potato = app_env.db.session.query(PotatoTable).one()
+        assert potato.workflow_table == "NoiseTestGiphtTable"
+        assert potato.workflow_row == noise_id
 
 
 def test_run_potato_import_empty_dirs(app_env, auth_client, monkeypatch, tmp_path):
@@ -273,6 +290,69 @@ def test_potato_viewer_seeded(app_env, auth_client):
         )
     resp = auth_client.get("/potato_viewer")
     assert resp.status_code == 200
+    html = resp.data.decode("utf-8")
+    assert "Showing latest grades only" in html
+    assert 'href="/potato_viewer?show_all=1"' in html
+
+
+def test_potato_viewer_toggle(app_env, auth_client):
+    """/potato_viewer defaults to latest grader version; show_all=1 shows all grades."""
+    with app_env.app.app_context():
+        sdb.save_potato_data(
+            {
+                "module_name": "M1",
+                "working_datetime": datetime.datetime(2025, 1, 2),
+                "temperature": 20,
+                "test_type": "physics",
+                "ph2acf_version": "v1",
+                "run_type": "mod_final",
+                "analysis_version": "AN1",
+                "grader_version": "g1",
+                "grade": "A",
+                "status": "",
+                "valid": True,
+                "problem_type": None,
+                "comment": None,
+                "dca_upload_flag": False,
+                "workflow_table": "BurninTestTable",
+                "workflow_row": 1,
+            }
+        )
+        sdb.save_potato_data(
+            {
+                "module_name": "M1",
+                "working_datetime": datetime.datetime(2025, 1, 1),
+                "temperature": 20,
+                "test_type": "physics",
+                "ph2acf_version": "v1",
+                "run_type": "mod_final",
+                "analysis_version": "AN1",
+                "grader_version": "g2",
+                "grade": "B",
+                "status": "",
+                "valid": True,
+                "problem_type": None,
+                "comment": None,
+                "dca_upload_flag": False,
+                "workflow_table": "BurninTestTable",
+                "workflow_row": 1,
+            }
+        )
+
+    resp = auth_client.get("/potato_viewer")
+    assert resp.status_code == 200
+    html = resp.data.decode("utf-8")
+    assert "Showing latest grades only" in html
+    assert "g2" in html
+    assert "g1" not in html
+
+    resp = auth_client.get("/potato_viewer?show_all=1")
+    assert resp.status_code == 200
+    html = resp.data.decode("utf-8")
+    assert "Showing all grades" in html
+    assert 'href="/potato_viewer"' in html
+    assert "g1" in html
+    assert "g2" in html
 
 
 # ------------------ misc routes ------------------

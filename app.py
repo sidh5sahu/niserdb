@@ -19,11 +19,13 @@ import time
 import sqlite3
 import sqlparse
 import re
+from urllib.parse import urlencode
 from sqlalchemy import inspect
 from werkzeug.utils import secure_filename
 from flask import request, jsonify
 from collections import defaultdict, OrderedDict
 from flask import (
+    abort,
     g,
     has_request_context,
     Flask,
@@ -151,6 +153,11 @@ from database_tables import (
     PotatoTable,
     IVCVQCTable,
 )
+from utilities.potato_analysis_details import (
+    load_potato_grades,
+    resolve_potato_artifacts,
+)
+from utilities.potato_grade_help import CUTS_VERSION
 from utilities.sensor_qc_helpers import (
     DCA_SENSOR_IVCVQC,
     VOLTS_COL,
@@ -319,7 +326,7 @@ workflow_model_map = {
     "Wire Bonding": WireBondingTable,
     "Module Encapsulation Glue Height Test": ModuleEncapsulationGlueHeightTestTable,
     "Module Encapsulation": ModuleEncapsulationTable,
-    "Noise Test GIPHT": NoiseTestGiphtTable,
+    "Noise Test Gipht": NoiseTestGiphtTable,
     "Module Final": ModuleFinalTable,
     "Module Additional Comment": ModuleAdditionalCommentTable,
     "Burnin Test": BurninTestTable,
@@ -671,14 +678,26 @@ def work_flow():
     return render_template("workflow_editor.html")
 
 
+@app.url_value_preprocessor
+def normalize_workflow_path(_endpoint, values):
+    """Keep previously issued Noise Test workflow action URLs usable."""
+    if values and values.get("workflow_name") == "Noise Test GIPHT":
+        values["workflow_name"] = "Noise Test Gipht"
+
+
 @app.route("/workflow_viewer")
 @login_required
 def workflow_viewer_route():
     """GET /workflow_viewer -- Delegate to the workflow viewer page.
 
-    Requires login. Thin wrapper: returns `workflow_viewer()` from
-    ``workflow_viewer.py``, which renders the workflow-viewer template.
+    Requires login. Redirects old Noise Test Gipht bookmarks to the
+    canonical viewer URL, preserving filters, then delegates rendering.
     """
+    if request.args.get("workflow_name") == "Noise Test GIPHT":
+        args = request.args.copy()
+        args["workflow_name"] = "Noise Test Gipht"
+        query = urlencode(list(args.items(multi=True)))
+        return redirect(f"{url_for('workflow_viewer_route')}?{query}")
     return workflow_viewer()
 
 
@@ -1521,7 +1540,7 @@ def CLI_Noise_test_form():
     Requires login. CLI variant with string ID fields. Valid POSTs go
     through `get_noise_test_Gipht_form_data_cli` and `save_noise_Gipht_data`
     (commits a NoiseTestGiphtTable row), then 302-redirect to the workflow
-    viewer for workflow "Noise Test GIPHT". Errors flash as danger.
+    viewer for workflow "Noise Test Gipht". Errors flash as danger.
     Renders ``visual_inspection.html`` with process name
     "CLI_Noise_test_Gipht_form".
     """
@@ -1532,7 +1551,7 @@ def CLI_Noise_test_form():
             form_data_dict = get_noise_test_Gipht_form_data_cli(form)
             save_noise_Gipht_data(form_data_dict)
             return redirect(
-                url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
+                url_for("workflow_viewer_route", workflow_name="Noise Test Gipht")
             )
         except Exception as e:
             flash(f"{type(e).__name__}: {e}", "danger")
@@ -1567,7 +1586,7 @@ def add_data():
     for that workflow. The Material Receiver branch renders
     ``material_reciever.html`` directly; "Visual Inspection" renders
     ``visual_type.html``; Burnin Test renders ``burnin_test_start.html``;
-    every other workflow renders ``visual_inspection.html``. Noise Test GIPHT
+    every other workflow renders ``visual_inspection.html``. Noise Test Gipht
     also spawns a background `import_potato_data` thread on successful save.
     """
     workflow_name = request.args.get("workflow_name", "Workflow Editor")
@@ -2544,7 +2563,7 @@ def add_data():
             print(data_dict)
             Thread(target=import_potato_data, daemon=True).start()
             return redirect(
-                url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
+                url_for("workflow_viewer_route", workflow_name="Noise Test Gipht")
             )
 
     elif workflow_name == "Module Final":
@@ -2674,10 +2693,9 @@ def burnin_test_stop(primary_id, run_number):
 
     Requires login. Loads the BurninTestTable row by `primary_id` and
     raises ValueError if its stored run number differs from `run_number`.
-    GET pre-fills `BurninTestStopForm` with the stored comment; the POST
-    body is unreachable as coded (bare-int ``form.run.choices`` crash
-    inside wtforms validation) but by design would append new files to the
-    saved ones, call `save_burnin_test_stop_data` and redirect to the
+    GET pre-fills `BurninTestStopForm` with the stored comment; POST
+    validates the submitted data, appends any new files to the saved
+    ones, calls `save_burnin_test_stop_data`, and redirects to the
     workflow viewer for "Burnin Test". Renders ``visual_inspection.html``
     with process name "Burnin Test Stop".
     """
@@ -2697,14 +2715,11 @@ def burnin_test_stop(primary_id, run_number):
 
     # Build the form – on GET we pre‑populate fields, on POST we let WTForms read request data
     form = BurninTestStopForm(comment=comment)  # comment is the default value
-    form.run.choices = [run_number]  # limit run choices to the current run
+    form.run.choices = [
+        (run_number, str(run_number))
+    ]  # limit run choices to the current run
 
-    # Unreachable POST body: form.run.choices = [run_number] (bare int)
-    # crashes wtforms 3.x inside validate_on_submit (NoneType.value) —
-    # recorded bug, root AGENTS.md §12; tests/test_pipelines.py asserts
-    # it, and tests/test_app_misc_routes2.py covers the form-dict +
-    # saver body contracts directly.
-    if form.validate_on_submit():  # pragma: no cover
+    if form.validate_on_submit():
         data_dict = burnin_test_stop_form_dict(form)
 
         # keep previously saved files and append any new ones
@@ -2807,7 +2822,7 @@ def edit_entry(workflow_name, entry_id):
         current_datetime = datetime.datetime.now()
         time_stamp = current_datetime.strftime("%Y%m%d_%H%M%S.%f")
         if form.file.data:
-            if workflow_name == "Noise Test GIPHT":
+            if model_class is NoiseTestGiphtTable:
                 sub_directory = "noise_test_resources"
             else:
                 sub_directory = f"{workflow_name.lower().replace(' ', '_')}_resources"
@@ -3509,7 +3524,7 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, dat
     `run_type` contains "mod_final" and the module has no ModuleFinalTable
     row, it also creates one with status "Under test" (via
     `save_module_final_data`); ambiguous sensor-gluing matches flash an
-    error instead. Redirects to ``next`` or the "Noise Test GIPHT"
+    error instead. Redirects to ``next`` or the "Noise Test Gipht"
     viewer.
     """
     user_id = get_current_user_id()
@@ -3532,7 +3547,7 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, dat
                 f"More than one sensor gluing entries for module {module_id}", "danger"
             )
             return redirect(
-                url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
+                url_for("workflow_viewer_route", workflow_name="Noise Test Gipht")
             )
 
         sensor_gluing_id = sensor_gluing_tuple[0][0]
@@ -3559,7 +3574,7 @@ def mark_uploaded_noise_test_gipht(entry_id, module_id, run_type, test_type, dat
     flash(f"Marked DCA upload for module {module_id}", "success")
     return redirect(
         request.args.get("next")
-        or url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
+        or url_for("workflow_viewer_route", workflow_name="Noise Test Gipht")
     )
 
 
@@ -3573,7 +3588,7 @@ def ready_for_encapsulation(hybrid_gluing_id, module_name):
 
     Requires login. Inserts a ReadyForEncapsulationTable row (date,
     current user, hybrid-gluing id) and commits; on DB error it rolls
-    back, flashes the error and redirects to the "Noise Test GIPHT"
+    back, flashes the error and redirects to the "Noise Test Gipht"
     viewer. On success it writes a "Marked Ready for Encapsulation" elog
     entry and redirects to ``next`` or the same viewer with a success
     flash.
@@ -3602,13 +3617,13 @@ def ready_for_encapsulation(hybrid_gluing_id, module_name):
         db.session.rollback()
         flash(f"Error: {str(e)}", "danger")
         return redirect(
-            url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
+            url_for("workflow_viewer_route", workflow_name="Noise Test Gipht")
         )
 
     flash(f"Marked {module_name} Ready for Encapsulation", "success")
     return redirect(
         request.args.get("next")
-        or url_for("workflow_viewer_route", workflow_name="Noise Test GIPHT")
+        or url_for("workflow_viewer_route", workflow_name="Noise Test Gipht")
     )
 
 
@@ -4621,7 +4636,7 @@ def module_pipeline():
             "module_id": rec["module_id"],
         }
 
-    # Noise Test GIPHT
+    # Noise Test Gipht
     nt_sql = text("""
         SELECT hg.module_id, d.working_datetime, nt.dca_upload_flag, nt.test_type, nt.run_type
         FROM NoiseTestGiphtTable nt
@@ -4650,7 +4665,7 @@ def module_pipeline():
             "dca_upload_flag": rec["dca_upload_flag"],
             "test_type": rec["test_type"],
             "run_type": rec["run_type"],
-            "workflow_name": "Noise Test GIPHT",
+            "workflow_name": "Noise Test Gipht",
         }
         existing = noise_tests.setdefault(m, {}).get(step_name)
 
@@ -6005,7 +6020,10 @@ def sensor_qc_dca_upload(qc_id):
     if reason:
         return jsonify(success=False, error=reason)
     if str(test["id"]) != str(data.get("iv_id")):
-        return jsonify(success=False, error="The latest IV test changed since the preview. Reload and retry.")
+        return jsonify(
+            success=False,
+            error="The latest IV test changed since the preview. Reload and retry.",
+        )
     try:
         ok, log_name = upload_sensor_iv_to_dca(
             entry_id=test["id"],
@@ -6612,6 +6630,18 @@ def potato_viewer():
         PotatoTable.module_name, PotatoTable.working_datetime
     ).all()
 
+    show_all = request.args.get("show_all") == "1"
+
+    if not show_all:
+        latest_versions = {}
+        for p in potatoes:
+            current = latest_versions.get(p.module_name)
+            if current is None or p.grader_version > current:
+                latest_versions[p.module_name] = p.grader_version
+        potatoes = [
+            p for p in potatoes if p.grader_version == latest_versions[p.module_name]
+        ]
+
     burnin_groups = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
 
     for p in potatoes:
@@ -6629,6 +6659,81 @@ def potato_viewer():
         "./viewer_template/potato_viewer.html",
         potatoes=potatoes,
         burnin_groups=burnin_groups,
+        show_all=show_all,
+    )
+
+
+@app.route("/potato_analysis_details/<int:potato_id>")
+@login_required
+def potato_analysis_details(potato_id):
+    """Show the metadata and available measurement grades for one Potato result."""
+    potato = db.get_or_404(PotatoTable, potato_id)
+    artifacts = resolve_potato_artifacts(potato)
+    return render_template(
+        "viewer_template/potato_analysis_details.html",
+        potato=potato,
+        artifacts=artifacts,
+        detail=None if artifacts.message else load_potato_grades(artifacts),
+        show_all=bool(request.args.get("show_all")),
+        cuts_version=CUTS_VERSION,
+    )
+
+
+@app.route("/potato_root_file/<int:potato_id>")
+@login_required
+def potato_root_file(potato_id):
+    """Serve the result's ROOT file inline, with support for Range requests."""
+    artifacts = resolve_potato_artifacts(db.get_or_404(PotatoTable, potato_id))
+    if artifacts.root is None:
+        abort(404)
+    return send_from_directory(
+        artifacts.root.parent, artifacts.root.name, conditional=True
+    )
+
+
+@app.route("/potato_download/<int:potato_id>/<kind>")
+@login_required
+def potato_download(potato_id, kind):
+    """Download one resolved Potato artifact as an attachment."""
+    artifacts = resolve_potato_artifacts(db.get_or_404(PotatoTable, potato_id))
+    target = {
+        "root": artifacts.root,
+        "analysis": artifacts.analysis,
+        "grader": artifacts.grader,
+    }.get(kind)
+    if target is None:
+        abort(404)
+    return send_from_directory(target.parent, target.name, as_attachment=True)
+
+
+@app.route("/potato_analysis_details/<int:potato_id>/root")
+@login_required
+def potato_analysis_details_root(potato_id):
+    """Open the result's full ROOT file or the plots for a visible grade."""
+    artifacts = resolve_potato_artifacts(db.get_or_404(PotatoTable, potato_id))
+    if artifacts.root is None:
+        abort(404)
+
+    graph_rule = None
+    measurement = request.args.get("measurement")
+    if measurement is not None:
+        graph_rule = next(
+            (
+                group.graph
+                for group in load_potato_grades(artifacts).groups
+                if group.key == measurement
+            ),
+            None,
+        )
+        if not graph_rule:
+            abort(404)
+
+    return render_template(
+        "viewer_template/jsroot.htm",
+        title=artifacts.root.name,
+        rootfile=url_for("potato_root_file", potato_id=potato_id),
+        browse_url=url_for("potato_analysis_details_root", potato_id=potato_id),
+        graph_rule=graph_rule,
     )
 
 

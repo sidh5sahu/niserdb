@@ -1943,6 +1943,7 @@ def get_noise_test():
                 st.station_name, u.username,th.temperature, th.dew_point, th.humidity, hg.module_id,
                 rfe.hybrid_gluing_id AS rfe_hybrid_gluing_id,
 
+                pt.id AS potato_id,
                 pt.grade AS potato_grade,
                 pt.status AS potato_status,
                 pt.grader_version AS potato_grader_version,
@@ -2209,6 +2210,7 @@ def get_burnin_test_data():
 
             cur.execute(f"""
                 SELECT
+                    id AS potato_id,
                     workflow_row,
                     module_name,
                     grade,
@@ -2248,6 +2250,7 @@ def get_burnin_test_data():
                 potato_lookup[
                     (p["workflow_row"], p["module_name"])
                 ].append({
+                    "potato_id": p["potato_id"],
                     "grade": p["grade"],
                     "temperature": p["temperature"],
                     "run_type": p["run_type"],
@@ -2864,7 +2867,7 @@ MODULE_COMMENT_QUERIES = [
         "module_filter": "hg.module_id = ?",
     },
     {
-        "process": "Noise Test GIPHT",
+        "process": "Noise Test Gipht",
         "sql": (
             "SELECT hg.module_id AS module_id, "
             "       nt.comment AS comment_text, "
@@ -2984,7 +2987,7 @@ COMMENT_FILES_BASE_URL_MAP = {
     "Pull Test": "pull_test",
     "Wire Bonding": "wire_bonding",
     "Module Encapsulation": "module_encapsulation",
-    "Noise Test GIPHT": "noise_test",
+    "Noise Test Gipht": "noise_test",
     "Module Additional Comment": "module_additional_comment",
 }
 
@@ -3266,7 +3269,7 @@ def get_module_process_summary(module_id):
                 LEFT JOIN DateTimeTable d ON ght.date_time_id = d.id
                 WHERE ght.valid = 1 AND me.valid = 1 AND hg.module_id = ?
             """,
-            "Noise Test GIPHT": """
+            "Noise Test Gipht": """
                 SELECT nt.id, d.working_datetime
                 FROM NoiseTestGiphtTable nt
                 LEFT JOIN DateTimeTable d ON nt.date_time_id = d.id

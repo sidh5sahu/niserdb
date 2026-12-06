@@ -1,0 +1,131 @@
+{% extends "postlogin_base.html" %}
+{% set palette = {'B': 'table-warning', 'C': 'table-danger', 'D': 'table-primary', 'F': 'table-dark'} %}
+{% macro grade_variant(grade) %}{{ palette.get(grade, 'table-secondary') if grade != 'A' else '' }}{% endmacro %}
+
+{% block content %}
+<div class="container py-3">
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+        <h1 class="mb-0">Potato Analysis Details</h1>
+        {% if artifacts.root %}
+            <a class="btn btn-outline-primary" target="_blank" rel="noopener"
+               href="{{ url_for('potato_analysis_details_root', potato_id=potato.id) }}">Open ROOT in JSROOT</a>
+        {% endif %}
+        {% for kind, label in (('root', 'Download ROOT'), ('analysis', 'Download Analysis XML'), ('grader', 'Download Grader XML')) %}
+            {% if artifacts|attr(kind) %}
+                <a class="btn btn-outline-secondary" download
+                   href="{{ url_for('potato_download', potato_id=potato.id, kind=kind) }}">{{ label }}</a>
+            {% endif %}
+        {% endfor %}
+    </div>
+    <p class="lead">
+        {{ potato.module_name }} &middot; {{ potato.test_type }} &middot; {{ potato.run_type }}
+        &middot; Overall grade: <strong>{{ potato.grade }}</strong>
+        {% if detail %}
+            {% for label, grade in detail.summaries %}
+                <span class="text-nowrap">&middot; {{ label }}:
+                    <strong class="{{ grade_variant(grade) }} rounded px-1" style="background-color: var(--bs-table-bg, transparent)">{{ grade }}</strong>
+                </span>
+            {% endfor %}
+        {% endif %}
+    </p>
+    <ul>
+        {% for name, label in (
+            ('working_datetime', 'Working Date and Time'),
+            ('temperature', 'Temperature (°C)'),
+            ('ph2acf_version', 'Ph2ACF Version'),
+            ('analysis_version', 'Analysis Version'),
+            ('grader_version', 'Grader Version'),
+            ('problem_type', 'Problem Type'),
+            ('dca_upload_flag', 'DCA Uploaded')
+        ) %}
+            {% set value = potato|attr(name) %}
+            <li><strong>{{ label }}:</strong> {{ '—' if value is none else value }}</li>
+        {% endfor %}
+        <li><strong>Workflow:</strong>
+            {% if potato.workflow_table and potato.workflow_row is not none %}
+                {% set workflow_name = {
+                    'NoiseTestGiphtTable': 'Noise Test Gipht',
+                    'BurninTestTable': 'Burnin Test'
+                }.get(potato.workflow_table) %}
+                {% set workflow_ref = potato.workflow_table ~ ',' ~ potato.workflow_row %}
+                {% if workflow_name %}
+                    <a href="{{ url_for('workflow_viewer_route', workflow_name=workflow_name, id=potato.workflow_row) }}">{{ workflow_ref }}</a>
+                {% else %}
+                    {{ workflow_ref }}
+                {% endif %}
+            {% else %}
+                —
+            {% endif %}
+        </li>
+    </ul>
+
+    {% if artifacts.message %}
+        <p>{{ artifacts.message }}</p>
+    {% else %}
+        {% if not artifacts.root %}
+            <p>ROOT file unavailable.</p>
+        {% endif %}
+        {% for notice in detail.notices %}<p>{{ notice }}</p>{% endfor %}
+        {% set visible_groups = detail.groups if show_all else detail.groups|selectattr('grade', 'ne', 'A')|list %}
+        {% if detail.groups %}
+            <p class="text-muted mb-2 potato-grade-filter">
+                {% if show_all %}
+                    Showing all grades.
+                    <a href="{{ url_for('potato_analysis_details', potato_id=potato.id) }}">Show non-A grades only</a>
+                {% else %}
+                    Showing non-A grades only.
+                    <a href="{{ url_for('potato_analysis_details', potato_id=potato.id, show_all=1) }}">Show all grades</a>
+                {% endif %}
+            </p>
+        <ul class="text-muted mb-2 potato-grade-help-note">
+          <li>Hover the <strong>?</strong> beside a grade to see its weight, must-pass status, and the grade thresholds applied to the measurement.</li>
+          <li><strong>MUST PASS</strong> measurements are <em>italicized</em> and their grades are <strong>bold</strong>.</li>
+        </ul>
+        {% endif %}
+        {% if visible_groups %}
+            <div class="table-responsive potato-grade-table">
+                <table class="table">
+                    <thead><tr><th scope="col">Measurement</th><th scope="col">Analysis</th><th scope="col" class="text-center">Grade</th></tr></thead>
+                    {% for group in visible_groups %}
+                        {% set rowspan = group.inputs|length %}
+                        <tbody data-measurement="{{ group.key }}">
+                            {% for label, value in group.inputs %}
+                                <tr class="{{ grade_variant(group.grade) }}{% if group.help and group.help.must_pass %} fst-italic{% endif %}">
+                                    {% if loop.first %}
+                                        <th scope="rowgroup" rowspan="{{ rowspan }}" class="align-middle fw-bold">
+                                            {{ group.label }}
+                                            {% if artifacts.root and group.graph %}
+                                                <a class="link-primary text-decoration-underline" target="_blank" rel="noopener"
+                                                   aria-label="Open ROOT graph for {{ group.label }}"
+                                                   href="{{ url_for('potato_analysis_details_root', potato_id=potato.id, measurement=group.key) }}">TH</a>
+                                            {% endif %}
+                                        </th>
+                                    {% endif %}
+                                    <td class="fw-normal">{{ label }}{% if value is not none %}: {{ value }}{% endif %}</td>
+                                    {% if loop.first %}
+                                        <td rowspan="{{ rowspan }}" class="text-center align-middle {% if group.help and group.help.must_pass %}fw-bold{% else %}fw-normal{% endif %}">
+                                            <span class="potato-grade-letter">{{ group.grade }}</span>
+                                            {% if group.help %}
+                                            <span class="filter-help potato-grade-help ms-1" tabindex="0"
+                                                  data-tooltip="Weight: {{ group.help.weight }}
+{{ 'MUST PASS' if group.help.must_pass else 'NOT must-pass' }}
+{% for line in group.help.cuts %}{{ line }}
+{% endfor %}"
+                                                  aria-label="Grade thresholds for {{ group.label }}">?</span>
+                                            {% endif %}
+                                        </td>
+                                    {% endif %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    {% endfor %}
+                </table>
+            </div>
+        {% endif %}
+    {% endif %}
+</div>
+<style>
+  .table-responsive.potato-grade-table { overflow: visible; }
+  .filter-help.potato-grade-help::after { white-space: pre-wrap; text-align: left; font-style: normal; }
+</style>
+{% endblock %}

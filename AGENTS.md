@@ -261,6 +261,11 @@ For every route group, test:
   name to tooltip text. `templates/_filter_help.html` is the only place for
   the marker CSS and the client-side injection; pipeline pages use its
   `help_marker` macro.
+- **Tooltip clipping**: `.table-responsive { overflow-x: auto }` forces
+  `overflow-y` to `auto`, clipping the tall `.filter-help::after` tooltip on
+  `potato_analysis_details.html`. The grade table wrapper carries the extra
+  `potato-grade-table` class with `overflow: visible` scoped in that
+  template's `<style>` block; `table-responsive` is kept for existing tests.
 
 Fixed this session (no longer blockers): `save_files.save_multi_files`
 duplicate except, `viewer_tools.py` duplicate `compress_consecutive`,
@@ -277,6 +282,10 @@ choices now render and save), and the needle-metrology CLI removed
 `calculate_and_plot_metrology` from the CSV scans).
 
 ## 13. Decisions
+
+- **Noise workflow URLs**: `Noise Test Gipht` is the shared editor/viewer
+  key. Previously issued `GIPHT` viewer links redirect with filters intact;
+  old workflow action paths still resolve to the same records.
 
 - **1000-line Override**: AGENTS.md is allowed to exceed the 500-line global
   cap to accommodate full project context.

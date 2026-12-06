@@ -1230,10 +1230,11 @@ class BurninTestStopForm(FlaskForm):
     Served by the ``GET/POST /burnin_test_stop/<primary_id>/<run_number>``
     route (``burnin_test_stop()`` in ``app.py``): the previous comment
     is passed in as the default and ``run`` is limited to the current
-    run number. The burn-in box ROOT file is required; the power
-    supply, tracker and tracker-monitor ROOT files, the iteration
-    list and module-placement JSON files and the cycle count are
-    optional.
+    run number via ``form.run.choices = [(run_number, str(run_number))]``
+    so WTForms 3.x SelectField validation stays valid. The burn-in box
+    ROOT file is required; the power supply, tracker and tracker-monitor
+    ROOT files, the iteration list and module-placement JSON files and
+    the cycle count are optional.
     """
 
     run_stop_date_time = DateTimeLocalField(

@@ -5,7 +5,7 @@
 <html lang="en">
   <script>
     window.dependencyStatus = {
-      "Noise Test GIPHT": {
+      "Noise Test Gipht": {
         {% for hg in hybrid_gluing %}
         "{{ hg.module_id }}": "{{ 'true' if hg.noise_test_invalidated else 'false' }}"{% if not loop.last %},{% endif %}
         {% endfor %}
