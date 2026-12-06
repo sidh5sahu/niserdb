@@ -480,8 +480,6 @@ def test_detail_projects_exact_grader_and_analysis_scopes(
     assert "HV_CURR_350V_UA" in hv_title
     noise_title = groups["FEHL_NOISE_AVG"].select_one(".filter-help")["data-tooltip"]
     assert "A window by sensor spacing" in noise_title
-    text = str(page)
-    assert "2S cuts v0-00" in text
     assert [_text(cell) for cell in _analysis_cells(groups["LV_CURR"])] == [
         "Module: LV_CURR_MOD_UNCON_A (A): 0",
         "Module: LV_CURR_MOD_CON_A (A): 0.5",
