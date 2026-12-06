@@ -1621,6 +1621,25 @@ def burnin_test_start_form_dict(form):
     ``burnin_test_resources``. ``run_start_date_time`` is ``None`` when
     the form field is unset.
     """
+    modules = {}
+    selected_to_slot = {}
+    for side in ("L", "R"):
+        for position in range(1, 6):
+            slot = f"{position}{side}"
+            key = f"module{slot}_id"
+            value = getattr(form, key).data
+            modules[key] = value
+            if value in ("", None):
+                continue
+            if value in selected_to_slot:
+                first_slot = selected_to_slot[value]
+                raise ValueError(
+                    "The same module is selected in slots "
+                    f"{first_slot} and {slot}. "
+                    "Choose a different module or clear one slot."
+                )
+            selected_to_slot[value] = slot
+
     time_stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S.%f")
     return {
         "run_start_date_time": (
@@ -1632,16 +1651,7 @@ def burnin_test_start_form_dict(form):
         "run": form.run.data,
         "run_status": "Started",
         "iteration_plan": form.iteration_plan.data,
-        "module1L_id": form.module1L_id.data,
-        "module2L_id": form.module2L_id.data,
-        "module3L_id": form.module3L_id.data,
-        "module4L_id": form.module4L_id.data,
-        "module5L_id": form.module5L_id.data,
-        "module1R_id": form.module1R_id.data,
-        "module2R_id": form.module2R_id.data,
-        "module3R_id": form.module3R_id.data,
-        "module4R_id": form.module4R_id.data,
-        "module5R_id": form.module5R_id.data,
+        **modules,
         "files": save_multi_files(
             form.files.data,
             sub_directory="burnin_test_resources",
