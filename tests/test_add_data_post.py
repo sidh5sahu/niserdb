@@ -1,6 +1,6 @@
 """/add_data POST happy paths per workflow family, against a seeded
-full-chain DB. Families with recorded-broken GETs (Kapton Gluing WTForms
-choices, Noise Test GIPHT key mismatch) keep current behavior elsewhere.
+full-chain DB. Families with recorded-broken GETs (Noise Test GIPHT key
+mismatch) keep current behavior elsewhere.
 
 Each POST asserts: 302 redirect, row inserted in the workflow model,
 and `used` flags on consumed parents where the propagation applies.

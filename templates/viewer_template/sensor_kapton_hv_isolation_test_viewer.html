@@ -16,6 +16,7 @@
                 <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
                 <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
                 <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route', workflow_name='Sensor Kapton HV Isolation Test') }}">Sensor Kapton HV Isolation Test</a></li>
+                {% include "_workflow_cross_link.html" %}
             </ol>
         </nav>
         <div class="container content-container">

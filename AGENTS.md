@@ -261,10 +261,12 @@ duplicate except, `viewer_tools.py` duplicate `compress_consecutive`,
  (code + migration `b8d7f9e9466f`), `get_undetached_ids`
 UnboundLocalError path, `_paginate_list` unreachable branch, `fetch_array`
 `ValueError(Ellipsis)` placeholder, `register`/`login`/`ModuleData` dead
-forms removed, `SensorIVTest.station` renamed to `station_id`, and the
-needle-metrology CLI removed (`NeedleMetrologyFormCLI`,
-`CLI_needle_metrology_form`, `get_dict_needle_metrology_cli`; deltas are
-now computed by `calculate_and_plot_metrology` from the CSV scans).
+forms removed, `SensorIVTest.station` renamed to `station_id`, the
+Kapton Gluing editor's raw-int `cooling_point` choices fixed (string
+choices now render and save), and the needle-metrology CLI removed
+(`NeedleMetrologyFormCLI`, `CLI_needle_metrology_form`,
+`get_dict_needle_metrology_cli`; deltas are now computed by
+`calculate_and_plot_metrology` from the CSV scans).
 
 ## 13. Decisions
 
