@@ -81,45 +81,53 @@ def make_started_burnin(app_env, run="42"):
             return app_env.db.session.query(BurninTestTable).one().id
 
 
-def test_burnin_test_stop_get_wtforms_int_choice_bug(app_env, auth_client, monkeypatch):
-    """Known production behavior (same root cause as the POST): rendering
-    the SelectField with a bare-int choices list crashes wtforms."""
-    import utilities.save_dict_to_db as sdb
-
-    monkeypatch.setattr(sdb, "get_current_user_id", lambda: 1)
-    with app_env.app.app_context():
-        factories.seed_parents(app_env)
-    bid = make_started_burnin(app_env)
-    with pytest.raises(AttributeError):
-        auth_client.get(f"/burnin_test_stop/{bid}/42", follow_redirects=False)
-
-
-def test_burnin_test_stop_post_wtforms_int_choice_bug(
+def test_burnin_test_stop_get_wtforms_int_choice_fixed(
     app_env, auth_client, monkeypatch
 ):
-    """Known production behavior: the form's run.choices = [run_number]
-    (a bare int) crashes wtforms 3.x SelectField on POST validation
-    (NoneType.value). TESTING=True propagates the AttributeError."""
+    """Regression check for the bare-int ``run`` choices crash (root
+    AGENTS.md §12): rendering ``/burnin_test_stop/<id>/42`` now returns
+    200 instead of crashing WTForms SelectField validation.
+    """
     import utilities.save_dict_to_db as sdb
 
     monkeypatch.setattr(sdb, "get_current_user_id", lambda: 1)
     with app_env.app.app_context():
         factories.seed_parents(app_env)
     bid = make_started_burnin(app_env)
-    with pytest.raises(AttributeError):
-        auth_client.post(
-            f"/burnin_test_stop/{bid}/42",
-            data={
-                "run": "42",
-                "run_stop_date_time": "2025-01-02T08:00",
-                "cycle_count": 3,
-                "burnin_box_root_file": file_field("bb.root"),
-                "comment": "done",
-                "submit": "Save",
-            },
-            content_type="multipart/form-data",
-            follow_redirects=False,
-        )
+    resp = auth_client.get(f"/burnin_test_stop/{bid}/42", follow_redirects=False)
+    assert resp.status_code == 200
+
+
+def test_burnin_test_stop_post_wtforms_int_choice_fixed(
+    app_env, auth_client, monkeypatch
+):
+    """POST to ``/burnin_test_stop/<id>/42`` now validates and saves
+    instead of crashing WTForms SelectField on bare-int choices."""
+    import utilities.save_dict_to_db as sdb
+
+    monkeypatch.setattr(sdb, "get_current_user_id", lambda: 1)
+    with app_env.app.app_context():
+        factories.seed_parents(app_env)
+    bid = make_started_burnin(app_env)
+    resp = auth_client.post(
+        f"/burnin_test_stop/{bid}/42",
+        data={
+            "run": "42",
+            "run_stop_date_time": "2025-01-02T08:00",
+            "cycle_count": 3,
+            "burnin_box_root_file": file_field("bb.root"),
+            "comment": "done",
+            "submit": "Save",
+        },
+        content_type="multipart/form-data",
+        follow_redirects=False,
+    )
+    assert resp.status_code == 302
+    with app_env.app.app_context():
+        row = app_env.db.session.get(BurninTestTable, bid)
+        assert row.run_status == "Stopped"
+        assert row.cycle_count == 3
+        assert row.comment == "done"
 
 
 def test_burnin_test_stop_run_mismatch(app_env, auth_client, monkeypatch):

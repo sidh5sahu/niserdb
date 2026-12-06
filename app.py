@@ -2690,10 +2690,9 @@ def burnin_test_stop(primary_id, run_number):
 
     Requires login. Loads the BurninTestTable row by `primary_id` and
     raises ValueError if its stored run number differs from `run_number`.
-    GET pre-fills `BurninTestStopForm` with the stored comment; the POST
-    body is unreachable as coded (bare-int ``form.run.choices`` crash
-    inside wtforms validation) but by design would append new files to the
-    saved ones, call `save_burnin_test_stop_data` and redirect to the
+    GET pre-fills `BurninTestStopForm` with the stored comment; POST
+    validates the submitted data, appends any new files to the saved
+    ones, calls `save_burnin_test_stop_data`, and redirects to the
     workflow viewer for "Burnin Test". Renders ``visual_inspection.html``
     with process name "Burnin Test Stop".
     """
@@ -2713,14 +2712,11 @@ def burnin_test_stop(primary_id, run_number):
 
     # Build the form – on GET we pre‑populate fields, on POST we let WTForms read request data
     form = BurninTestStopForm(comment=comment)  # comment is the default value
-    form.run.choices = [run_number]  # limit run choices to the current run
+    form.run.choices = [
+        (run_number, str(run_number))
+    ]  # limit run choices to the current run
 
-    # Unreachable POST body: form.run.choices = [run_number] (bare int)
-    # crashes wtforms 3.x inside validate_on_submit (NoneType.value) —
-    # recorded bug, root AGENTS.md §12; tests/test_pipelines.py asserts
-    # it, and tests/test_app_misc_routes2.py covers the form-dict +
-    # saver body contracts directly.
-    if form.validate_on_submit():  # pragma: no cover
+    if form.validate_on_submit():
         data_dict = burnin_test_stop_form_dict(form)
 
         # keep previously saved files and append any new ones
@@ -6021,7 +6017,10 @@ def sensor_qc_dca_upload(qc_id):
     if reason:
         return jsonify(success=False, error=reason)
     if str(test["id"]) != str(data.get("iv_id")):
-        return jsonify(success=False, error="The latest IV test changed since the preview. Reload and retry.")
+        return jsonify(
+            success=False,
+            error="The latest IV test changed since the preview. Reload and retry.",
+        )
     try:
         ok, log_name = upload_sensor_iv_to_dca(
             entry_id=test["id"],
