@@ -153,7 +153,10 @@ from database_tables import (
     PotatoTable,
     IVCVQCTable,
 )
-from utilities.potato_grade_viewer import load_potato_grades, resolve_potato_artifacts
+from utilities.potato_analysis_details import (
+    load_potato_grades,
+    resolve_potato_artifacts,
+)
 from utilities.potato_grade_help import CUTS_VERSION
 from utilities.sensor_qc_helpers import (
     DCA_SENSOR_IVCVQC,
@@ -6667,7 +6670,7 @@ def potato_analysis_details(potato_id):
     potato = db.get_or_404(PotatoTable, potato_id)
     artifacts = resolve_potato_artifacts(potato)
     return render_template(
-        "viewer_template/potato_grade_viewer.html",
+        "viewer_template/potato_analysis_details.html",
         potato=potato,
         artifacts=artifacts,
         detail=None if artifacts.message else load_potato_grades(artifacts),

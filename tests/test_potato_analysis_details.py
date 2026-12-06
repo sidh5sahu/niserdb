@@ -18,7 +18,7 @@ from database_tables import (
 )
 from tests import factories
 from utilities.potato_grade_help import _BASE_HELP, grade_help
-from utilities.potato_grade_viewer import _REGISTRY
+from utilities.potato_analysis_details import _REGISTRY
 
 MODULE_A = "2S_18_5_NIS-11111"
 MODULE_B = "2S_18_6_NIS-22222"

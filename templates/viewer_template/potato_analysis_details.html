@@ -83,7 +83,7 @@
         </ul>
         {% endif %}
         {% if visible_groups %}
-            <div class="table-responsive">
+            <div class="table-responsive potato-grade-table">
                 <table class="table">
                     <thead><tr><th scope="col">Measurement</th><th scope="col">Analysis</th><th scope="col" class="text-center">Grade</th></tr></thead>
                     {% for group in visible_groups %}
@@ -125,6 +125,7 @@
     {% endif %}
 </div>
 <style>
+  .table-responsive.potato-grade-table { overflow: visible; }
   .filter-help.potato-grade-help::after { white-space: pre-wrap; text-align: left; font-style: normal; }
 </style>
 {% endblock %}
