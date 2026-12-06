@@ -335,7 +335,7 @@ def workflow_viewer():
     Inputs (query parameters): ``workflow_name`` (required selector; e.g.
     ``"Material Receiver"``, ``"Visual Inspection"``, ``"Kapton Gluing"``,
     ``"Sensor Gluing"``, ``"Needle Metrology"``, ``"Skeleton Test"``,
-    ``"Wire Bonding"``, ``"Noise Test GIPHT"`` and other workflow labels), plus
+    ``"Wire Bonding"``, ``"Noise Test Gipht"`` and other workflow labels), plus
     filters that vary per workflow: ``id`` (row or part id),
     ``user`` (username, matched case-insensitively), ``sort_by``
     (``"date"`` or ``"insertion"``, or a field name for the natural sort),
@@ -1054,7 +1054,7 @@ def workflow_viewer():
         hybrid_gluing = [t for t in hybrid_gluing if t.get("valid", True) == True]
         for entry in hybrid_gluing:
             noise = query_db(
-                "SELECT valid FROM NoiseTestGIPHTTable WHERE hybrid_gluing_id = ? AND valid = 1 LIMIT 1",
+                "SELECT valid FROM NoiseTestGiphtTable WHERE hybrid_gluing_id = ? AND valid = 1 LIMIT 1",
                 (entry["test_id"],),
                 one=True,
             )
@@ -1320,7 +1320,7 @@ def workflow_viewer():
             per_page,
         )
 
-    elif workflow_name == "Noise Test GIPHT":
+    elif workflow_name == "Noise Test Gipht":
         module_id = request.args.get("module_id")
         record_id = request.args.get("record_id")
 

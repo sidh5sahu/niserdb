@@ -459,7 +459,7 @@ MISSING = {
     "Module Encapsulation Glue Height Test": (
         "No Module Encapsulation Glue Height Test records found"
     ),
-    "Noise Test GIPHT": "No Noise Test GIPHT records found",
+    "Noise Test Gipht": "No Noise Test Gipht records found",
     "Module Additional Comment": "No Module Additional Content records found",
     "Module Final": "No Module Final records found",
     "Burnin Test": "No Burnin records found",
@@ -936,25 +936,30 @@ def test_module_encapsulation_glue_height_grid(auth_client_seeded):
 
 
 def test_noise_test_grid(auth_client_seeded):
-    """Noise Test GIPHT grid filters rows; record_id hits the KeyError leg."""
+    """Noise Test Gipht grid filters rows; record_id hits the KeyError leg."""
     client, ids = auth_client_seeded
-    hit(get_body(client, "Noise Test GIPHT"), "n.root")
-    hit(get_body(client, "Noise Test GIPHT", module_id=MODULE_A), "n.root")
-    miss(client, "Noise Test GIPHT", module_id="2S_18_9_NIS-99999")
-    # record_id filter reads entry["id"], a key the noise read model
-    # never exposes -> KeyError (recorded-broken key mismatch, same
-    # family as the Noise Test GIPHT gotcha in root AGENTS.md §12)
+    canonical = "/workflow_viewer?workflow_name=Noise+Test+Gipht"
+    hit(get_body(client, ""), f'href="{canonical}"')
+    body = get_body(client, "Noise Test Gipht")
+    hit(body, "Noise Test Gipht Information")
+    hit(body, "n.root")
+    hit(get_body(client, "Noise Test Gipht", module_id=MODULE_A), "n.root")
+    miss(client, "Noise Test Gipht", module_id="2S_18_9_NIS-99999")
+    legacy = client.get(url("Noise Test GIPHT", id=1))
+    assert legacy.headers["Location"] == f"{canonical}&id=1"
+    hit(client.get(legacy.headers["Location"]).get_data(as_text=True), "n.root")
+    # The existing record_id filter reads entry["id"], which the read model lacks.
     with pytest.raises(KeyError):
-        get_body(client, "Noise Test GIPHT", record_id="1")
-    miss(client, "Noise Test GIPHT", id="notanumber")
+        get_body(client, "Noise Test Gipht", record_id="1")
+    miss(client, "Noise Test Gipht", id="notanumber")
     for sort_by in ("date", "insertion", "module_id"):
         for order in ("asc", "desc"):
             assert "n.root" in get_body(
-                client, "Noise Test GIPHT", sort_by=sort_by, order=order
+                client, "Noise Test Gipht", sort_by=sort_by, order=order
             )
-    miss(client, "Noise Test GIPHT", user="no-such-user")
+    miss(client, "Noise Test Gipht", user="no-such-user")
     # page past the end is clamped to the last page
-    hit(get_body(client, "Noise Test GIPHT", page=2, per_page=1), "n.root")
+    hit(get_body(client, "Noise Test Gipht", page=2, per_page=1), "n.root")
 
 
 def test_module_additional_comment_grid(auth_client_seeded):
@@ -1114,7 +1119,7 @@ def test_int_id_match_legs(auth_client_seeded):
     # Material Receiver row 1 ('stuff')
     hit(get_body(client, "Material Receiver", id="1"), "stuff")
     # Noise test row 1 (the getter's test_id)
-    hit(get_body(client, "Noise Test GIPHT", id="1"), "n.root")
+    hit(get_body(client, "Noise Test Gipht", id="1"), "n.root")
     # Burnin row 1 = run 77 (primary_id 1)
     hit(get_body(client, "Burnin Test", id="1"), "Run 77")
     # Burnin row 2 = run 88

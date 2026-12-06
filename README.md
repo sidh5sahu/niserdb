@@ -49,6 +49,21 @@ python3 app.py
 Use **Save** to record a workflow step. To open its viewer without saving,
 follow **Corr. WF Viewer** in the breadcrumb.
 
+## Potato Analysis Details
+
+Click a grade in the Potato, Noise Test Gipht, or Burnin viewer to inspect
+that exact result. The module, test type, run type, and overall grade appear
+above the metadata list, alongside FEHR and FEHL grades when available.
+The **Workflow** link opens the exact Noise Test Gipht or Burnin entry.
+For 2S results, the page also shows the stored measurement grades and
+analysis values, hiding grades of A by default; the link above the table
+switches between showing only non-A grades and showing all grades. Use
+**?** beside a measurement to open its plots, or
+**Open ROOT in JSROOT** beside the page heading to browse the full ROOT file.
+These links appear when the corresponding ROOT file is available.
+
+The Noise Test Gipht viewer uses `/workflow_viewer?workflow_name=Noise+Test+Gipht`.
+
 ## Database Synchronization
 Refer to the script:
 ```bash

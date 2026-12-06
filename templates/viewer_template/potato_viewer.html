@@ -31,15 +31,17 @@
     vertical-align: middle;
 }
 
-/* Tight spacing for grade letter spans inside cells */
-#potato-table td span[style] {
+/* Tight spacing for grade letters and their enclosing spans */
+#potato-table td span[style],
+#potato-table td a.potato-grade {
     margin: 0px 0.5px;
     padding: 1px 2px;
     display: inline-block;
 }
 
-/* 0.5px gap between consecutive grade spans */
-#potato-table td > span + span {
+/* 0.5px gap between consecutive grades or adjacent groups */
+#potato-table td > span + span,
+#potato-table td > a.potato-grade + a.potato-grade {
     margin-left: 0.5px;
 }
 
@@ -159,6 +161,7 @@
           <li> Grades are listed chronologically, left to right
           <li> Module IDs are clickable, will redirect to corresponding module summary
           <li> Tip: Hover on grades to see test time and problems
+          <li> Tip: Click on a grade to open its Potato Analysis Details
         </ul>
       </div>
     </div>
@@ -208,7 +211,7 @@
                     <td>
                         {% for potato in version_group.list|sort(attribute='working_datetime') %}
                             {% if 'mod_bonded' in potato.run_type %}
-                                <span style="
+                                <a class="potato-grade text-decoration-none" href="{{ url_for('potato_analysis_details', potato_id=potato.id) }}" style="
                                     color:
                                         {% if potato.temperature > 15 %}
                                             red
@@ -236,7 +239,7 @@
                                     {% else %}
                                         {{ potato.grade }}
                                     {% endif %}
-                                </span>
+                                </a>
 
                             {% endif %}
                         {% endfor %}
@@ -245,7 +248,7 @@
                     <td>
                         {% for potato in version_group.list|sort(attribute='working_datetime') %}
                             {% if 'mod_final' in potato.run_type %}
-                                <span style="
+                                <a class="potato-grade text-decoration-none" href="{{ url_for('potato_analysis_details', potato_id=potato.id) }}" style="
                                     color:
                                         {% if potato.temperature > 15 %}
                                             red
@@ -275,7 +278,7 @@
                                     {% endif %}
 
 
-                                </span>
+                                </a>
                             {% endif %}
                         {% endfor %}
                     </td>
@@ -296,7 +299,7 @@
                                         ">
 
                                 {% for potato in rows %}
-                                    <span style="
+                                    <a class="potato-grade text-decoration-none" href="{{ url_for('potato_analysis_details', potato_id=potato.id) }}" style="
                                         color:
                                             {% if potato.temperature > 15 %}
                                                 red
@@ -327,7 +330,7 @@
                                         {% else %}
                                             {{ potato.grade }}
                                         {% endif %}
-                                    </span>
+                                    </a>
                                 {% endfor %}
                             </span>
                             <br>

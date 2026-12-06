@@ -134,7 +134,7 @@ WORKFLOWS = [
     "Wire Bonding",
     "Module Encapsulation",
     "Module Encapsulation Glue Height Test",
-    "Noise Test GIPHT",
+    "Noise Test Gipht",
     "Module Additional Comment",
     "Module Final",
     "Burnin Test",
