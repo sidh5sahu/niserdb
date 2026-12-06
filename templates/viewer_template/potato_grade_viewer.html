@@ -68,7 +68,7 @@
         {% for notice in detail.notices %}<p>{{ notice }}</p>{% endfor %}
         {% set visible_groups = detail.groups if show_all else detail.groups|selectattr('grade', 'ne', 'A')|list %}
         {% if detail.groups %}
-            <p class="small text-muted mb-2 potato-grade-filter">
+            <p class="text-muted mb-2 potato-grade-filter">
                 {% if show_all %}
                     Showing all grades.
                     <a href="{{ url_for('potato_analysis_details', potato_id=potato.id) }}">Show non-A grades only</a>
@@ -77,7 +77,7 @@
                     <a href="{{ url_for('potato_analysis_details', potato_id=potato.id, show_all=1) }}">Show all grades</a>
                 {% endif %}
             </p>
-        <ul class="small text-muted mb-2 potato-grade-help-note">
+        <ul class="text-muted mb-2 potato-grade-help-note">
           <li>Hover the <strong>?</strong> beside a grade to see the thresholds applied to the analysis values and whether the test is must-pass.</li>
           <li><strong>MUST PASS</strong> measurements are <em>italicized</em> and their grades are <strong>bold</strong>.</li>
         </ul>
