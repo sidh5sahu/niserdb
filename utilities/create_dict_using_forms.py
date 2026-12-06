@@ -1666,9 +1666,7 @@ def burnin_test_stop_form_dict(form):
 
     Consumed by the ``/burnin_test_stop/<primary_id>/<run_number>``
     route with ``save_burnin_test_stop_data`` as the saver; marks the run
-    ``run_status="Stopped"``. The success body is currently unreachable
-    from the GUI (recorded wtforms bug on the bare-int ``run`` choices,
-    root AGENTS.md §12).
+    ``run_status="Stopped"``.
 
     Side effects: saves the iteration list, module placement, and the
     burn-in box / power supply / tracker / tracker-monitor ROOT files,
