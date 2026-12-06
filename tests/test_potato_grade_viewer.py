@@ -242,8 +242,9 @@ def _open_root(page):
 
 def _graph_rule(client, anchor, row):
     page = _html(client.get(anchor["href"]))
-    assert page.select_one("#potato-root-plot") is not None
+    assert page.select_one("#plot-links") is not None
     assert page.select_one("#simpleGUI") is None
+    assert page.select_one("#potato-root-drawing") is not None
     browse = page.find("a", string=lambda s: s and s.strip() == "Browse full ROOT file")
     assert browse["href"] == _detail(row) + "/root"
     calls = [

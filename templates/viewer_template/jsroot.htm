@@ -1,44 +1,137 @@
 <!DOCTYPE html>
 <html lang="en">
-   <head>
-      <meta charset="utf-8">
-      <title>{{ title }}</title>
-      <link rel="icon" href="{{ url_for('static', filename='assets/favicon.ico')}}" type="image/x-icon">
-      <link rel="shortcut icon" href="/static/img/favicon.ico"/>
-      <script type="importmap">
-         {
-            "imports": {
-               "jsroot": "/static/jsroot/modules/main.mjs"
-            }
-         }
-      </script>
+  <head>
+     <meta charset="utf-8">
+     <title>{{ title }}</title>
+     <link rel="icon" href="{{ url_for('static', filename='assets/favicon.ico')}}" type="image/x-icon">
+     <link rel="shortcut icon" href="/static/img/favicon.ico"/>
+     <script type="importmap">
+        {
+           "imports": {
+              "jsroot": "/static/jsroot/modules/main.mjs"
+           }
+        }
+     </script>
+     <style>
+        :root {
+           color-scheme: light dark;
 
-   </head>
-   <body>
+           --background-color: #fff;
+           --secondary-background-color: #f7f7f7;
+
+           --color-blue: #049EF4;
+           --text-color: #444;
+           --secondary-text-color: #9e9e9e;
+
+           --border-style: 1px solid #E8E8E8;
+        }
+
+        * { box-sizing: border-box; }
+        html, body {
+           height: 100%;
+           margin: 0;
+           font-family: 'Verdana, Geneva, sans-serif', monospace;
+           color: var(--text-color);
+           background-color: var(--background-color);
+           font-size: 16px;
+           line-height: 26px;
+           overflow: hidden;
+        }
+        a { color: var(--text-color); text-decoration: none; }
+        a:hover { color: var(--color-blue); }
+        a.current { color: var(--color-blue); text-decoration: underline; font-weight: 600; }
+
+        #topbar {
+           padding: 12px 16px;
+           border-bottom: var(--border-style);
+           background: var(--secondary-background-color);
+        }
+        #topbar .browse {
+           font-size: 14px;
+        }
+        #split {
+           display: flex;
+           height: calc(100vh - 52px);
+        }
+        #left-panel {
+           width: 33%;
+           border-right: var(--border-style);
+           overflow-y: auto;
+           padding: 12px 16px;
+           background: var(--secondary-background-color);
+        }
+        #left-panel h2 {
+           font-size: 16px;
+           margin: 0 0 10px 0;
+           color: var(--text-color);
+           font-weight: 600;
+           border-bottom: var(--border-style);
+           padding-bottom: 6px;
+        }
+        #plot-links {
+           list-style: none;
+           padding: 0;
+           margin: 0;
+        }
+        #plot-links li { margin: 0 0 8px 0; }
+        #plot-links a {
+           display: block;
+           padding: 6px 10px;
+           border-radius: 4px;
+        }
+        #plot-links a:hover { background: rgba(4, 158, 244, 0.1); }
+        #right-panel {
+           flex: 1;
+           overflow-y: auto;
+           padding: 16px;
+           background: var(--background-color);
+        }
+        #right-panel h2 {
+           font-size: 18px;
+           margin: 0 0 12px 0;
+           color: var(--color-blue);
+           font-weight: 500;
+        }
+        #potato-root-drawing { height: 80vh; }
+        #potato-root-status {
+           margin-top: 8px;
+           color: var(--secondary-text-color);
+        }
+     </style>
+  </head>
+  <body>
    {% if graph_rule %}
-      <main>
-         <p><a href="{{ browse_url }}">Browse full ROOT file</a></p>
-         <label id="potato-root-picker" hidden>Plot <select id="potato-root-plot"></select></label>
+   <div id="topbar">
+      <p class="browse"><a class="browse" href="{{ browse_url }}">Browse full ROOT file</a></p>
+   </div>
+   <div id="split">
+      <div id="left-panel">
+         <h2>Plots</h2>
+         <ul id="plot-links"></ul>
          <p id="potato-root-status" role="status">Loading ROOT graph…</p>
-         <div id="potato-root-drawing" style="height: 80vh" hidden></div>
-      </main>
-      <script type="module">
-         import { showPotatoGraph } from {{ url_for('static', filename='js/potato_grade_root.js') | tojson }};
-         await showPotatoGraph({{ rootfile | tojson }}, {{ graph_rule | tojson }});
-      </script>
+      </div>
+      <div id="right-panel">
+         <h2 id="current-plot-label">Plot</h2>
+         <div id="potato-root-drawing"></div>
+      </div>
+   </div>
+   <script type="module">
+      import { showPotatoGraph } from {{ url_for('static', filename='js/potato_grade_root.js') | tojson }};
+      await showPotatoGraph({{ rootfile | tojson }}, {{ graph_rule | tojson }});
+   </script>
    {% else %}
    <div id="simpleGUI" noselect layout="tabs" expand="Detector/Board_0" file="{{ rootfile }}">
          loading modules ..
-      </div>
-      <script type="module">
-           try {
-              const { buildGUI } = await import('jsroot');
-              buildGUI('simpleGUI');
-           } catch (err) {
-              document.getElementById('simpleGUI').innerText = 'Error loading JSROOT module: ' + err.message;
-              console.error(err);
-           }
-      </script>
+   </div>
+   <script type="module">
+        try {
+           const { buildGUI } = await import('jsroot');
+           buildGUI('simpleGUI');
+        } catch (err) {
+           document.getElementById('simpleGUI').innerText = 'Error loading JSROOT module: ' + err.message;
+           console.error(err);
+        }
+   </script>
    {% endif %}
-   </body>
+  </body>
 </html>

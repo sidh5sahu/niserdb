@@ -137,7 +137,10 @@ async function findPlots(file, rules) {
 export async function showPotatoGraph(rootfile, graphRule) {
     const status = document.getElementById("potato-root-status");
     const noMatch = "No matching graph in this ROOT file.";
-    let jsroot, file;
+    const listEl = document.getElementById("plot-links");
+    const labelEl = document.getElementById("current-plot-label");
+    const drawing = document.getElementById("potato-root-drawing");
+    let jsroot, file, currentPath = null;
     try {
         jsroot = await import("jsroot");
         file = await jsroot.openFile(rootfile);
@@ -152,30 +155,46 @@ export async function showPotatoGraph(rootfile, graphRule) {
         return;
     }
 
-    const select = document.getElementById("potato-root-plot");
-    const drawing = document.getElementById("potato-root-drawing");
-    for (const { label, path } of plots.values())
-        select.add(new Option(label, path));
-    document.getElementById("potato-root-picker").hidden = false;
+    status.textContent = "";
 
-    async function drawSelected() {
-        const { path, cycle } = plots.get(select.value);
+    async function drawSelected(path) {
+        const { path: p, cycle } = plots.get(path);
         status.textContent = "Loading ROOT graph…";
-        select.disabled = true;
         try {
-            const object = await file.readObject(path, cycle);
+            const object = await file.readObject(p, cycle);
             drawing.hidden = false;
             jsroot.cleanup(drawing);
             await jsroot.draw(drawing, object);
             status.textContent = "";
+            currentPath = path;
+            updateHighlight();
+            labelEl.textContent = plots.get(path).label;
         } catch {
             drawing.hidden = true;
             status.textContent = noMatch;
-        } finally {
-            select.disabled = false;
         }
     }
 
-    select.addEventListener("change", drawSelected);
-    await drawSelected();
+    function updateHighlight() {
+        for (const a of listEl.querySelectorAll("a")) {
+            a.classList.toggle("current", a.dataset.path === currentPath);
+        }
+    }
+
+    for (const { label, path } of plots.values()) {
+        const a = document.createElement("a");
+        a.href = "#";
+        a.dataset.path = path;
+        a.textContent = label;
+        a.addEventListener("click", (ev) => {
+            ev.preventDefault();
+            drawSelected(path);
+        });
+        const li = document.createElement("li");
+        li.appendChild(a);
+        listEl.appendChild(li);
+    }
+
+    const first = plots.keys().next().value;
+    await drawSelected(first);
 }
