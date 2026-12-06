@@ -1,0 +1,249 @@
+# NISER Tracker Local Database - Agent Guide
+
+## 1. Project Overview
+
+The NISER Tracker Local Database is a Flask + SQLAlchemy (SQLite) web application
+for the CMS Outer Tracker module assembly workflow. It manages parts, workflows,
+and quality control data.
+
+- **Browser Requirement**: Chromium-based browsers only.
+- **Database**: Single SQLite file at `DATABASE/DB/nisers.db`.
+- **Access Layers**: Dual-layer access via Flask-SQLAlchemy (ORM) and raw `sqlite3`.
+
+## 2. Local Overrides of the Global Agent Rules
+
+- **Line Limit**: This file (`AGENTS.md`) may grow up to **1000 lines**,
+  overriding the global 500-line cap. All other global rules apply.
+
+## 3. Upstream / Third-party Components (Do Not Develop, Test, or Document)
+
+These components are upstream submodules or borrowed code. Treat as external/opaque.
+
+- **`format_py4db/`**: Git submodule for CERN DCA upload formatting. Lazily
+  imported by `app.py` for various workflows. Treat as an external API;
+  do not refactor.
+- **`static/jsroot`**: Upstream jsroot submodule, served via `/jsroot/...`.
+- **`rhapi.py`**: Borrowed CERN RestHub/SSO client. Excluded from test
+  coverage. Mock `RhApi` at the `batch_sensor_qc` boundary.
+  Do not refactor or lint-block.
+
+## 4. Folder Layout
+
+- **`DATABASE/`**: SQLite DB and file uploads.
+- **`forms.py`**: WTForms definitions.
+- **`database_tables.py`**: SQLAlchemy models.
+- **`app.py`**: Main application entry point and routes.
+- **`workflow_viewer.py`**: Workflow-specific read models and templates.
+- **`batch_sensor_qc.py`**: DCA batch processing and plotting.
+- **`utilities/`**: Helper modules for persistence, conversion, and logic.
+- **`routes/`**: Blueprint-based endpoints.
+- **`services/`**: Deployment and cron configurations.
+- **`scripts/`**: Maintenance and sync scripts.
+- **`templates/`**: Jinja2 templates.
+- **`static/`**: CSS, JS, and images.
+
+## 5. Commands
+
+### 5.1 Setup and Run
+
+- **Clone**: `git clone --recurse-submodules REPO_URL`
+- **Venv**: `python3 -m venv venv && source venv/bin/activate`
+- **Deps**: `pip install -r requirements.txt && pip install -r requirements-dev.txt`
+- **Run**: `source setup.sh && python3 app.py`
+
+### 5.2 Administration
+
+- **User Management**: `python3 -m utilities.add_user`,
+  `python3 -m utilities.reset_password`
+- **DB Sync (NISER Network)**: `./scripts/sync_DATABASE.sh --delete`
+- **Update** (NISER network, run from repo root):
+
+  ```bash
+  git pull --recurse-submodules origin develop
+  ./scripts/sync_DATABASE.sh --delete
+  flask db upgrade
+  systemctl --user restart flask-app.service
+  ```
+
+### 5.3 Maintenance
+
+- **Lint**: `black FILES`, `flake8 FILES`, `mdl AGENTS.md`
+- **Services**: `systemctl --user {status,stop,start,restart} flask-app.service`
+- **Crontab**: `./services/crontab.sh | crontab -e`
+
+## 6. Environment
+
+- **Exports (`setup.sh`)**: `POTATODIR=/potatodata`, `TEST_OUTPUT_FILES_DIR`,
+  `ANALYZER_FILES_DIR`, etc.
+- **Logs**: `logs/app.log`, `logs/systemd.log*`, `logs/systemd.err*`.
+- **Cron**: Restarts at `0 2 * * *` and `0 14 * * *` per
+  `services/cron_time.conf`.
+
+## 7. Git Workflow
+
+- Feature branches off `develop`; MRs to `develop` or `master`.
+- `git pull --recurse-submodules` and `git submodule update --init --recursive`
+  are required.
+- Do not edit `migrations/` history manually.
+- 4-space indentation; run `black` and `flake8` before committing.
+
+## 8. Architecture and Runtime Contracts
+
+### 8.1 No application factory
+
+`app.py` creates `app`, `db`, and extensions at module level on import.
+
+- Import `app` exactly once per test process.
+- Side effects on import: creates `DATABASE/UPLOADS`, opens logs, configures
+  extensions.
+- Circular imports are common; do not rely on order.
+
+### 8.2 Two database access layers, one file
+
+- ORM: Flask-SQLAlchemy for writes and most views.
+- Raw SQLite: Used in `workflow_viewer.py` and `viewer_tools.py`.
+- Tests must patch both: SQLAlchemy URI and `app.db_dir` (used by `query_db`).
+
+### 8.3 Paths are process-CWD relative
+
+Most upload and DB paths are relative to `os.getcwd()`. Tests must use
+`monkeypatch.chdir(tmp_path)` and recreate the expected `DATABASE/` and
+`services/` (symlink) structure.
+
+### 8.4 Flask-SQLAlchemy 3.1 single-app engine
+
+To isolate tests, dispose and replace the engine in `db.engines[None]` after
+import.
+
+### 8.5 Request-context dependencies
+
+- `get_current_user_id()` requires `current_user`.
+- `url_for()` and `inject_port` require request context.
+- `login_manager.user_loader` uses `db.get_or_404(UserTable, username)`.
+  Stale cookies result in a 404.
+
+### 8.6 Mutable module state and process locks
+
+- `save_dict_to_db.py` holds mutable global lookups.
+- Potato import uses `fcntl.flock` on `/tmp/*.json`.
+- **No parallel testing** (`pytest-xdist`) due to shared globals and CWD.
+
+## 9. Model and Data Invariants
+
+- **Soft Delete**: `valid=False` invalidates a row (elog entry written);
+  row is not deleted.
+- **Consumption**: `used=True` marks parts consumed downstream.
+- **V-Tables**: Visual inspection tables (`VSensorTable`, etc.) are
+  independent duplicate rows, not views.
+- **Files**: Stored as comma-separated strings (e.g., `dir/file1,dir/file2`).
+- **IDs**: Business strings (`sensor_id`, `kapton_id`) are NOT primary keys.
+  FKs in workflow tables use integer PKs.
+- **ModuleFinalTable**: Has duplicate `status`/`status_history` declarations;
+  Python keeps the last one.
+
+## 10. Module-by-Module Map
+
+- **`app.py`**: ~5.8k lines. Central dispatch, routes, `workflow_model_map`,
+  `STATUS_LIST`.
+- **`database_tables.py`**: ~40 models. Hubs, workflows, `IVCVQCTable`,
+  `PotatoTable`.
+- **`forms.py`**: ~40 classes. `*CLI` variants use `StringField` for IDs.
+- **`batch_sensor_qc.py`**: DCA pipeline. `login_dca()` returns an
+  authenticated `RhApi` (mocked in tests).
+- **`utilities/list_service.py`**: Central query/filter logic
+  (`build_filters`, `fetch_tuples`).
+- **`utilities/save_dict_to_db.py`**: Persistence, lineage (`propagate_*`),
+  and potato/burn-in matching.
+- **`utilities/dca_upload.py`**: DCA status checking; success marker is
+  `"Response code: 200"`.
+
+## 11. Testing Strategy
+
+### 11.1 Canonical Test Harness (`tests/conftest.py`)
+
+```python
+import os
+import sys
+from pathlib import Path
+import pytest
+from sqlalchemy import create_engine
+from werkzeug.security import generate_password_hash
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO_ROOT))
+os.chdir(REPO_ROOT)
+
+import app as app_module
+from database_tables import UserTable
+
+@pytest.fixture()
+def app_env(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "DATABASE/DB").mkdir(parents=True)
+    (tmp_path / "DATABASE/UPLOADS").mkdir(parents=True)
+    (tmp_path / "services").symlink_to(REPO_ROOT / "services",
+                                       target_is_directory=True)
+
+    db_path = tmp_path / "DATABASE/DB/nisers.db"
+    uri = f"sqlite:///{db_path}"
+    app_module.app.config.update(TESTING=True, WTF_CSRF_ENABLED=False,
+                                SQLALCHEMY_DATABASE_URI=uri)
+    app_module.db_dir = str(tmp_path / "DATABASE")
+
+    with app_module.app.app_context():
+        app_module.db.session.remove()
+        app_module.db.engines[None].dispose()
+        app_module.db.engines[None] = create_engine(uri)
+        app_module.db.create_all()
+        yield app_module
+        app_module.db.session.remove()
+        app_module.db.engines[None].dispose()
+```
+
+### 11.2 Coverage Gate
+
+Target: **100% coverage** for `app`, `database_tables`, `forms`,
+`workflow_viewer`, `batch_sensor_qc`, `routes`, and `utilities`.
+
+- **Exclusion**: `rhapi.py`, `format_py4db/`, `migrations/`.
+- **Command**:
+
+```bash
+python -m pytest tests -q \
+  --cov=app --cov=database_tables --cov=forms --cov=workflow_viewer \
+  --cov=batch_sensor_qc --cov=routes --cov=utilities \
+  --cov-branch --cov-report=term-missing --cov-fail-under=100
+```
+
+### 11.3 Minimum Route Matrix
+
+For every route group, test:
+
+- **GET anonymous**: Redirects to login (except public routes).
+- **GET authenticated**: Success (200) with empty and seeded DB.
+- **POST success**: Inserts row, sets `used` flags, writes `elog`,
+  saves files, redirects.
+- **POST failure**: Re-renders with errors, no DB side effects.
+
+## 12. Known Code Gotchas
+
+- **Unreachable Code**: `save_files.save_multi_files` (duplicate except);
+  `app.py::inventory` (double return); `viewer_tools.py` (duplicate
+  `compress_consecutive`).
+- **Name/Type Errors**: `status_update` NameError on undefined
+  `workflow_name`; `toggle_used` missing None-check;
+  `StationTable.valid` typed `Mapped[str]` vs Boolean column.
+- **Logic Bugs**: `password_checks` unpack bug in user helpers;
+  `Noise Test GIPHT` vs `Gipht` key mismatch;
+  `get_dict_needle_metrology_cli` double-save side effect.
+- **Auth**: `login` reads `username` from `request.form` despite
+  form field being `email`.
+
+## 13. Decisions
+
+- **1000-line Override**: AGENTS.md is allowed to exceed the 500-line global
+  cap to accommodate full project context.
+- **Submodule Exclusion**: `format_py4db` and `jsroot` are treated as
+  opaque external components.
+- **rhapi.py Exclusion**: Borrowed code excluded from testing and
+  refactoring; mocked at the consumer boundary (`batch_sensor_qc`).
