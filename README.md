@@ -51,7 +51,9 @@ follow **Corr. WF Viewer** in the breadcrumb.
 
 ## Potato Analysis Details
 
-Click a grade in the Potato, Noise Test Gipht, or Burnin viewer to inspect
+Potato links use the grader XML filename stem (without `.xml`) as the
+identifier and remain internally mapped to the stored result. Click a grade
+in the Potato, Noise Test Gipht, or Burnin viewer to inspect
 that exact result. The module, test type, run type, and overall grade appear
 above the metadata list, alongside FEHR and FEHL grades when available.
 The **Workflow** link opens the exact Noise Test Gipht or Burnin entry.

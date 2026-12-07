@@ -326,3 +326,7 @@ choices now render and save), and the needle-metrology CLI removed
   (`mkdocs build --strict` passes on mkdocstrings-python 2.x with
   `docstring_options:` nesting; install mkdocs+mkdocstrings[python] in the
   venv to build).
+- **Potato detail/JSROOT/download routes**: all four routes take the grader XML
+  filename stem (`potato_grader_stem`) instead of a numeric id; duplicate stems
+  across upload branches prefer `dca_upload_flag=True`, then `False`, then `None`.
+  Rows whose metadata cannot form a usable stem return 404.

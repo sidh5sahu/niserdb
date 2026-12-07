@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import datetime
 import os
 from utilities.potato_grade_help import GradeHelp, grade_help
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
+from sqlalchemy import case
 from typing import TYPE_CHECKING, Iterator, Literal, TypedDict
 
 if TYPE_CHECKING:
-    from database_tables import PotatoTable
+    from database_tables import PotatoTable  # pragma: no cover
 
 
 _SIDES = ("FEHR", "FEHL")
@@ -82,22 +84,178 @@ def _exact_file(directories: tuple[Path, ...], basename: str) -> Path | None:
     return None
 
 
-def resolve_potato_artifacts(potato: PotatoTable) -> _Artifacts:
-    """Find exact artifact names without reading XML or searching directory listings."""
-    if not potato.module_name.startswith("2S_"):
-        return _Artifacts(message="Only 2S Potato results are supported.")
-    if any(
+def _potato_get(potato, *names):
+    """Read the first non-None field from a PotatoTable row or dict mapping."""
+    for name in names:
+        val = (
+            potato.get(name)
+            if isinstance(potato, dict)
+            else getattr(potato, name, None)
+        )
+        if val is None:
+            continue
+        if name.endswith("working_datetime") and isinstance(val, str):
+            for fmt in (
+                "%Y-%m-%d %H:%M:%S.%f",
+                "%Y-%m-%d %H:%M:%S",
+                "%Y-%m-%d %H:%M",
+                "%Y-%m-%dT%H:%M:%S",
+            ):
+                try:
+                    return datetime.datetime.strptime(val, fmt)
+                except ValueError:
+                    continue
+        return val
+    return None
+
+
+def _stem_has_bad_separator(potato) -> bool:
+    return any(
         separator in component
         for component in (
-            potato.module_name,
-            potato.test_type,
-            potato.ph2acf_version,
-            potato.analysis_version,
-            potato.grade,
-            potato.grader_version,
+            _potato_get(potato, "module_name", "module_id"),
+            _potato_get(potato, "test_type", "potato_test_type"),
+            _potato_get(potato, "ph2acf_version", "potato_ph2acf_version"),
+            _potato_get(potato, "analysis_version", "potato_analysis_version"),
+            _potato_get(potato, "grade", "potato_grade"),
+            _potato_get(potato, "grader_version", "potato_grader_version"),
         )
+        if component is not None
         for separator in ("/", "\\", "\0")
-    ):
+    )
+
+
+def grader_stem(potato) -> str | None:
+    """Build the grader XML filename stem for one persisted potato result.
+
+    The stem is the underscore-separated tokens that identify a graded run:
+    module name, date/time, temperature, test type, PH2ACF version, literal
+    ``ANALYSIS``, analysis version, grade, grader version. The temperature
+    uses the signed token (``+20C``) so the canonical stored string and the
+    decoded request string agree. Returns ``None`` when a field is missing or
+    the datetime/temperature cannot be formatted. Accepts either a
+    ``PotatoTable`` ORM object or a raw-SQL row mapping (preferring the
+    ``potato_*`` keys so ambient test-row columns never shadow them).
+    """
+    module_name = _potato_get(potato, "potato_module_name", "module_name", "module_id")
+    working_datetime = _potato_get(
+        potato, "potato_working_datetime", "working_datetime"
+    )
+    temperature = _potato_get(potato, "potato_temperature", "temperature")
+    test_type = _potato_get(potato, "potato_test_type", "test_type")
+    ph2acf_version = _potato_get(potato, "potato_ph2acf_version", "ph2acf_version")
+    analysis_version = _potato_get(
+        potato, "potato_analysis_version", "analysis_version"
+    )
+    grade = _potato_get(potato, "potato_grade", "grade")
+    grader_version = _potato_get(potato, "potato_grader_version", "grader_version")
+    if None in (
+        module_name,
+        working_datetime,
+        temperature,
+        test_type,
+        ph2acf_version,
+        analysis_version,
+        grade,
+        grader_version,
+    ) or not isinstance(working_datetime, datetime.datetime):
+        return None
+    try:
+        temperature_token = f"{int(temperature):+d}"
+    except (TypeError, ValueError):
+        return None
+    return (
+        f"{module_name}_"
+        f"{working_datetime:%Y-%m-%d_%Hh%Mm%Ss}_"
+        f"{temperature_token}C_{test_type}_{ph2acf_version}"
+        f"_ANALYSIS_{analysis_version}_{grade}_{grader_version}"
+    )
+
+
+def potato_by_grader_stem(stem: str) -> PotatoTable | None:
+    """Resolve a grader XML filename stem back to its PotatoTable row.
+
+    Parses the request token with the same trailing positions as
+    :func:`utilities.save_dict_to_db.extract_data_from_file_name` and
+    accepts the stem only when it matches the canonical signed form or,
+    for nonnegative temperatures, its unsigned variant. On duplicate stems
+    across upload branches, prefers ``dca_upload_flag=True``, then
+    ``False``, then anything else, with the smallest ``id`` as the final
+    deterministic tie-break.
+    """
+    from database_tables import PotatoTable
+
+    parts = stem.split("_")
+    # The module name may itself contain underscores; the last nine tokens
+    # are date, time, temperature, test type, PH2ACF version, ANALYSIS,
+    # analysis version, grade and grader version.
+    if len(parts) < 10 or parts[-4] != "ANALYSIS":
+        return None
+    module_name = "_".join(parts[:-9])
+    if not module_name:
+        return None
+    try:
+        working_datetime = datetime.datetime.strptime(
+            f"{parts[-9]}_{parts[-8]}", "%Y-%m-%d_%Hh%Mm%Ss"
+        )
+    except ValueError:
+        return None
+    temp_token = parts[-7]
+    if not temp_token.endswith("C"):
+        return None
+    try:
+        temperature = int(temp_token[:-1])
+    except ValueError:
+        return None
+    test_type = parts[-6]
+    ph2acf_version = parts[-5]
+    analysis_version = parts[-3]
+    grade = parts[-2]
+    grader_version = parts[-1]
+
+    def build(temperature_token: str) -> str:
+        return (
+            f"{module_name}_{working_datetime:%Y-%m-%d_%Hh%Mm%Ss}_"
+            f"{temperature_token}C_{test_type}_{ph2acf_version}"
+            f"_ANALYSIS_{analysis_version}_{grade}_{grader_version}"
+        )
+
+    variants = [build(f"{temperature:+d}")]
+    if temperature >= 0:
+        variants.append(build(f"{temperature:d}"))
+    if stem not in variants:
+        return None
+
+    priority = case(
+        (PotatoTable.dca_upload_flag.is_(True), 0),
+        (PotatoTable.dca_upload_flag.is_(False), 1),
+        else_=2,
+    )
+    return (
+        PotatoTable.query.filter_by(
+            module_name=module_name,
+            working_datetime=working_datetime,
+            temperature=temperature,
+            test_type=test_type,
+            ph2acf_version=ph2acf_version,
+            analysis_version=analysis_version,
+            grade=grade,
+            grader_version=grader_version,
+        )
+        .order_by(priority, PotatoTable.id)
+        .first()
+    )
+
+
+def resolve_potato_artifacts(potato: PotatoTable) -> _Artifacts:
+    """Find exact artifact names without reading XML or searching directory listings."""
+    if grader_stem(potato) is None:
+        return _Artifacts()
+
+    if not potato.module_name.startswith("2S_"):
+        return _Artifacts(message="Only 2S Potato results are supported.")
+
+    if _stem_has_bad_separator(potato):
         return _Artifacts()
 
     parent = Path(os.environ.get("POTATODIR") or "/potatodata")
@@ -136,19 +294,19 @@ def resolve_potato_artifacts(potato: PotatoTable) -> _Artifacts:
     grader_suffix = f"{analysis_suffix}_{potato.grade}_{potato.grader_version}.xml"
     grader = None
     matched_stem = None
-    for stem in stems:
-        path = _exact_file(grader_dirs, stem + grader_suffix)
+    for prefix in stems:
+        path = _exact_file(grader_dirs, prefix + grader_suffix)
         if path is not None:
             if grader is not None:
                 return _Artifacts(message=_AMBIGUOUS)
-            grader, matched_stem = path, stem
+            grader, matched_stem = path, prefix
 
     # A grader name pins the whole triplet, even if a companion is absent.
     # Otherwise any surviving companions must agree on one temperature token.
     artifacts = _Artifacts()
-    for stem in (matched_stem,) if matched_stem is not None else stems:
-        root_basename = stem + ".root"
-        analysis = _exact_file(analysis_dirs, stem + analysis_suffix + ".xml")
+    for prefix in (matched_stem,) if matched_stem is not None else stems:
+        root_basename = prefix + ".root"
+        analysis = _exact_file(analysis_dirs, prefix + analysis_suffix + ".xml")
         root = _exact_file(root_dirs, root_basename)
         if grader is not None or analysis is not None or root is not None:
             if artifacts.root_basename is not None:

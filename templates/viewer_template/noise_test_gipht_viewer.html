@@ -43,7 +43,7 @@
     </a>
 
     {% if test.potato_grade %}
-    <a class="potato-grade text-decoration-none" href="{{ url_for('potato_analysis_details', potato_id=test.potato_id) }}" style="
+    <a class="potato-grade text-decoration-none" href="{{ url_for('potato_analysis_details', potato_stem=potato_grader_stem(test)) }}" style="
         color:
             {% if test.temperature > 15 %}
                 red

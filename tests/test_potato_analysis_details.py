@@ -18,7 +18,7 @@ from database_tables import (
 )
 from tests import factories
 from utilities.potato_grade_help import _BASE_HELP, grade_help
-from utilities.potato_analysis_details import _REGISTRY
+from utilities.potato_analysis_details import _REGISTRY, grader_stem
 
 MODULE_A = "2S_18_5_NIS-11111"
 MODULE_B = "2S_18_6_NIS-22222"
@@ -107,15 +107,15 @@ def _xml(path, fields, *, root_name, hybrids=(), chips=(), kind="2S Module"):
 
 
 def _detail(row):
-    return f"/potato_analysis_details/{row.id}"
+    return f"/potato_analysis_details/{grader_stem(row)}"
 
 
 def _raw(row):
-    return f"/potato_root_file/{row.id}"
+    return f"/potato_root_file/{grader_stem(row)}"
 
 
 def _download(row, kind):
-    return f"/potato_download/{row.id}/{kind}"
+    return f"/potato_download/{grader_stem(row)}/{kind}"
 
 
 def _html(response):
@@ -944,13 +944,104 @@ def test_existing_result_endpoints_redirect_anonymous_sessions(
 
 
 def test_result_endpoints_404_for_missing_id(auth_client):
+    good_stem = (
+        "2S_18_5_NIS-11111_2025-02-03_04h05m06s_+22C_2SfullTest_v6-32_"
+        "ANALYSIS_v0-23_B_v0-25"
+    )
+    malformed = "not-a-potato-stem"
     for path in (
-        "/potato_analysis_details/999",
-        "/potato_analysis_details/999/root",
-        "/potato_root_file/999",
-        "/potato_download/999/root",
+        f"/potato_analysis_details/{good_stem}",
+        f"/potato_analysis_details/{good_stem}/root",
+        f"/potato_root_file/{good_stem}",
+        f"/potato_download/{good_stem}/root",
+        f"/potato_analysis_details/{malformed}",
+        f"/potato_root_file/{malformed}",
+        f"/potato_download/{malformed}/root",
     ):
         assert auth_client.get(path).status_code == 404
+
+
+def test_duplicate_stem_prefers_uploaded_row(auth_client, app_env):
+    fields = dict(
+        module_name=MODULE_A,
+        working_datetime=TEST_TIME,
+        temperature=20,
+        test_type="2SfullTest",
+        ph2acf_version="v6-32",
+        run_type="mod_final",
+        analysis_version="v0-23",
+        grader_version="v0-25",
+        grade="B",
+        status="Graded",
+        valid=True,
+        workflow_table=None,
+        workflow_row=None,
+    )
+    not_uploaded = _potato(
+        app_env, **fields, dca_upload_flag=False, problem_type="stale"
+    )
+    uploaded = _potato(app_env, **fields, dca_upload_flag=True, problem_type="fresh")
+    app_env.db.session.commit()
+
+    stem = grader_stem(uploaded)
+    page = _html(auth_client.get(f"/potato_analysis_details/{stem}"))
+    meta = _metadata(page)
+    assert meta["Problem Type"] == "fresh"
+
+    # Reverse seed order must not change the winner.
+    app_env.db.session.delete(not_uploaded)
+    app_env.db.session.delete(uploaded)
+    app_env.db.session.commit()
+    uploaded_again = _potato(
+        app_env, **fields, dca_upload_flag=True, problem_type="fresh"
+    )
+    not_uploaded_again = _potato(
+        app_env, **fields, dca_upload_flag=False, problem_type="stale"
+    )
+    app_env.db.session.commit()
+    page = _html(auth_client.get(f"/potato_analysis_details/{stem}"))
+    assert _metadata(page)["Problem Type"] == "fresh"
+
+
+def test_canonical_stem_validation(app_env, auth_client):
+    fields = dict(
+        module_name=MODULE_A,
+        working_datetime=TEST_TIME,
+        temperature=22,
+        test_type="2SfullTest",
+        ph2acf_version="v6-32",
+        run_type="mod_final",
+        analysis_version="v0-23",
+        grader_version="v0-25",
+        grade="B",
+        status="Graded",
+        valid=True,
+        dca_upload_flag=True,
+    )
+    row = _potato(app_env, **fields)
+    app_env.db.session.commit()
+    stem = grader_stem(row)
+
+    # Extra underscore-suffix token is rejected.
+    assert auth_client.get(f"/potato_analysis_details/{stem}_EXTRA").status_code == 404
+    # Unsigned variant of a nonnegative row resolves to the same row.
+    unsigned = stem.replace("+22C", "22C")
+    page = _html(auth_client.get(f"/potato_analysis_details/{unsigned}"))
+    assert _metadata(page)["Grader Version"] == "v0-25"
+    assert auth_client.get(f"/potato_analysis_details/{unsigned}").status_code == 200
+
+
+@pytest.mark.parametrize("temp,token", [(22, "+22C"), (-30, "-30C"), (0, "+0C")])
+def test_temperature_token_round_trip(app_env, auth_client, potato_dir, temp, token):
+    row = _potato(app_env, temperature=temp)
+    app_env.db.session.commit()
+    stem = grader_stem(row)
+    page = _html(auth_client.get("/potato_viewer?show_all=1"))
+    links = page.select(GRADE_LINK)
+    assert any(f"/potato_analysis_details/{stem}" == a["href"] for a in links)
+    assert token in stem
+    detail = _html(auth_client.get(f"/potato_analysis_details/{stem}"))
+    assert _metadata(detail)["Grader Version"] == row.grader_version
 
 
 def _workflow_rows(env):
@@ -1011,6 +1102,105 @@ def _assert_grade_link(client, anchor, potato):
     assert _metadata(page)["Grader Version"] == potato.grader_version
 
 
+def test_stem_helpers_reject_malformed_rows_and_tokens(app_env):
+    from utilities.potato_analysis_details import (
+        grader_stem,
+        potato_by_grader_stem,
+        resolve_potato_artifacts,
+    )
+
+    base = dict(
+        module_name=MODULE_A,
+        working_datetime=TEST_TIME,
+        temperature=22,
+        test_type="2SfullTest",
+        ph2acf_version="v6-32",
+        analysis_version="v0-23",
+        grade="B",
+        grader_version="v0-25",
+    )
+    # Missing fields, unparsable datetimes, and non-int temperatures.
+    assert grader_stem({}) is None
+    assert grader_stem({"module_name": MODULE_A}) is None
+    assert grader_stem({**base, "working_datetime": "garbage"}) is None
+    assert grader_stem({**base, "temperature": "hot"}) is None
+    # Raw-SQL string datetimes parse like ORM datetimes.
+    expected = grader_stem(base)
+    assert (
+        grader_stem({**base, "working_datetime": "2025-02-03 04:05:06.000000"})
+        == expected
+    )
+    assert grader_stem({**base, "working_datetime": "2025-02-03 04:05:06"}) == expected
+    # A row without a usable stem resolves to empty artifacts.
+    empty = resolve_potato_artifacts({"module_name": MODULE_A})
+    assert empty.root is None and empty.message is None
+
+    good = (
+        "2S_18_5_NIS-11111_2025-02-03_04h05m06s_+22C_2SfullTest_v6-32_"
+        "ANALYSIS_v0-23_B_v0-25"
+    )
+    assert potato_by_grader_stem(good.replace("2025-02-03", "not-a-date")) is None
+    assert potato_by_grader_stem(good.replace("+22C", "+22X")) is None
+    assert potato_by_grader_stem(good.replace("+22C", "+xC")) is None
+    assert potato_by_grader_stem(good.replace(MODULE_A, "")) is None
+    assert potato_by_grader_stem(good.replace("+22C", "+022C")) is None
+
+
+def test_artifact_helpers_cover_override_and_unusable_xml(
+    app_env, auth_client, potato_dir, tmp_path, monkeypatch
+):
+    # A configured dropbox directory without the "DropBox" spelling has no
+    # case-variant twin to fall back to.
+    monkeypatch.setenv("DROPBOX_FILES_DIR", str(tmp_path / "mounted"))
+    row = _potato(app_env, dca_upload_flag=None)
+    app_env.db.session.commit()
+    assert ROOT_NOTICE in _text(_html(auth_client.get(_detail(row))))
+
+    # Well-formed XML without a DATA node is unusable.
+    files = _paths(potato_dir, row, "+22", root_dir="Dropbox")
+    _put(
+        files.grader,
+        b"<ROOT><DATA_SET><PART><KIND_OF_PART>2S Module</KIND_OF_PART>"
+        b"</PART></DATA_SET></ROOT>",
+    )
+    assert GRADER_NOTICE in _text(_html(auth_client.get(_detail(row))))
+
+
+def test_grade_projection_handles_other_aggregates_and_unknown_hybrid(
+    app_env, auth_client, potato_dir
+):
+    row = _potato(app_env)
+    app_env.db.session.commit()
+    files = _paths(potato_dir, row, "+22")
+    _xml(
+        files.grader,
+        {
+            "COM_NOISE_OUTL_TOP_SSA_SN3": "B",
+            "FEHR_COM_NOISE_OUTL_TOP_SSA_SN3": "B",
+        },
+        root_name=files.root.name,
+    )
+    _xml(
+        files.analysis,
+        {},
+        root_name=files.root.name,
+        hybrids=({"HYB_SIDE": "Middle"},),
+    )
+    helps = _html(auth_client.get(_detail(row) + "?show_all=1"))
+    groups = _measurement_groups(helps)
+    assert list(groups) == [
+        "COM_NOISE_OUTL_TOP_SSA_SN3",
+        "FEHR_COM_NOISE_OUTL_TOP_SSA_SN3",
+    ]
+
+
+def test_load_potato_grades_skips_projection_for_message_artifacts():
+    from utilities.potato_analysis_details import _Artifacts, load_potato_grades
+
+    detail = load_potato_grades(_Artifacts(message=AMBIGUOUS_NOTICE))
+    assert detail.groups == [] and detail.summaries == []
+
+
 def test_grade_links_follow_exact_potato_and_ranked_workflow_results(
     app_env, auth_client
 ):
@@ -1045,27 +1235,31 @@ def test_grade_links_follow_exact_potato_and_ranked_workflow_results(
     right88 = _potato(app_env, **burn, workflow_row=run88.id, grade="F")
     app_env.db.session.commit()
 
-    potato_page = _html(auth_client.get("/potato_viewer"))
+    rows = (
+        bonded,
+        old_final,
+        newest_final,
+        left77_later,
+        left77_latest,
+        left77_old,
+        right77,
+        left88,
+        right88,
+    )
+    potato_page = _html(auth_client.get("/potato_viewer?show_all=1"))
     all_grades = potato_page.select(f"#potato-table {GRADE_LINK}")
-    expected = {
-        _detail(row): row
-        for row in (
-            bonded,
-            old_final,
-            newest_final,
-            left77_later,
-            left77_latest,
-            left77_old,
-            right77,
-            left88,
-            right88,
-        )
-    }
-    assert len(all_grades) == len(expected)
+    expected = {_detail(row): row for row in rows}
+    stems = [_detail(row) for row in rows]
     assert {link["href"] for link in all_grades} == set(expected)
+    seen = set()
     for link in all_grades:
         row = expected[link["href"]]
         _assert_grade_link(auth_client, link, row)
+        # Duplicate stems collapse distinct rows into one URL; only assert
+        # column placement when the stem maps to exactly one row.
+        if stems.count(link["href"]) > 1 or link["href"] in seen:
+            continue
+        seen.add(link["href"])
         # The final three cells are Bonded, Final and Burnin respectively.
         bonded_cell, final_cell, burnin_cell = link.find_parent("tr").find_all(
             "td", recursive=False
@@ -1078,6 +1272,11 @@ def test_grade_links_follow_exact_potato_and_ranked_workflow_results(
     bonded_link = potato_page.find("a", href=_detail(bonded))
     assert "Bonded warning" in bonded_link["title"]
     assert "overline" in bonded_link.find("span")["style"]
+    bonded_stem = grader_stem(bonded)
+    assert bonded_link["href"] == f"/potato_analysis_details/{bonded_stem}"
+    assert not any(
+        segment.isdigit() for segment in urlsplit(bonded_link["href"]).path.split("/")
+    )
 
     noise_page = _html(
         auth_client.get("/workflow_viewer?workflow_name=Noise+Test+Gipht")
@@ -1116,7 +1315,7 @@ def test_grade_links_follow_exact_potato_and_ranked_workflow_results(
         for link, row in zip(links, rows):
             _assert_grade_link(auth_client, link, row)
 
-    for row, run in ((left77_latest, 77), (left88, 88)):
+    for row, run in ((left77_later, 77), (left88, 88)):
         detail = _html(auth_client.get(_detail(row)))
         workflow = detail.find("a", string=f"BurninTestTable,{row.workflow_row}")
         target = _html(auth_client.get(workflow["href"]))

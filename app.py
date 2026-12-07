@@ -154,6 +154,8 @@ from database_tables import (
     IVCVQCTable,
 )
 from utilities.potato_analysis_details import (
+    grader_stem,
+    potato_by_grader_stem,
     load_potato_grades,
     resolve_potato_artifacts,
 )
@@ -487,6 +489,12 @@ def utility_processor():
     min_time_s = int(min_time.total_seconds())
 
     return {"session_remaining": min_time_s}
+
+
+@app.context_processor
+def inject_potato_grader_stem():
+    """Expose `grader_stem` to all templates as `potato_grader_stem`."""
+    return {"potato_grader_stem": grader_stem}
 
 
 @app.before_request
@@ -6663,54 +6671,14 @@ def potato_viewer():
     )
 
 
-@app.route("/potato_analysis_details/<int:potato_id>")
+@app.route("/potato_analysis_details/<path:potato_stem>/root")
 @login_required
-def potato_analysis_details(potato_id):
-    """Show the metadata and available measurement grades for one Potato result."""
-    potato = db.get_or_404(PotatoTable, potato_id)
-    artifacts = resolve_potato_artifacts(potato)
-    return render_template(
-        "viewer_template/potato_analysis_details.html",
-        potato=potato,
-        artifacts=artifacts,
-        detail=None if artifacts.message else load_potato_grades(artifacts),
-        show_all=bool(request.args.get("show_all")),
-        cuts_version=CUTS_VERSION,
-    )
-
-
-@app.route("/potato_root_file/<int:potato_id>")
-@login_required
-def potato_root_file(potato_id):
-    """Serve the result's ROOT file inline, with support for Range requests."""
-    artifacts = resolve_potato_artifacts(db.get_or_404(PotatoTable, potato_id))
-    if artifacts.root is None:
-        abort(404)
-    return send_from_directory(
-        artifacts.root.parent, artifacts.root.name, conditional=True
-    )
-
-
-@app.route("/potato_download/<int:potato_id>/<kind>")
-@login_required
-def potato_download(potato_id, kind):
-    """Download one resolved Potato artifact as an attachment."""
-    artifacts = resolve_potato_artifacts(db.get_or_404(PotatoTable, potato_id))
-    target = {
-        "root": artifacts.root,
-        "analysis": artifacts.analysis,
-        "grader": artifacts.grader,
-    }.get(kind)
-    if target is None:
-        abort(404)
-    return send_from_directory(target.parent, target.name, as_attachment=True)
-
-
-@app.route("/potato_analysis_details/<int:potato_id>/root")
-@login_required
-def potato_analysis_details_root(potato_id):
+def potato_analysis_details_root(potato_stem):
     """Open the result's full ROOT file or the plots for a visible grade."""
-    artifacts = resolve_potato_artifacts(db.get_or_404(PotatoTable, potato_id))
+    potato = potato_by_grader_stem(potato_stem)
+    if potato is None:
+        abort(404)
+    artifacts = resolve_potato_artifacts(potato)
     if artifacts.root is None:
         abort(404)
 
@@ -6731,10 +6699,61 @@ def potato_analysis_details_root(potato_id):
     return render_template(
         "viewer_template/jsroot.htm",
         title=artifacts.root.name,
-        rootfile=url_for("potato_root_file", potato_id=potato_id),
-        browse_url=url_for("potato_analysis_details_root", potato_id=potato_id),
+        rootfile=url_for("potato_root_file", potato_stem=potato_stem),
+        browse_url=url_for("potato_analysis_details_root", potato_stem=potato_stem),
         graph_rule=graph_rule,
     )
+
+
+@app.route("/potato_analysis_details/<path:potato_stem>")
+@login_required
+def potato_analysis_details(potato_stem):
+    """Show the metadata and available measurement grades for one Potato result."""
+    potato = potato_by_grader_stem(potato_stem)
+    if potato is None:
+        abort(404)
+    artifacts = resolve_potato_artifacts(potato)
+    return render_template(
+        "viewer_template/potato_analysis_details.html",
+        potato=potato,
+        artifacts=artifacts,
+        detail=None if artifacts.message else load_potato_grades(artifacts),
+        show_all=bool(request.args.get("show_all")),
+        cuts_version=CUTS_VERSION,
+    )
+
+
+@app.route("/potato_root_file/<path:potato_stem>")
+@login_required
+def potato_root_file(potato_stem):
+    """Serve the result's ROOT file inline, with support for Range requests."""
+    potato = potato_by_grader_stem(potato_stem)
+    if potato is None:
+        abort(404)
+    artifacts = resolve_potato_artifacts(potato)
+    if artifacts.root is None:
+        abort(404)
+    return send_from_directory(
+        artifacts.root.parent, artifacts.root.name, conditional=True
+    )
+
+
+@app.route("/potato_download/<path:potato_stem>/<kind>")
+@login_required
+def potato_download(potato_stem, kind):
+    """Download one resolved Potato artifact as an attachment."""
+    potato = potato_by_grader_stem(potato_stem)
+    if potato is None:
+        abort(404)
+    artifacts = resolve_potato_artifacts(potato)
+    target = {
+        "root": artifacts.root,
+        "analysis": artifacts.analysis,
+        "grader": artifacts.grader,
+    }.get(kind)
+    if target is None:
+        abort(404)
+    return send_from_directory(target.parent, target.name, as_attachment=True)
 
 
 @app.route("/run_potato_import")
