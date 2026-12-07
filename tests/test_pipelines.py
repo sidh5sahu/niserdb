@@ -338,7 +338,8 @@ def test_skeleton_pipeline_seeded(world, auth_client):
         """INSERT INTO SkeletonTestTable (gipht_version, lv_yml_file,
         arduino_yml_file, root_file, files, comment, valid, user_id,
         date_time_id, temp_humi_dew_id, skeleton_id, station_id)
-        VALUES ('v1', 'l.yml', 'a.yml', 'r.root', NULL, '', 1, ?, ?, ?, ?, 1)""",
+        VALUES ('v1', 'l.yml', 'a.yml', 'r.root', NULL, 'Noisy hybrid 0',
+        1, ?, ?, ?, ?, 1)""",
         (ids["user"], ids["dt"], ids["thd"], ids["skeleton"]),
     )
     conn.commit()
@@ -346,6 +347,7 @@ def test_skeleton_pipeline_seeded(world, auth_client):
     resp = auth_client.get("/skeleton_pipeline", follow_redirects=False)
     assert resp.status_code == 200
     assert b"SKEL_FREE_1" in resp.data
+    assert b"<div>Noisy hybrid 0</div>" in resp.data
 
 
 def test_skeleton_pipeline_filters_mark_rows_and_stats(world, auth_client):
@@ -360,8 +362,8 @@ def test_skeleton_pipeline_filters_mark_rows_and_stats(world, auth_client):
         ("SKEL_FREE_1",),
     )
     conn.execute(
-        "UPDATE SkeletonTable SET status = 'Disassemble' "
-        "WHERE skeleton_id = 'SKEL_FREE_2'"
+        "UPDATE SkeletonTable SET status = 'Disassemble', "
+        "comment = 'Broken FEH tab' WHERE skeleton_id = 'SKEL_FREE_2'"
     )
     conn.commit()
     conn.close()
@@ -392,6 +394,9 @@ def test_skeleton_pipeline_filters_mark_rows_and_stats(world, auth_client):
     assert 'data-disassembled="true"' in disassembled
     assert 'data-in-module="false"' in disassembled
     assert 'data-present-steps="Skeleton Preparation|"' in disassembled
+
+    assert "<th>Comment</th>" in body
+    assert "Broken FEH tab" not in body
 
 
 def test_module_pipeline_full_chain(world, auth_client):

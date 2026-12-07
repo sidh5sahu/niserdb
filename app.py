@@ -5702,7 +5702,8 @@ def skeleton_pipeline():
     Requires login. Raw-SQL queries over SkeletonTable/SkeletonTestTable/
     HybridGluingTable (joined to DateTimeTable) build per-skeleton records
     for the Skeleton Preparation, Skeleton Test and Hybrid Gluing steps,
-    including status, used flag, parent history and flagging for
+    including status, used flag, parent history, Skeleton Test comments
+    and flagging for
     Damaged/Bad/Not Usable/Disassemble statuses. Renders
     ``skeleton_pipeline.html`` with the steps, sorted per-skeleton data,
     skeleton and module totals and per-step stats. No writes.
@@ -5767,19 +5768,26 @@ def skeleton_pipeline():
 
     st_sql = text("""
         SELECT sk.skeleton_id AS skeleton_name,
+               st.comment AS test_comment,
                d.working_datetime
         FROM SkeletonTestTable st
         JOIN SkeletonTable sk ON st.skeleton_id = sk.id
         LEFT JOIN DateTimeTable d ON st.date_time_id = d.id
         WHERE st.valid = 1 AND sk.valid = 1
+        ORDER BY d.working_datetime, st.id
     """)
     for rec in db.session.execute(st_sql).mappings().all():
         skeleton_name = rec["skeleton_name"]
         if not skeleton_name:
             continue
-        data.setdefault(skeleton_name, {})["Skeleton Test"] = {
+        steps = data.setdefault(skeleton_name, {})
+        test_comments = steps.get("Skeleton Test", {}).get("comments", [])
+        if rec.get("test_comment"):
+            test_comments = test_comments + [rec["test_comment"]]
+        steps["Skeleton Test"] = {
             "date": _fmt_date(rec["working_datetime"]),
             "skeleton_id": skeleton_name,
+            "comments": test_comments,
         }
 
     hg_sql = text("""
