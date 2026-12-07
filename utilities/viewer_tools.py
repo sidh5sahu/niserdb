@@ -1944,6 +1944,8 @@ def get_noise_test():
                 rfe.hybrid_gluing_id AS rfe_hybrid_gluing_id,
 
                 pt.id AS potato_id,
+                pt.module_name AS potato_module_name,
+                pt.ph2acf_version AS potato_ph2acf_version,
                 pt.grade AS potato_grade,
                 pt.status AS potato_status,
                 pt.grader_version AS potato_grader_version,
@@ -2217,6 +2219,9 @@ def get_burnin_test_data():
                     temperature,
                     run_type,
                     test_type,
+                    ph2acf_version,
+                    analysis_version,
+                    grader_version,
                     dca_upload_flag,
                     working_datetime,
                     problem_type
@@ -2251,10 +2256,14 @@ def get_burnin_test_data():
                     (p["workflow_row"], p["module_name"])
                 ].append({
                     "potato_id": p["potato_id"],
+                    "module_name": p["module_name"],
                     "grade": p["grade"],
                     "temperature": p["temperature"],
                     "run_type": p["run_type"],
                     "test_type": p["test_type"],
+                    "ph2acf_version": p["ph2acf_version"],
+                    "analysis_version": p["analysis_version"],
+                    "grader_version": p["grader_version"],
                     "dca_upload_flag": bool(p["dca_upload_flag"]),
                     "working_datetime": p["working_datetime"],
                     "problem_type": p["problem_type"],

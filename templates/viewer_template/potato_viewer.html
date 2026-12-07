@@ -219,7 +219,7 @@
                     <td>
                         {% for potato in version_group.list|sort(attribute='working_datetime') %}
                             {% if 'mod_bonded' in potato.run_type %}
-                                <a class="potato-grade text-decoration-none" href="{{ url_for('potato_analysis_details', potato_id=potato.id) }}" style="
+                                <a class="potato-grade text-decoration-none" href="{{ url_for('potato_analysis_details', potato_stem=potato_grader_stem(potato)) }}" style="
                                     color:
                                         {% if potato.temperature > 15 %}
                                             red
@@ -256,7 +256,7 @@
                     <td>
                         {% for potato in version_group.list|sort(attribute='working_datetime') %}
                             {% if 'mod_final' in potato.run_type %}
-                                <a class="potato-grade text-decoration-none" href="{{ url_for('potato_analysis_details', potato_id=potato.id) }}" style="
+                                <a class="potato-grade text-decoration-none" href="{{ url_for('potato_analysis_details', potato_stem=potato_grader_stem(potato)) }}" style="
                                     color:
                                         {% if potato.temperature > 15 %}
                                             red
@@ -307,7 +307,7 @@
                                         ">
 
                                 {% for potato in rows %}
-                                    <a class="potato-grade text-decoration-none" href="{{ url_for('potato_analysis_details', potato_id=potato.id) }}" style="
+                                    <a class="potato-grade text-decoration-none" href="{{ url_for('potato_analysis_details', potato_stem=potato_grader_stem(potato)) }}" style="
                                         color:
                                             {% if potato.temperature > 15 %}
                                                 red
