@@ -786,7 +786,9 @@ def test_skeleton_preparation_grid(auth_client_seeded):
 def test_skeleton_test_grid(auth_client_seeded):
     """Skeleton Test grid uses skeleton_id when module_id is absent."""
     client, ids = auth_client_seeded
-    hit(get_body(client, "Skeleton Test"), "r.root")
+    body = get_body(client, "Skeleton Test")
+    hit(body, "r.root")
+    hit(body, "<strong>Skeleton Carrier ID:</strong> skcf_jig_1")
     hit(get_body(client, "Skeleton Test", module_id=MODULE_A), "r.root")
     # module_id absent -> the elif skeleton_id filter applies
     hit(get_body(client, "Skeleton Test", skeleton_id="SKEL_FREE_1"), "r.root")

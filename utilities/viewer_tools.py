@@ -1411,6 +1411,7 @@ def get_skeleton_tests(fetch_only_skeleton=False):
                     COALESCE(seh.seh_id, 'Unknown SEH') AS seh_name,
                     COALESCE(vtrx.vtrx_id, 'Unknown VTRX') AS vtrx_name,
                     COALESCE(gb.ground_balancer_id, 'Unknown Ground Balancer') AS gb_name,
+                    COALESCE(carrier.name, 'Unknown Carrier') AS carrier_name,
 
                     COALESCE(strftime('%Y-%m-%d %H:%M', d1.working_datetime), 'N/A') AS test_working_datetime,
                     COALESCE(strftime('%Y-%m-%d %H:%M', d1.record_insertion_datetime), 'N/A') AS test_record_insertion_datetime,
@@ -1433,6 +1434,7 @@ def get_skeleton_tests(fetch_only_skeleton=False):
                 LEFT JOIN GroundBalancerTable gb ON s.ground_balancer_id = gb.id
                 LEFT JOIN TempHumiDewTable th ON st.temp_humi_dew_id = th.id
                 LEFT JOIN HybridGluingTable hg ON s.id = hg.skeleton_id
+                LEFT JOIN JigTable carrier ON s.carrier_id = carrier.id
 
                 ORDER BY d1.working_datetime DESC
             """

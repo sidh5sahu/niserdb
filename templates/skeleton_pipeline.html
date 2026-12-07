@@ -20,6 +20,14 @@
     font-size: 0.85rem;
     padding: 4px 6px !important;
   }
+  .skeleton-comment {
+    max-width: 360px;
+    text-align: left;
+    word-break: break-word;
+  }
+  .skeleton-comment div + div {
+    margin-top: 2px;
+  }
   .damaged-row td {
     background-color: #ffcccc !important;
   }
@@ -67,6 +75,7 @@
             {% endfor %}
             <th data-stat-module>{{ module_total }}</th>
             <th></th>
+            <th></th>
           </tr>
           <tr>
             <th>Skeleton</th>
@@ -75,6 +84,7 @@
             {% endfor %}
             <th>Module</th>
             <th>Status</th>
+            <th>Comment</th>
           </tr>
         </thead>
         <tbody>
@@ -136,6 +146,14 @@
                 {% else %}
                   —
                 {% endif %}
+              </td>
+              {% set test = steps.get("Skeleton Test") %}
+              <td class="skeleton-comment">
+                {%- for text in (test.comments if test else []) -%}
+                  <div>{{ text | trim }}</div>
+                {%- else -%}
+                  —
+                {%- endfor -%}
               </td>
             </tr>
           {% endfor %}
