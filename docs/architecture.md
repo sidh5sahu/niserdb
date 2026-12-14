@@ -239,6 +239,18 @@ the `batch_sensor_qc` boundary in tests; do not refactor it.
   does not. A failed chunk rolls back and moves its files to
   `failed_files`. Parsing stays serial: `xml.etree` holds the GIL, so a
   thread pool measured slower than the plain loop and was dropped.
+- **Parse cache**: only `problem_type` and `run_type` come from the XML
+  body, so only those are cached, per absolute path, in
+  `/tmp/potato-parse-cache-<UID>.json` (`POTATO_PARSE_CACHE_PATH`,
+  `_read_potato_parse_cache`, `_write_potato_parse_cache`). Every run
+  rebuilds the map from the files it actually scanned and rewrites the
+  cache only when the map changed, so deleted or moved files drop out on
+  their own. Name-derived columns and `dca_upload_flag`
+  (`_potato_dca_upload_flag`) are recomputed each run: a companion `.root`
+  can appear later under an unchanged XML path. `?force=1` on
+  `/full_reset_potato_table` (the `-f` button beside Full Reset) bypasses
+  the cache and parses every file again; `/run_potato_import` always uses
+  it.
 - **Cross-worker serialization**: `import_potato_data` takes a
   non-blocking `fcntl.flock` on
   `/tmp/import-potato-lock-<UID>.json` (`utilities/save_dict_to_db.py:2810`);
