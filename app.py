@@ -6890,9 +6890,12 @@ def full_reset_potato_table():
     With the lock: records the holder (current user, start time), deletes
     all PotatoTable rows + commits, runs `import_potato_data()` to
     rebuild, and always resets the lock info and unlocks in ``finally``.
+    ``?force=1`` (the ``-f`` button beside Full Reset) additionally
+    bypasses the grader-XML parse cache, so every file is parsed again.
     Failures are logged and flashed as danger. Always 302-redirects to
     ``request.referrer`` or ``potato_viewer``.
     """
+    force = request.args.get("force") == "1"
     lock_fd = None
     try:
         # Open (or create) the lock file shared by all WSGI worker processes.
@@ -6925,7 +6928,7 @@ def full_reset_potato_table():
             logger_add("Deleting all PotatoTable rows")
             PotatoTable.query.delete()
             db.session.commit()
-            summary_dict = import_potato_data()
+            summary_dict = import_potato_data(force=force)
             if summary_dict:
                 flash("PotatoTable refreshed successfully.", "success")
         finally:

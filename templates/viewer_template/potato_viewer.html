@@ -105,6 +105,14 @@
           onmouseout="this.style.background='#fff';this.style.color='#495057';this.style.borderColor='#ced4da';">
           Full Reset
         </a>
+        <a href="{{ url_for('full_reset_potato_table', force=1) }}"
+          class="btn btn-sm"
+          style="margin-left:6px; width:26px; height:26px; padding:0; display:inline-flex; align-items:center; justify-content:center; border:1px solid #ced4da; background:#fff; color:#495057; border-radius:6px; transition: all 0.15s;"
+          title="Full Reset without reusing the parse cache (re-parses every grader XML)"
+          onmouseover="this.style.background='#dc3545';this.style.color='#fff';this.style.borderColor='#dc3545';"
+          onmouseout="this.style.background='#fff';this.style.color='#495057';this.style.borderColor='#ced4da';">
+          -f
+        </a>
       </div>
     </div>
 
