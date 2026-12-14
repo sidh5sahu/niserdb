@@ -580,12 +580,30 @@ def test_skeleton_pipeline_hybrid_and_duplicate_legs(world, auth_client):
             ids["thd"],
         ),
     )
+    conn.execute(
+        "UPDATE HybridGluingTable SET comment = 'SEH not glued' "
+        "WHERE skeleton_id = ?",
+        (ids["skeleton"],),
+    )
+    # two Skeleton Test rows: one blank comment (skipped), one kept
+    for comment in ("", "Retest after rework"):
+        conn.execute(
+            """INSERT INTO SkeletonTestTable (gipht_version, lv_yml_file,
+            arduino_yml_file, root_file, files, comment, valid, user_id,
+            date_time_id, temp_humi_dew_id, skeleton_id, station_id)
+            VALUES ('v1', 'l.yml', 'a.yml', 'r.root', NULL, ?, 1, ?, ?, ?,
+            ?, 1)""",
+            (comment, ids["user"], ids["dt"], ids["thd"], ids["skeleton"]),
+        )
     conn.commit()
     conn.close()
     resp = auth_client.get("/skeleton_pipeline", follow_redirects=False)
     assert resp.status_code == 200
     body = resp.get_data(as_text=True)
     assert "SKEL_FREE_2" in body
+    assert "SEH not glued" not in body
+    assert body.count("<div>Retest after rework</div>") == 1
+    assert "<div></div>" not in body
 
 
 def test_cp_summary_mixed_lengths_and_bad_module(app_env, auth_client):
