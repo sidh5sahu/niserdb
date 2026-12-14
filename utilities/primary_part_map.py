@@ -1,3 +1,15 @@
+"""Mapping of workflow table names to their primary part identifier column.
+
+Keys are ``__tablename__`` strings of the workflow tables (assembly and
+QC step result tables) plus the inventory tables; values name the column
+on that table that identifies the part the row is about, e.g.
+``"SensorTable": "sensor_id"``. ``utilities/save_dict_to_db.py`` uses
+this map (via ``primary_part_map.get``) when propagating consume/used
+flags and lineage to related rows; a table mapped to ``""``
+(``MaterialReceivingCommonTable``) is treated as having no primary part
+column.
+"""
+
 primary_part_map = {
     "ModuleFinalTable": "module_name",
     "KaptonGluingTable": "sensor_id",

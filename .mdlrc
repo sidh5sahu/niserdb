@@ -1,0 +1,3 @@
+# mdl configuration: use the repo style (see docs_style.rb), which
+# disables line-length and allows incrementing ordered-list numbering.
+style "docs_style.rb"

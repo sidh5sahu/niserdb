@@ -1,0 +1,20 @@
+{% set cross_workflow = request.args.get('workflow_name') %}
+{% set cross_link = namespace(label=None, href=None) %}
+{% if cross_workflow and request.endpoint in ['add_data', 'visual_inspection_data'] %}
+  {% set cross_link.label = 'Corr. WF Viewer' %}
+  {% set cross_link.href = url_for('workflow_viewer_route', workflow_name=cross_workflow) %}
+{% elif request.endpoint == 'workflow_viewer_route' and cross_workflow %}
+  {% set cross_link.label = 'Corr. WF Editor' %}
+  {% set cross_link.href = url_for('add_data', workflow_name=cross_workflow) %}
+{% elif request.endpoint == 'material_receiver_category_route' %}
+  {% set cross_link.label = 'Corr. WF Editor' %}
+  {% set cross_link.href = url_for('add_data', workflow_name='Material Receiver') %}
+{% endif %}
+{% if sort_enabled or cross_link.label %}
+<li class="workflow-cross-link">
+  {% if sort_enabled %}{% include "_workflow_sort.html" %}{% endif %}
+  {% if cross_link.label %}
+  <a href="{{ cross_link.href }}">{{ cross_link.label }}</a>
+  {% endif %}
+</li>
+{% endif %}

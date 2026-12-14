@@ -1,4 +1,5 @@
 {% extends "postlogin_base.html" %}
+{% from "_filter_help.html" import help_marker %}
 {% block content %}
 
 <style>
@@ -19,8 +20,25 @@
     font-size: 0.85rem;
     padding: 4px 6px !important;
   }
+  .skeleton-comment {
+    max-width: 360px;
+    text-align: left;
+    word-break: break-word;
+  }
+  .skeleton-comment div + div {
+    margin-top: 2px;
+  }
   .damaged-row td {
     background-color: #ffcccc !important;
+  }
+  .dca-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    font-size: 0.85rem;
+    color: #212529;
+    margin-bottom: 0.5rem;
   }
 </style>
 
@@ -33,15 +51,30 @@
       <span class="d-inline-block me-2" style="width: 18px; height: 18px; background-color: #ffcccc; border: 1px solid rgba(0,0,0,0.15); vertical-align: middle;"></span>
       Disassembled Skeleton Preparation
     </div>
+    <div class="dca-filters">
+      <label class="form-check-label">
+        <input type="checkbox" class="form-check-input me-2" id="show-skeleton-not-in-module">
+        Skeleton not in module {{ help_marker("Show only skeletons not linked to a module through Hybrid Gluing.") }}
+      </label>
+      <label class="form-check-label">
+        <input type="checkbox" class="form-check-input me-2" id="show-working-skeleton" checked>
+        Working {{ help_marker("Show skeletons whose Skeleton Preparation is not flagged as disassembled.") }}
+      </label>
+      <label class="form-check-label">
+        <input type="checkbox" class="form-check-input me-2" id="show-disassembled-skeleton" checked>
+        Disassembled {{ help_marker("Show skeletons flagged as disassembled in Skeleton Preparation.") }}
+      </label>
+    </div>
     <div class="table-responsive" style="max-height: 700px; overflow-y: auto;">
       <table class="table table-bordered table-striped text-center">
         <thead class="table-light">
           <tr class="stats-row">
-            <th>Stats: {{ skeleton_total }}</th>
+            <th data-stat-total>Stats: <span data-stat-total-value>{{ skeleton_total }}</span></th>
             {% for step in workflow_steps %}
-              <th>{{ step_stats.get(step, 0) }}</th>
+              <th data-step="{{ step }}">{{ step_stats.get(step, 0) }}</th>
             {% endfor %}
-            <th>{{ module_total }}</th>
+            <th data-stat-module>{{ module_total }}</th>
+            <th></th>
             <th></th>
           </tr>
           <tr>
@@ -51,13 +84,17 @@
             {% endfor %}
             <th>Module</th>
             <th>Status</th>
+            <th>Comment</th>
           </tr>
         </thead>
         <tbody>
           {% for skeleton, steps in data.items() %}
             {% set hybrid = steps.get("Hybrid Gluing") %}
             {% set prep = steps.get("Skeleton Preparation") %}
-            <tr {% if prep and prep.is_flagged %}class="damaged-row"{% endif %}>
+            <tr {% if prep and prep.is_flagged %}class="damaged-row"{% endif %}
+                data-disassembled="{% if prep and prep.is_flagged %}true{% else %}false{% endif %}"
+                data-in-module="{% if hybrid and hybrid.module_id %}true{% else %}false{% endif %}"
+                data-present-steps="{% for step in workflow_steps if steps.get(step) %}{{ step }}|{% endfor %}">
               <td>
                 <a href="{{ url_for('workflow_viewer_route', workflow_name='Skeleton Preparation', id=prep.id) }}"
                    class="text-black text-decoration-underline">
@@ -110,6 +147,14 @@
                   —
                 {% endif %}
               </td>
+              {% set test = steps.get("Skeleton Test") %}
+              <td class="skeleton-comment">
+                {%- for text in (test.comments if test else []) -%}
+                  <div>{{ text | trim }}</div>
+                {%- else -%}
+                  —
+                {%- endfor -%}
+              </td>
             </tr>
           {% endfor %}
         </tbody>
@@ -117,5 +162,68 @@
     </div>
   </div>
 </main>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const showNotInModule = document.getElementById("show-skeleton-not-in-module");
+    const showWorking = document.getElementById("show-working-skeleton");
+    const showDisassembled = document.getElementById("show-disassembled-skeleton");
+    const rows = document.querySelectorAll("tbody tr");
+
+    const totalStatValue = document.querySelector(
+        ".stats-row th[data-stat-total] [data-stat-total-value]"
+    );
+    const moduleStatCell = document.querySelector(".stats-row th[data-stat-module]");
+    const stepStatCells = {};
+    document.querySelectorAll(".stats-row th[data-step]").forEach(function (cell) {
+        stepStatCells[cell.dataset.step] = cell;
+    });
+
+    function applyFilters() {
+        let visibleCount = 0;
+        let visibleModules = 0;
+        const stepCounts = {};
+
+        rows.forEach(function (row) {
+            const disassembled = row.dataset.disassembled === "true";
+            const inModule = row.dataset.inModule === "true";
+
+            const statusVisible =
+                (disassembled && showDisassembled.checked) ||
+                (!disassembled && showWorking.checked);
+            const moduleVisible = !showNotInModule.checked || !inModule;
+
+            const visible = statusVisible && moduleVisible;
+            row.style.display = visible ? "" : "none";
+            if (!visible) {
+                return;
+            }
+
+            visibleCount += 1;
+            if (inModule) {
+                visibleModules += 1;
+            }
+            (row.dataset.presentSteps || "").split("|").forEach(function (step) {
+                if (!step) {
+                    return;
+                }
+                stepCounts[step] = (stepCounts[step] || 0) + 1;
+            });
+        });
+
+        totalStatValue.textContent = String(visibleCount);
+        moduleStatCell.textContent = String(visibleModules);
+        Object.keys(stepStatCells).forEach(function (step) {
+            stepStatCells[step].textContent = String(stepCounts[step] || 0);
+        });
+    }
+
+    [showNotInModule, showWorking, showDisassembled].forEach(function (checkbox) {
+        checkbox.addEventListener("change", applyFilters);
+    });
+
+    applyFilters();
+});
+</script>
 
 {% endblock %}

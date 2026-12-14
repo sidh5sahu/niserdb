@@ -16,6 +16,7 @@ module-production-db/
 ├─ utilities/ # common methods used across the project
 ├─ templates/ # HTML templates for frontend
 ├─ requirements.txt # Dependencies
+├─ docs/ # mkdocstrings pages (source: docstrings) → site/
 ├─ README.md # Project Overview
 └─ DEVELOPERS.md # This file
 ```
@@ -134,6 +135,65 @@ Simply enable **EditorConfig** support in your editor, and it will automatically
 | PyCharm | Built-in |
 | Sublime | Built-in |
 
+## Documentation
+
+The API reference on the docs site is generated **directly from the
+docstrings** in the source code. There is no hand-written API text to
+keep in sync: whatever a function, class, or module documents in its
+docstring is what readers see.
+
+### Why good docstrings matter
+
+- Every symbol's docstring is published verbatim by mkdocstrings; vague
+  or missing docstrings degrade the public docs (with
+  `show_if_no_docstring: false` in `mkdocs.yml`, undocumented symbols
+  are silently skipped).
+- The same text works in the editor, `help()`, and the built site — it is
+  the onboarding material for new developers.
+- Google-style sections (`Args:`, `Returns:`, `Raises:`) are parsed and
+  rendered as typed signature blocks; parameter names and types shown on
+  the site come from the docstring, not prose.
+
+Docstrings must be Google-style (`mkdocs.yml` sets
+`docstring_style: google` for the mkdocstrings handler) and, for classes,
+sit immediately after the class line (above `__tablename__` for models) —
+otherwise Python does not treat them as real docstrings and they will not
+render.
+
+### How the docs are generated
+
+1. Each API page in `docs/reference/` is a thin mkdocstrings *include*
+   stub: a heading plus a `:::` directive that pulls in one module. For
+   example, the whole of `docs/reference/app.md` is:
+
+   ```markdown
+   # `app`
+
+   ::: app
+   ```
+
+   and `docs/reference/utilities/parentage_map.md` contains
+   `::: utilities.parentage_map`. Adding a new module page means
+   creating such a stub and adding it to the `nav` in `mkdocs.yml` —
+   never write API prose by hand.
+
+2. Install the toolchain (already listed in `requirements.txt`) and build
+   or serve:
+
+   ```bash
+   pip install -r requirements.txt
+   python -m mkdocs build --strict   # → site/ (warnings become errors)
+   python -m mkdocs serve            # live preview at http://localhost:8000
+   ```
+
+   `site/` is generated output: git-ignored, never edited by hand;
+   regenerate it after every docstring change. `--strict` turns warnings
+   (broken links, missing references) into build errors.
+
+3. Markdown source must pass `mdl docs/` (style configured in `.mdlrc` +
+   `docs_style.rb`: long lines allowed, ordered lists use incrementing
+   numbers). `AGENTS.md` is linted with `mdl AGENTS.md`.
+
 ## Troubleshooting
 | Issue | Solution |
 | --- | --- |
@@ -145,6 +205,8 @@ Simply enable **EditorConfig** support in your editor, and it will automatically
 - Test DB changes doesn't break forms and visualization before pusing.
 - Use **feature_name** branch  for new changes.
 - Never **edit migration files manually** .
+- Write Google-style docstrings for every public function, class, and
+  module — they are published as-is on the docs site.
 
 ## Simple git guide
 

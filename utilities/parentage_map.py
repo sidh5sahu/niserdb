@@ -1,6 +1,28 @@
+"""Part parentage registry: which inventory part columns a workflow
+table's rows reference.
+
+``utilities/save_dict_to_db.py`` consults the module-level ``parentage_map``
+instance to propagate row invalidation and the ``parent_history`` lineage
+string along part-of relationships (parent -> child column links such as
+``SensorGluingTable.top_sensor_id`` -> ``SensorTable``).
+"""
+
 from collections import defaultdict
 
 class ParentageMap:
+    """Bidirectional registry of parent-table to child-column references.
+
+    Maps parent table names to the child table types they reference and,
+    per pair, the FK column names on the parent table that point into the
+    child table (e.g. parent ``SkeletonTable`` -> child ``FEHTable`` via
+    columns ``feh_R_id`` and ``feh_L_id``). Stores both directions so
+    callers can look up children of a parent and parents of a child.
+
+    Keys everywhere are ``__tablename__`` strings of the child types and
+    the parent table names; callers resolve them to model classes
+    themselves.
+    """
+
     def __init__(self):
 
         # parent -> child_type -> list[columns]

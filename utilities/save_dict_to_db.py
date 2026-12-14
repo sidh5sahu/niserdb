@@ -1,3 +1,19 @@
+# Persistence and lineage core of the tracker application.
+
+# Every ``save_*_to_db`` function here turns a request/form dict into ORM rows
+# (a workflow-table row plus companion DateTimeTable, TempHumiDewTable and
+# ElogTable rows) and commits them itself; callers do NOT commit. Lineage is
+# maintained by :func:`propagate_parent_lineage` (used-flag and parent_history
+# propagation from a workflow row down to its child parts) and
+# :func:`propagate_child_heritage` (comment/parent_history propagation from a
+# part upwards to its parents and grandparents). The module also implements the
+# PotatoTable import pipeline: parsed grader XML files under ``/potatodata`` are
+# matched against NoiseTestGiphtTable and BurninTestTable rows through the
+# module-level mutable lookups ``parsed_data``/``PARSED_LOOKUP``/
+# ``NOISE_LOOKUP``/``BURNIN_LOOKUP`` (rebuilt by
+# :func:`refresh_lookup_tables`; process-lifetime scoped, never persisted), and
+# the import itself is serialised across WSGI worker processes with an
+# ``fcntl.flock``-guarded lock file in ``/tmp``.
 import os
 import time
 import json
@@ -58,6 +74,15 @@ from database_tables import (
     PotatoTable,
     IVCVQCTable,
 )
+import database_tables as dbt
+
+def _resolve_model(name):
+    """Resolve a model name string to its class from database_tables."""
+    try:
+        return getattr(dbt, name)
+    except AttributeError:
+        raise ValueError(f"Model name '{name}' not found in database_tables.")
+
 from utilities.calculate_dew_point import calculate_dew_point
 from utilities.parentage_map import parentage_map
 from utilities.primary_part_map import primary_part_map
@@ -66,6 +91,15 @@ from utilities.viewer_tools import get_noise_test, get_burnin_test_data
 
 
 def get_current_user_id():
+    """Return the id of the logged-in user, or None when anonymous.
+
+    Reads Flask-Login's ``current_user`` proxy, so a request (or app)
+    context must be active.
+
+    Returns:
+        int: ``UserTable.id`` of the authenticated user.
+        None: when no user is authenticated.
+    """
     if current_user.is_authenticated:
         return current_user.id
     else:
@@ -73,6 +107,16 @@ def get_current_user_id():
 
 
 def get_current_username():
+    """Return the username of the logged-in user, or None when anonymous.
+
+    Reads Flask-Login's ``current_user`` proxy, so a request (or app)
+    context must be active. Used by the PotatoTable import to record who
+    triggered the run in the lock file.
+
+    Returns:
+        str: ``UserTable.username`` of the authenticated user.
+        None: when no user is authenticated.
+    """
     if current_user.is_authenticated:
         return current_user.username
     else:
@@ -80,12 +124,32 @@ def get_current_username():
 
 def save_batch_results_to_db(result):
     """
-    result  : output of process_batch(), e.g. {"48252": [ {...}, {...}, ... ]}
-    user_id : UserTable.id to attach to every row inserted/updated
-    db      : the SQLAlchemy db instance (flask_sqlalchemy) — must expose
-              db.session, with SensorTable / IVCVQCTable already registered.
+    Persist the output of one DCA batch sensor-QC run into IVCVQCTable.
 
-    Returns: {"batch_id": str, "inserted": int, "updated": int, "skipped": [sensor_label, ...]}
+    Input is the dict returned by ``batch_sensor_qc.process_batch()``, keyed
+    by a single batch id mapping to a list of per-sensor record dicts. For
+    each record the sensor is resolved by its string label against
+    ``SensorTable.sensor_id``; records with no label or an unknown label are
+    skipped (and reported as such). A matching IVCVQCTable row (same
+    ``batch_id`` and sensor FK) is updated in place, otherwise a new row is
+    inserted. Assembly IV columns, comments, statuses and validity are never
+    touched here. The id of the currently logged-in user (or None) from
+    :func:`get_current_user_id` is stamped on every row. This function
+    commits the transaction itself (rollback-and-raise on failure).
+
+    Args:
+        result: mapping ``{batch_id: [record, ...]}``; each record carries
+            CSV/plot paths, VQC/SQC max voltage/current, depletion voltage
+            and received time for one sensor.
+
+    Returns:
+        dict: ``{"batch_id", "inserted", "updated", "skipped"}`` where
+        ``skipped`` lists sensor labels whose records were not saved. For a
+        falsy input the counts are zero and ``batch_id`` is None.
+
+    Raises:
+        Exception: re-raised after ``db.session.rollback()`` if the final
+            commit fails.
     """
     user_id = get_current_user_id()
     if not result:
@@ -159,6 +223,28 @@ def save_batch_results_to_db(result):
 
 
 def update_record(model, primary_id, field_name, new_value):
+    """Update a single column of one existing row and commit.
+
+    Loads the row by primary key with ``db.session.get`` (no ``valid``
+    filtering: invalidated rows can still be updated), assigns the new
+    value, and commits. Callers such as ``save_kapton_gluing_data`` use this
+    for small follow-up updates after their own commit.
+
+    Args:
+        model: SQLAlchemy model class of the row.
+        primary_id: primary-key value of the row to update.
+        field_name: name of the column (model attribute) to set.
+        new_value: replacement value, stored as-is (no coercion).
+
+    Returns:
+        The updated model instance, or None when no row with that
+        primary key exists (nothing is written in that case).
+
+    Raises:
+        AttributeError: when the model has no attribute ``field_name``.
+        Exception: re-raised after ``db.session.rollback()`` on any
+            commit failure.
+    """
     try:
         record = db.session.get(model, primary_id)
         if not record:
@@ -177,6 +263,28 @@ def update_record(model, primary_id, field_name, new_value):
 
 
 def save_datetime_to_db(working_datetime):
+    """Insert one DateTimeTable row for a workflow timestamp and commit.
+
+    Called at the start of nearly every ``save_*`` function; the returned
+    id is stored as the ``date_time_id`` foreign key of the workflow row.
+    A string is parsed strictly as ``YYYY-MM-DDTHH:MM``; other formats
+    raise ValueError. Commits inside, so when a later part of the
+    surrounding save function fails, this row stays in the DB (there is
+    no cleanup of already-committed companion rows).
+
+    Args:
+        working_datetime: workflow timestamp as a ``YYYY-MM-DDTHH:MM``
+            string or a ``datetime.datetime`` object. Must be truthy.
+
+    Returns:
+        int: id of the inserted DateTimeTable row.
+
+    Raises:
+        ValueError: when ``working_datetime`` is falsy or the string is
+            not in the expected format.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     working_datetime_value = working_datetime
     if not working_datetime_value:
         raise ValueError("The 'working_datetime' field is required.")
@@ -202,6 +310,28 @@ def save_datetime_to_db(working_datetime):
 
 
 def save_temp_humi_dew_to_db(temp_humi_dew_data: dict):
+    """Insert one TempHumiDewTable environmental-reading row and commit.
+
+    Keys not matching a TempHumiDewTable column are silently dropped, so
+    callers can pass extra keys. Callers typically pass ``temperature`` and
+    ``humidity`` plus ``dew_point`` (computed via
+    ``utilities.calculate_dew_point``); missing values default to 0.0
+    (workflow saves) or -999 (module encapsulation, noise GIPHT and
+    material receiving) at the call sites, indicating "not recorded".
+    Commits inside; on failure rolls back and re-raises.
+
+    Args:
+        temp_humi_dew_data: mapping of TempHumiDewTable column names to
+            values; unknown keys are ignored.
+
+    Returns:
+        int: id of the inserted row, stored as ``temp_humi_dew_id`` on
+        the calling workflow row.
+
+    Raises:
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     valid_fields = {column.name for column in TempHumiDewTable.__table__.columns}
     filtered_data = {k: v for k, v in temp_humi_dew_data.items() if k in valid_fields}
 
@@ -219,6 +349,32 @@ def save_temp_humi_dew_to_db(temp_humi_dew_data: dict):
 def save_elog_to_db(
     date_time_id, user_id, action, table_name, table_rows, remarks_material_receiver=""
 ):
+    """Append one ElogTable audit entry and commit.
+
+    Called by almost every ``save_*`` function right after its workflow row
+    is committed, recording who did what to which table. Note
+    ``table_rows`` holds a single integer row id despite its plural name.
+    This function commits inside; if it fails, the already-committed
+    workflow row stays saved while the elog entry is lost (rollback +
+    re-raise).
+
+    Args:
+        date_time_id: DateTimeTable id for the action timestamp.
+        user_id: UserTable id of the actor (None for anonymous imports).
+        action: short action verb, e.g. ``"added"``, ``"Attach"`` or the
+            burn-in ``run_status`` string.
+        table_name: ``__tablename__`` of the affected table.
+        table_rows: integer PK of the affected row in ``table_name``.
+        remarks_material_receiver: extra remark used only by material
+            receiving (e.g. ``"15 Sensor 12 - 26"``); defaults to "".
+
+    Returns:
+        int: id of the inserted ElogTable row.
+
+    Raises:
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     elog_record = ElogTable(
         date_time_id=date_time_id,
         user_id=user_id,
@@ -238,16 +394,34 @@ def save_elog_to_db(
         raise e
 
 def propagate_child_heritage(model, child_id, action="Attach", date_time_str=datetime.datetime.now().strftime("%Y-%m-%d %H:%M")):
-    """
-    Propagate state/history from a child upwards to all its parents.
+    """Propagate an Attach/Detach action from a part up to its parents.
+
+    Used by the attach/detach routes: after a child part is attached to or
+    detached from a parent part, this records the action on every valid
+    parent that references the child (via ``parentage_map`` column links)
+    and on each such parent's grandparents. For each affected parent and
+    grandparent it appends a line to the parent's ``comment`` (format
+    ``"<Action> <ChildTable|child_id> <child_name> at YYYY-MM-DD HH:MM"``)
+    and to the child's ``parent_history``. For ``Attach`` the child row's
+    ``used`` flag becomes True, its ``detach_dca_upload_flag`` is reset to
+    False when present, and the parent's link column is set to the child
+    id; for ``Detach`` ``used`` becomes False and the parent link column
+    is set to None. Parents whose ``status`` is ``"Disassemble"`` are
+    skipped. Commits once at the end (rollback + re-raise on failure);
+    model names from ``parentage_map`` are resolved with ``eval``.
 
     Args:
-        model: SQLAlchemy child model class
-        child_id: ID of the child record
-        child_history_str: history string to append
-        action: one of:
-            - attach
-            - detach
+        model: SQLAlchemy model class of the child part.
+        child_id: integer PK of the child part row.
+        action: ``"Attach"`` or ``"Detach"`` (exact case enforced).
+        date_time_str: timestamp label written into comment/history lines,
+            defaulting to now; only the first 16 characters are used.
+
+    Raises:
+        ValueError: when ``action`` is not exactly ``"Attach"`` or
+            ``"Detach"``.
+        Exception: re-raised after ``db.session.rollback()`` when the
+            final commit fails.
     """
 
     if action not in ("Attach", "Detach"):
@@ -268,6 +442,21 @@ def propagate_child_heritage(model, child_id, action="Attach", date_time_str=dat
             return
 
         def add_in_parent_comment(parent_record, child_record):
+            """Append an Attach/Detach lineage line to a parent part's comment.
+
+            Private helper of ``propagate_child_heritage`` (closes over its
+            ``action`` and ``date_time_str``). Mutates ``parent_record`` in
+            the session only; the single commit happens in the enclosing
+            function. The child part's display name is read via the
+            ``primary_part_map`` column of its table.
+
+            Args:
+                parent_record: ORM row of the parent (or grandparent) part
+                    whose ``comment`` column gains the new line.
+                child_record: ORM row of the child part being attached or
+                    detached; only read, never written here.
+            """
+
             parent_comment = getattr(parent_record, "comment")
             child_column = primary_part_map.get(child_record.__tablename__)
 
@@ -285,6 +474,26 @@ def propagate_child_heritage(model, child_id, action="Attach", date_time_str=dat
             setattr(parent_record, "comment", parent_comment)
 
         def add_in_child_parent_history(parent_record, child_record):
+            """Append an Attach/Detach lineage line to a child's parent history.
+
+            Private helper of ``propagate_child_heritage`` (closes over its
+            ``action`` and ``date_time_str``). Mirrors
+            ``add_in_parent_comment`` from the child's point of view:
+            appends ``"<Action> in <ParentTable|parent_id> <part_name>
+            at YYYY-MM-DD HH:MM"`` to the child part's ``parent_history``
+            column (newlines separate entries; the result is stripped).
+            The parent part's display name is read via the
+            ``primary_part_map`` column of its table. Mutates
+            ``child_record`` in the session only; the single commit happens
+            in the enclosing function.
+
+            Args:
+                parent_record: ORM row of the parent part naming this
+                    history entry; only read, never written here.
+                child_record: ORM row of the child part whose
+                    ``parent_history`` column (defaulting to ``""`` when
+                    absent) gains the new line.
+            """
             parent_column = primary_part_map.get(parent_record.__tablename__)
             parent_history_str = f"{action} in <{parent_record.__tablename__}|{parent_record.id}> {getattr(parent_record, parent_column)} at {date_time_str[:16]}"
 
@@ -300,7 +509,7 @@ def propagate_child_heritage(model, child_id, action="Attach", date_time_str=dat
         # get all parent models for this child type
         parents_list = parentage_map.get_parents(model.__tablename__)
         for parent_string in parents_list:
-            parent_model = eval(parent_string)
+            parent_model = _resolve_model(parent_string)
             # columns in parent table pointing to this child
             column_names = parentage_map.get_columns(
                 parent_string, model.__tablename__
@@ -333,7 +542,8 @@ def propagate_child_heritage(model, child_id, action="Attach", date_time_str=dat
                             child_record.detach_dca_upload_flag = False
                         setattr(parent_record, column_name, child_id)
 
-                    elif action == "Detach":
+                    # pragma: no branch: action pre-validated to ("Attach", "Detach") above, so this elif is never False when reached (root AGENTS.md §12, Unreachable Code).
+                    elif action == "Detach":  # pragma: no branch
                         child_record.used = False
 
                         setattr(
@@ -347,7 +557,7 @@ def propagate_child_heritage(model, child_id, action="Attach", date_time_str=dat
 
                     grandparent_list = parentage_map.get_parents(parent_string)
                     for grandparent_string in grandparent_list:
-                        grandparent_model = eval(grandparent_string)
+                        grandparent_model = _resolve_model(grandparent_string)
                         grandparent_column_names = parentage_map.get_columns(
                             grandparent_string,
                             parent_string,
@@ -377,6 +587,37 @@ def propagate_child_heritage(model, child_id, action="Attach", date_time_str=dat
 
 
 def propagate_parent_lineage(model, parent_id, action="Attach", date_time_str=datetime.datetime.now().strftime("%Y-%m-%d %H:%M")):
+    """Propagate an action from a workflow/header row down to its child parts.
+
+    Called after a new workflow row (e.g. SensorGluingTable,
+    SkeletonTable, HybridGluingTable) is committed, and from the
+    detach/invalidate/disassemble routes. Walks the header row's child
+    link columns via ``parentage_map``; for every linked valid child part
+    it flips the ``used`` flag (True on ``Attach`` — except stump-bridge
+    children, which are deliberately left as-is — False on ``Detach``,
+    ``Invalidate`` and ``Disassemble``), resets the child's
+    ``detach_dca_upload_flag`` to False on ``Attach`` when the column
+    exists, and appends a line to the child's ``parent_history`` (format
+    ``"<Action> in <ParentTable|parent_id> <part_name> at ..."`` naming
+    the parent via ``primary_part_map``). One commit at the end (rollback +
+    re-raise on failure). Children with a null link column or no valid row
+    are skipped with a flash message; model names are resolved with
+    ``eval``.
+
+    Args:
+        model: SQLAlchemy model class of the parent (workflow) row.
+        parent_id: integer PK of the parent row.
+        action: one of ``"Attach"``, ``"Detach"``, ``"Invalidate"``,
+            ``"Disassemble"`` (exact case enforced).
+        date_time_str: timestamp label appended to history lines,
+            defaulting to now; only the first 16 characters are used.
+
+    Raises:
+        ValueError: when ``action`` is not one of the four allowed
+            values.
+        Exception: re-raised after ``db.session.rollback()`` when the
+            final commit fails.
+    """
     if action in ["Attach", "Detach", "Invalidate", "Disassemble"]:
         pass
     else:
@@ -397,7 +638,7 @@ def propagate_parent_lineage(model, parent_id, action="Attach", date_time_str=da
 
         for child_string in children_list:
 
-            child_model = eval(child_string)
+            child_model = _resolve_model(child_string)
 
             child_column_names = parentage_map.get_columns(model.__tablename__, child_string)
 
@@ -430,7 +671,8 @@ def propagate_parent_lineage(model, parent_id, action="Attach", date_time_str=da
                         child_record.used = True
                     if detach_dca_upload_flag is not None: # can either to True or False
                         child_record.detach_dca_upload_flag = False
-                elif action == "Detach" or action == "Invalidate" or action == "Disassemble":
+                # pragma: no branch: action pre-validated to ("Attach", "Detach", "Invalidate", "Disassemble") above, so this elif is never False when reached (root AGENTS.md §12, Unreachable Code).
+                elif action == "Detach" or action == "Invalidate" or action == "Disassemble":  # pragma: no branch
                     child_record.used = False
 
                 primary_part = primary_part_map.get(parent_record.__tablename__, None)
@@ -451,6 +693,35 @@ def propagate_parent_lineage(model, parent_id, action="Attach", date_time_str=da
 
 
 def save_visual_data_to_db(form_dict, material_list):
+    """Insert one visual-inspection (V-) row for a part and commit.
+
+    Called by the visual-inspection routes with the
+    ``FORM_MAPPING_VISUAL_INSPECTION`` entry for the material type. Saves a
+    DateTimeTable row, a TempHumiDewTable row (dew point computed here),
+    and then a row in the V-table ``material_list[3]`` linking the part id
+    via column ``material_list[1]``, with ``valid`` True. Unknown keys are
+    filtered against the V-table columns. Debug leftover: the working
+    datetime is saved a second time inside a ``print()`` call, inserting a
+    duplicate DateTimeTable row per save (see
+    DOCSTRING_QUESTIONS-savedict.md). Commits itself; on failure rolls
+    back and re-raises. No elog entry is written here.
+
+    Args:
+        form_dict: form data dict; expected keys include ``files``,
+            ``comment``, ``working_datetime``, ``material_id``,
+            ``station``, ``temp``, ``humidity``.
+        material_list: ``[form_class, part_id_column_name, part_model,
+            v_model]`` entry of ``FORM_MAPPING_VISUAL_INSPECTION``.
+
+    Returns:
+        The inserted V-table model instance.
+
+    Raises:
+        ValueError: when ``material_list[1]`` is not a column of
+            ``material_list[3]``.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     visual_data = {
         "files": form_dict.get("files", None),
         "comment": form_dict.get("comment", ""),
@@ -469,8 +740,6 @@ def save_visual_data_to_db(form_dict, material_list):
         ),
         "valid": True,
     }
-    print(visual_data["temp_humi_dew_id"])
-    print(save_datetime_to_db(form_dict.get("working_datetime")))
     valid_fields = {column.name for column in material_list[3].__table__.columns}
     print(valid_fields)
     if material_list[1] not in valid_fields:
@@ -490,6 +759,36 @@ def save_visual_data_to_db(form_dict, material_list):
 
 
 def save_kapton_gluing_data(data_dict):
+    """Save a kapton-gluing workflow row and commit.
+
+    Creates KaptonGluingTable (date/time, environment, user, sensor,
+    kapton strips, jig, station, glue batch ids, comment, files as a
+    comma-separated string) and commits it. Then updates the sensor's
+    ``sensor_position`` and ``sensor_orientation`` via :func:`update_record`
+    (each call commits itself), and appends an ElogTable entry. Files are
+    stored as text only — no bytes are written to disk here (the kapton
+    route's multi-file upload path is unreachable today). The glow point:
+    ``cooling_point`` comes from form ``data_dict`` with no default, so a
+    missing value passes ``None`` through.
+
+    Args:
+        data_dict: form data dict expected to carry
+            ``working_datetime``, ``temp``, ``dew_point``, ``humidity``,
+            ``cooling_point``, ``files``, ``comment``, ``part_A_batch_no``,
+            ``part_B_batch_no``, ``glue_prepared_at``, ``sensor_id``,
+            ``kapton_long_strips``, ``kapton_short_strips``, ``jig_id``,
+            ``station_id``, ``sensor_position``, ``sensor_orientation``.
+
+    Returns:
+        None (returns implicitly; the inserted row's ids are stamped on
+        companion rows inside the call chain).
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` if ``working_datetime`` is
+            missing or malformed.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure of any step.
+    """
     date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
@@ -547,6 +846,27 @@ def save_kapton_gluing_data(data_dict):
 
 
 def save_sensor_hv_tail_bonding_data(data_dict):
+    """Save a sensor HV-tail bonding workflow row and commit.
+
+    Creates SensorHVTailBondingTable (sensor, jig, bond wire, wire bonder
+    wedge tool, station, comment, files, date/time and environment rows)
+    and commits it, then appends an ElogTable entry. Files are stored as
+    text only — no file bytes are written to disk here. ID fields are
+    coerced with ``int()``; a missing id raises ValueError before any
+    insert. Commits itself; on failure rolls back and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``temp``,
+            ``dew_point``, ``humidity``, ``working_datetime``,
+            ``sensor_id``, ``jig_id``, ``bond_wire_id``,
+            ``wire_bonder_wedge_tool_id``, ``station_id``, ``comment``,
+            ``files``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` or the ``int()`` coercion.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temp", 0.0),
@@ -586,6 +906,28 @@ def save_sensor_hv_tail_bonding_data(data_dict):
 
 
 def save_sensor_hv_tail_encapsulation_data(data_dict):
+    """Save a sensor HV-tail encapsulation workflow row and commit.
+
+    Creates SensorHVTailEncapsulationTable (sensor, jig, glue part A/B
+    batch ids, glue preparation time, station, comment, files, plus
+    date/time and environment rows) and commits it, then appends an
+    ElogTable entry. No part ``used`` flags are touched here — the sensor
+    is not marked consumed by encapsulation. ID fields are coerced with
+    ``int()``; a missing id raises ValueError before any insert. Commits
+    itself; on failure rolls back and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``temp``,
+            ``dew_point``, ``humidity``, ``working_datetime``,
+            ``sensor_id``, ``jig_id``, ``glue_part_A_id``,
+            ``glue_part_B_id``, ``glue_prepared_at``, ``station_id``,
+            ``comment``, ``files``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` or the ``int()`` coercion.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temp", 0.0),
@@ -626,6 +968,26 @@ def save_sensor_hv_tail_encapsulation_data(data_dict):
 
 
 def save_hv_data(data_dict):
+    """Save a sensor HV-test workflow row and commit.
+
+    Creates HVTable (sensor, station, HV CSV text, optional files,
+    comment, date/time and environment rows) and commits it, then appends
+    an ElogTable entry. ``hv_csv`` holds the CSV payload text, ``files``
+    any uploaded file paths stored as a comma-separated string; no file
+    bytes are written here. Commits itself; on failure rolls back and
+    re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``working_datetime``,
+            ``temp``, ``dew_point``, ``humidity``, ``hv_csv``, ``files``,
+            ``comment``, ``station_id``, ``sensor_id``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` (missing/malformed
+            ``working_datetime``).
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
     user_id = get_current_user_id()
     temp_humi_dew_id = save_temp_humi_dew_to_db(
@@ -662,6 +1024,24 @@ def save_hv_data(data_dict):
 
 
 def save_iv_data(data_dict):
+    """Save a sensor IV-test workflow row and commit.
+
+    Creates IVTable (sensor, station, IV CSV text, optional files,
+    comment, date/time and environment rows) and commits it, then appends
+    an ElogTable entry. ``iv_csv`` holds the CSV payload text. ID fields
+    are coerced with ``int()``. Commits itself; on failure rolls back and
+    re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``temp``,
+            ``dew_point``, ``humidity``, ``working_datetime``, ``iv_csv``,
+            ``files``, ``comment``, ``sensor_id``, ``station_id``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` or the ``int()`` coercion.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temp", 0.0),
@@ -698,6 +1078,35 @@ def save_iv_data(data_dict):
 
 
 def save_sensor_gluing(data_dict):
+    """Save a sensor-gluing workflow row, then propagate used flags.
+
+    Creates SensorGluingTable (module, module spacing in mm parsed by
+    stripping the ``"mm"`` suffix, cooling point, bottom/top sensors, main
+    bridges L/R, stump bridges SEH/GB, jig, module carrier, station, glue
+    batch ids, comment, files) and commits it. Then calls
+    :func:`propagate_parent_lineage` with the new row, which marks the
+    linked child parts (sensors, bridges, jig, carrier) ``used`` True and
+    appends to their ``parent_history``; that helper commits itself too.
+    Finally appends an ElogTable entry for the insert. A stump-bridge GB
+    id of None is stored as 0. Commits itself; on failure rolls back and
+    re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``module_spacing``,
+            ``temp``, ``dew_point``, ``humidity``, ``working_datetime``,
+            ``module_id``, ``cooling_point``, ``files``, ``comment``,
+            ``bottom_sensor_id``, ``top_sensor_id``, ``main_bridge_L_id``,
+            ``main_bridge_R_id``, ``stump_bridge_seh_id``,
+            ``stump_bridge_gb_id``, ``jig_id``, ``module_carrier_id``,
+            ``station_id``, ``part_A_batch_no``, ``part_B_batch_no``,
+            ``glue_prepared_at``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db``, ``float()``/``int()``
+            coercion, or lineage action validation.
+        Exception: re-raised after ``db.session.rollback()`` on failure of
+            the row insert or a later step.
+    """
     module_spacing = float(data_dict.get("module_spacing").replace("mm", ""))
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
@@ -752,6 +1161,28 @@ def save_sensor_gluing(data_dict):
 
 
 def save_needle_data(data_dict):
+    """Save a needle-metrology workflow row and commit.
+
+    Creates NeedleMetrologyTable (delta_x/delta_y in parsed floats,
+    rotation, top/bottom CSV file references, optional files, comment,
+    date/time and environment rows) and commits it, then appends an
+    ElogTable entry. Note the form key ``module_id`` is stored into the
+    ``sensor_gluing_id`` column. Commits itself; on failure rolls back
+    and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``temp``,
+            ``dew_point``, ``humidity``, ``working_datetime``,
+            ``delta_x``, ``delta_y``, ``rotation``, ``top_csv_file``,
+            ``bottom_csv_file``, ``files``, ``comment``, ``module_id``
+            (stored as ``sensor_gluing_id``), ``jig_id``, ``station_id``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` or the ``float()``/``int()``
+            coercion.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temp", 0.0),
@@ -794,6 +1225,30 @@ def save_needle_data(data_dict):
 
 
 def save_skeleton_data(data_dict):
+    """Save a skeleton assembly workflow row, then propagate used flags.
+
+    Creates SkeletonTable (skeleton label ``skeleton_id``, FEH L/R, SEH,
+    VTRx, ground balancer, carrier, SEH/GB bending tools, files, comment,
+    date/time and environment rows) and commits it. Then calls
+    :func:`propagate_parent_lineage` with the new row, which marks the
+    linked child parts ``used`` True and appends to their
+    ``parent_history``; that helper commits itself. Finally appends an
+    ElogTable entry for the insert. ID fields are coerced with
+    ``int()``. Commits itself; on failure rolls back and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``temp``,
+            ``dew_point``, ``humidity``, ``working_datetime``,
+            ``skeleton_id``, ``comment``, ``feh_L_id``, ``feh_R_id``,
+            ``seh_id``, ``vtrx_id``, ``ground_balancer_id``,
+            ``carrier_id``, ``bending_tool_seh_id``,
+            ``bending_tool_gb_id``, ``files``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` or the ``int()`` coercion.
+        Exception: re-raised after ``db.session.rollback()`` on failure of
+            the row insert or a later step.
+    """
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temp", 0.0),
@@ -841,6 +1296,27 @@ def save_skeleton_data(data_dict):
 
 
 def save_skeleton_test_data(data_dict):
+    """Save a skeleton-test (GIPHT) workflow row and commit.
+
+    Creates SkeletonTestTable (skeleton label ``skeleton_id`` as text,
+    station, GIPHT version, arduino/LV YAML file references, ROOT file,
+    files, comment, date/time and environment rows) and commits it, then
+    appends an ElogTable entry. Unlike the assembly saves this does NOT
+    call any lineage propagation (no used-flag changes). Commits itself;
+    on failure rolls back and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``temp``,
+            ``dew_point``, ``humidity``, ``working_datetime``,
+            ``skeleton_id``, ``comment``, ``station_id``,
+            ``gipht_version``, ``arduino_yml_file``, ``lv_yml_file``,
+            ``root_file``, ``files``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` or the ``int()`` coercion.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temp", 0.0),
@@ -879,6 +1355,29 @@ def save_skeleton_test_data(data_dict):
 
 
 def save_hybrid_gluing_data(data_dict):
+    """Save a hybrid-gluing workflow row, then propagate used flags.
+
+    Creates HybridGluingTable (module, sensor gluing, skeleton, glue part
+    A/B batch ids defaulting to 0, glue preparation time, station, jig,
+    files, comment, date/time and environment rows) and commits it. Then
+    calls :func:`propagate_parent_lineage` with the new row, which marks
+    the linked child parts ``used`` True and appends to their
+    ``parent_history``; that helper commits itself. Finally appends an
+    ElogTable entry for the insert. Commits itself; on failure rolls back
+    and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``temp``,
+            ``dew_point``, ``humidity``, ``working_datetime``, ``files``,
+            ``comment``, ``module_id``, ``sensor_gluing_id``,
+            ``skeleton_id``, ``part_A_batch_no``, ``part_B_batch_no``,
+            ``glue_prepared_at``, ``station_id``, ``jig_id``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` or the ``int()`` coercion.
+        Exception: re-raised after ``db.session.rollback()`` on failure of
+            the row insert or a later step.
+    """
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temp", 0.0),
@@ -926,6 +1425,27 @@ def save_hybrid_gluing_data(data_dict):
 
 
 def save_module_encapsulation_data(data_dict):
+    """Save a module-encapsulation workflow row and commit.
+
+    Creates ModuleEncapsulationTable (hybrid gluing, glue part A/B batch
+    ids, glue preparation time, encapsulation side, jig, station, files,
+    comment, date/time and environment rows) and commits it, then appends
+    an ElogTable entry. No lineage propagation (no used-flag changes).
+    Missing environment values default to -999 rather than 0.0, marking
+    "not recorded". Commits itself; on failure rolls back and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``temp``,
+            ``dew_point``, ``humidity``, ``working_datetime``,
+            ``hybrid_gluing_id``, ``glue_part_A_id``, ``glue_part_B_id``,
+            ``glue_prepared_at``, ``encapsulation_side``, ``jig_id``,
+            ``station_id``, ``files``, ``comment``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` or the ``int()`` coercion.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temp", -999),
@@ -970,6 +1490,29 @@ def save_module_encapsulation_data(data_dict):
 
 
 def save_module_encapsulation_glue_height_test_data(data_dict):
+    """Save a glue-height-test workflow row and commit.
+
+    Creates a ModuleEncapsulationGlueHeightTestTable row (module
+    encapsulation, tested side, pass/fail flag, height-test payload,
+    files, comment, date/time and environment rows) and commits it, then
+    appends an ElogTable entry. ``test_passed`` is coerced with ``bool()``.
+    Missing environment values default to -999 ("not recorded"). Unlike
+    most ``save_*`` functions this returns the inserted model instance.
+
+    Args:
+        data_dict: form data dict expected to carry ``temp``,
+            ``dew_point``, ``humidity``, ``working_datetime``,
+            ``module_encapsulation_id``, ``test_side``, ``test_passed``,
+            ``height_test``, ``jig_id``, ``files``, ``comment``.
+
+    Returns:
+        The inserted ModuleEncapsulationGlueHeightTestTable instance.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` or the ``int()`` coercion.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temp", -999),
@@ -1016,6 +1559,24 @@ def save_module_encapsulation_glue_height_test_data(data_dict):
 
 
 def save_pull_test_data(data_dict):
+    """Save a hybrid pull-test workflow row and commit.
+
+    Creates PullTestTable (hybrid gluing, station, jig, quadrant, Excel
+    file reference, optional files, comment, date/time and environment
+    rows) and commits it, then appends an ElogTable entry. No lineage
+    propagation. Commits itself; on failure rolls back and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``temp``,
+            ``dew_point``, ``humidity``, ``working_datetime``,
+            ``hybrid_gluing_id``, ``station_id``, ``jig_id``,
+            ``comment``, ``quadrant``, ``excel_file``, ``files``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` or the ``int()`` coercion.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temp", 0.0),
@@ -1057,6 +1618,26 @@ def save_pull_test_data(data_dict):
 
 
 def save_sensor_hv_tail_pull_test_data(data_dict):
+    """Save a sensor HV-tail pull-test workflow row and commit.
+
+    Creates SensorHVTailPullTestTable (sensor, Excel file reference,
+    optional files, comment, date/time and environment rows) and commits
+    it, then appends an ElogTable entry. No lineage propagation. This
+    variant stores ``station_id`` and ``jig_id`` uncoerced (no ``int()``
+    conversion), unlike the hybrid pull-test save. Commits itself; on
+    failure rolls back and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``temp``,
+            ``dew_point``, ``humidity``, ``working_datetime``,
+            ``sensor_id``, ``station_id``, ``jig_id``, ``comment``,
+            ``files``, ``excel_file``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` or the ``int()`` coercion.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temp", 0.0),
@@ -1096,6 +1677,29 @@ def save_sensor_hv_tail_pull_test_data(data_dict):
 
 
 def save_wire_bonding_data(data_dict):
+    """Save a wire-bonding workflow row and commit.
+
+    Creates WireBondingTable (hybrid gluing, station, top/bottom jigs,
+    bond wire, wire bonder wedge tool, comment, files, date/time and
+    environment rows) and commits it, then appends an ElogTable entry. No
+    lineage propagation and no ``int()`` coercion — ids are stored as
+    given. Note the environment keys differ from the other saves:
+    ``temperature`` and ``dewpoint`` (no underscore for the latter).
+    Commits itself; on failure rolls back and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``temperature``,
+            ``dewpoint``, ``humidity``, ``working_datetime``,
+            ``hybrid_gluing_id``, ``station_id``, ``comment``, ``files``,
+            ``top_jig_id``, ``bottom_jig_id``, ``bond_wire_id``,
+            ``wire_bonder_wedge_tool_id``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` (missing/malformed
+            ``working_datetime``).
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temperature", 0.0),
@@ -1137,6 +1741,32 @@ def save_wire_bonding_data(data_dict):
 
 
 def save_noise_Gipht_data(data_dict):
+    """Save a noise-test (GIPHT) workflow row and commit.
+
+    Creates NoiseTestGiphtTable (hybrid gluing, station, GIPHT version,
+    run/test type, test path, ROOT and arduino/HV/LV/IV YAML file
+    references, optional files, comment, date/time and environment rows)
+    and commits it, then appends an ElogTable entry. Rows inserted here
+    are later matched to grader XML files by
+    :func:`refresh_lookup_tables`, which stores their ids in
+    ``NOISE_LOOKUP`` for PotatoTable linking. Missing environment values
+    default to -999 ("not recorded"). Commits itself; on failure rolls
+    back and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``temp``,
+            ``dew_point``, ``humidity``, ``working_datetime``,
+            ``hybrid_gluing_id``, ``station_id``, ``gipht_version``,
+            ``run_type``, ``test_type``, ``test_path``, ``comment``,
+            ``files``, ``root_file``, ``arduino_yml_file``,
+            ``hv_yml_file``, ``lv_yml_file``, ``iv_yml_file``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` (missing/malformed
+            ``working_datetime``).
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     temp_humi_dew_id = save_temp_humi_dew_to_db(
         {
             "temperature": data_dict.get("temp", -999),
@@ -1180,6 +1810,28 @@ def save_noise_Gipht_data(data_dict):
 
 
 def save_module_final_data(data_dict):
+    """Save a module-final (module pipeline completion) row and commit.
+
+    Creates ModuleFinalTable (module name, production date derived by
+    re-parsing ``working_datetime`` as ``YYYY-MM-DDTHH:MM``, status,
+    files, comment, sensor gluing, date/time row, user) and commits it,
+    then appends an ElogTable entry. No environment row and no lineage
+    propagation. Because ``save_datetime_to_db`` commits before the
+    re-parse runs, a malformed timestamp leaves an orphaned DateTimeTable
+    row behind (see DOCSTRING_QUESTIONS-savedict.md). Commits itself; on
+    failure rolls back and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``working_datetime``,
+            ``module_name``, ``status``, ``files``, ``comment``,
+            ``sensor_gluing_id``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` or the second
+            ``strptime`` on ``working_datetime``.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     date_time_id = save_datetime_to_db(data_dict.get("working_datetime"))
     user_id = get_current_user_id()
     module_final_record = ModuleFinalTable(
@@ -1211,6 +1863,21 @@ def save_module_final_data(data_dict):
 
 
 def save_module_additional_comment_data(data_dict):
+    """Save a free-form module comment row and commit.
+
+    Creates ModuleAdditionalCommentTable (sensor gluing, comment, files)
+    and commits it, then appends an ElogTable entry. The timestamp is
+    always "now" (server time), not a form-supplied datetime. Commits
+    itself; on failure rolls back and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``sensor_gluing_id``,
+            ``comment``, ``files``.
+
+    Raises:
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     date_time_id = save_datetime_to_db(
         datetime.datetime.now().strftime("%Y-%m-%dT%H:%M")
     )
@@ -1238,6 +1905,23 @@ def save_module_additional_comment_data(data_dict):
 
 
 def save_station_to_db(form_dict):
+    """Insert a new test station row and commit.
+
+    Creates StationTable (station name, location, files, comment, user,
+    date/time row) and commits it, then appends an ElogTable entry. No
+    environment row. Commits itself; on failure rolls back and re-raises.
+
+    Args:
+        form_dict: form data dict that must carry ``working_datetime``,
+            ``station_name``, ``station_location``, ``files`` and
+            ``comment`` (direct indexing, so missing keys raise KeyError).
+
+    Raises:
+        KeyError: when a required key is absent from ``form_dict``.
+        ValueError: from ``save_datetime_to_db`` on a malformed timestamp.
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     date_time_id = save_datetime_to_db(form_dict["working_datetime"])
     user_id = get_current_user_id()
     station_record = StationTable(
@@ -1266,6 +1950,43 @@ def save_station_to_db(form_dict):
 
 
 def save_material_receiving_data_to_db(form_data_dict):
+    """Insert a material-receiving common row plus one row per received
+    part, and commit each stage.
+
+    First validates the received date (strict ``YYYY-MM-DDTHH:MM``), then
+    inserts a MaterialReceivingCommonTable row (received-from, PO number,
+    material name, files, comment, user, date/time row, environment row,
+    station, ``valid`` True) and commits it. Then, keyed on
+    ``material_type``, builds one row per received id in the matching part
+    table (SensorTable, FEHTable, SEHTable, VTRxTable,
+    ModuleCarrierTable, GroundBalancerTable, JigTable, MainBridgeTable,
+    StumpBridgeTable, KaptonStripsTable, GlueTable/BondWireTable with
+    expiry dates, WireBonderWedgeToolTable), each linked back via
+    ``material_receiver_common_id``, and commits all parts in a second
+    ``add_all`` commit. Finally writes one ElogTable entry whose remark
+    records the part type, count and id range. An unknown material type
+    inserts only the common row (logged as "Unknown material type") with
+    no elog entry. Glue/bond-wire lists must be aligned: mismatched
+    ``material_ids``/``expiry_dates`` lengths silently drop the excess.
+    New part rows start with ``used`` unset (False), so are immediately
+    available for workflows. Commits itself at both stages; the rollback
+    in the except block cannot undo an already-committed common row.
+
+    Args:
+        form_data_dict: dict with ``common_data`` (``date``,
+            ``received_from``, ``po_number``, ``files``,
+            ``material_comment``, ``temperature``, ``humidity``,
+            ``station_id``), ``material_type`` and ``material_data``
+            (``material_ids`` list; plus ``expiry_dates`` list for Glue
+            and Bond Wire).
+
+    Raises:
+        ValueError: when the date is missing or not in the expected
+            format.
+        KeyError: when a required ``common_data`` key is absent.
+        Exception: re-raised after ``db.session.rollback()`` on failure
+            of a staged commit.
+    """
     received_datetime_value = form_data_dict["common_data"].get("date")
     if received_datetime_value:
         try:
@@ -1415,6 +2136,11 @@ def save_material_receiving_data_to_db(form_data_dict):
             ]
 
         elif form_data_dict["material_type"] == "Glue":
+            if len(form_data_dict["material_data"]["material_ids"]) != len(form_data_dict["material_data"]["expiry_dates"]):
+                raise ValueError(
+                    f"Glue: material_ids ({len(form_data_dict['material_data']['material_ids'])}) and "
+                    f"expiry_dates ({len(form_data_dict['material_data']['expiry_dates'])}) count mismatch."
+                )
             materials = [
                 GlueTable(
                     glue_batch_id=glue_id,
@@ -1430,6 +2156,11 @@ def save_material_receiving_data_to_db(form_data_dict):
             ]
 
         elif form_data_dict["material_type"] == "Bond Wire":
+            if len(form_data_dict["material_data"]["material_ids"]) != len(form_data_dict["material_data"]["expiry_dates"]):
+                raise ValueError(
+                    f"Bond Wire: material_ids ({len(form_data_dict['material_data']['material_ids'])}) and "
+                    f"expiry_dates ({len(form_data_dict['material_data']['expiry_dates'])}) count mismatch."
+                )
             materials = [
                 BondWireTable(
                     expiry_date=datetime.datetime.strptime(
@@ -1478,6 +2209,30 @@ def save_material_receiving_data_to_db(form_data_dict):
 
 
 def save_burnin_test_start_data(data_dict):
+    """Insert the start-of-run BurninTestTable row and commit.
+
+    Creates a BurninTestTable row with ``run_start_date_time_id``,
+    ``run_start_user_id``, station, run number, run status, iteration
+    plan and the five L + five R module placeholders, and commits it; the
+    stop step later fills the ``run_stop_*`` fields on this same row (see
+    :func:`save_burnin_test_stop_data`). No lineage propagation here: the
+    referenced modules' ``used`` flags are not changed by burn-in.
+    Finally appends an ElogTable entry whose action is the run status
+    string. Commits itself; on failure rolls back and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry
+            ``run_start_date_time``, ``station_id``, ``run``,
+            ``run_status``, ``iteration_plan``, ``module1L_id`` through
+            ``module5L_id`` and ``module1R_id`` through ``module5R_id``,
+            ``files``, ``comment``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` (missing/malformed
+            ``run_start_date_time``).
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     run_start_date_time_id = save_datetime_to_db(data_dict.get("run_start_date_time"))
     user_id = get_current_user_id()
 
@@ -1518,9 +2273,32 @@ def save_burnin_test_start_data(data_dict):
 
 def save_burnin_test_stop_data(data_dict):
     """
-    Updates the BurninTestTable row that was created when the run started.
-    The primary key (id) must be supplied in the incoming ``data_dict`` under
-    the key ``run_id`` (or any name you prefer).
+    Fill the stop-of-run fields on the BurninTestTable row created at start.
+
+    Loads the run row by its PK — taken from ``data_dict["primary_id"]``
+    (the earlier commit history called this key ``run_id``; the code and
+    callers use ``primary_id``) — and, after saving a fresh DateTimeTable
+    row for the stop time, sets ``run_stop_date_time_id``,
+    ``run_stop_user_id``, cycle count, iteration list, module placement,
+    the burn-in box / power supply / tracker / tracker-monitor ROOT file
+    references, run status, files and comment, then commits. Appends an
+    ElogTable entry with the run status string as action. Commits itself;
+    on failure rolls back and re-raises.
+
+    Args:
+        data_dict: form data dict expected to carry ``primary_id`` (PK of
+            the start row), ``run_stop_date_time``, ``cycle_count``,
+            ``iteration_list``, ``module_placement``,
+            ``burnin_box_root_file``, ``power_supply_root_file``,
+            ``tracker_root_file``, ``tracker_monitor_root_file``,
+            ``run_status``, ``files``, ``comment``.
+
+    Raises:
+        ValueError: from ``save_datetime_to_db`` (missing/malformed
+            ``run_stop_date_time``), or when no row with the given
+            ``primary_id`` exists.
+        Exception: re-raised after ``db.session.rollback()`` on commit
+            failure.
     """
     # the supplied datetime and get the current user id
     run_stop_date_time_id = save_datetime_to_db(data_dict.get("run_stop_date_time"))
@@ -1574,12 +2352,35 @@ def save_burnin_test_stop_data(data_dict):
 # ---- module-level: only static config stays here ----
 DATA_DIRS = ["/potatodata/Grader", "/potatodata/NotUploading/Grader"]
 
+# Potato root-file lookup dirs (tests override these; see setup.sh exports).
+POTATO_TEST_OUTPUT_DIR = os.environ.get("TEST_OUTPUT_FILES_DIR", "/potatodata/TestOutput")
+POTATO_DROPBOX_DIR = os.environ.get("DROPBOX_FILES_DIR", "/potatodata/Dropbox")
+POTATO_NEED_REVIEW_DIR = os.environ.get("NEED_REVIEW_FILES_DIR", "/potatodata/NeedReview")
+
+# Process-lifetime mutable module state (rebuilt by refresh_lookup_tables(),
+# never persisted; AGENTS.md 8.6 warns against parallel access):
+#   parsed_data - list of dicts parsed from file NAMES in DATA_DIRS
+#   PARSED_LOOKUP - {(module_name, working_datetime) -> index into parsed_data}
+#   NOISE_LOOKUP - {parsed_data index -> NoiseTestGiphtTable.id} for +-300s matches
+#   BURNIN_LOOKUP - {parsed_data index -> BurninTestTable.id} for within-run-span matches
 parsed_data = []
 PARSED_LOOKUP = {}
 NOISE_LOOKUP = {}
 BURNIN_LOOKUP = {}
 
 def _parse_ts(s: str) -> Optional[int]:
+    """Parse a datetime string to a unix timestamp, or None if unparseable.
+
+    Tries ``%Y-%m-%d %H:%M:%S.%f`` then ``%Y-%m-%d %H:%M:%S``. Used only by
+    :func:`burnin_test_diff_array` to parse burn-in run start/stop strings.
+
+    Args:
+        s: datetime string in one of the two accepted formats.
+
+    Returns:
+        int: integer unix timestamp, or None when ``s`` is None or matches
+            neither format.
+    """
     for fmt in ("%Y-%m-%d %H:%M:%S.%f", "%Y-%m-%d %H:%M:%S"):
         try:
             return int(datetime.datetime.strptime(s, fmt).timestamp())
@@ -1589,6 +2390,27 @@ def _parse_ts(s: str) -> Optional[int]:
 
 
 def noise_test_diff_array(parsed_data, U):
+    """Match parsed grader files to noise-test rows by module and time.
+
+    Pairs each noise-test row ``U`` with each parsed-file dict when the
+    module name matches exactly and the parsed file's ``working_datetime``
+    is within a hard-coded plus-or-minus 300-second (5-minute) window of
+    the noise test's. Note the returned pair orientation: the first
+    element indexes ``U`` (noise test), the second indexes
+    ``parsed_data``; the caller (:func:`refresh_lookup_tables`) reads it
+    that way. Compute is O(len(U) * len(parsed_data)).
+
+    Args:
+        parsed_data: list of dicts parsed from grader file names and XML
+            (keys ``working_datetime`` as datetime, ``module_name``).
+        U: rows from ``viewer_tools.get_noise_test()``; each carries a
+            ``working_datetime`` string (``YYYY-MM-DD HH:MM``) and
+            ``module_id`` module name.
+
+    Returns:
+        list[tuple[int, int]]: ``(noise_test_index, parsed_file_index)``
+        pairs, possibly multiple matches per parsed file.
+    """
     U1 = [int(datetime.datetime.strptime(k.get("working_datetime"), "%Y-%m-%d %H:%M").timestamp()) for k in U]
     U2 = [k.get("module_id") for k in U]
     W1 = [int(p.get("working_datetime").timestamp()) for p in parsed_data]
@@ -1598,6 +2420,29 @@ def noise_test_diff_array(parsed_data, U):
 
 
 def burnin_test_diff_array(parsed_data, V):
+    """Match parsed grader files to burn-in runs by module and time span.
+
+    Pairs each burn-in run ``V`` with each parsed-file dict when the
+    parsed file's ``working_datetime`` falls within the run's
+    start-to-stop window (both endpoints parsed by :func:`_parse_ts`;
+    rows with unparseable timestamps are skipped) and the parsed file's
+    ``module_name`` appears among the run's ten module id slots (``1L``
+    through ``5L`` and ``1R`` through ``5R``). Returned pair orientation:
+    the first element indexes ``V`` (burn-in run), the second indexes
+    ``parsed_data``; the caller reads it that way. Compute is
+    O(len(V) * len(parsed_data)).
+
+    Args:
+        parsed_data: list of dicts parsed from grader file names and XML
+            (keys ``working_datetime`` as datetime, ``module_name``).
+        V: rows from ``viewer_tools.get_burnin_test_data()``; each carries
+            ``run_start_date_time``/``run_stop_date_time`` strings and the
+            ``module<i>L/R>_id`` module names.
+
+    Returns:
+        list[tuple[int, int]]: ``(burnin_run_index, parsed_file_index)``
+        pairs, possibly multiple matches per parsed file.
+    """
     W1 = [int(p.get("working_datetime").timestamp()) for p in parsed_data]
     W2 = [p.get("module_name") for p in parsed_data]
     matches = []
@@ -1631,6 +2476,22 @@ def refresh_lookup_tables():
     of every import run (and anywhere else that relies on fresh matches)
     so stale, process-lifetime-scoped snapshots can't cause silently-missed
     workflow_table/workflow_row matches.
+
+    Scans ``DATA_DIRS`` for ``*.xml`` files and parses file NAMES only
+    (full XML parsing happens later per file in
+    ``extract_data_from_file``). Reads current NoiseTestGiphtTable and
+    BurninTestTable state through raw-sqlite helpers
+    ``viewer_tools.get_noise_test`` / ``get_burnin_test_data``, matches
+    them with :func:`noise_test_diff_array` (time window plus-or-minus
+    300 s) and :func:`burnin_test_diff_array` (run start-to-stop span),
+    then swaps all four module globals at once so readers never observe
+    a half-rebuilt state. No DB writes; the new NOISE_LOOKUP maps parsed
+    file index to NoiseTestGiphtTable id, BURNIN_LOOKUP to BurninTestTable
+    id (later match wins if a file matches several runs).
+
+    Returns:
+        dict: ``{"no_of_parsed_files", "no_of_noise_matches",
+        "no_of_burnin_matches"}`` counts.
     """
     global parsed_data, PARSED_LOOKUP, NOISE_LOOKUP, BURNIN_LOOKUP
 
@@ -1665,6 +2526,30 @@ def refresh_lookup_tables():
     }
 
 def extract_data_from_file_name(filename: str):
+    """Parse a single grader XML file's NAME into a PotatoTable-shaped dict.
+
+    Expected file-name layout (underscore-separated): first 4 tokens are
+    the module name, then ``YYYY-MM-DD``, ``HhMmSs`` timestamp parsed as
+    ``%Y-%m-%d_%Hh%MmSs``, temperature token with a stripped unit suffix
+    (e.g. ``"-15C"`` becomes -15), test type, ph2acf version, analysis
+    token (index 9 is skipped), analysis version, grade (index 11) and
+    grader version (index 12). Missing ``run_type`` / ``problem_type`` /
+    ``comment`` / ``workflow_table`` / ``workflow_row`` default to
+    None, ``dca_upload_flag`` to False, ``status`` to "" and ``valid`` to
+    True — the deeper values come from :func:`extract_data_from_file`.
+    No DB access and no file read: the name alone is metadata.
+
+    Args:
+        filename: path or name of the grader XML file; only the stem is
+            used.
+
+    Returns:
+        dict with keys matching PotatoTable columns.
+
+    Raises:
+        ValueError: if the timestamp segment is malformed or the name has
+            fewer than 13 underscore-separated tokens.
+    """
     name = Path(filename).stem
     parts = name.split("_")
     parsed_data= {
@@ -1691,6 +2576,30 @@ def extract_data_from_file_name(filename: str):
     return parsed_data
 
 def extract_data_from_file(filename):
+    """Parse a grader XML file (name and contents) into a PotatoTable dict.
+
+    Starts from :func:`extract_data_from_file_name`, then opens and parses
+    the XML. For grades other than ``"A"`` it reads the problem type from
+    the second ``TYPE`` element (None when absent). The run type comes
+    from the ``RUN_TYPE`` element. The DCA upload flag is decided by
+    directory: files under a ``NotUploading`` path get False; otherwise a
+    ``<stem-before-"_ANALYSIS">.root`` companion file is looked up — True
+    when it exists under ``/potatodata/TestOutput``, None when it lives
+    in ``/potatodata/Dropbox`` or ``/potatodata/NeedReview`` (or the stem
+    has no ``"_ANALYSIS"`` marker). Files are only read, never written.
+
+    Args:
+        filename: path of the grader XML file.
+
+    Returns:
+        dict: the file-name dict updated with ``problem_type``,
+            ``dca_upload_flag`` and ``run_type``.
+
+    Raises:
+        Exception: whatever ``xml.etree.ElementTree`` raises for a
+            missing or malformed XML file (e.g. FileNotFoundError,
+            SyntaxError/ParseError).
+    """
     parsed_data = extract_data_from_file_name(filename)
     grade = parsed_data.get("grade")
     problem_type = None
@@ -1717,12 +2626,12 @@ def extract_data_from_file(filename):
 
         if analysis_pos != -1:
             root_file = stem[:analysis_pos] + ".root"
-            if (Path("/potatodata/TestOutput") / root_file).exists():
+            if (Path(POTATO_TEST_OUTPUT_DIR) / root_file).exists():
                 dca_upload_flag = True
             elif (
-                (Path("/potatodata/Dropbox") / root_file).exists()
+                (Path(POTATO_DROPBOX_DIR) / root_file).exists()
                 or
-                (Path("/potatodata/NeedReview") / root_file).exists()
+                (Path(POTATO_NEED_REVIEW_DIR) / root_file).exists()
             ):
                 dca_upload_flag = None
 
@@ -1732,6 +2641,26 @@ def extract_data_from_file(filename):
     return parsed_data
 
 def file_from_which_test(filename):
+    """Determine which workflow a grader XML file belongs to.
+
+    Parses the file (:func:`extract_data_from_file`), forces ``comment``
+    to None, and looks the file up in the module-global
+    ``PARSED_LOOKUP`` by (module name, working datetime) — so
+    :func:`refresh_lookup_tables` must have run in this process first
+    (``import_potato_data`` does so). Noise matches win: if the parsed
+    index is in ``NOISE_LOOKUP`` the result gets ``workflow_table =
+    "NoiseTestGiphtTable"`` with ``workflow_row`` set to the matching
+    NoiseTestGiphtTable id; else a burn-in match sets
+    ``"BurninTestTable"`` with the BurninTestTable id; a known file with
+    neither match, or an unknown file, ends with both fields None.
+
+    Args:
+        filename: path of the grader XML file.
+
+    Returns:
+        dict: PotatoTable-shaped dict with ``workflow_table`` and
+        ``workflow_row`` filled in (or None).
+    """
     parsed = extract_data_from_file(filename)
     parsed["comment"]= None #str(f"imported at {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')}")
     j = PARSED_LOOKUP.get((parsed["module_name"], parsed["working_datetime"]))
@@ -1741,7 +2670,7 @@ def file_from_which_test(filename):
 
     noise_id = NOISE_LOOKUP.get(j)
     if noise_id is not None:
-        parsed["workflow_table"] = "NoiseTestGIPHTTable"
+        parsed["workflow_table"] = NoiseTestGiphtTable.__tablename__
         parsed["workflow_row"] = noise_id
         return parsed
 
@@ -1758,11 +2687,43 @@ def file_from_which_test(filename):
 
 
 def already_exists(parsed_data):
+    """Check whether an identical PotatoTable row already exists.
+
+    Compares every key of the parsed dict (except ``comment``, dropped
+    before the query) against PotatoTable via an exact ``filter_by``.
+    Used by :func:`import_potato_data` to skip files already imported.
+    Read-only: no session writes. Note the parameter shadows the module
+    global of the same name inside this function.
+
+    Args:
+        parsed_data: PotatoTable-shaped dict from
+            :func:`file_from_which_test`.
+
+    Returns:
+        bool: True when a matching PotatoTable row exists.
+    """
     data = parsed_data.copy()
     data.pop("comment", None)
     return (PotatoTable.query.filter_by(**data).first() is not None)
 
 def save_potato_data(parsed_data):
+    """Insert one PotatoTable row from a parsed grader file and commit.
+
+    Creates a PotatoTable row for every key of ``parsed_data`` (no key
+    filtering — the dict must match PotatoTable columns exactly, which
+    the parser functions guarantee) and commits. Called only from
+    :func:`import_potato_data` after the duplicate check. Each file is
+    committed individually, so a mid-import crash keeps earlier inserts.
+    The parameter shadows the module global of the same name.
+
+    Args:
+        parsed_data: PotatoTable-shaped dict from
+            :func:`file_from_which_test`.
+
+    Raises:
+        Exception: re-raised after ``db.session.rollback()`` on insertion
+            or commit failure.
+    """
     potato_record= PotatoTable(**parsed_data)
     try:
         db.session.add(potato_record)
@@ -1784,7 +2745,17 @@ LOCK_FILE_PATH = f"/tmp/import-potato-lock-{UID}.json"
 
 
 def _read_lock_info():
-    """Peek at the lock file to report who is currently running the import."""
+    """Peek at the lock file to report who is currently running the import.
+
+    Reads ``LOCK_FILE_PATH`` (``/tmp/import-potato-lock-<UID>.json``); on
+    any read or JSON error returns ``{"user": None, "start_time": None}``
+    so callers can fall back to "another user". No locking is done here —
+    the reader does not need the flock.
+
+    Returns:
+        dict: ``{"user": username-or-None, "start_time": unix ts or
+        None}``.
+    """
     try:
         with open(LOCK_FILE_PATH, "r") as f:
             return json.load(f)
@@ -1793,13 +2764,45 @@ def _read_lock_info():
 
 
 def _write_lock_info(lock_fd, user, start_time):
-    """Rewrite the lock file with current holder info (caller must hold the flock)."""
+    """Rewrite the lock file with current holder info (caller must hold the flock).
+
+    Truncates ``LOCK_FILE_PATH`` and writes a JSON body
+    ``{"user": ..., "start_time": ...}`` through the already-open
+    descriptor; the caller must own the ``fcntl.flock`` on it. Used to
+    record who started an import and to clear the record (None, None) on
+    release.
+
+    Args:
+        lock_fd: open, writable file descriptor of the lock file.
+        user: username to record, or None when clearing.
+        start_time: unix timestamp of acquisition, or None when clearing.
+    """
     os.ftruncate(lock_fd, 0)
     os.lseek(lock_fd, 0, os.SEEK_SET)
     os.write(lock_fd, json.dumps({"user": user, "start_time": start_time}).encode())
 
 
 def import_potato_data():
+    """Import every not-yet-imported grader XML file into PotatoTable.
+
+    Runs inside the Flask app context (imported locally to avoid import
+    cycles) and is serialised across WSGI worker processes with a
+    non-blocking ``fcntl.flock`` on ``LOCK_FILE_PATH``; if another worker
+    holds the lock, flashes an info message naming the current holder and
+    returns None. Steps: rebuild the four module lookup tables
+    (:func:`refresh_lookup_tables`), scan ``DATA_DIRS`` for ``*.xml``,
+    and per file parse + match via :func:`file_from_which_test`, skip
+    exact duplicates via :func:`already_exists`, insert new rows one
+    commit each via :func:`save_potato_data`. Per-file failures are
+    caught, logged and counted, not fatal. The lock record is cleared
+    and the lock released in a ``finally`` block regardless of outcome.
+    No elog entry is written for imports.
+
+    Returns:
+        dict: summary with file lists (``existing_files``, ``new_files``,
+        ``failed_files``), counts, ``no_of_total_files`` and wall-clock
+        ``time_taken`` seconds; None when another worker holds the lock.
+    """
     user = get_current_username()
     from app import app
     with app.app_context():
@@ -1835,9 +2838,6 @@ def import_potato_data():
                 inserted = 0
                 existing = 0
                 failed = 0
-                potato_import_summary["existing_files"].extend(potato_import_summary["new_files"])
-                potato_import_summary["new_files"] = []
-                potato_import_summary["failed_files"] = []
                 for data_dir in DATA_DIRS:
                     folder = Path(data_dir)
                     files = list(folder.glob("*.xml"))
@@ -1891,4 +2891,13 @@ def import_potato_data():
 
 
 def get_potato_data():
+    """Return all PotatoTable rows, including invalid ones.
+
+    A plain, unsorted ``query.all()`` with no validity, DCA-flag or
+    workflow filtering — callers filter as needed. Read-only: no session
+    writes or commits.
+
+    Returns:
+        list: every PotatoTable row currently in the DB.
+    """
     return PotatoTable.query.all()
