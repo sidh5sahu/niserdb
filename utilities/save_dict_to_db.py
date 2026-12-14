@@ -2469,7 +2469,25 @@ def burnin_test_diff_array(parsed_data, V):
                 matches.append((i, j))
     return matches
 
-def refresh_lookup_tables():
+def _potato_xml_files():
+    """Collect every grader ``*.xml`` under ``DATA_DIRS``, sorted per dir.
+
+    The single directory scan shared by :func:`refresh_lookup_tables` and
+    :func:`import_potato_data`, so one import run does not glob the tree
+    twice.
+
+    Returns:
+        list[pathlib.Path]: files in ``DATA_DIRS`` order, name-sorted
+        within each directory.
+    """
+    files = []
+    for data_dir in DATA_DIRS:
+        found = sorted(Path(data_dir).glob("*.xml"))
+        print(f"{data_dir}: found {len(found)} XML files")
+        files.extend(found)
+    return files
+
+def refresh_lookup_tables(files=None):
     """
     Rebuild parsed_data / PARSED_LOOKUP / NOISE_LOOKUP / BURNIN_LOOKUP from
     the current state of the filesystem and DB. Must be called at the start
@@ -2477,8 +2495,7 @@ def refresh_lookup_tables():
     so stale, process-lifetime-scoped snapshots can't cause silently-missed
     workflow_table/workflow_row matches.
 
-    Scans ``DATA_DIRS`` for ``*.xml`` files and parses file NAMES only
-    (full XML parsing happens later per file in
+    Parses file NAMES only (full XML parsing happens later per file in
     ``extract_data_from_file``). Reads current NoiseTestGiphtTable and
     BurninTestTable state through raw-sqlite helpers
     ``viewer_tools.get_noise_test`` / ``get_burnin_test_data``, matches
@@ -2489,20 +2506,27 @@ def refresh_lookup_tables():
     file index to NoiseTestGiphtTable id, BURNIN_LOOKUP to BurninTestTable
     id (later match wins if a file matches several runs).
 
+    Args:
+        files: optional pre-collected list of grader ``*.xml`` paths. When
+            None, ``DATA_DIRS`` is scanned via :func:`_potato_xml_files`;
+            :func:`import_potato_data` passes the list it is about to parse
+            so the tree is globbed only once per run.
+
     Returns:
         dict: ``{"no_of_parsed_files", "no_of_noise_matches",
         "no_of_burnin_matches"}`` counts.
     """
     global parsed_data, PARSED_LOOKUP, NOISE_LOOKUP, BURNIN_LOOKUP
 
+    if files is None:
+        files = _potato_xml_files()
+
     new_parsed_data = []
     new_parsed_lookup = {}
-    for i in DATA_DIRS:
-        folder = Path(i)
-        for file in folder.glob("*.xml"):
-            p = extract_data_from_file_name(file)
-            new_parsed_data.append(p)
-            new_parsed_lookup[(p["module_name"], p["working_datetime"])] = len(new_parsed_data) - 1
+    for file in files:
+        p = extract_data_from_file_name(file)
+        new_parsed_data.append(p)
+        new_parsed_lookup[(p["module_name"], p["working_datetime"])] = len(new_parsed_data) - 1
 
     V = get_burnin_test_data()
     U = get_noise_test()
@@ -2686,51 +2710,93 @@ def file_from_which_test(filename):
     return parsed
 
 
-def already_exists(parsed_data):
-    """Check whether an identical PotatoTable row already exists.
+# Potato import batching and duplicate detection.
+# One executemany INSERT per chunk replaces one commit per file: a committed
+# row costs a journal fsync (~10 ms on the deployment disk), a batched row
+# ~0.02 ms, so writes stop being the bottleneck of an import.
+POTATO_IMPORT_CHUNK_SIZE = 500
 
-    Compares every key of the parsed dict (except ``comment``, dropped
-    before the query) against PotatoTable via an exact ``filter_by``.
-    Used by :func:`import_potato_data` to skip files already imported.
-    Read-only: no session writes. Note the parameter shadows the module
-    global of the same name inside this function.
+# PotatoTable columns compared by the duplicate check: every key
+# ``extract_data_from_file_name`` produces except ``comment``, which the
+# previous per-row check dropped before querying.
+POTATO_KEY_COLUMNS = (
+    "module_name",
+    "working_datetime",
+    "temperature",
+    "test_type",
+    "ph2acf_version",
+    "run_type",
+    "analysis_version",
+    "valid",
+    "status",
+    "problem_type",
+    "dca_upload_flag",
+    "workflow_table",
+    "workflow_row",
+    "grade",
+    "grader_version",
+)
+
+
+def _potato_key(parsed_data):
+    """Return the duplicate-detection key of one parsed potato dict.
 
     Args:
         parsed_data: PotatoTable-shaped dict from
             :func:`file_from_which_test`.
 
     Returns:
-        bool: True when a matching PotatoTable row exists.
+        tuple: values of ``POTATO_KEY_COLUMNS``, in that order.
     """
-    data = parsed_data.copy()
-    data.pop("comment", None)
-    return (PotatoTable.query.filter_by(**data).first() is not None)
+    return tuple(parsed_data[column] for column in POTATO_KEY_COLUMNS)
 
-def save_potato_data(parsed_data):
-    """Insert one PotatoTable row from a parsed grader file and commit.
 
-    Creates a PotatoTable row for every key of ``parsed_data`` (no key
-    filtering — the dict must match PotatoTable columns exactly, which
-    the parser functions guarantee) and commits. Called only from
-    :func:`import_potato_data` after the duplicate check. Each file is
-    committed individually, so a mid-import crash keeps earlier inserts.
-    The parameter shadows the module global of the same name.
+def _existing_potato_keys():
+    """Return every PotatoTable duplicate-detection key already stored.
+
+    Replaces one 15-column ``filter_by`` probe per imported file with a
+    single projection of all keys (one round trip). Read-only.
+
+    Returns:
+        set[tuple]: keys in ``POTATO_KEY_COLUMNS`` order, one per stored
+        row.
+    """
+    columns = [getattr(PotatoTable, name) for name in POTATO_KEY_COLUMNS]
+    return {tuple(row) for row in db.session.query(*columns).all()}
+
+
+def _insert_potato_rows(pending, summary):
+    """Insert queued ``(path, parsed_data)`` pairs in chunked commits.
+
+    Rows are written ``POTATO_IMPORT_CHUNK_SIZE`` per transaction, in queue
+    order. A failed chunk is rolled back and all of its files are recorded
+    in ``summary["failed_files"]``; later chunks still run. A path enters
+    ``summary["new_files"]`` only after its chunk commits.
 
     Args:
-        parsed_data: PotatoTable-shaped dict from
-            :func:`file_from_which_test`.
+        pending: list of ``(path, parsed_data)`` pairs to insert.
+        summary: import summary dict, updated in place.
 
-    Raises:
-        Exception: re-raised after ``db.session.rollback()`` on insertion
-            or commit failure.
+    Returns:
+        int: number of rows inserted.
     """
-    potato_record= PotatoTable(**parsed_data)
-    try:
-        db.session.add(potato_record)
-        db.session.commit()
-    except Exception as e:
-        db.session.rollback()
-        raise e
+    inserted = 0
+    for start in range(0, len(pending), POTATO_IMPORT_CHUNK_SIZE):
+        chunk = pending[start:start + POTATO_IMPORT_CHUNK_SIZE]
+        try:
+            db.session.execute(
+                PotatoTable.__table__.insert(),
+                [parsed_data for _, parsed_data in chunk],
+            )
+            db.session.commit()
+        except Exception as e:
+            db.session.rollback()
+            print(f"ERROR inserting {len(chunk)} potato rows: {e}")
+            summary["failed_files"].extend(str(path) for path, _ in chunk)
+            continue
+        inserted += len(chunk)
+        summary["new_files"].extend(str(path) for path, _ in chunk)
+    return inserted
 
 
 # File-based lock guarding import_potato_data.
@@ -2789,14 +2855,17 @@ def import_potato_data():
     cycles) and is serialised across WSGI worker processes with a
     non-blocking ``fcntl.flock`` on ``LOCK_FILE_PATH``; if another worker
     holds the lock, flashes an info message naming the current holder and
-    returns None. Steps: rebuild the four module lookup tables
-    (:func:`refresh_lookup_tables`), scan ``DATA_DIRS`` for ``*.xml``,
-    and per file parse + match via :func:`file_from_which_test`, skip
-    exact duplicates via :func:`already_exists`, insert new rows one
-    commit each via :func:`save_potato_data`. Per-file failures are
-    caught, logged and counted, not fatal. The lock record is cleared
-    and the lock released in a ``finally`` block regardless of outcome.
-    No elog entry is written for imports.
+    returns None. Steps: scan ``DATA_DIRS`` once
+    (:func:`_potato_xml_files`) and hand that list to
+    :func:`refresh_lookup_tables`; parse and match every file serially via
+    :func:`file_from_which_test`; take one duplicate-key snapshot with
+    :func:`_existing_potato_keys` and skip files already in it (and repeats
+    within the same run); insert the rest in
+    ``POTATO_IMPORT_CHUNK_SIZE``-row ``executemany`` chunks via
+    :func:`_insert_potato_rows`. Per-file parse failures and per-chunk
+    insert failures are caught, logged and counted, not fatal. The lock
+    record is cleared and the lock released in a ``finally`` block
+    regardless of outcome. No elog entry is written for imports.
 
     Returns:
         dict: summary with file lists (``existing_files``, ``new_files``,
@@ -2830,46 +2899,46 @@ def import_potato_data():
             _write_lock_info(lock_fd, user, start_time)
 
             try:
-                refresh_summary = refresh_lookup_tables()
+                files = _potato_xml_files()
+                refresh_summary = refresh_lookup_tables(files)
                 print(f"Refreshed lookups: {refresh_summary}")
 
                 potato_import_summary = {"existing_files": [], "new_files": [], "failed_files": [], "no_of_existing_files": 0, "no_of_new_files": 0, "no_of_failed_files": 0, "no_of_total_files": 0, "time_taken": 0}
-                total_files = 0
-                inserted = 0
-                existing = 0
-                failed = 0
-                for data_dir in DATA_DIRS:
-                    folder = Path(data_dir)
-                    files = list(folder.glob("*.xml"))
-                    print(f"{data_dir}: found {len(files)} XML files")
+                total_files = len(files)
 
-                    total_files += len(files)
+                parse_start = time.time()
+                known_keys = _existing_potato_keys()
+                pending = []
+                for file in files:
+                    try:
+                        parsed_data = file_from_which_test(file)
+                    except Exception as e:
+                        print(f"ERROR processing: {file}")
+                        print(f"Reason: {e}")
+                        potato_import_summary["failed_files"].append(str(file))
+                        continue
 
-                    for idx, file in enumerate(files, start=1):
+                    key = _potato_key(parsed_data)
+                    if key in known_keys:
+                        potato_import_summary["existing_files"].append(str(file))
+                        continue
 
-                        try:
-                            parsed_data = file_from_which_test(file)
+                    known_keys.add(key)
+                    pending.append((file, parsed_data))
+                parse_seconds = time.time() - parse_start
 
-                            if not already_exists(parsed_data):
-                                save_potato_data(parsed_data)
-                                inserted += 1
-                                potato_import_summary["new_files"].append(str(file))
-                            else:
-                                existing += 1
-                                potato_import_summary["existing_files"].append(str(file))
+                insert_start = time.time()
+                inserted = _insert_potato_rows(pending, potato_import_summary)
+                insert_seconds = time.time() - insert_start
 
-                        except Exception as e:
-                            failed += 1
-                            print(f"ERROR processing: {file}")
-                            print(f"Reason: {e}")
-                            potato_import_summary["failed_files"].append(str(file))
-                            continue
+                existing = len(potato_import_summary["existing_files"])
+                failed = len(potato_import_summary["failed_files"])
 
-                potato_import_summary["no_of_existing_files"] = len(potato_import_summary["existing_files"])
+                potato_import_summary["no_of_existing_files"] = existing
                 potato_import_summary["no_of_new_files"] = len(potato_import_summary["new_files"])
-                potato_import_summary["no_of_failed_files"] = len(potato_import_summary["failed_files"])
+                potato_import_summary["no_of_failed_files"] = failed
 
-                potato_import_summary["no_of_total_files"] = len(potato_import_summary["existing_files"]) + len(potato_import_summary["new_files"]) + len(potato_import_summary["failed_files"])
+                potato_import_summary["no_of_total_files"] = existing + potato_import_summary["no_of_new_files"] + failed
 
                 end_time = time.time()
                 potato_import_summary["time_taken"] = end_time - start_time
@@ -2879,6 +2948,8 @@ def import_potato_data():
                 print(f"Inserted             : {inserted}")
                 print(f"Already existing     : {existing}")
                 print(f"Failed               : {failed}")
+                print(f"Parse time           : {parse_seconds:.1f} s")
+                print(f"Insert time          : {insert_seconds:.1f} s")
                 print(f"Time taken           : {potato_import_summary['time_taken']:.1f} s")
                 print("====================================")
                 return potato_import_summary

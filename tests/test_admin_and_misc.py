@@ -124,55 +124,34 @@ def test_burnin_test_diff_array():
     assert arr == [(0, 0)]
 
 
-def test_already_exists_and_save_potato_data(app_env):
-    """already_exists is False before save, True for the saved row."""
+def test_potato_key_and_existing_keys(app_env):
+    """_existing_potato_keys returns the stored row's _potato_key."""
+    payload = {
+        "module_name": "X",
+        "working_datetime": datetime.datetime(2025, 1, 1),
+        "temperature": 20,
+        "test_type": "physics",
+        "ph2acf_version": "v1",
+        "run_type": "mod_final",
+        "analysis_version": "AN1",
+        "grader_version": "g1",
+        "grade": "A",
+        "status": "",
+        "valid": True,
+        "problem_type": None,
+        "comment": "c",
+        "dca_upload_flag": False,
+        "workflow_table": None,
+        "workflow_row": None,
+    }
     with app_env.app.app_context():
-        assert sdb.already_exists({"module_name": "X", "comment": "c"}) is False
-        sdb.save_potato_data(
-            {
-                "module_name": "X",
-                "working_datetime": datetime.datetime(2025, 1, 1),
-                "temperature": 20,
-                "test_type": "physics",
-                "ph2acf_version": "v1",
-                "run_type": "mod_final",
-                "analysis_version": "AN1",
-                "grader_version": "g1",
-                "grade": "A",
-                "status": "",
-                "valid": True,
-                "problem_type": None,
-                "comment": "c",
-                "dca_upload_flag": False,
-                "workflow_table": None,
-                "workflow_row": None,
-            }
-        )
+        assert sdb._existing_potato_keys() == set()
+        app_env.db.session.add(PotatoTable(**payload))
+        app_env.db.session.commit()
+        assert sdb._existing_potato_keys() == {sdb._potato_key(payload)}
         assert (
             app_env.db.session.query(PotatoTable).filter_by(module_name="X").count()
             == 1
-        )
-        assert (
-            sdb.already_exists(
-                {
-                    "module_name": "X",
-                    "working_datetime": datetime.datetime(2025, 1, 1),
-                    "temperature": 20,
-                    "test_type": "physics",
-                    "ph2acf_version": "v1",
-                    "run_type": "mod_final",
-                    "analysis_version": "AN1",
-                    "grader_version": "g1",
-                    "grade": "A",
-                    "status": "",
-                    "valid": True,
-                    "problem_type": None,
-                    "dca_upload_flag": False,
-                    "workflow_table": None,
-                    "workflow_row": None,
-                }
-            )
-            is True
         )
 
 
@@ -268,26 +247,27 @@ def test_full_reset_potato_table(app_env, auth_client, monkeypatch, tmp_path):
 def test_potato_viewer_seeded(app_env, auth_client):
     """/potato_viewer renders 200 when one potato row is seeded."""
     with app_env.app.app_context():
-        sdb.save_potato_data(
-            {
-                "module_name": "M1",
-                "working_datetime": datetime.datetime(2025, 1, 1),
-                "temperature": 20,
-                "test_type": "physics",
-                "ph2acf_version": "v1",
-                "run_type": "mod_final",
-                "analysis_version": "AN1",
-                "grader_version": "g1",
-                "grade": "A",
-                "status": "",
-                "valid": True,
-                "problem_type": None,
-                "comment": None,
-                "dca_upload_flag": False,
-                "workflow_table": "BurninTestTable",
-                "workflow_row": 1,
-            }
+        app_env.db.session.add(
+            PotatoTable(
+                module_name="M1",
+                working_datetime=datetime.datetime(2025, 1, 1),
+                temperature=20,
+                test_type="physics",
+                ph2acf_version="v1",
+                run_type="mod_final",
+                analysis_version="AN1",
+                grader_version="g1",
+                grade="A",
+                status="",
+                valid=True,
+                problem_type=None,
+                comment=None,
+                dca_upload_flag=False,
+                workflow_table="BurninTestTable",
+                workflow_row=1,
+            )
         )
+        app_env.db.session.commit()
     resp = auth_client.get("/potato_viewer")
     assert resp.status_code == 200
     html = resp.data.decode("utf-8")
@@ -298,46 +278,47 @@ def test_potato_viewer_seeded(app_env, auth_client):
 def test_potato_viewer_toggle(app_env, auth_client):
     """/potato_viewer defaults to latest grader version; show_all=1 shows all grades."""
     with app_env.app.app_context():
-        sdb.save_potato_data(
-            {
-                "module_name": "M1",
-                "working_datetime": datetime.datetime(2025, 1, 2),
-                "temperature": 20,
-                "test_type": "physics",
-                "ph2acf_version": "v1",
-                "run_type": "mod_final",
-                "analysis_version": "AN1",
-                "grader_version": "g1",
-                "grade": "A",
-                "status": "",
-                "valid": True,
-                "problem_type": None,
-                "comment": None,
-                "dca_upload_flag": False,
-                "workflow_table": "BurninTestTable",
-                "workflow_row": 1,
-            }
+        app_env.db.session.add(
+            PotatoTable(
+                module_name="M1",
+                working_datetime=datetime.datetime(2025, 1, 2),
+                temperature=20,
+                test_type="physics",
+                ph2acf_version="v1",
+                run_type="mod_final",
+                analysis_version="AN1",
+                grader_version="g1",
+                grade="A",
+                status="",
+                valid=True,
+                problem_type=None,
+                comment=None,
+                dca_upload_flag=False,
+                workflow_table="BurninTestTable",
+                workflow_row=1,
+            )
         )
-        sdb.save_potato_data(
-            {
-                "module_name": "M1",
-                "working_datetime": datetime.datetime(2025, 1, 1),
-                "temperature": 20,
-                "test_type": "physics",
-                "ph2acf_version": "v1",
-                "run_type": "mod_final",
-                "analysis_version": "AN1",
-                "grader_version": "g2",
-                "grade": "B",
-                "status": "",
-                "valid": True,
-                "problem_type": None,
-                "comment": None,
-                "dca_upload_flag": False,
-                "workflow_table": "BurninTestTable",
-                "workflow_row": 1,
-            }
+        app_env.db.session.add(
+            PotatoTable(
+                module_name="M1",
+                working_datetime=datetime.datetime(2025, 1, 1),
+                temperature=20,
+                test_type="physics",
+                ph2acf_version="v1",
+                run_type="mod_final",
+                analysis_version="AN1",
+                grader_version="g2",
+                grade="B",
+                status="",
+                valid=True,
+                problem_type=None,
+                comment=None,
+                dca_upload_flag=False,
+                workflow_table="BurninTestTable",
+                workflow_row=1,
+            )
         )
+        app_env.db.session.commit()
 
     resp = auth_client.get("/potato_viewer")
     assert resp.status_code == 200

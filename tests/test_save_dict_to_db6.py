@@ -838,28 +838,6 @@ def test_extract_data_from_file_grade_with_few_types():
     p.unlink()
 
 
-def test_save_potato_data_commit_failure(app_env, monkeypatch):
-    """save_potato_data rolls back and re-raises on commit failure
-    (lines 1770-1772)."""
-    payload = {
-        "module_name": "X6",
-        "working_datetime": datetime.datetime(2025, 1, 1),
-        "temperature": 20,
-        "test_type": "physics",
-        "ph2acf_version": "v1",
-        "run_type": "mod_final",
-        "analysis_version": "AN1",
-        "grader_version": "g1",
-        "grade": "A",
-        "status": "",
-        "valid": True,
-    }
-    monkeypatch.setattr(sdb.db.session, "commit", _boom)
-    with app_env.app.app_context():
-        with pytest.raises(RuntimeError):
-            sdb.save_potato_data(payload)
-
-
 def test_save_needle_data_happy_path(app_env, monkeypatch):
     """Full needle save including the save_elog_to_db call (line 784)."""
     app_env.db.session.remove()
@@ -959,6 +937,115 @@ def test_import_potato_data_failed_file_and_rerun(app_env, monkeypatch, tmp_path
     assert second["no_of_new_files"] == 0
     with app_env.app.app_context():
         assert app_env.db.session.query(PotatoTable).count() == 1
+
+
+def test_import_potato_data_commits_per_chunk(app_env, monkeypatch, tmp_path):
+    """Three new files with chunk size 2 -> two commits and three rows."""
+    from database_tables import PotatoTable
+
+    pdir = tmp_path / "Grader"
+    pdir.mkdir()
+    for minute in (10, 11, 12):
+        make_potato_xml(
+            pdir / potato_filename(dt=datetime.datetime(2025, 9, 9, 8, minute, 0))
+        )
+    monkeypatch.setattr(sdb, "DATA_DIRS", [str(pdir)])
+    monkeypatch.setattr(sdb, "LOCK_FILE_PATH", str(tmp_path / "lock6c.json"))
+    monkeypatch.setattr(sdb, "POTATO_IMPORT_CHUNK_SIZE", 2)
+    monkeypatch.setattr(sdb, "get_current_username", lambda: "u6")
+    commits = []
+    real_commit = sdb.db.session.commit
+
+    def count_commit():
+        commits.append(1)
+        real_commit()
+
+    monkeypatch.setattr(sdb.db.session, "commit", count_commit)
+    with app_env.app.test_request_context():
+        summary = sdb.import_potato_data()
+    assert summary["no_of_new_files"] == 3
+    assert summary["no_of_total_files"] == 3
+    assert len(commits) == 2
+    with app_env.app.app_context():
+        assert app_env.db.session.query(PotatoTable).count() == 3
+
+
+def test_import_potato_data_chunk_failure(app_env, monkeypatch, tmp_path):
+    """A failing chunk insert rolls back and counts its files as failed."""
+    from database_tables import PotatoTable
+
+    pdir = tmp_path / "Grader"
+    pdir.mkdir()
+    for minute in (10, 11, 12):
+        make_potato_xml(
+            pdir / potato_filename(dt=datetime.datetime(2025, 9, 9, 9, minute, 0))
+        )
+    monkeypatch.setattr(sdb, "DATA_DIRS", [str(pdir)])
+    monkeypatch.setattr(sdb, "LOCK_FILE_PATH", str(tmp_path / "lock6d.json"))
+    monkeypatch.setattr(sdb, "POTATO_IMPORT_CHUNK_SIZE", 2)
+    monkeypatch.setattr(sdb, "get_current_username", lambda: "u6")
+    real_execute = sdb.db.session.execute
+
+    def fail_insert(statement, *args, **kwargs):
+        if getattr(statement, "is_insert", False):
+            raise RuntimeError("insert blow-up")
+        return real_execute(statement, *args, **kwargs)
+
+    monkeypatch.setattr(sdb.db.session, "execute", fail_insert)
+    with app_env.app.test_request_context():
+        summary = sdb.import_potato_data()
+    assert summary["no_of_new_files"] == 0
+    assert summary["no_of_failed_files"] == 3
+    with app_env.app.app_context():
+        assert app_env.db.session.query(PotatoTable).count() == 0
+
+
+def test_import_potato_data_duplicate_in_same_run(app_env, monkeypatch, tmp_path):
+    """Two identical grader files in different dirs -> one row, one existing."""
+    from database_tables import PotatoTable
+
+    fn = potato_filename(dt=datetime.datetime(2025, 9, 9, 10, 10, 10))
+    first_dir = tmp_path / "GraderA"
+    second_dir = tmp_path / "GraderB"
+    make_potato_xml(first_dir / fn)
+    make_potato_xml(second_dir / fn)
+    monkeypatch.setattr(sdb, "DATA_DIRS", [str(first_dir), str(second_dir)])
+    monkeypatch.setattr(sdb, "LOCK_FILE_PATH", str(tmp_path / "lock6e.json"))
+    monkeypatch.setattr(sdb, "get_current_username", lambda: "u6")
+    with app_env.app.test_request_context():
+        summary = sdb.import_potato_data()
+    assert summary["no_of_new_files"] == 1
+    assert summary["no_of_existing_files"] == 1
+    assert summary["no_of_total_files"] == 2
+    with app_env.app.app_context():
+        assert app_env.db.session.query(PotatoTable).count() == 1
+
+
+def test_import_potato_data_reuses_file_list(app_env, monkeypatch, tmp_path):
+    """The import hands refresh_lookup_tables the same list it parses."""
+    pdir = tmp_path / "Grader"
+    pdir.mkdir()
+    first = pdir / potato_filename(dt=datetime.datetime(2025, 9, 9, 11, 1, 1))
+    second = pdir / potato_filename(dt=datetime.datetime(2025, 9, 9, 11, 2, 2))
+    make_potato_xml(first)
+    make_potato_xml(second)
+    monkeypatch.setattr(sdb, "DATA_DIRS", [str(pdir)])
+    monkeypatch.setattr(sdb, "LOCK_FILE_PATH", str(tmp_path / "lock6f.json"))
+    monkeypatch.setattr(sdb, "get_current_username", lambda: "u6")
+    calls = []
+
+    def fake_refresh(files=None):
+        calls.append(files)
+        sdb.PARSED_LOOKUP.clear()
+        sdb.NOISE_LOOKUP.clear()
+        sdb.BURNIN_LOOKUP.clear()
+        return {}
+
+    monkeypatch.setattr(sdb, "refresh_lookup_tables", fake_refresh)
+    with app_env.app.test_request_context():
+        summary = sdb.import_potato_data()
+    assert calls == [[first, second]]
+    assert summary["no_of_new_files"] == 2
 
 
 def test_propagate_parent_lineage_commit_failure_tail(app_env, monkeypatch):
