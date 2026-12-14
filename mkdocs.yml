@@ -1,0 +1,112 @@
+site_name: NISER Tracker Local Database
+site_description: Flask + SQLAlchemy application for the CMS Outer Tracker module assembly workflow.
+repo_url: https://gitlab.cern.ch/niser/module-production-db
+
+nav:
+  - Home: index.md
+  - Architecture: architecture.md
+  - Reference:
+      - Database models: reference/database_tables.md
+      - Application routes: reference/app.md
+      - Resource endpoints: reference/routes/resources_endpoints.md
+      - Workflow viewer: reference/workflow_viewer.md
+      - DCA batch sensor QC: reference/batch_sensor_qc.md
+      - Forms: reference/forms.md
+      - Utilities:
+          - "list_service": reference/utilities/list_service.md
+          - "save_dict_to_db": reference/utilities/save_dict_to_db.md
+          - "create_dict_using_forms": reference/utilities/create_dict_using_forms.md
+          - "viewer_tools": reference/utilities/viewer_tools.md
+          - "save_files": reference/utilities/save_files.md
+          - "dca_upload": reference/utilities/dca_upload.md
+          - "password_utils": reference/utilities/password_utils.md
+          - "add_user": reference/utilities/add_user.md
+          - "reset_password": reference/utilities/reset_password.md
+          - "nextcrontime": reference/utilities/nextcrontime.md
+          - "calculate_dew_point": reference/utilities/calculate_dew_point.md
+          - "parentage_map": reference/utilities/parentage_map.md
+          - "primary_part_map": reference/utilities/primary_part_map.md
+          - "needle_metrology_calc": reference/utilities/needle_metrology_calc.md
+          - "potato_analysis_details": reference/utilities/potato_analysis_details.md
+          - "potato_grade_help": reference/utilities/potato_grade_help.md
+          - "sensor_qc_helpers": reference/utilities/sensor_qc_helpers.md
+      - Tests:
+          - "conftest": reference/test/conftest.md
+          - factories: reference/test/factories.md
+          - add_data_forms: reference/test/test_add_data_forms.md
+          - add_data_post: reference/test/test_add_data_post.md
+          - admin_and_misc: reference/test/test_admin_and_misc.md
+          - app_final_chase: reference/test/test_app_final_chase.md
+          - app_helpers: reference/test/test_app_helpers.md
+          - app_misc_routes2: reference/test/test_app_misc_routes2.md
+          - auth: reference/test/test_auth.md
+          - batch_sensor_qc: reference/test/test_batch_sensor_qc.md
+          - cli_forms: reference/test/test_cli_forms.md
+          - confirm_uploads: reference/test/test_confirm_uploads.md
+          - confirm_uploads2: reference/test/test_confirm_uploads2.md
+          - create_dict_using_forms: reference/test/test_create_dict_using_forms.md
+          - create_dict_using_forms2: reference/test/test_create_dict_using_forms2.md
+          - create_dict_using_forms3: reference/test/test_create_dict_using_forms3.md
+          - database_tables: reference/test/test_database_tables.md
+          - dca_state_routes: reference/test/test_dca_state_routes.md
+          - file_routes: reference/test/test_file_routes.md
+          - filter_help: reference/test/test_filter_help.md
+          - fix_campaign_branches: reference/test/test_fix_campaign_branches.md
+          - forms: reference/test/test_forms.md
+          - get_dict_needle_metrology: reference/test/test_get_dict_needle_metrology.md
+          - list_service: reference/test/test_list_service.md
+          - list_service2: reference/test/test_list_service2.md
+          - module_enotes2: reference/test/test_module_enotes2.md
+          - needle_metrology_calc: reference/test/test_needle_metrology_calc.md
+          - password_and_dew_point: reference/test/test_password_and_dew_point.md
+          - pipelines: reference/test/test_pipelines.md
+          - pipelines2: reference/test/test_pipelines2.md
+          - potato_analysis_details: reference/test/test_potato_analysis_details.md
+          - required_markers: reference/test/test_required_markers.md
+          - save_dict_to_db: reference/test/test_save_dict_to_db.md
+          - save_dict_to_db2: reference/test/test_save_dict_to_db2.md
+          - save_dict_to_db3: reference/test/test_save_dict_to_db3.md
+          - save_dict_to_db4: reference/test/test_save_dict_to_db4.md
+          - save_dict_to_db5: reference/test/test_save_dict_to_db5.md
+          - save_dict_to_db6: reference/test/test_save_dict_to_db6.md
+          - save_files: reference/test/test_save_files.md
+          - sensor_qc_api: reference/test/test_sensor_qc_api.md
+          - sensor_qc_helpers: reference/test/test_sensor_qc_helpers.md
+          - viewer_routes: reference/test/test_viewer_routes.md
+          - viewer_tools: reference/test/test_viewer_tools.md
+          - viewer_tools_files: reference/test/test_viewer_tools_files.md
+          - viewer_tools_seeded: reference/test/test_viewer_tools_seeded.md
+          - viewer_tools_summary: reference/test/test_viewer_tools_summary.md
+          - visual_upload_and_sync: reference/test/test_visual_upload_and_sync.md
+          - workflow_cross_links: reference/test/test_workflow_cross_links.md
+          - workflow_routes3: reference/test/test_workflow_routes3.md
+          - workflow_routes_extra: reference/test/test_workflow_routes_extra.md
+          - workflow_viewer: reference/test/test_workflow_viewer.md
+          - workflow_viewer_grid: reference/test/test_workflow_viewer_grid.md
+          - workflow_viewer_sweep: reference/test/test_workflow_viewer_sweep.md
+          - workflows_write: reference/test/test_workflows_write.md
+
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          options:
+            docstring_style: google
+            show_if_no_docstring: false
+            docstring_options:
+              warn_missing_types: false
+              warn_unknown_params: false
+              warnings: false
+
+theme:
+  name: mkdocs
+  nav_style: light
+  color_mode: light
+  user_color_mode_toggle: true
+
+extra_css:
+  - css/extra.css
+
+exclude_docs: "DOCSTRING_QUESTIONS.md|DOCSTRING_PROGRESS.md"

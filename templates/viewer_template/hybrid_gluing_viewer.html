@@ -5,7 +5,7 @@
 <html lang="en">
   <script>
     window.dependencyStatus = {
-      "Noise Test GIPHT": {
+      "Noise Test Gipht": {
         {% for hg in hybrid_gluing %}
         "{{ hg.module_id }}": "{{ 'true' if hg.noise_test_invalidated else 'false' }}"{% if not loop.last %},{% endif %}
         {% endfor %}
@@ -30,6 +30,7 @@
           <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
           <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
           <li class="breadcrumb-item active" aria-current="page">Hybrid Gluing Information</li>
+          {% include "_workflow_cross_link.html" %}
         </ol>
       </nav>
       <div class="container content-container">

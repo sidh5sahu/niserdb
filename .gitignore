@@ -1,5 +1,6 @@
 *.xml
 logs/
+plans/
 DATABASE
 nisers.db
 static/uploads/*
@@ -212,3 +213,6 @@ celerybeat.pid
 venv
 __init.py__
 __pycache__
+
+# mkdocs build output
+site/

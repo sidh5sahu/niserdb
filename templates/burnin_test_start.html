@@ -9,6 +9,7 @@
    ------------------------------------------------------------- #}
 
 {% extends "postlogin_base.html" %}
+{% from "_filter_help.html" import filter_help_script, help_marker %}
 {% block content %}
 
 <main class="mb-4">
@@ -21,6 +22,7 @@
           <li class="breadcrumb-item active" aria-current="page">{{ label }}</li>
         {% endif %}
       {% endfor %}
+      {% include "_workflow_cross_link.html" %}
     </ol>
   </nav>
 
@@ -46,7 +48,7 @@
         <div class="row">
           <div class="col-md-6">
             <div class="card p-3 mb-3">
-              <h5 class="text-center">Left Modules</h5>
+              <h5 class="text-center">Left Modules {{ help_marker("Only valid modules from Hybrid Gluing are listed.") }}</h5>
               <div class="mb-2">{{ form.module1L_id(class="form-control") }}</div>
               <div class="mb-2">{{ form.module2L_id(class="form-control") }}</div>
               <div class="mb-2">{{ form.module3L_id(class="form-control") }}</div>
@@ -57,7 +59,7 @@
 
           <div class="col-md-6">
             <div class="card p-3 mb-3">
-              <h5 class="text-center">Right Modules</h5>
+              <h5 class="text-center">Right Modules {{ help_marker("Only valid modules from Hybrid Gluing are listed.") }}</h5>
               <div class="mb-2">{{ form.module1R_id(class="form-control") }}</div>
               <div class="mb-2">{{ form.module2R_id(class="form-control") }}</div>
               <div class="mb-2">{{ form.module3R_id(class="form-control") }}</div>
@@ -71,8 +73,9 @@
 
         <div class="mb-3">{{ form.comment.label }}{{ form.comment(class="form-control") }}</div>
 
-        <div class="text-center">{{ form.submit(class="btn btn-primary") }}</div>
+        <div class="text-center">{{ form.submit(class="btn btn-primary px-3 py-2") }}</div>
       </form>
+      {{ filter_help_script(form.filter_help|default({}, true)) }}
 
     </div>
   </div>

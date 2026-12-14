@@ -57,9 +57,8 @@ document.addEventListener("DOMContentLoaded", () => {
           const targetId =
             (window.skeletonToModuleMap || {})[entityId] || entityId;
 
-          const url =
-            `/workflow_viewer?workflow_name=${encodeURIComponent(depName)}` +
-            `&module_id=${encodeURIComponent(targetId)}`;
+          const params = new URLSearchParams({ workflow_name: depName, module_id: targetId });
+          const url = `/workflow_viewer?${params}`;
 
           blockers.push({ dep: depName, url, targetId });
         }

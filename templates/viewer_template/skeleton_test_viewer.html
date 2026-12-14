@@ -17,6 +17,7 @@
               <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
               <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
               <li class="breadcrumb-item active" aria-current="page">Skeleton Test Information</li>
+              {% include "_workflow_cross_link.html" %}
           </ol>
       </nav>
       <div class="container content-container">
@@ -50,6 +51,7 @@
                       <p><strong>FEH Right:</strong> {{ test.feh_right_name }}</p>
                       <p><strong>SEH ID:</strong> {{ test.seh_name }}</p>
                       <p><strong>VTRX ID:</strong> {{ test.vtrx_name }}</p>
+                      <p><strong>Skeleton Carrier ID:</strong> {{ test.carrier_name }}</p>
                       <p><strong>GIPHT Version:</strong> {{ test.gipht_version }}</p>
                       <p><strong>User:</strong> {{ test.username }}</p>
                       <p><strong>Comment:</strong>

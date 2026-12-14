@@ -63,9 +63,9 @@ SCHEMA ASSUMPTIONS (confirmed / defaulted — edit the constants below if wrong)
 - c3960.PART_NAME_LABEL is assumed to work the same way as c1700/c1720. If a sensor
   has multiple DEPLETION_VLTG_V rows, the FIRST row returned is used (no averaging).
 - VQC_MAX_VOL / SQC_MAX_VOL and their _MAX_CURRENT counterparts come from the same
-  IV data already fetched for the CSV/plot: abs(VOLTS) sorted ascending, so the
-  "max" point is the last (highest |V|) row in that sensor's IV csv, paired with
-  its corresponding CURRNT_NAMP — not an independent query.
+  IV data already fetched for the CSV/plot: ``np.abs(i_arr).argmax()`` selects
+  the max-|current| point, returning its paired voltage/current — not an
+  independent query.
 - Output is FLAT: every sensor's CSVs/plots land directly in save_folder_dir
   (no per-sensor subfolder), disambiguated by the {safe_id}_ filename prefix.
   Returned path fields are bare filenames (not joined with save_folder_dir) —
@@ -120,6 +120,16 @@ def login_dca():
     Same interactive pattern used by p1120_sensor_report.py and
     download_sensor_iv_bulk.py, so it's a drop-in replacement if you were
     calling one of those scripts' login() before.
+
+    Constructs ``RhApi(RHAPI_URL, debug=False, sso='login',
+    cred_file="credential_dca.txt")`` — i.e. SSO login with credentials
+    read from ``credential_dca.txt`` in the working directory — then
+    prints the folder list from the API as a login sanity check and returns
+    the authenticated instance. Callers (e.g. the ``/create_batch`` route
+    in ``app.py``) pass this instance to ``process_batch``. Tests never
+    hit the network: ``tests/test_batch_sensor_qc.py`` monkeypatches
+    ``RhApi`` in this module with a paging fake at that boundary (the
+    vendored ``rhapi.py`` itself is never documented or executed here).
     """
     #two_fa = input("Do you have TWO FACTOR AUTH enabled Y/N: ").strip().lower()
     sso = 'login'
@@ -151,6 +161,12 @@ def _run_paginated_query(rh, sql, params, columns, page_size=PAGE_SIZE_DEFAULT):
 
 
 def _sanitize_for_filename(text):
+    """Make a sensor id safe for use as a filename component.
+
+    Replaces every run of characters outside ``[A-Za-z0-9_-]`` with an
+    underscore, strips leading/trailing underscores, and returns
+    ``"unknown"`` if nothing remains.
+    """
     text = str(text)
     text = re.sub(r'[^\w\-]+', '_', text)
     return text.strip('_') or 'unknown'
@@ -220,6 +236,17 @@ def _group_by_sensor(df):
 # scatter, VQC = green circle line — just generalized for IV or CV axes)
 # ============================================================================
 def _xy_from_df(df, x_col, y_col):
+    """Extract x/y arrays from a DataFrame sorted by ascending x.
+
+    Args:
+        df: DataFrame holding the curve points.
+        x_col: Column name for the x axis (e.g. ``"VOLTS"``).
+        y_col: Column name for the y axis (e.g. ``"CURRNT_NAMP"`` or
+            ``"CAPCTNC_PFRD"``).
+
+    Returns:
+        tuple: ``(x, y)`` float arrays reordered by ascending x.
+    """
     x = df[x_col].values.astype(float)
     y = df[y_col].values.astype(float)
     idx = np.argsort(x)

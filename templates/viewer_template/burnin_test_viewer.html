@@ -168,6 +168,7 @@
           <li class="breadcrumb-item"><a href="{{ url_for('home') }}">Home</a></li>
           <li class="breadcrumb-item"><a href="{{ url_for('workflow_viewer_route') }}">Workflow Viewer</a></li>
           <li class="breadcrumb-item active" aria-current="page">Burnin Test Viewer</li>
+          {% include "_workflow_cross_link.html" %}
         </ol>
       </nav>
 
@@ -254,7 +255,7 @@
                         <div class="burnin-grades">
 
                             {% for test in burnin.module1L %}
-                            <span style="
+                            <a class="potato-grade text-decoration-none" href="{{ url_for('potato_analysis_details', potato_stem=potato_grader_stem(test)) }}" style="
                             color:
                             {% if test.temperature > 15 %}
                             red
@@ -288,7 +289,7 @@
                             {% else %}
                             {{ test.grade }}
                             {% endif %}
-                            </span>
+                            </a>
                             {% endfor %}
                             </div>
                       {% else %}
@@ -314,7 +315,7 @@
                         </a>
                         <div class="burnin-grades">
                           {% for test in burnin.module1R %}
-                          <span style="
+                          <a class="potato-grade text-decoration-none" href="{{ url_for('potato_analysis_details', potato_stem=potato_grader_stem(test)) }}" style="
                           color:
                           {% if test.temperature > 15 %}
                           red
@@ -349,7 +350,7 @@
                           {{ test.grade }}
                           {% endif %}
 
-                          </span>
+                          </a>
                           {% endfor %}
                           </div>
                      {% else %}
@@ -378,7 +379,7 @@
                         </a><div class="burnin-grades">
 
                           {% for test in burnin.module2L %}
-                          <span style="
+                          <a class="potato-grade text-decoration-none" href="{{ url_for('potato_analysis_details', potato_stem=potato_grader_stem(test)) }}" style="
                           color:
                           {% if test.temperature > 15 %}
                           red
@@ -413,7 +414,7 @@
                           {{ test.grade }}
                           {% endif %}
 
-                          </span>
+                          </a>
                           {% endfor %}
                           </div>
                           </div>
@@ -440,7 +441,7 @@
                         </a>
                         <div class="burnin-grades">
                           {% for test in burnin.module2R %}
-                          <span style="
+                          <a class="potato-grade text-decoration-none" href="{{ url_for('potato_analysis_details', potato_stem=potato_grader_stem(test)) }}" style="
                           color:
                           {% if test.temperature > 15 %}
                           red
@@ -475,7 +476,7 @@
                           {{ test.grade }}
                           {% endif %}
 
-                          </span>
+                          </a>
                           {% endfor %}
                           </div>
                           </div>
@@ -504,7 +505,7 @@
                           {{ burnin.module3L_id }}
                         </a><div class="burnin-grades">
                           {% for test in burnin.module3L %}
-                          <span style="
+                          <a class="potato-grade text-decoration-none" href="{{ url_for('potato_analysis_details', potato_stem=potato_grader_stem(test)) }}" style="
                           color:
                           {% if test.temperature > 15 %}
                           red
@@ -539,7 +540,7 @@
                           {{ test.grade }}
                           {% endif %}
 
-                          </span>
+                          </a>
                           {% endfor %}
                           </div>
                           </div>
@@ -566,7 +567,7 @@
                         </a>
                         <div class="burnin-grades">
                           {% for test in burnin.module3R %}
-                          <span style="
+                          <a class="potato-grade text-decoration-none" href="{{ url_for('potato_analysis_details', potato_stem=potato_grader_stem(test)) }}" style="
                           color:
                           {% if test.temperature > 15 %}
                           red
@@ -601,7 +602,7 @@
                           {{ test.grade }}
                           {% endif %}
 
-                          </span>
+                          </a>
                           {% endfor %}
                           </div>
                           </div>
@@ -631,7 +632,7 @@
                         </a>
                         <div class="burnin-grades">
                           {% for test in burnin.module4L %}
-                          <span style="
+                          <a class="potato-grade text-decoration-none" href="{{ url_for('potato_analysis_details', potato_stem=potato_grader_stem(test)) }}" style="
                           color:
                           {% if test.temperature > 15 %}
                           red
@@ -666,7 +667,7 @@
                           {{ test.grade }}
                           {% endif %}
 
-                          </span>
+                          </a>
                           {% endfor %}
                           </div>
                           </div>
@@ -693,7 +694,7 @@
                         </a>
                         <div class="burnin-grades">
                             {% for test in burnin.module4R %}
-                            <span style="
+                            <a class="potato-grade text-decoration-none" href="{{ url_for('potato_analysis_details', potato_stem=potato_grader_stem(test)) }}" style="
                             color:
                             {% if test.temperature > 15 %}
                             red
@@ -728,7 +729,7 @@
                             {{ test.grade }}
                             {% endif %}
 
-                            </span>
+                            </a>
                             {% endfor %}
                             </div>
                             </div>
@@ -758,7 +759,7 @@
                         </a>
                         <div class="burnin-grades">
                           {% for test in burnin.module5L %}
-                          <span style="
+                          <a class="potato-grade text-decoration-none" href="{{ url_for('potato_analysis_details', potato_stem=potato_grader_stem(test)) }}" style="
                           color:
                           {% if test.temperature > 15 %}
                           red
@@ -793,7 +794,7 @@
                           {{ test.grade }}
                           {% endif %}
 
-                          </span>
+                          </a>
                           {% endfor %}
                           </div>
                           </div>
@@ -819,7 +820,7 @@
                           {{ burnin.module5R_id }}
                         </a><div class="burnin-grades">
                         {% for test in burnin.module5R %}
-                          <span style="
+                          <a class="potato-grade text-decoration-none" href="{{ url_for('potato_analysis_details', potato_stem=potato_grader_stem(test)) }}" style="
                           color:
                           {% if test.temperature > 15 %}
                           red
@@ -854,7 +855,7 @@
                           {{ test.grade }}
                           {% endif %}
 
-                          </span>
+                          </a>
                           {% endfor %}
                           </div>
                           </div>
