@@ -88,6 +88,11 @@ These components are upstream submodules or borrowed code. Treat as external/opa
   `.navbar.bg-light` paints a fixed light gradient, so `extra.css` clears
   `background-image` and swaps the surface plus `--bs-navbar-*` vars under
   `[data-bs-theme="dark"]`; without that the header stays light on a dark page.
+- **Docs sync**: after every run, check whether the change needs a `docs/` page,
+  a `mkdocs.yml` nav entry, or a `docs/reference/` docstring stub (the nav must
+  list every docs page). If so, write or update it, verify with
+  `python -m mkdocs build --strict` and `mdl docs/`, and commit it with the code
+  change that made it necessary.
 - **Lint**: `black FILES`, `flake8 FILES`, `mdl AGENTS.md`
 - **Services**: `systemctl --user {status,stop,start,restart} flask-app.service`
 - **Crontab**: `./services/crontab.sh | crontab -e`
@@ -330,3 +335,11 @@ choices now render and save), and the needle-metrology CLI removed
   filename stem (`potato_grader_stem`) instead of a numeric id; duplicate stems
   across upload branches prefer `dca_upload_flag=True`, then `False`, then `None`.
   Rows whose metadata cannot form a usable stem return 404.
+- **Latest skeleton download**: public
+  `GET /get_latest_skeleton_file/<module_id>` 302s to
+  `/download_skeleton_test_file/<stored name>` or, on failure, to
+  `.../<module_id>/404.txt`. The stored file is the newest valid
+  `SkeletonTestTable.root_file` of the skeleton taken from the module's newest
+  valid `HybridGluingTable` row; `valid` rows only, rows without a ROOT file
+  skipped, newest `working_datetime` first. The 404.txt view is HTTP 200
+  text/plain so a plain `wget` writes it.

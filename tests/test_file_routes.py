@@ -1,9 +1,12 @@
 """File-serving route tests: download, get_image, jsroot, sensor_qc_file,
-resources_endpoints blueprint routes."""
+latest skeleton file, resources_endpoints blueprint routes."""
 
+import datetime
 import os
 
 import pytest
+
+from tests import factories
 
 DOWNLOAD_FOLDERS = [
     "material",
@@ -156,6 +159,201 @@ def test_sensor_qc_file(app_env, auth_client):
     resp = auth_client.get("/sensor_qc_file/plots/iv.png")
     assert resp.status_code == 200
     assert resp.data == b"IVPNG"
+
+
+MODULE = "2S_18_5_NIS-11111"
+SKELETON_URL = f"/get_latest_skeleton_file/{MODULE}"
+MISSING_URL = f"{SKELETON_URL}/404.txt"
+MISSING_BODY = f"No latest skeleton ROOT file for module {MODULE}."
+
+
+def seed_skeleton_tests(app_env, rows):
+    """Seed the full chain plus skeleton-test rows for its skeletons.
+
+    Args:
+        app_env: isolated app module fixture.
+        rows: iterable of ``(working_datetime, root_file, valid,
+            skeleton_key)``; ``skeleton_key`` names a seeded skeleton
+            (``"skeleton"`` or ``"skeleton2"``).
+
+    Returns:
+        The ``seed_full_chain`` ids dict.
+    """
+    from database_tables import DateTimeTable, SkeletonTestTable
+
+    with app_env.app.app_context():
+        ids = factories.seed_full_chain(app_env)
+        for working_datetime, root_file, valid, skeleton_key in rows:
+            date_time = DateTimeTable(working_datetime=working_datetime)
+            app_env.db.session.add(date_time)
+            app_env.db.session.flush()
+            app_env.db.session.add(
+                SkeletonTestTable(
+                    gipht_version="1.0",
+                    root_file=root_file,
+                    valid=valid,
+                    user_id=ids["user"],
+                    date_time_id=date_time.id,
+                    temp_humi_dew_id=ids["thd"],
+                    skeleton_id=ids[skeleton_key],
+                    station_id=ids["station"]["system_test_1"],
+                )
+            )
+        app_env.db.session.commit()
+        return ids
+
+
+def test_latest_skeleton_file_redirects_to_stored_name(app_env, client):
+    """302s to the stored skeleton ROOT name without a login redirect."""
+    name = "Results_20990101_080000.000001.root"
+    seed_skeleton_tests(
+        app_env, [(datetime.datetime(2099, 1, 1, 8), name, True, "skeleton")]
+    )
+    put_file(f"skeleton_test_resources/{name}", b"ROOT")
+    resp = client.get(SKELETON_URL)
+    assert resp.status_code == 302
+    assert resp.headers["Location"] == f"/download_skeleton_test_file/{name}"
+
+
+def test_latest_skeleton_file_follows_redirect(app_env, client):
+    """following the redirect downloads the file under its stored name."""
+    name = "Results_20990101_080000.000001.root"
+    seed_skeleton_tests(
+        app_env, [(datetime.datetime(2099, 1, 1, 8), name, True, "skeleton")]
+    )
+    put_file(f"skeleton_test_resources/{name}", b"ROOT")
+    resp = client.get(SKELETON_URL, follow_redirects=True)
+    assert resp.status_code == 200
+    assert resp.data == b"ROOT"
+    assert resp.headers["Content-Disposition"] == f"attachment; filename={name}"
+
+
+def test_latest_skeleton_file_serves_newest_test(app_env, client):
+    """the newest skeleton-test datetime wins over an older one."""
+    seed_skeleton_tests(
+        app_env,
+        [
+            (datetime.datetime(2099, 1, 1, 8), "Results_old.root", True, "skeleton"),
+            (datetime.datetime(2099, 1, 2, 8), "Results_new.root", True, "skeleton"),
+        ],
+    )
+    put_file("skeleton_test_resources/Results_old.root", b"OLD")
+    put_file("skeleton_test_resources/Results_new.root", b"NEW")
+    resp = client.get(SKELETON_URL, follow_redirects=True)
+    assert resp.status_code == 200
+    assert resp.data == b"NEW"
+
+
+def test_latest_skeleton_file_skips_invalid_rows(app_env, client):
+    """a newer soft-deleted row is skipped in favour of an older valid one."""
+    seed_skeleton_tests(
+        app_env,
+        [
+            (datetime.datetime(2099, 1, 2, 8), "Results_bad.root", False, "skeleton"),
+            (datetime.datetime(2099, 1, 1, 8), "Results_ok.root", True, "skeleton"),
+        ],
+    )
+    put_file("skeleton_test_resources/Results_bad.root", b"BAD")
+    put_file("skeleton_test_resources/Results_ok.root", b"OK")
+    resp = client.get(SKELETON_URL, follow_redirects=True)
+    assert resp.data == b"OK"
+
+
+def test_latest_skeleton_file_skips_null_root_file(app_env, client):
+    """a newer test row without a ROOT file is skipped."""
+    seed_skeleton_tests(
+        app_env,
+        [
+            (datetime.datetime(2099, 1, 2, 8), None, True, "skeleton"),
+            (datetime.datetime(2099, 1, 1, 8), "Results_ok.root", True, "skeleton"),
+        ],
+    )
+    put_file("skeleton_test_resources/Results_ok.root", b"OK")
+    resp = client.get(SKELETON_URL, follow_redirects=True)
+    assert resp.data == b"OK"
+
+
+def test_latest_skeleton_file_without_root_file(app_env, client):
+    """no stored ROOT file redirects to the 404.txt explanation."""
+    seed_skeleton_tests(
+        app_env, [(datetime.datetime(2099, 1, 1, 8), None, True, "skeleton")]
+    )
+    resp = client.get(SKELETON_URL)
+    assert resp.status_code == 302
+    assert resp.headers["Location"] == MISSING_URL
+    resp = client.get(SKELETON_URL, follow_redirects=True)
+    assert resp.status_code == 200
+    assert resp.data == MISSING_BODY.encode()
+    assert resp.mimetype == "text/plain"
+    assert resp.headers["Content-Disposition"] == "attachment; filename=404.txt"
+
+
+def test_latest_skeleton_file_unknown_module(app_env, client):
+    """an unknown module redirects to the 404.txt explanation."""
+    resp = client.get("/get_latest_skeleton_file/NOPE")
+    assert resp.status_code == 302
+    assert resp.headers["Location"] == "/get_latest_skeleton_file/NOPE/404.txt"
+    resp = client.get("/get_latest_skeleton_file/NOPE", follow_redirects=True)
+    assert resp.status_code == 200
+    assert resp.data == b"No latest skeleton ROOT file for module NOPE."
+
+
+def test_latest_skeleton_file_missing_on_disk(app_env, client):
+    """a stored ROOT file absent from disk redirects to 404.txt."""
+    seed_skeleton_tests(
+        app_env, [(datetime.datetime(2099, 1, 1, 8), "gone.root", True, "skeleton")]
+    )
+    resp = client.get(SKELETON_URL, follow_redirects=True)
+    assert resp.status_code == 200
+    assert resp.data == MISSING_BODY.encode()
+
+
+def test_latest_skeleton_file_uses_newest_gluing(app_env, client):
+    """the newest hybrid gluing row selects which skeleton is searched."""
+    from database_tables import DateTimeTable, HybridGluingTable
+
+    ids = seed_skeleton_tests(
+        app_env,
+        [
+            (
+                datetime.datetime(2099, 2, 1, 8),
+                "old_skeleton.root",
+                True,
+                "skeleton",
+            ),
+            (
+                datetime.datetime(2099, 1, 3, 8),
+                "new_skeleton.root",
+                True,
+                "skeleton2",
+            ),
+        ],
+    )
+    with app_env.app.app_context():
+        date_time = DateTimeTable(working_datetime=datetime.datetime(2099, 1, 2, 8))
+        app_env.db.session.add(date_time)
+        app_env.db.session.flush()
+        app_env.db.session.add(
+            HybridGluingTable(
+                module_id=MODULE,
+                sensor_gluing_id=ids["sensor_gluing"],
+                skeleton_id=ids["skeleton2"],
+                glue_part_A_id=ids["glue"]["polytec_tc437_part_a"],
+                glue_part_B_id=ids["glue"]["polytec_tc437_part_b"],
+                glue_prepared_at=datetime.datetime(2099, 1, 2, 8, 0),
+                station_id=ids["station"]["center_assembly_1"],
+                jig_id=ids["jig"]["hgf_jig_1"],
+                user_id=ids["user"],
+                date_time_id=date_time.id,
+                temp_humi_dew_id=ids["thd"],
+            )
+        )
+        app_env.db.session.commit()
+    put_file("skeleton_test_resources/old_skeleton.root", b"OLD")
+    put_file("skeleton_test_resources/new_skeleton.root", b"NEW")
+    resp = client.get(SKELETON_URL, follow_redirects=True)
+    assert resp.status_code == 200
+    assert resp.data == b"NEW"
 
 
 @pytest.mark.parametrize("endpoint", RESOURCE_ENDPOINTS)
