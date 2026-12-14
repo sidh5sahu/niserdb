@@ -217,24 +217,50 @@ the `batch_sensor_qc` boundary in tests; do not refactor it.
 `import_potato_data` rewrites `PotatoTable` from them.
 
 - **Lookup tables are process-lifetime mutable module state**
-  (`utilities/save_dict_to_db.py:2360-2369`): `parsed_data`,
+  (`utilities/save_dict_to_db.py:2366-2369`): `parsed_data`,
   `PARSED_LOOKUP`, `NOISE_LOOKUP`, `BURNIN_LOOKUP`. They are rebuilt by
-  `refresh_lookup_tables` (`utilities/save_dict_to_db.py:2472`) from
+  `refresh_lookup_tables` (`utilities/save_dict_to_db.py:2490`) from
   `DATA_DIRS = ["/potatodata/Grader", "/potatodata/NotUploading/Grader"]`
   (`utilities/save_dict_to_db.py:2353`) and never persisted.
+- **One directory scan per run**: `_potato_xml_files`
+  (`utilities/save_dict_to_db.py:2472`) globs `DATA_DIRS` once, name-sorted
+  within each directory. `import_potato_data` hands that list to
+  `refresh_lookup_tables(files=...)`, which only scans `DATA_DIRS` when
+  called without one.
 - **Matching** is by module name parsed from the XML *filename* plus a time
   window: noise results match a `NoiseTestGiphtTable` row within ±300 s;
   burnin results match within the run's start–stop span.
+- **One duplicate snapshot, chunked inserts**: a single projection of
+  `POTATO_KEY_COLUMNS` (`utilities/save_dict_to_db.py:2722`) replaces the
+  per-file `filter_by` probe, and new rows are written in
+  `POTATO_IMPORT_CHUNK_SIZE`-row `executemany` chunks
+  (`utilities/save_dict_to_db.py:2717`, `_insert_potato_rows`) with one
+  commit per chunk — a committed row costs a journal fsync, a batched row
+  does not. A failed chunk rolls back and moves its files to
+  `failed_files`. Parsing stays serial: `xml.etree` holds the GIL, so a
+  thread pool measured slower than the plain loop and was dropped.
+- **Parse cache**: only `problem_type` and `run_type` come from the XML
+  body, so only those are cached, per absolute path, in
+  `/tmp/potato-parse-cache-<UID>.json` (`POTATO_PARSE_CACHE_PATH`,
+  `_read_potato_parse_cache`, `_write_potato_parse_cache`). Every run
+  rebuilds the map from the files it actually scanned and rewrites the
+  cache only when the map changed, so deleted or moved files drop out on
+  their own. Name-derived columns and `dca_upload_flag`
+  (`_potato_dca_upload_flag`) are recomputed each run: a companion `.root`
+  can appear later under an unchanged XML path. `?force=1` on
+  `/full_reset_potato_table` (the `-f` button beside Full Reset) bypasses
+  the cache and parses every file again; `/run_potato_import` always uses
+  it.
 - **Cross-worker serialization**: `import_potato_data` takes a
   non-blocking `fcntl.flock` on
-  `/tmp/import-potato-lock-<UID>.json` (`utilities/save_dict_to_db.py:2745`);
+  `/tmp/import-potato-lock-<UID>.json` (`utilities/save_dict_to_db.py:2810`);
   the current holder is recorded as JSON `{user, start_time}` so
   a second WSGI worker can report who holds it. `full_reset_potato_table`
   uses the same pattern on `/tmp/reset-potato-lock-<UID>.json`
-  (`app.py:6518`).
+  (`app.py:6863`).
 - **Trigger**: the noise-test GIPHT workflow route starts
   `import_potato_data` in a background daemon thread
-  (`Thread(target=import_potato_data, daemon=True).start()`, `app.py:2634`).
+  (`Thread(target=import_potato_data, daemon=True).start()`, `app.py:2643`).
 
 ## Runtime and deployment
 
