@@ -348,6 +348,15 @@ choices now render and save), and the needle-metrology CLI removed
   takes one `POTATO_KEY_COLUMNS` snapshot instead of a per-file `filter_by`,
   and inserts new rows in `POTATO_IMPORT_CHUNK_SIZE` (500) `executemany`
   chunks with one commit each; a failed chunk rolls back into
-  `failed_files`. Parsing stays serial (the GIL made threads slower) and
-  there is intentionally no XML cache, so repeat runs re-parse instead of
-  risking stale details.
+  `failed_files`. Parsing stays serial (the GIL made threads slower).
+- **Potato parse cache**: `problem_type`/`run_type` (the only XML-body
+  fields) are cached per absolute path in
+  `/tmp/potato-parse-cache-<UID>.json` (`POTATO_PARSE_CACHE_PATH`,
+  `_read_potato_parse_cache`, `_write_potato_parse_cache`); each run
+  rebuilds the map from the files it scanned, so deleted/moved paths drop
+  out and nothing is written when the map is unchanged. `dca_upload_flag`
+  is never cached (a `.root` can appear later) and neither are the
+  name-derived columns. `?force=1` on `/full_reset_potato_table` (the `-f`
+  button beside Full Reset) bypasses the cache; `/run_potato_import` always
+  uses it. Tests get an isolated cache path from
+  `tests/conftest.py::app_env`.
