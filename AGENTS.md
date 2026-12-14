@@ -343,3 +343,11 @@ choices now render and save), and the needle-metrology CLI removed
   valid `HybridGluingTable` row; `valid` rows only, rows without a ROOT file
   skipped, newest `working_datetime` first. The 404.txt view is HTTP 200
   text/plain so a plain `wget` writes it.
+- **Potato import batching**: `import_potato_data` scans `DATA_DIRS` once
+  (`_potato_xml_files`, shared with `refresh_lookup_tables(files=...)`),
+  takes one `POTATO_KEY_COLUMNS` snapshot instead of a per-file `filter_by`,
+  and inserts new rows in `POTATO_IMPORT_CHUNK_SIZE` (500) `executemany`
+  chunks with one commit each; a failed chunk rolls back into
+  `failed_files`. Parsing stays serial (the GIL made threads slower) and
+  there is intentionally no XML cache, so repeat runs re-parse instead of
+  risking stale details.
