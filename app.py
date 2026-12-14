@@ -38,6 +38,7 @@ from flask import (
     flash,
     send_from_directory,
     send_file,
+    make_response,
 )
 from flask_migrate import Migrate
 from werkzeug.security import check_password_hash
@@ -966,6 +967,76 @@ DCA_LOGS_NOISE_TEST = "DATABASE/UPLOADS/dca_logs/noise_test/"
 DCA_LOGS_DETACH = "DATABASE/UPLOADS/dca_logs/detach_part/"
 DCA_LOGS_STATUS = "DATABASE/UPLOADS/dca_logs/update_attribute/"
 DCA_LOGS_ATTRIBUTE = "DATABASE/UPLOADS/dca_logs/update_attribute/"
+
+
+@app.route("/get_latest_skeleton_file/<module_id>")
+def get_latest_skeleton_file(module_id):
+    """GET /get_latest_skeleton_file/<module_id> -- Redirect to the newest skeleton ROOT file.
+
+    Public (no login decorator). ``module_id`` is the module name stored in
+    ``HybridGluingTable.module_id`` and shown by the workflow viewers (for
+    example ``2S_18_5_NIS-10011``). The module's newest valid Hybrid Gluing
+    row selects its skeleton; that skeleton's newest valid Skeleton Test row
+    with a stored ROOT file supplies the download, which keeps its stored
+    timestamped name so a plain ``wget`` saves that name.
+
+    Returns:
+        A 302 to ``/download_skeleton_test_file/<stored name>``, or a 302 to
+        ``/get_latest_skeleton_file/<module_id>/404.txt`` when the module has
+        no valid Hybrid Gluing row, its skeleton has no valid Skeleton Test
+        row with a ROOT file, or that file is missing on disk.
+    """
+    gluing = (
+        db.session.query(HybridGluingTable)
+        .join(DateTimeTable, DateTimeTable.id == HybridGluingTable.date_time_id)
+        .filter(
+            HybridGluingTable.module_id == module_id,
+            HybridGluingTable.valid.is_(True),
+        )
+        .order_by(DateTimeTable.working_datetime.desc(), HybridGluingTable.id.desc())
+        .first()
+    )
+    if gluing is not None:
+        skeleton_test = (
+            db.session.query(SkeletonTestTable)
+            .join(DateTimeTable, DateTimeTable.id == SkeletonTestTable.date_time_id)
+            .filter(
+                SkeletonTestTable.skeleton_id == gluing.skeleton_id,
+                SkeletonTestTable.valid.is_(True),
+                SkeletonTestTable.root_file.isnot(None),
+                SkeletonTestTable.root_file != "",
+            )
+            .order_by(
+                DateTimeTable.working_datetime.desc(), SkeletonTestTable.id.desc()
+            )
+            .first()
+        )
+        if skeleton_test is not None and os.path.exists(
+            os.path.join(SKELETON_TEST_UPLOAD_FOLDER, skeleton_test.root_file)
+        ):
+            return redirect(
+                url_for(
+                    "download_file",
+                    folder_name="skeleton_test",
+                    filename=skeleton_test.root_file,
+                )
+            )
+    return redirect(url_for("latest_skeleton_missing", module_id=module_id))
+
+
+@app.route("/get_latest_skeleton_file/<module_id>/404.txt")
+def latest_skeleton_missing(module_id):
+    """GET /get_latest_skeleton_file/<module_id>/404.txt -- Explain a missing skeleton ROOT file.
+
+    Public. Redirect target of `get_latest_skeleton_file` when no file can be
+    served. The message is sent as a ``text/plain`` attachment named
+    ``404.txt`` with HTTP 200, because a plain ``wget`` discards the body of
+    a 404 response and would write nothing to disk.
+    """
+    response = make_response(f"No latest skeleton ROOT file for module {module_id}.")
+    response.mimetype = "text/plain"
+    response.headers["Content-Disposition"] = "attachment; filename=404.txt"
+    return response
 
 
 @app.route("/get_image/<filename>")
