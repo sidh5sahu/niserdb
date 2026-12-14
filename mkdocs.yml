@@ -8,6 +8,7 @@ nav:
   - Reference:
       - Database models: reference/database_tables.md
       - Application routes: reference/app.md
+      - Resource endpoints: reference/routes/resources_endpoints.md
       - Workflow viewer: reference/workflow_viewer.md
       - DCA batch sensor QC: reference/batch_sensor_qc.md
       - Forms: reference/forms.md
@@ -25,6 +26,10 @@ nav:
           - "calculate_dew_point": reference/utilities/calculate_dew_point.md
           - "parentage_map": reference/utilities/parentage_map.md
           - "primary_part_map": reference/utilities/primary_part_map.md
+          - "needle_metrology_calc": reference/utilities/needle_metrology_calc.md
+          - "potato_analysis_details": reference/utilities/potato_analysis_details.md
+          - "potato_grade_help": reference/utilities/potato_grade_help.md
+          - "sensor_qc_helpers": reference/utilities/sensor_qc_helpers.md
       - Tests:
           - "conftest": reference/test/conftest.md
           - factories: reference/test/factories.md
@@ -45,14 +50,19 @@ nav:
           - database_tables: reference/test/test_database_tables.md
           - dca_state_routes: reference/test/test_dca_state_routes.md
           - file_routes: reference/test/test_file_routes.md
+          - filter_help: reference/test/test_filter_help.md
           - fix_campaign_branches: reference/test/test_fix_campaign_branches.md
           - forms: reference/test/test_forms.md
+          - get_dict_needle_metrology: reference/test/test_get_dict_needle_metrology.md
           - list_service: reference/test/test_list_service.md
           - list_service2: reference/test/test_list_service2.md
           - module_enotes2: reference/test/test_module_enotes2.md
+          - needle_metrology_calc: reference/test/test_needle_metrology_calc.md
           - password_and_dew_point: reference/test/test_password_and_dew_point.md
           - pipelines: reference/test/test_pipelines.md
           - pipelines2: reference/test/test_pipelines2.md
+          - potato_analysis_details: reference/test/test_potato_analysis_details.md
+          - required_markers: reference/test/test_required_markers.md
           - save_dict_to_db: reference/test/test_save_dict_to_db.md
           - save_dict_to_db2: reference/test/test_save_dict_to_db2.md
           - save_dict_to_db3: reference/test/test_save_dict_to_db3.md
@@ -60,12 +70,15 @@ nav:
           - save_dict_to_db5: reference/test/test_save_dict_to_db5.md
           - save_dict_to_db6: reference/test/test_save_dict_to_db6.md
           - save_files: reference/test/test_save_files.md
+          - sensor_qc_api: reference/test/test_sensor_qc_api.md
+          - sensor_qc_helpers: reference/test/test_sensor_qc_helpers.md
           - viewer_routes: reference/test/test_viewer_routes.md
           - viewer_tools: reference/test/test_viewer_tools.md
           - viewer_tools_files: reference/test/test_viewer_tools_files.md
           - viewer_tools_seeded: reference/test/test_viewer_tools_seeded.md
           - viewer_tools_summary: reference/test/test_viewer_tools_summary.md
           - visual_upload_and_sync: reference/test/test_visual_upload_and_sync.md
+          - workflow_cross_links: reference/test/test_workflow_cross_links.md
           - workflow_routes3: reference/test/test_workflow_routes3.md
           - workflow_routes_extra: reference/test/test_workflow_routes_extra.md
           - workflow_viewer: reference/test/test_workflow_viewer.md

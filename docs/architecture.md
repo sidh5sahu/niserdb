@@ -205,7 +205,7 @@ treat it as an external API and do not extend it.
    — six total DB round trips per batch.
 3. Per-sensor splits are done with pandas; CSVs and mplhep-styled plots are
    written to the output folder.
-5. Import `app` exactly once per test process — no `pytest-xdist` (shared
+4. Import `app` exactly once per test process — no `pytest-xdist` (shared
    module globals and CWD make parallel testing unsafe).
 
 `rhapi.py` is borrowed, opaque RestHub/SSO client code — mock `RhApi` at
