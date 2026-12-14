@@ -88,6 +88,11 @@ These components are upstream submodules or borrowed code. Treat as external/opa
   `.navbar.bg-light` paints a fixed light gradient, so `extra.css` clears
   `background-image` and swaps the surface plus `--bs-navbar-*` vars under
   `[data-bs-theme="dark"]`; without that the header stays light on a dark page.
+- **Docs sync**: after every run, check whether the change needs a `docs/` page,
+  a `mkdocs.yml` nav entry, or a `docs/reference/` docstring stub (the nav must
+  list every docs page). If so, write or update it, verify with
+  `python -m mkdocs build --strict` and `mdl docs/`, and commit it with the code
+  change that made it necessary.
 - **Lint**: `black FILES`, `flake8 FILES`, `mdl AGENTS.md`
 - **Services**: `systemctl --user {status,stop,start,restart} flask-app.service`
 - **Crontab**: `./services/crontab.sh | crontab -e`
