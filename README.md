@@ -66,6 +66,28 @@ These links appear when the corresponding ROOT file is available.
 
 The Noise Test Gipht viewer uses `/workflow_viewer?workflow_name=Noise+Test+Gipht`.
 
+## Latest Skeleton ROOT File
+
+The newest skeleton-test ROOT file of a module can be fetched without logging
+in, using the module name shown in the workflow viewers (for example
+`2S_18_5_NIS-10011`):
+
+```bash
+wget http://127.0.0.1:8888/get_latest_skeleton_file/2S_18_5_NIS-10011
+```
+
+The module's newest valid Hybrid Gluing entry selects its skeleton, and that
+skeleton's newest valid Skeleton Test entry with a stored ROOT file is served
+from `DATABASE/UPLOADS/skeleton_test_resources/`. The redirect ends at
+`/download_skeleton_test_file/<stored name>`, so the download keeps its stored
+timestamped name (for example `Results_20260102_080000.123456.root`).
+
+When no file can be served (unknown module, no valid Skeleton Test with a ROOT
+file, or the file missing on disk), the request redirects to
+`/get_latest_skeleton_file/<module>/404.txt`, which downloads a plain-text
+`404.txt` stating the failure. That response is HTTP 200 on purpose: a plain
+`wget` does not save the body of a 404 response.
+
 ## Database Synchronization
 Refer to the script:
 ```bash
