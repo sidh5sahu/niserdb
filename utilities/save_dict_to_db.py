@@ -2599,21 +2599,81 @@ def extract_data_from_file_name(filename: str):
     }
     return parsed_data
 
-def extract_data_from_file(filename):
-    """Parse a grader XML file (name and contents) into a PotatoTable dict.
+def _potato_xml_body(filename, grade):
+    """Read the two body-derived fields of a grader XML file.
 
-    Starts from :func:`extract_data_from_file_name`, then opens and parses
-    the XML. For grades other than ``"A"`` it reads the problem type from
-    the second ``TYPE`` element (None when absent). The run type comes
-    from the ``RUN_TYPE`` element. The DCA upload flag is decided by
-    directory: files under a ``NotUploading`` path get False; otherwise a
-    ``<stem-before-"_ANALYSIS">.root`` companion file is looked up — True
-    when it exists under ``/potatodata/TestOutput``, None when it lives
-    in ``/potatodata/Dropbox`` or ``/potatodata/NeedReview`` (or the stem
-    has no ``"_ANALYSIS"`` marker). Files are only read, never written.
+    Only ``problem_type`` and ``run_type`` come from the file contents;
+    every other PotatoTable column is derived from the file name or from
+    the companion ``.root`` files, so only these two are worth caching
+    (see :func:`_read_potato_parse_cache`).
 
     Args:
         filename: path of the grader XML file.
+        grade: grade token of the file name, already parsed by
+            :func:`extract_data_from_file_name`; grade ``"A"`` files
+            carry no problem type.
+
+    Returns:
+        dict: ``{"problem_type": ..., "run_type": ...}``; problem_type is
+        None for grade ``"A"`` and for files with fewer than two ``TYPE``
+        elements.
+
+    Raises:
+        Exception: whatever ``xml.etree.ElementTree`` raises for a
+            missing or malformed XML file (e.g. FileNotFoundError,
+            SyntaxError/ParseError).
+    """
+    root = ET.parse(filename).getroot()
+    problem_type = None
+    if grade != "A":
+        types = root.findall(".//TYPE")
+        if len(types) >= 2:
+            problem_type = types[1].text.strip()
+    run = root.find(".//RUN_TYPE")
+    return {"problem_type": problem_type, "run_type": run.text.strip()}
+
+
+def _potato_dca_upload_flag(filepath):
+    """Decide a grader XML file's DCA upload flag from its path alone.
+
+    Recomputed on every import and never cached: a companion ``.root``
+    can appear later under an unchanged XML path, which flips the flag.
+
+    Args:
+        filepath: path of the grader XML file.
+
+    Returns:
+        bool | None: False when the path contains ``NotUploading``; True
+        when the ``<stem-before-"_ANALYSIS">.root`` companion exists under
+        ``POTATO_TEST_OUTPUT_DIR``; None otherwise (no ``"_ANALYSIS"``
+        marker, or no companion in the test-output directory).
+    """
+    filepath = Path(filepath)
+    if "NotUploading" in str(filepath):
+        return False
+    stem = filepath.stem
+    analysis_pos = stem.find("_ANALYSIS")
+    if analysis_pos == -1:
+        return None
+    root_file = stem[:analysis_pos] + ".root"
+    if (Path(POTATO_TEST_OUTPUT_DIR) / root_file).exists():
+        return True
+    return None
+
+
+def extract_data_from_file(filename, body=None):
+    """Parse a grader XML file (name and contents) into a PotatoTable dict.
+
+    Starts from :func:`extract_data_from_file_name`, then fills the
+    body-derived fields from ``body`` or, when it is None, by parsing the
+    XML via :func:`_potato_xml_body`; the DCA upload flag always comes
+    from the path via :func:`_potato_dca_upload_flag`. Files are only
+    read, never written.
+
+    Args:
+        filename: path of the grader XML file.
+        body: optional :func:`_potato_xml_body` result for this path, from
+            the parse cache; when None the file is parsed.
 
     Returns:
         dict: the file-name dict updated with ``problem_type``,
@@ -2625,46 +2685,14 @@ def extract_data_from_file(filename):
             SyntaxError/ParseError).
     """
     parsed_data = extract_data_from_file_name(filename)
-    grade = parsed_data.get("grade")
-    problem_type = None
-    tree = ET.parse(filename)
-    root = tree.getroot()
-
-    if grade != "A":
-        types = root.findall(".//TYPE")
-        if len(types) >= 2:
-            problem_type = types[1].text.strip()
-        dca_upload_flag = None
-
-    run= root.find(".//RUN_TYPE")
-    run_type= run.text.strip()
-    filepath = Path(filename)
-
-    if "NotUploading" in str(filepath):
-        dca_upload_flag = False
-
-    else:
-        dca_upload_flag = None
-        stem = filepath.stem
-        analysis_pos = stem.find("_ANALYSIS")
-
-        if analysis_pos != -1:
-            root_file = stem[:analysis_pos] + ".root"
-            if (Path(POTATO_TEST_OUTPUT_DIR) / root_file).exists():
-                dca_upload_flag = True
-            elif (
-                (Path(POTATO_DROPBOX_DIR) / root_file).exists()
-                or
-                (Path(POTATO_NEED_REVIEW_DIR) / root_file).exists()
-            ):
-                dca_upload_flag = None
-
-    parsed_data["problem_type"] = problem_type
-    parsed_data["dca_upload_flag"] = dca_upload_flag
-    parsed_data["run_type"]= run_type
+    if body is None:
+        body = _potato_xml_body(filename, parsed_data["grade"])
+    parsed_data["problem_type"] = body["problem_type"]
+    parsed_data["dca_upload_flag"] = _potato_dca_upload_flag(filename)
+    parsed_data["run_type"] = body["run_type"]
     return parsed_data
 
-def file_from_which_test(filename):
+def file_from_which_test(filename, body=None):
     """Determine which workflow a grader XML file belongs to.
 
     Parses the file (:func:`extract_data_from_file`), forces ``comment``
@@ -2680,12 +2708,15 @@ def file_from_which_test(filename):
 
     Args:
         filename: path of the grader XML file.
+        body: optional cached :func:`_potato_xml_body` result for this
+            path, forwarded to :func:`extract_data_from_file` so a cache
+            hit never opens the XML.
 
     Returns:
         dict: PotatoTable-shaped dict with ``workflow_table`` and
         ``workflow_row`` filled in (or None).
     """
-    parsed = extract_data_from_file(filename)
+    parsed = extract_data_from_file(filename, body=body)
     parsed["comment"]= None #str(f"imported at {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')}")
     j = PARSED_LOOKUP.get((parsed["module_name"], parsed["working_datetime"]))
 
@@ -2848,7 +2879,61 @@ def _write_lock_info(lock_fd, user, start_time):
     os.write(lock_fd, json.dumps({"user": user, "start_time": start_time}).encode())
 
 
-def import_potato_data():
+# Parse cache for the body-derived fields of grader XML files.
+# An unchanged path always names the same grader XML, so its
+# ``problem_type`` / ``run_type`` can be reused instead of re-parsing
+# ``.//TYPE`` and ``.//RUN_TYPE``. Deleted or moved files drop out on their
+# own: every run rebuilds the map from the files it actually scanned and
+# rewrites the cache only when the map changed.
+POTATO_PARSE_CACHE_PATH = Path(f"/tmp/potato-parse-cache-{UID}.json")
+POTATO_PARSE_CACHE_VERSION = 1
+
+
+def _read_potato_parse_cache():
+    """Return the cached XML-body fields keyed by absolute file path.
+
+    A missing, unreadable or corrupt cache file, and any payload written
+    by another ``POTATO_PARSE_CACHE_VERSION``, all read as an empty cache,
+    so a bad file only costs one re-parse.
+
+    Returns:
+        dict: ``{absolute_path: {"problem_type": ..., "run_type": ...}}``.
+    """
+    try:
+        with open(POTATO_PARSE_CACHE_PATH, "r") as f:
+            payload = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(payload, dict):
+        return {}
+    if payload.get("version") != POTATO_PARSE_CACHE_VERSION:
+        return {}
+    files = payload.get("files")
+    return files if isinstance(files, dict) else {}
+
+
+def _write_potato_parse_cache(files):
+    """Replace the parse cache with ``files``, atomically and silently.
+
+    Writes a pid-suffixed sibling and renames it over the cache, so a
+    concurrent reader never sees a half-written map. Any write error is
+    reported and swallowed: the cache is an optimisation, an import must
+    not fail because ``/tmp`` is full.
+
+    Args:
+        files: dict of ``{absolute_path: {"problem_type", "run_type"}}``.
+    """
+    payload = {"version": POTATO_PARSE_CACHE_VERSION, "files": files}
+    tmp_path = Path(f"{POTATO_PARSE_CACHE_PATH}.{os.getpid()}.tmp")
+    try:
+        with open(tmp_path, "w") as f:
+            json.dump(payload, f)
+        os.replace(tmp_path, POTATO_PARSE_CACHE_PATH)
+    except OSError as e:
+        print(f"WARNING: could not write potato parse cache: {e}")
+
+
+def import_potato_data(force=False):
     """Import every not-yet-imported grader XML file into PotatoTable.
 
     Runs inside the Flask app context (imported locally to avoid import
@@ -2858,7 +2943,9 @@ def import_potato_data():
     returns None. Steps: scan ``DATA_DIRS`` once
     (:func:`_potato_xml_files`) and hand that list to
     :func:`refresh_lookup_tables`; parse and match every file serially via
-    :func:`file_from_which_test`; take one duplicate-key snapshot with
+    :func:`file_from_which_test`, reusing ``problem_type`` / ``run_type``
+    from the parse cache (:func:`_read_potato_parse_cache`) for paths that
+    were parsed before; take one duplicate-key snapshot with
     :func:`_existing_potato_keys` and skip files already in it (and repeats
     within the same run); insert the rest in
     ``POTATO_IMPORT_CHUNK_SIZE``-row ``executemany`` chunks via
@@ -2866,6 +2953,11 @@ def import_potato_data():
     insert failures are caught, logged and counted, not fatal. The lock
     record is cleared and the lock released in a ``finally`` block
     regardless of outcome. No elog entry is written for imports.
+
+    Args:
+        force: bypass the parse cache, parsing every scanned file again;
+            the cache is then rebuilt from this run. Set by
+            ``/full_reset_potato_table?force=1``.
 
     Returns:
         dict: summary with file lists (``existing_files``, ``new_files``,
@@ -2907,16 +2999,31 @@ def import_potato_data():
                 total_files = len(files)
 
                 parse_start = time.time()
+                cache = {} if force else _read_potato_parse_cache()
                 known_keys = _existing_potato_keys()
                 pending = []
+                parsed_bodies = {}
+                parsed_files = 0
+                cached_files = 0
                 for file in files:
+                    cache_key = os.path.abspath(str(file))
+                    body = cache.get(cache_key)
                     try:
-                        parsed_data = file_from_which_test(file)
+                        parsed_data = file_from_which_test(file, body=body)
                     except Exception as e:
                         print(f"ERROR processing: {file}")
                         print(f"Reason: {e}")
                         potato_import_summary["failed_files"].append(str(file))
                         continue
+
+                    parsed_bodies[cache_key] = {
+                        "problem_type": parsed_data["problem_type"],
+                        "run_type": parsed_data["run_type"],
+                    }
+                    if body is None:
+                        parsed_files += 1
+                    else:
+                        cached_files += 1
 
                     key = _potato_key(parsed_data)
                     if key in known_keys:
@@ -2925,6 +3032,8 @@ def import_potato_data():
 
                     known_keys.add(key)
                     pending.append((file, parsed_data))
+                if parsed_bodies != cache:
+                    _write_potato_parse_cache(parsed_bodies)
                 parse_seconds = time.time() - parse_start
 
                 insert_start = time.time()
@@ -2948,6 +3057,8 @@ def import_potato_data():
                 print(f"Inserted             : {inserted}")
                 print(f"Already existing     : {existing}")
                 print(f"Failed               : {failed}")
+                print(f"Parsed from XML      : {parsed_files}")
+                print(f"Reused from cache    : {cached_files}")
                 print(f"Parse time           : {parse_seconds:.1f} s")
                 print(f"Insert time          : {insert_seconds:.1f} s")
                 print(f"Time taken           : {potato_import_summary['time_taken']:.1f} s")

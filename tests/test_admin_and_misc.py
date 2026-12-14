@@ -2,6 +2,7 @@
 nologin, secret, user-management scripts."""
 
 import datetime
+import json
 
 import xml.etree.ElementTree as ET
 
@@ -242,6 +243,34 @@ def test_full_reset_potato_table(app_env, auth_client, monkeypatch, tmp_path):
     )
     resp = auth_client.get("/full_reset_potato_table", follow_redirects=False)
     assert resp.status_code == 302
+
+
+def test_full_reset_potato_table_force_reparses(
+    app_env, auth_client, monkeypatch, tmp_path
+):
+    """`?force=1` ignores the parse cache: a stale cached run_type is not reused."""
+    pdir = tmp_path / "potatosrc3" / "Grader"
+    fn = potato_filename(dt=datetime.datetime(2025, 8, 8, 9, 0, 0))
+    make_potato_xml(pdir / fn, run_type="mod_final")
+    monkeypatch.setattr(sdb, "DATA_DIRS", [str(pdir)])
+    monkeypatch.setattr(sdb, "LOCK_FILE_PATH", str(tmp_path / "lock.json"))
+    import app as app_module
+
+    monkeypatch.setattr(
+        app_module, "RESET_LOCK_FILE_PATH", str(tmp_path / "reset.json")
+    )
+    (tmp_path / "potato-parse-cache.json").write_text(
+        json.dumps(
+            {
+                "version": sdb.POTATO_PARSE_CACHE_VERSION,
+                "files": {str(pdir / fn): {"problem_type": None, "run_type": "stale"}},
+            }
+        )
+    )
+    resp = auth_client.get("/full_reset_potato_table?force=1", follow_redirects=False)
+    assert resp.status_code == 302
+    with app_env.app.app_context():
+        assert app_env.db.session.query(PotatoTable).one().run_type == "mod_final"
 
 
 def test_potato_viewer_seeded(app_env, auth_client):
