@@ -13,6 +13,7 @@ instead, reaching each saver's own except-tail.
 """
 
 import datetime
+import json
 
 import pytest
 
@@ -838,28 +839,6 @@ def test_extract_data_from_file_grade_with_few_types():
     p.unlink()
 
 
-def test_save_potato_data_commit_failure(app_env, monkeypatch):
-    """save_potato_data rolls back and re-raises on commit failure
-    (lines 1770-1772)."""
-    payload = {
-        "module_name": "X6",
-        "working_datetime": datetime.datetime(2025, 1, 1),
-        "temperature": 20,
-        "test_type": "physics",
-        "ph2acf_version": "v1",
-        "run_type": "mod_final",
-        "analysis_version": "AN1",
-        "grader_version": "g1",
-        "grade": "A",
-        "status": "",
-        "valid": True,
-    }
-    monkeypatch.setattr(sdb.db.session, "commit", _boom)
-    with app_env.app.app_context():
-        with pytest.raises(RuntimeError):
-            sdb.save_potato_data(payload)
-
-
 def test_save_needle_data_happy_path(app_env, monkeypatch):
     """Full needle save including the save_elog_to_db call (line 784)."""
     app_env.db.session.remove()
@@ -904,6 +883,18 @@ def test_refresh_lookup_tables_summary(app_env, tmp_path, monkeypatch):
         "no_of_noise_matches": 0,
         "no_of_burnin_matches": 0,
     }
+
+
+def test_refresh_lookup_tables_parses_given_files(app_env, tmp_path, monkeypatch):
+    """A caller that passes only paths gets those names parsed for it."""
+    pdir = tmp_path / "Grader"
+    path = pdir / potato_filename(dt=datetime.datetime(2025, 9, 9, 15, 45, 0))
+    make_potato_xml(path)
+    monkeypatch.setattr(sdb, "DATA_DIRS", [str(tmp_path)])
+    with app_env.app.app_context():
+        out = sdb.refresh_lookup_tables([path])
+    assert out["no_of_parsed_files"] == 1
+    assert sdb.parsed_data == [sdb.extract_data_from_file_name(path)]
 
 
 def test_import_potato_data_shared_lock(app_env, monkeypatch, tmp_path):
@@ -959,6 +950,356 @@ def test_import_potato_data_failed_file_and_rerun(app_env, monkeypatch, tmp_path
     assert second["no_of_new_files"] == 0
     with app_env.app.app_context():
         assert app_env.db.session.query(PotatoTable).count() == 1
+
+
+def test_import_potato_data_commits_per_chunk(app_env, monkeypatch, tmp_path):
+    """Three new files with chunk size 2 -> two commits and three rows."""
+    from database_tables import PotatoTable
+
+    pdir = tmp_path / "Grader"
+    pdir.mkdir()
+    for minute in (10, 11, 12):
+        make_potato_xml(
+            pdir / potato_filename(dt=datetime.datetime(2025, 9, 9, 8, minute, 0))
+        )
+    monkeypatch.setattr(sdb, "DATA_DIRS", [str(pdir)])
+    monkeypatch.setattr(sdb, "LOCK_FILE_PATH", str(tmp_path / "lock6c.json"))
+    monkeypatch.setattr(sdb, "POTATO_IMPORT_CHUNK_SIZE", 2)
+    monkeypatch.setattr(sdb, "get_current_username", lambda: "u6")
+    commits = []
+    real_commit = sdb.db.session.commit
+
+    def count_commit():
+        commits.append(1)
+        real_commit()
+
+    monkeypatch.setattr(sdb.db.session, "commit", count_commit)
+    with app_env.app.test_request_context():
+        summary = sdb.import_potato_data()
+    assert summary["no_of_new_files"] == 3
+    assert summary["no_of_total_files"] == 3
+    assert len(commits) == 2
+    with app_env.app.app_context():
+        assert app_env.db.session.query(PotatoTable).count() == 3
+
+
+def test_import_potato_data_chunk_failure(app_env, monkeypatch, tmp_path):
+    """A failing chunk insert rolls back and counts its files as failed."""
+    from database_tables import PotatoTable
+
+    pdir = tmp_path / "Grader"
+    pdir.mkdir()
+    for minute in (10, 11, 12):
+        make_potato_xml(
+            pdir / potato_filename(dt=datetime.datetime(2025, 9, 9, 9, minute, 0))
+        )
+    monkeypatch.setattr(sdb, "DATA_DIRS", [str(pdir)])
+    monkeypatch.setattr(sdb, "LOCK_FILE_PATH", str(tmp_path / "lock6d.json"))
+    monkeypatch.setattr(sdb, "POTATO_IMPORT_CHUNK_SIZE", 2)
+    monkeypatch.setattr(sdb, "get_current_username", lambda: "u6")
+    real_execute = sdb.db.session.execute
+
+    def fail_insert(statement, *args, **kwargs):
+        if getattr(statement, "is_insert", False):
+            raise RuntimeError("insert blow-up")
+        return real_execute(statement, *args, **kwargs)
+
+    monkeypatch.setattr(sdb.db.session, "execute", fail_insert)
+    with app_env.app.test_request_context():
+        summary = sdb.import_potato_data()
+    assert summary["no_of_new_files"] == 0
+    assert summary["no_of_failed_files"] == 3
+    with app_env.app.app_context():
+        assert app_env.db.session.query(PotatoTable).count() == 0
+
+
+def test_import_potato_data_duplicate_in_same_run(app_env, monkeypatch, tmp_path):
+    """Two identical grader files in different dirs -> one row, one existing."""
+    from database_tables import PotatoTable
+
+    fn = potato_filename(dt=datetime.datetime(2025, 9, 9, 10, 10, 10))
+    first_dir = tmp_path / "GraderA"
+    second_dir = tmp_path / "GraderB"
+    make_potato_xml(first_dir / fn)
+    make_potato_xml(second_dir / fn)
+    monkeypatch.setattr(sdb, "DATA_DIRS", [str(first_dir), str(second_dir)])
+    monkeypatch.setattr(sdb, "LOCK_FILE_PATH", str(tmp_path / "lock6e.json"))
+    monkeypatch.setattr(sdb, "get_current_username", lambda: "u6")
+    with app_env.app.test_request_context():
+        summary = sdb.import_potato_data()
+    assert summary["no_of_new_files"] == 1
+    assert summary["no_of_existing_files"] == 1
+    assert summary["no_of_total_files"] == 2
+    with app_env.app.app_context():
+        assert app_env.db.session.query(PotatoTable).count() == 1
+
+
+def test_import_potato_data_reuses_file_list(app_env, monkeypatch, tmp_path):
+    """The import hands refresh_lookup_tables the files and parsed rows it
+    goes on to use."""
+    pdir = tmp_path / "Grader"
+    pdir.mkdir()
+    first = pdir / potato_filename(dt=datetime.datetime(2025, 9, 9, 11, 1, 1))
+    second = pdir / potato_filename(dt=datetime.datetime(2025, 9, 9, 11, 2, 2))
+    make_potato_xml(first)
+    make_potato_xml(second)
+    monkeypatch.setattr(sdb, "DATA_DIRS", [str(pdir)])
+    monkeypatch.setattr(sdb, "LOCK_FILE_PATH", str(tmp_path / "lock6f.json"))
+    monkeypatch.setattr(sdb, "get_current_username", lambda: "u6")
+    calls = []
+
+    def fake_refresh(files=None, filename_rows=None):
+        calls.append((files, filename_rows))
+        sdb.PARSED_LOOKUP.clear()
+        sdb.NOISE_LOOKUP.clear()
+        sdb.BURNIN_LOOKUP.clear()
+        return {}
+
+    monkeypatch.setattr(sdb, "refresh_lookup_tables", fake_refresh)
+    expected_rows = [
+        sdb.extract_data_from_file_name(first),
+        sdb.extract_data_from_file_name(second),
+    ]
+    with app_env.app.test_request_context():
+        summary = sdb.import_potato_data()
+    assert calls == [([first, second], expected_rows)]
+    assert summary["no_of_new_files"] == 2
+
+
+def test_import_potato_data_parses_each_name_once(app_env, monkeypatch, tmp_path):
+    """Names are split once per run: the import reuses the rows it passed to
+    refresh_lookup_tables instead of re-parsing them per file."""
+    _, paths = _stage_potato_dir(monkeypatch, tmp_path, [25, 26])
+    real_parse_name = sdb.extract_data_from_file_name
+    calls = []
+
+    def counting_parse_name(filename):
+        calls.append(filename)
+        return real_parse_name(filename)
+
+    monkeypatch.setattr(sdb, "extract_data_from_file_name", counting_parse_name)
+    with app_env.app.test_request_context():
+        summary = sdb.import_potato_data()
+    assert calls == paths
+    assert summary["no_of_new_files"] == 2
+
+
+def test_import_potato_data_does_not_mutate_lookup_rows(app_env, monkeypatch, tmp_path):
+    """Body fields go into a copy, so the lookup rows keep their name-only
+    defaults after the import finishes."""
+    from database_tables import PotatoTable
+
+    _stage_potato_dir(monkeypatch, tmp_path, [35])
+    with app_env.app.test_request_context():
+        sdb.import_potato_data()
+    assert sdb.parsed_data[0]["run_type"] is None
+    assert sdb.parsed_data[0]["dca_upload_flag"] is False
+    with app_env.app.app_context():
+        assert app_env.db.session.query(PotatoTable).one().run_type == "mod_final"
+
+
+def _stage_potato_dir(monkeypatch, tmp_path, minutes, **filename_kwargs):
+    """Stage a Grader dir with one XML per minute and patch import globals.
+
+    Args:
+        monkeypatch: pytest monkeypatch fixture.
+        tmp_path: directory the app_env fixture chdirs into.
+        minutes: minute values for the generated file names.
+        **filename_kwargs: forwarded to ``potato_filename``.
+
+    Returns:
+        tuple: ``(data_dir, [paths])``.
+    """
+    pdir = tmp_path / "Grader"
+    pdir.mkdir()
+    paths = []
+    for minute in minutes:
+        path = pdir / potato_filename(
+            dt=datetime.datetime(2025, 9, 9, 15, minute, 0), **filename_kwargs
+        )
+        make_potato_xml(path)
+        paths.append(path)
+    monkeypatch.setattr(sdb, "DATA_DIRS", [str(pdir)])
+    monkeypatch.setattr(sdb, "LOCK_FILE_PATH", str(tmp_path / "lock6-cache.json"))
+    monkeypatch.setattr(sdb, "get_current_username", lambda: "u6")
+    return pdir, paths
+
+
+def test_import_potato_data_parse_cache_hit(app_env, monkeypatch, tmp_path):
+    """A second import serves problem_type/run_type from the cache: with
+    ET.parse poisoned it still rebuilds the row."""
+    from database_tables import PotatoTable
+
+    _, paths = _stage_potato_dir(monkeypatch, tmp_path, [10])
+    with app_env.app.test_request_context():
+        first = sdb.import_potato_data()
+    assert first["no_of_new_files"] == 1
+    cache_file = tmp_path / "potato-parse-cache.json"
+    payload = json.loads(cache_file.read_text())
+    assert payload["version"] == sdb.POTATO_PARSE_CACHE_VERSION
+    assert payload["files"] == {
+        str(paths[0]): {"problem_type": None, "run_type": "mod_final"}
+    }
+
+    with app_env.app.app_context():
+        app_env.db.session.query(PotatoTable).delete()
+        app_env.db.session.commit()
+    monkeypatch.setattr(sdb.ET, "parse", lambda *a, **k: pytest.fail("parsed XML"))
+    with app_env.app.test_request_context():
+        second = sdb.import_potato_data()
+    assert second["no_of_new_files"] == 1
+    with app_env.app.app_context():
+        assert app_env.db.session.query(PotatoTable).one().run_type == "mod_final"
+
+
+def test_import_potato_data_cache_recomputes_dca_flag(app_env, monkeypatch, tmp_path):
+    """A .root companion appearing later flips dca_upload_flag even when the
+    XML body comes from the cache."""
+    from pathlib import Path
+
+    from database_tables import PotatoTable
+
+    _, paths = _stage_potato_dir(monkeypatch, tmp_path, [20], analysis="_ANALYSIS")
+    test_out = tmp_path / "TestOutput"
+    test_out.mkdir()
+    monkeypatch.setattr(sdb, "POTATO_TEST_OUTPUT_DIR", str(test_out))
+    with app_env.app.test_request_context():
+        sdb.import_potato_data()
+    with app_env.app.app_context():
+        assert app_env.db.session.query(PotatoTable).one().dca_upload_flag is None
+
+    stem = Path(paths[0]).stem
+    (test_out / (stem[: stem.find("_ANALYSIS")] + ".root")).touch()
+    with app_env.app.app_context():
+        app_env.db.session.query(PotatoTable).delete()
+        app_env.db.session.commit()
+    monkeypatch.setattr(sdb.ET, "parse", lambda *a, **k: pytest.fail("parsed XML"))
+    with app_env.app.test_request_context():
+        second = sdb.import_potato_data()
+    assert second["no_of_new_files"] == 1
+    with app_env.app.app_context():
+        assert app_env.db.session.query(PotatoTable).one().dca_upload_flag is True
+
+
+def test_import_potato_data_cache_prunes_deleted_file(app_env, monkeypatch, tmp_path):
+    """The rewritten cache keeps only the files the run scanned."""
+    _, paths = _stage_potato_dir(monkeypatch, tmp_path, [30, 31])
+    with app_env.app.test_request_context():
+        sdb.import_potato_data()
+    cache_file = tmp_path / "potato-parse-cache.json"
+    assert set(json.loads(cache_file.read_text())["files"]) == {str(p) for p in paths}
+
+    paths[1].unlink()
+    with app_env.app.test_request_context():
+        second = sdb.import_potato_data()
+    assert second["no_of_existing_files"] == 1
+    assert set(json.loads(cache_file.read_text())["files"]) == {str(paths[0])}
+
+
+def test_import_potato_data_cache_rejects_bad_payloads(app_env, monkeypatch, tmp_path):
+    """Corrupt, non-object, wrong-version and files-not-a-map payloads all
+    read as empty and are rewritten in the current format."""
+    _stage_potato_dir(monkeypatch, tmp_path, [40])
+    cache_file = tmp_path / "potato-parse-cache.json"
+    for payload in (
+        "{not json}",
+        "[]",
+        '{"version": 0, "files": {}}',
+        '{"version": 1, "files": []}',
+    ):
+        cache_file.write_text(payload)
+        assert sdb._read_potato_parse_cache() == {}
+
+    cache_file.write_text("{not json}")
+    with app_env.app.test_request_context():
+        summary = sdb.import_potato_data()
+    assert summary["no_of_new_files"] == 1
+    assert (
+        json.loads(cache_file.read_text())["version"] == sdb.POTATO_PARSE_CACHE_VERSION
+    )
+
+
+def test_import_potato_data_force_parses_again(app_env, monkeypatch, tmp_path):
+    """force=True ignores a populated cache and parses every file again."""
+    _, paths = _stage_potato_dir(monkeypatch, tmp_path, [50])
+    with app_env.app.test_request_context():
+        sdb.import_potato_data()
+    calls = []
+    real_parse = sdb.ET.parse
+
+    def counting_parse(*args, **kwargs):
+        calls.append(args[0])
+        return real_parse(*args, **kwargs)
+
+    monkeypatch.setattr(sdb.ET, "parse", counting_parse)
+    with app_env.app.test_request_context():
+        sdb.import_potato_data()
+    assert calls == []
+    with app_env.app.test_request_context():
+        sdb.import_potato_data(force=True)
+    assert calls == [paths[0]]
+
+
+def test_import_potato_data_cache_write_failure(app_env, monkeypatch, tmp_path):
+    """An unwritable cache path only warns: the import still inserts its rows."""
+    from database_tables import PotatoTable
+
+    _stage_potato_dir(monkeypatch, tmp_path, [55])
+    monkeypatch.setattr(
+        sdb, "POTATO_PARSE_CACHE_PATH", tmp_path / "missing-dir" / "cache.json"
+    )
+    with app_env.app.test_request_context():
+        summary = sdb.import_potato_data()
+    assert summary["no_of_new_files"] == 1
+    with app_env.app.app_context():
+        assert app_env.db.session.query(PotatoTable).count() == 1
+    assert not (tmp_path / "missing-dir").exists()
+
+
+def test_import_potato_data_keeps_parse_cache_in_memory(app_env, monkeypatch, tmp_path):
+    """After the first import the map stays in memory: deleting the cache
+    file does not force a re-parse until the process restarts."""
+    from database_tables import PotatoTable
+
+    _stage_potato_dir(monkeypatch, tmp_path, [5])
+    with app_env.app.test_request_context():
+        sdb.import_potato_data()
+    cache_file = tmp_path / "potato-parse-cache.json"
+    cache_file.unlink()
+
+    with app_env.app.app_context():
+        app_env.db.session.query(PotatoTable).delete()
+        app_env.db.session.commit()
+    monkeypatch.setattr(sdb.ET, "parse", lambda *a, **k: pytest.fail("parsed XML"))
+    with app_env.app.test_request_context():
+        second = sdb.import_potato_data()
+    assert second["no_of_new_files"] == 1
+    with app_env.app.app_context():
+        assert app_env.db.session.query(PotatoTable).one().run_type == "mod_final"
+    assert not cache_file.exists()
+
+
+def test_import_potato_data_reloads_parse_cache_after_restart(
+    app_env, monkeypatch, tmp_path
+):
+    """A cold in-memory map reads the file again, so a restarted process
+    reuses what the previous one wrote."""
+    from database_tables import PotatoTable
+
+    _stage_potato_dir(monkeypatch, tmp_path, [15])
+    with app_env.app.test_request_context():
+        sdb.import_potato_data()
+
+    with app_env.app.app_context():
+        app_env.db.session.query(PotatoTable).delete()
+        app_env.db.session.commit()
+    monkeypatch.setattr(sdb, "_POTATO_PARSE_CACHE", None)
+    monkeypatch.setattr(sdb.ET, "parse", lambda *a, **k: pytest.fail("parsed XML"))
+    with app_env.app.test_request_context():
+        second = sdb.import_potato_data()
+    assert second["no_of_new_files"] == 1
+    with app_env.app.app_context():
+        assert app_env.db.session.query(PotatoTable).one().run_type == "mod_final"
 
 
 def test_propagate_parent_lineage_commit_failure_tail(app_env, monkeypatch):
