@@ -1207,6 +1207,52 @@ def test_import_potato_data_cache_write_failure(app_env, monkeypatch, tmp_path):
     assert not (tmp_path / "missing-dir").exists()
 
 
+def test_import_potato_data_keeps_parse_cache_in_memory(app_env, monkeypatch, tmp_path):
+    """After the first import the map stays in memory: deleting the cache
+    file does not force a re-parse until the process restarts."""
+    from database_tables import PotatoTable
+
+    _stage_potato_dir(monkeypatch, tmp_path, [5])
+    with app_env.app.test_request_context():
+        sdb.import_potato_data()
+    cache_file = tmp_path / "potato-parse-cache.json"
+    cache_file.unlink()
+
+    with app_env.app.app_context():
+        app_env.db.session.query(PotatoTable).delete()
+        app_env.db.session.commit()
+    monkeypatch.setattr(sdb.ET, "parse", lambda *a, **k: pytest.fail("parsed XML"))
+    with app_env.app.test_request_context():
+        second = sdb.import_potato_data()
+    assert second["no_of_new_files"] == 1
+    with app_env.app.app_context():
+        assert app_env.db.session.query(PotatoTable).one().run_type == "mod_final"
+    assert not cache_file.exists()
+
+
+def test_import_potato_data_reloads_parse_cache_after_restart(
+    app_env, monkeypatch, tmp_path
+):
+    """A cold in-memory map reads the file again, so a restarted process
+    reuses what the previous one wrote."""
+    from database_tables import PotatoTable
+
+    _stage_potato_dir(monkeypatch, tmp_path, [15])
+    with app_env.app.test_request_context():
+        sdb.import_potato_data()
+
+    with app_env.app.app_context():
+        app_env.db.session.query(PotatoTable).delete()
+        app_env.db.session.commit()
+    monkeypatch.setattr(sdb, "_POTATO_PARSE_CACHE", None)
+    monkeypatch.setattr(sdb.ET, "parse", lambda *a, **k: pytest.fail("parsed XML"))
+    with app_env.app.test_request_context():
+        second = sdb.import_potato_data()
+    assert second["no_of_new_files"] == 1
+    with app_env.app.app_context():
+        assert app_env.db.session.query(PotatoTable).one().run_type == "mod_final"
+
+
 def test_propagate_parent_lineage_commit_failure_tail(app_env, monkeypatch):
     """propagate_parent_lineage rolls back and re-raises on commit failure
     (lines 448-450)."""

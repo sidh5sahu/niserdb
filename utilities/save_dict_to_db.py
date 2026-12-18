@@ -2888,6 +2888,11 @@ def _write_lock_info(lock_fd, user, start_time):
 POTATO_PARSE_CACHE_PATH = Path(f"/tmp/potato-parse-cache-{UID}.json")
 POTATO_PARSE_CACHE_VERSION = 1
 
+# Process-lifetime copy of the cache file: loaded on the first import in this
+# process, then replaced after every import, so repeat runs skip the JSON load.
+# A Flask restart drops it and the next import reads the file again.
+_POTATO_PARSE_CACHE = None
+
 
 def _read_potato_parse_cache():
     """Return the cached XML-body fields keyed by absolute file path.
@@ -2912,6 +2917,30 @@ def _read_potato_parse_cache():
     return files if isinstance(files, dict) else {}
 
 
+def _get_potato_parse_cache(force=False):
+    """Return the process-lifetime parse cache, loading it from disk once.
+
+    The file is read on the first import of a Flask process and the map is
+    kept in memory afterwards, so repeat imports skip the JSON load. The
+    returned dict is the live global: callers read it but never mutate it,
+    and hand it back through :func:`_store_potato_parse_cache` when they
+    have built this run's map.
+
+    Args:
+        force: ignore both the in-memory map and the file and return an
+            empty cache, so every scanned file is parsed again.
+
+    Returns:
+        dict: ``{absolute_path: {"problem_type": ..., "run_type": ...}}``.
+    """
+    global _POTATO_PARSE_CACHE
+    if force:
+        return {}
+    if _POTATO_PARSE_CACHE is None:
+        _POTATO_PARSE_CACHE = _read_potato_parse_cache()
+    return _POTATO_PARSE_CACHE
+
+
 def _write_potato_parse_cache(files):
     """Replace the parse cache with ``files``, atomically and silently.
 
@@ -2933,6 +2962,21 @@ def _write_potato_parse_cache(files):
         print(f"WARNING: could not write potato parse cache: {e}")
 
 
+def _store_potato_parse_cache(files):
+    """Adopt ``files`` as the process-lifetime parse cache.
+
+    Only the in-memory map changes here: the caller decides whether the
+    file on disk needs rewriting, which it does by comparing ``files``
+    with the map :func:`_get_potato_parse_cache` returned.
+
+    Args:
+        files: dict of ``{absolute_path: {"problem_type", "run_type"}}``
+            built from the files this run scanned.
+    """
+    global _POTATO_PARSE_CACHE
+    _POTATO_PARSE_CACHE = files
+
+
 def import_potato_data(force=False):
     """Import every not-yet-imported grader XML file into PotatoTable.
 
@@ -2944,8 +2988,9 @@ def import_potato_data(force=False):
     (:func:`_potato_xml_files`) and hand that list to
     :func:`refresh_lookup_tables`; parse and match every file serially via
     :func:`file_from_which_test`, reusing ``problem_type`` / ``run_type``
-    from the parse cache (:func:`_read_potato_parse_cache`) for paths that
-    were parsed before; take one duplicate-key snapshot with
+    from the parse cache (:func:`_get_potato_parse_cache`, read from disk
+    once per process) for paths that were parsed before; take one
+    duplicate-key snapshot with
     :func:`_existing_potato_keys` and skip files already in it (and repeats
     within the same run); insert the rest in
     ``POTATO_IMPORT_CHUNK_SIZE``-row ``executemany`` chunks via
@@ -2999,7 +3044,7 @@ def import_potato_data(force=False):
                 total_files = len(files)
 
                 parse_start = time.time()
-                cache = {} if force else _read_potato_parse_cache()
+                cache = _get_potato_parse_cache(force)
                 known_keys = _existing_potato_keys()
                 pending = []
                 parsed_bodies = {}
@@ -3034,6 +3079,7 @@ def import_potato_data(force=False):
                     pending.append((file, parsed_data))
                 if parsed_bodies != cache:
                     _write_potato_parse_cache(parsed_bodies)
+                _store_potato_parse_cache(parsed_bodies)
                 parse_seconds = time.time() - parse_start
 
                 insert_start = time.time()

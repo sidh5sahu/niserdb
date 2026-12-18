@@ -39,12 +39,14 @@ def app_env(tmp_path, monkeypatch):
     app_module.db_dir = str(tmp_path / "DATABASE")
 
     # The potato parse cache lives in a shared /tmp file by default; keep it
-    # per-test next to the isolated CWD.
+    # per-test next to the isolated CWD and start each test with a cold
+    # process-lifetime map.
     import utilities.save_dict_to_db as save_dict_to_db
 
     monkeypatch.setattr(
         save_dict_to_db, "POTATO_PARSE_CACHE_PATH", tmp_path / "potato-parse-cache.json"
     )
+    monkeypatch.setattr(save_dict_to_db, "_POTATO_PARSE_CACHE", None)
 
     # Flask's send_from_directory resolves relative upload folders against
     # app.root_path (repo root, pinned at import). Re-point root_path at the
