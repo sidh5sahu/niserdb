@@ -66,6 +66,11 @@ These links appear when the corresponding ROOT file is available.
 
 The Noise Test Gipht viewer uses `/workflow_viewer?workflow_name=Noise+Test+Gipht`.
 
+**Full Reset** on the Potato viewer rebuilds `PotatoTable` from the grader XML
+files, reusing the cached parse of unchanged files. The small **-f** button
+beside it forces every file to be parsed again; use it only when you do not
+trust the cached data.
+
 ## Latest Skeleton ROOT File
 
 The newest skeleton-test ROOT file of a module can be fetched without logging

@@ -748,7 +748,7 @@ def test_full_reset_potato_empty_summary(app_env, auth_client, monkeypatch):
             )
         )
         app_env.db.session.commit()
-    monkeypatch.setattr(app_module, "import_potato_data", lambda: None)
+    monkeypatch.setattr(app_module, "import_potato_data", lambda force=False: None)
     resp = auth_client.get("/full_reset_potato_table", follow_redirects=False)
     assert resp.status_code == 302
     resp = auth_client.get("/potato_viewer", follow_redirects=False)

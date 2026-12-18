@@ -1080,7 +1080,7 @@ def test_full_reset_potato_lock_held_and_success(app_env, auth_client, monkeypat
             )
         )
         env.db.session.commit()
-    monkeypatch.setattr(app_module, "import_potato_data", lambda: {"a": 1})
+    monkeypatch.setattr(app_module, "import_potato_data", lambda force=False: {"a": 1})
     resp = auth_client.get("/full_reset_potato_table", follow_redirects=False)
     assert resp.status_code == 302
     with env.app.app_context():
@@ -1094,7 +1094,7 @@ def test_full_reset_potato_lock_held_and_success(app_env, auth_client, monkeypat
     monkeypatch.setattr(
         app_module,
         "import_potato_data",
-        lambda: (_ for _ in ()).throw(RuntimeError("boom")),
+        lambda force=False: (_ for _ in ()).throw(RuntimeError("boom")),
     )
     resp = auth_client.get("/full_reset_potato_table", follow_redirects=False)
     assert resp.status_code == 302
