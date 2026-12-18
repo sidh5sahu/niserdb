@@ -885,6 +885,18 @@ def test_refresh_lookup_tables_summary(app_env, tmp_path, monkeypatch):
     }
 
 
+def test_refresh_lookup_tables_parses_given_files(app_env, tmp_path, monkeypatch):
+    """A caller that passes only paths gets those names parsed for it."""
+    pdir = tmp_path / "Grader"
+    path = pdir / potato_filename(dt=datetime.datetime(2025, 9, 9, 15, 45, 0))
+    make_potato_xml(path)
+    monkeypatch.setattr(sdb, "DATA_DIRS", [str(tmp_path)])
+    with app_env.app.app_context():
+        out = sdb.refresh_lookup_tables([path])
+    assert out["no_of_parsed_files"] == 1
+    assert sdb.parsed_data == [sdb.extract_data_from_file_name(path)]
+
+
 def test_import_potato_data_shared_lock(app_env, monkeypatch, tmp_path):
     """Import while another process holds the flock: flash + return None
     (lines 1813-1823)."""
@@ -1023,7 +1035,8 @@ def test_import_potato_data_duplicate_in_same_run(app_env, monkeypatch, tmp_path
 
 
 def test_import_potato_data_reuses_file_list(app_env, monkeypatch, tmp_path):
-    """The import hands refresh_lookup_tables the same list it parses."""
+    """The import hands refresh_lookup_tables the files and parsed rows it
+    goes on to use."""
     pdir = tmp_path / "Grader"
     pdir.mkdir()
     first = pdir / potato_filename(dt=datetime.datetime(2025, 9, 9, 11, 1, 1))
@@ -1035,18 +1048,54 @@ def test_import_potato_data_reuses_file_list(app_env, monkeypatch, tmp_path):
     monkeypatch.setattr(sdb, "get_current_username", lambda: "u6")
     calls = []
 
-    def fake_refresh(files=None):
-        calls.append(files)
+    def fake_refresh(files=None, filename_rows=None):
+        calls.append((files, filename_rows))
         sdb.PARSED_LOOKUP.clear()
         sdb.NOISE_LOOKUP.clear()
         sdb.BURNIN_LOOKUP.clear()
         return {}
 
     monkeypatch.setattr(sdb, "refresh_lookup_tables", fake_refresh)
+    expected_rows = [
+        sdb.extract_data_from_file_name(first),
+        sdb.extract_data_from_file_name(second),
+    ]
     with app_env.app.test_request_context():
         summary = sdb.import_potato_data()
-    assert calls == [[first, second]]
+    assert calls == [([first, second], expected_rows)]
     assert summary["no_of_new_files"] == 2
+
+
+def test_import_potato_data_parses_each_name_once(app_env, monkeypatch, tmp_path):
+    """Names are split once per run: the import reuses the rows it passed to
+    refresh_lookup_tables instead of re-parsing them per file."""
+    _, paths = _stage_potato_dir(monkeypatch, tmp_path, [25, 26])
+    real_parse_name = sdb.extract_data_from_file_name
+    calls = []
+
+    def counting_parse_name(filename):
+        calls.append(filename)
+        return real_parse_name(filename)
+
+    monkeypatch.setattr(sdb, "extract_data_from_file_name", counting_parse_name)
+    with app_env.app.test_request_context():
+        summary = sdb.import_potato_data()
+    assert calls == paths
+    assert summary["no_of_new_files"] == 2
+
+
+def test_import_potato_data_does_not_mutate_lookup_rows(app_env, monkeypatch, tmp_path):
+    """Body fields go into a copy, so the lookup rows keep their name-only
+    defaults after the import finishes."""
+    from database_tables import PotatoTable
+
+    _stage_potato_dir(monkeypatch, tmp_path, [35])
+    with app_env.app.test_request_context():
+        sdb.import_potato_data()
+    assert sdb.parsed_data[0]["run_type"] is None
+    assert sdb.parsed_data[0]["dca_upload_flag"] is False
+    with app_env.app.app_context():
+        assert app_env.db.session.query(PotatoTable).one().run_type == "mod_final"
 
 
 def _stage_potato_dir(monkeypatch, tmp_path, minutes, **filename_kwargs):

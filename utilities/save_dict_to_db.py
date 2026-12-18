@@ -2487,7 +2487,7 @@ def _potato_xml_files():
         files.extend(found)
     return files
 
-def refresh_lookup_tables(files=None):
+def refresh_lookup_tables(files=None, filename_rows=None):
     """
     Rebuild parsed_data / PARSED_LOOKUP / NOISE_LOOKUP / BURNIN_LOOKUP from
     the current state of the filesystem and DB. Must be called at the start
@@ -2511,6 +2511,11 @@ def refresh_lookup_tables(files=None):
             None, ``DATA_DIRS`` is scanned via :func:`_potato_xml_files`;
             :func:`import_potato_data` passes the list it is about to parse
             so the tree is globbed only once per run.
+        filename_rows: optional :func:`extract_data_from_file_name` results
+            parallel to ``files``. :func:`import_potato_data` passes the
+            rows it parsed so each file name is split only once per run;
+            they become ``parsed_data`` as-is, so callers must not mutate
+            them afterwards.
 
     Returns:
         dict: ``{"no_of_parsed_files", "no_of_noise_matches",
@@ -2518,15 +2523,15 @@ def refresh_lookup_tables(files=None):
     """
     global parsed_data, PARSED_LOOKUP, NOISE_LOOKUP, BURNIN_LOOKUP
 
-    if files is None:
-        files = _potato_xml_files()
+    if filename_rows is None:
+        if files is None:
+            files = _potato_xml_files()
+        filename_rows = [extract_data_from_file_name(file) for file in files]
 
-    new_parsed_data = []
+    new_parsed_data = filename_rows
     new_parsed_lookup = {}
-    for file in files:
-        p = extract_data_from_file_name(file)
-        new_parsed_data.append(p)
-        new_parsed_lookup[(p["module_name"], p["working_datetime"])] = len(new_parsed_data) - 1
+    for index, p in enumerate(new_parsed_data):
+        new_parsed_lookup[(p["module_name"], p["working_datetime"])] = index
 
     V = get_burnin_test_data()
     U = get_noise_test()
@@ -2661,19 +2666,22 @@ def _potato_dca_upload_flag(filepath):
     return None
 
 
-def extract_data_from_file(filename, body=None):
+def extract_data_from_file(filename, body=None, filename_data=None):
     """Parse a grader XML file (name and contents) into a PotatoTable dict.
 
-    Starts from :func:`extract_data_from_file_name`, then fills the
-    body-derived fields from ``body`` or, when it is None, by parsing the
-    XML via :func:`_potato_xml_body`; the DCA upload flag always comes
-    from the path via :func:`_potato_dca_upload_flag`. Files are only
-    read, never written.
+    Starts from ``filename_data`` or :func:`extract_data_from_file_name`,
+    then fills the body-derived fields from ``body`` or, when it is None,
+    by parsing the XML via :func:`_potato_xml_body`; the DCA upload flag
+    always comes from the path via :func:`_potato_dca_upload_flag`. Files
+    are only read, never written.
 
     Args:
         filename: path of the grader XML file.
         body: optional :func:`_potato_xml_body` result for this path, from
             the parse cache; when None the file is parsed.
+        filename_data: optional :func:`extract_data_from_file_name` result
+            for this path that the caller already computed (the lookup
+            tables hold one per file); it is copied, never mutated.
 
     Returns:
         dict: the file-name dict updated with ``problem_type``,
@@ -2684,7 +2692,9 @@ def extract_data_from_file(filename, body=None):
             missing or malformed XML file (e.g. FileNotFoundError,
             SyntaxError/ParseError).
     """
-    parsed_data = extract_data_from_file_name(filename)
+    if filename_data is None:
+        filename_data = extract_data_from_file_name(filename)
+    parsed_data = dict(filename_data)
     if body is None:
         body = _potato_xml_body(filename, parsed_data["grade"])
     parsed_data["problem_type"] = body["problem_type"]
@@ -2692,7 +2702,7 @@ def extract_data_from_file(filename, body=None):
     parsed_data["run_type"] = body["run_type"]
     return parsed_data
 
-def file_from_which_test(filename, body=None):
+def file_from_which_test(filename, body=None, filename_data=None):
     """Determine which workflow a grader XML file belongs to.
 
     Parses the file (:func:`extract_data_from_file`), forces ``comment``
@@ -2711,12 +2721,16 @@ def file_from_which_test(filename, body=None):
         body: optional cached :func:`_potato_xml_body` result for this
             path, forwarded to :func:`extract_data_from_file` so a cache
             hit never opens the XML.
+        filename_data: optional :func:`extract_data_from_file_name`
+            result for this path, forwarded to
+            :func:`extract_data_from_file` so the name is not split twice
+            per run.
 
     Returns:
         dict: PotatoTable-shaped dict with ``workflow_table`` and
         ``workflow_row`` filled in (or None).
     """
-    parsed = extract_data_from_file(filename, body=body)
+    parsed = extract_data_from_file(filename, body=body, filename_data=filename_data)
     parsed["comment"]= None #str(f"imported at {datetime.datetime.now().strftime('%Y-%m-%d %H:%M')}")
     j = PARSED_LOOKUP.get((parsed["module_name"], parsed["working_datetime"]))
 
@@ -2985,12 +2999,13 @@ def import_potato_data(force=False):
     non-blocking ``fcntl.flock`` on ``LOCK_FILE_PATH``; if another worker
     holds the lock, flashes an info message naming the current holder and
     returns None. Steps: scan ``DATA_DIRS`` once
-    (:func:`_potato_xml_files`) and hand that list to
+    (:func:`_potato_xml_files`), parse every file name once
+    (:func:`extract_data_from_file_name`) and hand both lists to
     :func:`refresh_lookup_tables`; parse and match every file serially via
-    :func:`file_from_which_test`, reusing ``problem_type`` / ``run_type``
-    from the parse cache (:func:`_get_potato_parse_cache`, read from disk
-    once per process) for paths that were parsed before; take one
-    duplicate-key snapshot with
+    :func:`file_from_which_test`, reusing the parsed name and
+    ``problem_type`` / ``run_type`` from the parse cache
+    (:func:`_get_potato_parse_cache`, read from disk once per process) for
+    paths that were parsed before; take one duplicate-key snapshot with
     :func:`_existing_potato_keys` and skip files already in it (and repeats
     within the same run); insert the rest in
     ``POTATO_IMPORT_CHUNK_SIZE``-row ``executemany`` chunks via
@@ -3037,7 +3052,8 @@ def import_potato_data(force=False):
 
             try:
                 files = _potato_xml_files()
-                refresh_summary = refresh_lookup_tables(files)
+                filename_rows = [extract_data_from_file_name(file) for file in files]
+                refresh_summary = refresh_lookup_tables(files, filename_rows)
                 print(f"Refreshed lookups: {refresh_summary}")
 
                 potato_import_summary = {"existing_files": [], "new_files": [], "failed_files": [], "no_of_existing_files": 0, "no_of_new_files": 0, "no_of_failed_files": 0, "no_of_total_files": 0, "time_taken": 0}
@@ -3050,11 +3066,13 @@ def import_potato_data(force=False):
                 parsed_bodies = {}
                 parsed_files = 0
                 cached_files = 0
-                for file in files:
+                for file, filename_data in zip(files, filename_rows):
                     cache_key = os.path.abspath(str(file))
                     body = cache.get(cache_key)
                     try:
-                        parsed_data = file_from_which_test(file, body=body)
+                        parsed_data = file_from_which_test(
+                            file, body=body, filename_data=filename_data
+                        )
                     except Exception as e:
                         print(f"ERROR processing: {file}")
                         print(f"Reason: {e}")
