@@ -222,11 +222,14 @@ the `batch_sensor_qc` boundary in tests; do not refactor it.
   `refresh_lookup_tables` (`utilities/save_dict_to_db.py:2490`) from
   `DATA_DIRS = ["/potatodata/Grader", "/potatodata/NotUploading/Grader"]`
   (`utilities/save_dict_to_db.py:2353`) and never persisted.
-- **One directory scan per run**: `_potato_xml_files`
+- **One directory scan and one name parse per run**: `_potato_xml_files`
   (`utilities/save_dict_to_db.py:2472`) globs `DATA_DIRS` once, name-sorted
-  within each directory. `import_potato_data` hands that list to
-  `refresh_lookup_tables(files=...)`, which only scans `DATA_DIRS` when
-  called without one.
+  within each directory. `import_potato_data` parses each file name once
+  (`extract_data_from_file_name`) and hands both the path list and those
+  rows to `refresh_lookup_tables(files=..., filename_rows=...)`, which only
+  scans `DATA_DIRS` and parses names when called without them; the rows
+  become `parsed_data`, so callers must not mutate them
+  (`extract_data_from_file` copies the row it is given).
 - **Matching** is by module name parsed from the XML *filename* plus a time
   window: noise results match a `NoiseTestGiphtTable` row within ±300 s;
   burnin results match within the run's start–stop span.
@@ -242,10 +245,13 @@ the `batch_sensor_qc` boundary in tests; do not refactor it.
 - **Parse cache**: only `problem_type` and `run_type` come from the XML
   body, so only those are cached, per absolute path, in
   `/tmp/potato-parse-cache-<UID>.json` (`POTATO_PARSE_CACHE_PATH`,
-  `_read_potato_parse_cache`, `_write_potato_parse_cache`). Every run
-  rebuilds the map from the files it actually scanned and rewrites the
-  cache only when the map changed, so deleted or moved files drop out on
-  their own. Name-derived columns and `dca_upload_flag`
+  `_read_potato_parse_cache`, `_write_potato_parse_cache`). The file is read
+  once per Flask process (`_get_potato_parse_cache`) and kept in memory
+  (`_store_potato_parse_cache`), so repeat imports skip the JSON load; a
+  restart reloads it. Every run rebuilds the map from the files it actually
+  scanned and rewrites the cache only when the map changed, so deleted or
+  moved files drop out on their own. Name-derived columns and
+  `dca_upload_flag`
   (`_potato_dca_upload_flag`) are recomputed each run: a companion `.root`
   can appear later under an unchanged XML path. `?force=1` on
   `/full_reset_potato_table` (the `-f` button beside Full Reset) bypasses
